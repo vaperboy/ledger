@@ -72,7 +72,7 @@ final class DayReportExplainsTests: XCTestCase {
             guard r.profit < -0.5, r.resultLines.contains(where: { $0.amount < 0 }) else { continue }
             losses += 1
             let why = r.why?.text ?? ""
-            XCTAssertTrue(why.contains("because"), "\(r.profit) on \(r.weekdayDate): \(why)")
+            XCTAssertTrue(why.hasPrefix("You lost money because ") || why.hasPrefix("You lost money: "), "\(r.profit) on \(r.weekdayDate): \(why)")
         }
         XCTAssertGreaterThan(losses, 0)
     }

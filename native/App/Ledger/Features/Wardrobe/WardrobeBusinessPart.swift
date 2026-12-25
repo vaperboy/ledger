@@ -141,44 +141,48 @@ struct CompanyLookHub<Top: View>: View {
             Text("Make it yours").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
             Text("Everything you change here is seen by every player.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
+        let placeNote: String = BuildingLookText.tileNote(e, companyID: co.id)
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s), count: type.isAccessibilitySize ? 2 : 3), spacing: MB.Space.s) {
             ForEach(BusinessTab.allCases, id: \.self) { (t: BusinessTab) in
                 tile(t.title, t.glyph, t.identifier) { route = .part(t) }
             }
-            buildingTiles
+            buildingTiles(placeNote)
             tile("Where seen", .pin, "company-where") { store.push(.companyShows(companyID), here: true) }
         }
         if !explained { BusinessLookIntro { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { explained = true } } }
     }
 
-    @ViewBuilder private var buildingTiles: some View {
-        tile("Walls", .home, "company-look-walls") { route = .building(.walls) }
-        tile("Roof", .chartUp, "company-look-roof") { route = .building(.outside) }
-        tile("Season", .snow, "company-look-season") { route = .building(.season) }
-        tile("Styles", .gift, "company-look-styles") { route = .building(.styles) }
+    @ViewBuilder private func buildingTiles(_ note: String) -> some View {
+        tile("Walls", .home, "company-look-walls", note: note) { route = .building(.walls) }
+        tile("Roof", .chartUp, "company-look-roof", note: note) { route = .building(.outside) }
+        tile("Season", .snow, "company-look-season", note: note) { route = .building(.season) }
+        tile("Styles", .gift, "company-look-styles", note: note) { route = .building(.styles) }
     }
 
-    private func tile(_ title: String, _ glyph: MBIcon, _ identifier: String, _ open: @escaping () -> Void) -> some View {
+    private func tile(_ title: String, _ glyph: MBIcon, _ identifier: String, note: String = "", _ open: @escaping () -> Void) -> some View {
         Button {
             MBHaptics.play(.tick)
             open()
         } label: {
-            tileFace(title, glyph)
+            tileFace(title, glyph, note)
         }
         .buttonStyle(MBPressStyle())
-        .accessibilityLabel(title)
+        .accessibilityLabel(note.isEmpty ? title : title + ", " + note)
         .accessibilityIdentifier(identifier)
     }
 
-    private func tileFace(_ title: String, _ glyph: MBIcon) -> some View {
+    private func tileFace(_ title: String, _ glyph: MBIcon, _ note: String) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             MBIconView(glyph, size: MB.Icon.l, color: MB.brass)
             Spacer(minLength: 0)
             Text(title).mbText(.name, color: MB.ink).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+            if !note.isEmpty {
+                Text(note).mbText(.micro, color: MB.inkSoft).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+            }
         }
         .padding(MB.Space.m)
         .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+        .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MBInk(MB.well)))
         .contentShape(Rectangle())
     }
 

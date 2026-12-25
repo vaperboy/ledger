@@ -19,7 +19,7 @@ public enum StaffBehaviour {
 
     static func reasonText(_ r: String) -> String {
         switch r {
-        case "pay": return "I am paid less than people doing this job elsewhere."
+        case "pay": return "I am paid less than someone this good usually gets."
         case "refused": return "What I asked for was turned down and nothing has changed."
         case "promise": return "What was promised to me has not happened."
         default: return "The hours have been wearing me down."

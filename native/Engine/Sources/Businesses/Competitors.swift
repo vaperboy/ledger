@@ -64,7 +64,7 @@ public enum Competitors {
         var name = ""
         for attempt in 0..<40 {
             var r = DeterministicRandom(seed: Int(HashedRandom.first("\(s.seed):cpn:\(profile.id):\(key):\(attempt)") * 1_000_000_000))
-            name = CompanySetup.generateName(country: country, family: bd.family, &r)
+            name = CompanySetup.generateName(country: country, family: bd.family, trade: bd.id, &r)
             if !taken.contains(name) { break }
         }
         return name

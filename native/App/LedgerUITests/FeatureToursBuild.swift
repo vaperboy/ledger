@@ -90,7 +90,7 @@ extension FeatureToursTests {
         }
         step("build: Back returns to the Build list") {
             guard tapBack() else { return .fail("no Back button") }
-            return find(wait: 4, { (h: Hit) -> Bool in h.id == "build-show-map" || h.id == "build-overview-open" || h.id == "build-buy-plot" }) != nil ? .pass() : .fail("Back did not land on Build: " + signature().text)
+            return find(wait: 4, { (h: Hit) -> Bool in h.id == "build-show-map" || h.id == "city-more" || h.id == "build-buy-plot" }) != nil ? .pass() : .fail("Back did not land on Build: " + signature().text)
         }
     }
 

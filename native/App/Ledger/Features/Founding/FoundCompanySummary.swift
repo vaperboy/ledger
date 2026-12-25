@@ -13,10 +13,7 @@ struct NewCompanyDraft: Equatable {
     var choices = SetupChoices()
 
     func size(_ e: GameEngine) -> Double? {
-        guard let t = e.data.catalog[tradeID] else { return nil }
-        let country = e.homeCountry
-        let city: Country.City = country.cities.first { $0.id == cityID } ?? country.cities[0]
-        return e.affordableStartSize(tradeID: tradeID, cityID: cityID) ?? CompanySetup.recommendedSize(t, city: city)
+        e.openingSize(tradeID: tradeID, cityID: cityID)
     }
     func plan(_ e: GameEngine) -> NewCompanyPlan? {
         guard let s = size(e) else { return nil }
@@ -37,6 +34,8 @@ extension NewCompanyPlan {
 struct CityChoice: Equatable, Identifiable, Sendable {
     var id: String
     var name: String
+    var detail: String = ""
+    var choosable = true
 }
 
 struct TradeChoice: Equatable, Identifiable, Sendable {
@@ -78,11 +77,13 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
             && a.sectors == b.sectors && a.plan == b.plan && a.monthly == b.monthly && a.costs == b.costs && a.brands == b.brands && a.taxNote == b.taxNote && a.placeRefusal == b.placeRefusal && a.placeBlocks == b.placeBlocks && a.crowding == b.crowding
     }
 
-    static func make(_ e: GameEngine, draft: NewCompanyDraft, estimates: [String: StartEstimate]) -> FoundCompanySummary {
+    static func make(_ e: GameEngine, draft: NewCompanyDraft, estimates: [String: StartEstimate], reads: [String: CityCountryRead] = [:]) -> FoundCompanySummary {
         let cash: Double = Payments.liquid(e.state)
         let currency: Currency = e.homeCurrency
         let country = e.homeCountry
-        let cities: [CityChoice] = country.cities.map { CityChoice(id: $0.id, name: $0.name) }
+        let cities: [CityChoice] = CityTownRow.rows(e.cityTownFacts(), reads: reads).forFounding(home: e.state.homeCountryCode).map { (town: CityTownRow) -> CityChoice in
+            CityChoice(id: town.id, name: town.name, detail: CityTownText.detail(town, date: BuildCityChoice.date), choosable: town.canSettle)
+        }
         let rows: [TradePickerRow] = e.tradePickerRows(cityID: draft.cityID)
         let tiers: StartCostTiers = e.startCostTiers(cityID: draft.cityID)
         var trades: [TradeChoice] = []
@@ -94,9 +95,10 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
             let est: StartEstimate? = r.isFunded ? estimates[StartEstimator.key(e, r.tradeID, draft.cityID)] : nil
             if choosable, let est { ranked.append(est) }
             if !sectors.contains(r.sector) { sectors.append(r.sector) }
+            let price: Double? = r.blocked == nil && r.startUpCost != nil ? e.openingPrice(tradeID: r.tradeID, cityID: draft.cityID) ?? r.startUpCost : r.startUpCost
             trades.append(TradeChoice(
-                id: r.tradeID, name: r.name, sector: r.sector, cost: r.startUpCost, choosable: choosable,
-                reason: reason(r, cash: cash, currency: currency), demand: r.demand,
+                id: r.tradeID, name: r.name, sector: r.sector, cost: price, choosable: choosable,
+                reason: reason(r, price: price, cash: cash, currency: currency), demand: r.demand,
                 payback: est.map { StartText.weeks($0.paybackLow, $0.paybackHigh) }, paybackHigh: est?.paybackHigh,
                 pill: est?.pill, handsOff: bd?.isHandsOff ?? false, needsSkill: bd?.needsOwnerSkill ?? false,
                 lowCost: r.startUpCost.map { tiers.budget(for: $0) == .small } ?? false,
@@ -124,9 +126,9 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
         return made
     }
 
-    private static func reason(_ r: TradePickerRow, cash: Double, currency: Currency) -> String? {
+    private static func reason(_ r: TradePickerRow, price: Double?, cash: Double, currency: Currency) -> String? {
         if let b = r.blocked { return b }
-        guard let c = r.startUpCost else { return "Cannot be priced here." }
+        guard let c = price else { return "Cannot be priced here." }
         if !r.isFunded {
             let short: Double = max(0, (r.minimumCost ?? c) - cash)
             return "Needs \(currency.amount(short)) more than you have to start"

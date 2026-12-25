@@ -354,24 +354,27 @@ extension GameEngine {
         }
     }
 
-    private func preview(tradeID: String, cityID: String, size: Double?, countryCode: String?, listingIndex: Int) -> (engine: GameEngine, companyID: Int, listing: CompanySetup.Listing)? {
+    private func preview(tradeID: String, cityID: String, size: Double?, countryCode: String?, listingIndex: Int, spot: FoundingPlace? = nil) -> (engine: GameEngine, companyID: Int, listing: CompanySetup.Listing)? {
         let code = countryCode ?? state.homeCountryCode
         guard let bd = data.catalog[tradeID], let city = data.countries[code]?.city(cityID) ?? data.countries[code]?.cities.first,
               let made = previewCompany(tradeID: tradeID, cityID: cityID, size: size ?? CompanySetup.recommendedSize(bd, city: city), countryCode: countryCode),
-              let co = made.state.company(made.companyID),
-              let listing = CompanySetup.listings(for: co, bd, World(state: made.state, data: data)).first(where: { $0.index == listingIndex }) else { return nil }
+              let co = made.state.company(made.companyID) else { return nil }
+        var seated = made.state
+        let found: CompanySetup.Listing? = spot.map { seated.seatFoundingPlace($0, companyID: made.companyID, buy: true, data: data) }
+            ?? CompanySetup.listings(for: co, bd, World(state: made.state, data: data)).first(where: { $0.index == listingIndex })
+        guard let listing = found else { return nil }
         var engine = self
-        engine.commit(made.state)
+        engine.commit(seated)
         return (engine, made.companyID, listing)
     }
 
     public func foundingListing(_ order: FoundingOrder) -> CompanySetup.Listing? {
-        preview(tradeID: order.tradeID, cityID: order.cityID, size: order.size, countryCode: nil, listingIndex: order.pick.listingIndex)?.listing
+        preview(tradeID: order.tradeID, cityID: order.cityID, size: order.size, countryCode: nil, listingIndex: order.pick.listingIndex, spot: order.pick.place)?.listing
     }
 
     private mutating func found(_ order: FoundingOrder) -> Result<FoundingSigned, ContractRefusal> {
         if order.pick.buy, state.hasLateContract { return .failure(.lateContract) }
-        if let why = sellerHold(order.pick, preview(tradeID: order.tradeID, cityID: order.cityID, size: order.size, countryCode: nil, listingIndex: order.pick.listingIndex)) {
+        if let why = sellerHold(order.pick, preview(tradeID: order.tradeID, cityID: order.cityID, size: order.size, countryCode: nil, listingIndex: order.pick.listingIndex, spot: order.pick.place)) {
             return .failure(why)
         }
         if let why = firstRunQuote(tradeID: order.tradeID, cityID: order.cityID, size: order.size, pick: order.pick, choices: order.choices)?.refusal {
@@ -402,7 +405,7 @@ extension GameEngine {
     }
 
     public func quoteFoundingPremises(_ order: FoundingOrder, financing: ContractFinancing) -> Result<ContractQuote, ContractRefusal> {
-        guard let made = preview(tradeID: order.tradeID, cityID: order.cityID, size: order.size, countryCode: nil, listingIndex: order.pick.listingIndex) else {
+        guard let made = preview(tradeID: order.tradeID, cityID: order.cityID, size: order.size, countryCode: nil, listingIndex: order.pick.listingIndex, spot: order.pick.place) else {
             return .failure(.premisesUnavailable)
         }
         return made.engine.quotePremisesContract(companyID: made.companyID, listing: made.listing, financing: financing).map { quoted in

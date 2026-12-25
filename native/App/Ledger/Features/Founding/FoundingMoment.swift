@@ -192,7 +192,7 @@ struct FoundingMoment: View {
             MBSeal(text: "Founded", feel: nil, cue: nil)
                 .opacity(chromeOut ? 0 : 1)
             Text(s.companyName).mbText(.momentTitle)
-            Text("Start-up cost").mbText(.overline, color: MB.brass)
+            Text("It costs in all").mbText(.overline, color: MB.brass)
             MBRollingFigure(value: s.cost, currency: s.currency, role: .displayFigure, kind: .cost, start: .zero, duration: MBMotion.long)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             VStack(spacing: MB.Space.xs) {
@@ -225,7 +225,7 @@ struct FoundingMoment: View {
                 .mbLetterSet(nameProgress)
                 .frame(width: width - 40)
                 .offset(y: 54)
-            Text("Start-up cost").mbText(.overline, color: MB.brass)
+            Text("It costs in all").mbText(.overline, color: MB.brass)
                 .frame(width: width - 40)
                 .offset(y: 112)
             MBRollingFigure(value: s.cost, currency: s.currency, role: .displayFigure, kind: .cost, start: .zero, duration: MBMotion.long)
@@ -284,7 +284,9 @@ struct FoundingMoment: View {
     }
 
     private func styled(_ s: Summary) -> AttributedString {
+        let own: Double = max(0, s.cost - s.loan - s.grant)
         let lends: String = (s.loan > 0 ? "The bank lends " + s.currency.amount(s.loan) + ". " : "") + (s.grant > 0 ? "A start-up grant adds " + s.currency.amount(s.grant) + ". " : "")
+            + (s.loan > 0 || s.grant > 0 ? "You pay " + s.currency.amount(own) + ". " : "")
         var out = AttributedString(s.companyName + " opens in " + s.cityName + ". " + lends + s.currency.amount(s.cashAfter) + " stays in your account.")
         out.font = MBFont.font(MBTextRole.body, type).weight(.medium)
         out.foregroundColor = MB.inkSoft
@@ -365,6 +367,6 @@ struct FoundingMoment: View {
     private func spoken(_ s: Summary) -> String {
         let cost = MBMoneyFormat.parts(s.cost, currency: s.currency, signed: false, short: false).spoken
         let cash = MBMoneyFormat.parts(s.cashAfter, currency: s.currency, signed: false, short: false).spoken
-        return "Company founded. \(s.companyName), \(s.tradeName) in \(s.cityName). Start-up cost \(cost). \(cash) stays in your account."
+        return "Company founded. \(s.companyName), \(s.tradeName) in \(s.cityName). It costs \(cost) in all. \(cash) stays in your account."
     }
 }

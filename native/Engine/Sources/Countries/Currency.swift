@@ -191,6 +191,12 @@ public struct NumberStyle: Equatable, Sendable {
         return t.replacingOccurrences(of: ".", with: decimal)
     }
 
+    public var locale: Locale { Locale(identifier: group == "," ? "en_GB" : "en_NO") }
+
+    public func whole<T: BinaryInteger>(_ n: T) -> String { number(Double(n)) }
+
+    public func rating(_ r: Double) -> String { number(r, decimals: 1) }
+
     public func number(_ x: Double, decimals: Int = 0, signed: Bool = false) -> String {
         let v = x.isFinite ? x : 0
         let fixed = String(format: "%.\(decimals)f", abs(v))

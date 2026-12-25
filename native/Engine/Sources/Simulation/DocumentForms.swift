@@ -26,6 +26,7 @@ public struct LicenceLine: Equatable, Identifiable, Sendable {
     public var id: String
     public var form: DocumentForm
     public var unlocks: [String]
+    public var required: Bool = false
 }
 
 public extension GameEngine {
@@ -58,9 +59,10 @@ public extension GameEngine {
         guard let co = state.company(companyID), co.status == .open, let bd = data.catalog[co.type] else { return [] }
         var byDoc: [String: [String]] = [:]
         for knob in bd.knobs { for o in knob.options { for id in o.requiredDocs { byDoc[id, default: []].append(o.name) } } }
+        let needed: Set<String> = Set(Documents.needed(co, bd, World(state: state, data: data)))
         return byDoc.keys.sorted().compactMap { id -> LicenceLine? in
             guard let f = documentForm(companyID: companyID, documentID: id) else { return nil }
-            return LicenceLine(id: id, form: f, unlocks: byDoc[id] ?? [])
+            return LicenceLine(id: id, form: f, unlocks: byDoc[id] ?? [], required: needed.contains(id))
         }
     }
 }

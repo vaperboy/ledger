@@ -97,7 +97,7 @@ struct PlotPicture: View {
                 if let company = logoCompany, let engine = store.engine, let sign = things.first(where: { $0.sign }) {
                     let style: (theme: String, badge: String) = engine.companyStyle(companyID: company.id)
                     LogoTile(logoID: engine.companyLogoID(companyID: company.id), tradeID: company.type, hue: style.theme, mark: style.badge,
-                             size: sign.rect.width * share * 0.8, still: true)
+                             size: sign.rect.width * share * 0.8)
                         .position(x: left + sign.rect.midX * share, y: top + sign.rect.midY * share)
                 }
             }

@@ -52,4 +52,68 @@ final class CompanyLookTests: XCTestCase {
     func testWhereItShowsListsFivePlacesInOrder() {
         XCTAssertEqual(CompanyShowPlace.allCases.map(\.link), ["Map", "Profile", "Rankings", "Market", "Group"])
     }
+
+    func testPickingAColourKeepsTheLogoAndASymbolReplacesIt() {
+        let worn = BusinessLook().picking("logo.lion")
+        XCTAssertEqual(worn.logo, "lion")
+        let coloured = worn.picking("hue.fin")
+        XCTAssertEqual(coloured.logo, "lion")
+        XCTAssertEqual(coloured.hue, "fin")
+        XCTAssertEqual(coloured.picking("logo.owl").hue, "fin")
+        let symbol = coloured.picking("mark.cafe")
+        XCTAssertEqual(symbol.logo, "")
+        XCTAssertEqual(symbol.mark, "cafe")
+        XCTAssertEqual(symbol.picking("logo.owl").mark, "")
+    }
+
+    func testTheLogosComeBeforeTheSymbols() throws {
+        let (e, co) = try freshCafe()
+        let look = BusinessLook.of(e, co)
+        let logos = CompanyLookItems.logos(e, co, look, perks: [])
+        let symbols = CompanyLookItems.symbols(e, co, look)
+        let ids: [String] = (logos + symbols).map(\.id)
+        XCTAssertEqual(ids.first, "mark.")
+        let logo = try XCTUnwrap(ids.firstIndex { $0.hasPrefix("logo.") })
+        let symbol = try XCTUnwrap(ids.firstIndex { $0.hasPrefix("mark.") && $0 != "mark." })
+        XCTAssertLessThan(logo, symbol)
+        XCTAssertEqual(logos.count, e.logoChoices(perks: []).count + 1)
+        XCTAssertEqual(symbols.count, BusinessEmblem.icons.count)
+    }
+
+    func testEveryColourTileIsTheCompanysPaintingUnderThatColour() throws {
+        let (e, co) = try freshCafe()
+        var look = BusinessLook.of(e, co)
+        look.logo = "lion"
+        look.hue = "fin"
+        let tiles = CompanyLookItems.colours(co, look)
+        XCTAssertEqual(tiles.count, BusinessEmblem.colours.count + 1)
+        for tile in tiles {
+            XCTAssertEqual(tile.art, .painting(banner: look.banner, trade: co.type, hue: String(tile.id.dropFirst(4))), tile.id)
+        }
+        XCTAssertEqual(tiles.filter(\.worn).map(\.id), ["hue.fin"])
+        let trade = try XCTUnwrap(EmblemCatalog.trade(co.type))
+        XCTAssertEqual(CompanyPalette.of(hue: "", tradeID: co.type), CompanyPalette.make(top: trade.top, bottom: trade.bottom))
+    }
+
+    func testNoBannerShowsThePictureTheCompanyReallyWears() throws {
+        let (e, co) = try freshCafe()
+        let none = try XCTUnwrap(CompanyLookItems.banners(e, co, BusinessLook.of(e, co)).first)
+        XCTAssertEqual(none.id, "banner.")
+        XCTAssertEqual(none.art, .painting(banner: "", trade: co.type, hue: nil))
+    }
+
+    func testARowWhereEverythingIsOwnedSaysOnlyWhatIsInUse() {
+        var item = WardrobeItem(id: "hue.fin", title: "Teal", owned: true, worn: false, how: "", source: .other, rarity: nil, art: .swatch(0))
+        XCTAssertEqual(LookChoiceRow.stateText(item, allOwned: true), "")
+        XCTAssertEqual(LookChoiceRow.stateText(item, allOwned: false), "Yours")
+        item.worn = true
+        XCTAssertEqual(LookChoiceRow.stateText(item, allOwned: true), "In use")
+    }
+
+    func testTheWornTileIsRingedUntilAnotherIsPicked() {
+        let a = WardrobeItem(id: "hue.", title: "Original", owned: true, worn: false, how: "", source: .other, rarity: nil, art: .swatch(0))
+        let b = WardrobeItem(id: "hue.fin", title: "Teal", owned: true, worn: true, how: "", source: .other, rarity: nil, art: .swatch(0))
+        XCTAssertEqual(LookChoiceRow.ringedID([a, b], pickedID: nil), "hue.fin")
+        XCTAssertEqual(LookChoiceRow.ringedID([a, b], pickedID: "hue."), "hue.")
+    }
 }

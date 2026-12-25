@@ -63,7 +63,7 @@ public enum StrategicDecisions {
     }
     static func raiseAll(_ s: inout GameState, _ i: Int, _ f: Double) {
         var st = s[staffAt: i]
-        for k in st.indices { st[k].monthlyWage = jsRound(st[k].monthlyWage * f) }
+        for k in st.indices { st[k].monthlyWage = jsRound(st[k].monthlyWage * f); if f > 1 { StaffTalks.noteRaise(&st[k], week: s.week) } }
         s[staffAt: i] = st
     }
     static func removeStaff(_ s: inout GameState, _ i: Int, id: Int) {
@@ -151,7 +151,7 @@ public enum StrategicDecisions {
                             pay(&s, x, x.kc(12000), "oth", "Recruiting"); removeStaff(&s, x.i, id: x.d["s"].int); cap(&s, x, 0.92, 3) },
                         Opt(label: "Promote someone from the team", detail: "A raise for them, and one person short.") { s, x in
                             removeStaff(&s, x.i, id: x.d["s"].int)
-                            if !s[staffAt: x.i].isEmpty { var st = s[staffAt: x.i]; st[0].monthlyWage = jsRound(st[0].monthlyWage * 1.1); s[staffAt: x.i] = st }
+                            if !s[staffAt: x.i].isEmpty { var st = s[staffAt: x.i]; st[0].monthlyWage = jsRound(st[0].monthlyWage * 1.1); StaffTalks.noteRaise(&st[0], week: s.week); s[staffAt: x.i] = st }
                             cap(&s, x, 0.9, 6) },
                         Opt(label: "Run short-handed", detail: "Saves the wage. Slower and more tired staff.") { s, x in removeStaff(&s, x.i, id: x.d["s"].int); mood(&s, x.i, -5) }]))
         L.append(Def(id: "s_supprice", cls: "strat", stages: ["start", "grow", "est"], w: 3, def: 3,
