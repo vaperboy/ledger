@@ -460,8 +460,8 @@ struct MuseumVisitPage: View {
             }
             ForEach(home.notes) { (n: HomeGuestNote) in
                 MBRow(title: n.author ?? "A player", subtitle: n.body, leading: {
-                    PlayerFace(identity: faces[n.authorID].map { PlayerIdentity(profile: $0) } ?? PlayerIdentity(id: n.authorID, name: n.author ?? "A player", isYou: n.mine),
-                               size: MB.Space.touch)
+                    PlayerFace(identity: faces[n.authorID].map { (p: PlayerProfile) -> PlayerIdentity in PlayerIdentity(profile: p) }
+                        ?? PlayerIdentity(id: n.authorID, name: n.author ?? "A player", isYou: n.mine), size: MB.Space.touch)
                 }, trailing: { EmptyView() })
                 MBHairline()
             }

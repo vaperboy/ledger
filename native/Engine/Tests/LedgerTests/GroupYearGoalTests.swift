@@ -1,6 +1,7 @@
 import XCTest
 import GameCore
 import Finance
+@testable import Events
 @testable import Businesses
 @testable import Simulation
 
@@ -52,6 +53,18 @@ final class GroupYearGoalTests: XCTestCase {
         XCTAssertEqual(e.state.cash, cash)
         XCTAssertTrue(e.ownedLogos().isEmpty)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
+    }
+
+    func testOnlyAReachedGoalPutsItsTrophyOnTheShelfOnce() throws {
+        var e = try group()
+        XCTAssertTrue(e.setYearGoals([.grow, .country]))
+        open(&e, cafes: 2)
+        e.closeYearGoals()
+        e.closeYearGoals()
+        let won = Trophies.entries(e.state).filter { $0.id.hasPrefix("yg_") && $0.reachedWeek != nil }
+        XCTAssertEqual(won.map(\.id), [YearGoalKind.grow.trophyID])
+        XCTAssertEqual(Celebrations.pending(e.state).filter { $0.kind == "trophy" && $0.title == won.first?.name }.count, 1)
+        XCTAssertEqual(Set(YearGoalKind.allCases.map(\.trophyID)), Set(Trophies.all.map(\.id).filter { $0.hasPrefix("yg_") }))
     }
 
     func testAClosedGoalRemembersWhereYouGot() throws {
