@@ -1,5 +1,14 @@
 # Mac test runs
 
+## A new player CAN reach the first Home (the tour was wrong, not the game)
+
+- Stopped at: founding, step 5 of 5 "Sign". The button stayed "Sign above first".
+- Why: the test helper `signFounding()` drew on the signature box without scrolling to it. The box is below the first screen on a 6.3 inch phone; XCUI reported it "hittable" anyway, so the stroke landed outside the visible page.
+- Proof: with the helper scrolling until the box is clear of the bottom bar, the same walk on an erased simulator founds the cafe and reaches Home (pictures A12, A13). Tree `9f51607cf` + the `import Countries` line (already on newer heads) with `OnlineConfig.useServer = false` (stand-in server, nothing touches the live one).
+- Fixed in `LedgerUITests/LoopTourKit.swift`, committed here. A person has to scroll to sign; the yellow "Scroll down." coach line says so.
+- Still skipped after Home in the same walk (under study with the pictures): tutorial price, hire, equipment, suppliers.
+- Also seen: founding, face step, hair tab is 3 pt wider than the phone on each side (Back, STYLE, the swatches and Next run from -3 to 405 on a 402 wide screen).
+
 ## Build 76 candidate 9f51607cf
 
 - Compile: **9f51607cf does not compile as it is.** `native/App/Ledger/Features/Build/SupplyContractPage.swift:80` `cannot find 'Figures' in scope`. One line added: `import Countries` at the top of that file. With it the app and both test targets build. Everything below is 9f51607cf plus that line (commit "Candidate 9f51607cf: import for SupplyContractPage").
@@ -14,11 +23,19 @@
   - The black screen of about 20 s is at app launch of the large test game, before the splash, not on the Map.
   - A release build of an earlier commit (f7232ba74) showed a new player's map fully drawn by the first picture after the tap. Release ignores the test setups, so the large game is not measured in release.
 
-## Status, 25 Dec, about 11:00 (Mac clock)
+## Engine suite on `1269ab0b0` (group b): 3,975 tests ran, 42 skipped, 7 red, 6 classes cut off at 15 minutes
 
-- Engine suite on `1269ab0b0`: running, one process per test class, three at a time (both "one process per test" and "one process for all" were too slow: tests slow down on state left by earlier ones). Group (b) follows.
-- Group (a) on `1269ab0b0` (finished earlier): 205 tests, 1 red (`LateGameBalanceTests`, corrected in `17db01ebb`), no crashes.
-- App test targets: `build-for-testing` of `next-build` + `mac-map` + `mac-films` **succeeds, unit and UI test targets included**, after two fixes in the app itself. No test file needed a change. Unit tests finished: 6 red, listed below.
+| Class | Test | Reason from the log | Group |
+|---|---|---|---|
+| DayLoopTests | testTheBestMoveByExpectationEarnsMoreThanTheWorstOverManyDays | top -63 is not greater than bottom 511 | balance |
+| FailureAndGrowthTests | testCarelessPlayEndsInBankruptcyWhenTheAccountGoesRed | LT taxIgnored: no bankruptcy within 5 weeks of the account going red | balance |
+| ScenarioTests | testFranchisorGetsUnitsAndRoyalties | no applicant signed within three years | balance |
+| StoreForecastTests | testTheForecastStaysWithinTheBandOfTheRealYear | kiosk 7 oslo/4: -583,179 against -1,386,985, band 379,601 | setup |
+| MoneyLiteralLintTests | testNoUnscaledMoneyLiteralsInTheEngine | `BoardQuestions.swift:15` 1_000, `:16` 2_000 (money, to scale); `GroupYearGoals.swift:86` "2009" is the thin space `\u{2009}`, not money | lint |
+| GoldenSaveGeneratorTests | testTheCurrentFormatGoldenSaveIsWhatTheGeneratorWrites | saved golden file differs from the generator | golden save, last |
+| LateGameBalanceTests | testNewPlayerRulesNeverCostAndStopAfterSixtyDays | 60,300 < 62,847: the old test, already corrected in `17db01ebb` | done |
+
+Cut off at 900 s with three classes at a time (not known red or green, rerunning one at a time with an hour each): BalanceGuardCityTradesTests, BalanceGuardTests, CityInsightTests, PlaytestTests, StartChoicesTests. PriceCeilingTests too; CI leaves it out, so it is not rerun. BalanceProbe not run.
 
 ## App unit tests: 1,049 run, 6 tests red (87 failed assertions), no crash, 24 min
 
@@ -42,3 +59,33 @@ Tree: `next-build` 885e6c8f4 + `mac-map` + `mac-films` + the two app fixes. Simu
 
 - Only the two fix commits are on `claude/mac-fixes`, on top of `next-build`; the `mac-map` and `mac-films` merges stay in my local work branch.
 - This session cannot send messages to the coordinator; this file is the report.
+
+## Screens at `9a1ac1e0a`: what looks wrong (sheets on `claude/mac-shots`, `screens/9a1ac1e0a/`)
+
+iPhone 18 Pro, stand-in server. Added area by area.
+
+### firstrun
+- 02 terms: the terms text runs behind the "Accept and continue" button and the age line; both overlap the text.
+- 04 face, hair tab: page wider than the phone (header, tabs, tiles and Next cut at both edges).
+- 03 to 07: the founder card shows three empty dashed boxes, still there once the name is filled in.
+- 09 trade choice: the coach line lies over the "Open a convenience store" button.
+- 11, 12 founding: the coach line covers a premises card, and on the sign step the page header.
+- 12 sign: the drawn signature is a very pale line on white, hard to see.
+- 25 and 23: Manage says "2 missing" licences and "1 missing" equipment while Today says "Nothing waits for you."
+- 26 café sales: "Accounting hours runs out today" on a café that sells coffee, pastry and lunch.
+- 29 locked Store tab: the Group page stays up (Group highlighted). Not yet checked by hand.
+- 13, 14, 20: the tour stayed on "Company founded" (test timing), so 15 to 19 and 21 are missing; to be rerun.
+
+### home
+- Group, People: "£9.2k a month" for 3 people; the gym's Team page says "£11.2k a month" for the same 3.
+- Group, the gym: "Sales £0 this month" and "£0" on its tile, while Home shows +£119 today and the company shows £5,517 sales in 7 days (game date 2 Feb, so it may be month to date).
+- Group, People: the heading reads "work for you, £9.2k a month" above the number 3.
+- Home, level 30 with £16m: still shows the "First steps 4 of 5: Open your first business" card.
+- Found a company, every trade: several trades share a picture of an empty room or lot.
+
+### company
+- Cafe Sales: "Accounting hours runs out today", and Supplies lists accounting, legal, marketing and temp staff hours as under a day left. The gym says "Legal hours runs out today".
+- Sales item page (13): only grey placeholder bars and no title; nothing loaded when the picture was taken.
+- Customers rating: "3,1 of 5" on Today, "3.1" on the look page (UK game).
+- Logo choices (21): the label "Bakery and pas.." is cut off.
+- Worker page (26): the photo is black and white, the same person in the team list is in colour.

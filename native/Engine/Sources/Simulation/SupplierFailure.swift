@@ -37,6 +37,7 @@ public enum SupplierFailure {
         let good = GoodID(rawValue: m.value("data")["g"].string)
         switch pick["do"].string {
         case "once":
+            if ServiceHelp.isService(good) { return true }
             return GameEngine.orderOnce(&s, data: data, companyID: m.companyID, good: good, sellerID: pick["o"].string, quantity: m.value("data")["q"].int) == .done
         case "switch":
             if case .signed = GameEngine.choose(&s, data: data, companyID: m.companyID, good: good, sellerID: pick["o"].string) { return true }

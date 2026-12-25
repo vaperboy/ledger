@@ -33,9 +33,15 @@ struct SupplierListScreen: View {
             let models: [SupplierRowModel] = SupplierListModel.sorted(SupplierListModel.rows(offers: offers, current: current, cur: cur, places: places?.lines ?? [:], metres: places?.metres ?? [:]), by: sort, offers: offers)
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    header(row?.name ?? need.good, offers: offers, cur: cur, change: SupplierListModel.changeLine(e.goodWeeklyChange(good, companyID: companyID)))
+                    header(row?.name ?? need.good, read: e.supplierHeader(companyID: companyID, good: good), cur: cur)
                     abroad(e.localImport(companyID: companyID, good: good), cur: cur)
-                    ForEach(contracts) { (c: SupplierContractRow) in contract(c) }
+                    ForEach(contracts) { (c: SupplierContractRow) in contract(c, cur: cur) }
+                    if let cheaper = e.cheaperSupplier(companyID: companyID, good: good) {
+                        Text(SupplierListModel.cheaperLine(cheaper.sellerName, amount: MBMoneyFormat.price(cheaper.weeklySaving, cur).text))
+                            .mbText(.caption, color: MB.caution)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("suppliers-cheaper")
+                    }
                     if let row, row.ownStock > 0, current?.isOwn != true {
                         Button("Use my own") { useOwn() }
                             .buttonStyle(MBSecondaryButtonStyle(size: .small))
@@ -46,7 +52,7 @@ struct SupplierListScreen: View {
                         MBEmptyState.nothingYet(title: "Nobody is selling this right now.")
                             .accessibilityIdentifier("suppliers-empty")
                     } else {
-                        MBSegmented(selection: $sort, items: SupplierSort.allCases, title: \.title, label: "Sort suppliers", identifier: { "suppliers-sort-\($0.title)" })
+                        MBSegmented(selection: $sort, items: SupplierSort.offered(isService: row?.isService == true), title: \.title, label: "Sort suppliers", identifier: { "suppliers-sort-\($0.title)" })
                         LazyVStack(spacing: 0) {
                             ForEach(models) { (m: SupplierRowModel) in
                                 line(m, good: good, name: row?.name ?? need.good)
@@ -70,18 +76,19 @@ struct SupplierListScreen: View {
         }
     }
 
-    private func header(_ name: String, offers: [SupplierOffer], cur: Currency, change: String?) -> some View {
+    private func header(_ name: String, read: SupplierHeaderRead?, cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(name).mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("suppliers-need-title")
-            if let average = GameEngine.averageSupplierPrice(offers), let pack = offers.first {
+            if let read {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(MBMoneyFormat.price(average * Double(max(1, pack.packUnits)), cur).text)
+                    Text(MBMoneyFormat.price(read.packPrice, cur).text)
                         .mbText(.bigFigure, color: MB.inkBright)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    Text(["average per \(pack.packName)", change].compactMap { $0 }.joined(separator: ", ")).mbText(.caption, color: MB.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(read.captions, id: \.self) { (line: String) in
+                        Text(line).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .padding(.top, MB.Space.s)
                 .accessibilityElement(children: .combine)
@@ -102,9 +109,9 @@ struct SupplierListScreen: View {
         }
     }
 
-    private func contract(_ c: SupplierContractRow) -> some View {
+    private func contract(_ c: SupplierContractRow, cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(c.isOwn ? "Your own production supplies this" : "\(c.sellerName) supplies \(c.unitsPerWeek) a week, paid when ordered")
+            Text(SupplierListModel.contractLine(c, weekly: MBMoneyFormat.price(c.weeklyCost, cur).text))
                 .mbText(.caption, color: MB.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(c.coverage >= 1 ? "Covers the whole weekly need" : "Covers \(Figures.percent(c.coverage, decimals: 0)) of the weekly need")
@@ -154,7 +161,7 @@ struct SupplierListScreen: View {
     private func detail(_ m: SupplierRowModel) -> String {
         let reliability: String = SupplierListModel.reliabilityText(m.reliability)
         let delivery: String? = m.isService ? nil : m.deliveryDays == 1 ? "1 day" : "\(m.deliveryDays) days"
-        return [m.tag, m.place, reliability, delivery].compactMap { $0 }.joined(separator: " \u{00B7} ")
+        return [m.tag ?? m.character, m.place, reliability, delivery].compactMap { $0 }.joined(separator: " \u{00B7} ")
     }
 
     @ViewBuilder private func logo(_ m: SupplierRowModel, good: GoodID, name: String) -> some View {

@@ -212,6 +212,7 @@ struct HomePage: View {
     @State private var pending: PendingAction?
     @State private var room: HomeRoomID?
     @State private var part: HousePart?
+    @State private var unreachedRent: Double?
 
     var body: some View {
         let key: String = homeKey
@@ -305,9 +306,10 @@ struct HomePage: View {
         if h.isLet && !read.playerLet {
             Button("End the letting") { run { $0.stopLettingHome(homeKey) } }.buttonStyle(MBSecondaryButtonStyle())
         } else if !h.isMain && !h.isLet && !h.isRented {
-            Button(h.isLuxury ? "Let it on AirStay" : read.rentText) { run { $0.letHome(homeKey, monthlyRent: read.rent) } }
+            Button(h.isLuxury ? "Let it on AirStay" : read.rentText) { letOut(rent: read.rent) }
                 .buttonStyle(MBSecondaryButtonStyle())
                 .accessibilityIdentifier("home-let")
+            if unreachedRent != nil { MBEmptyState.error(title: CityWords.unreachable, retry: { letOut(rent: read.rent) }) }
         }
         if online.isSignedIn {
             HomeShowControl(homeKey: homeKey)
@@ -339,6 +341,17 @@ struct HomePage: View {
             .accessibilityIdentifier("home-sell")
         if let why = read.saleBlocked {
             Text(why).mbText(.caption, color: MB.inkSoft)
+        }
+    }
+
+    private func letOut(rent: Double) {
+        unreachedRent = nil
+        Task { @MainActor in
+            if let ref = store.engine?.home(homeKey)?.buildingRef, await !store.cityReachable(for: ref) {
+                unreachedRent = rent
+                return
+            }
+            run { $0.letHome(homeKey, monthlyRent: rent) }
         }
     }
 

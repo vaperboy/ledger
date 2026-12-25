@@ -15,15 +15,11 @@ struct RankHeader: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: MB.Space.s) {
-                MBAppBack()
-                Spacer(minLength: 0)
-                MBAppTools(place: "Rankings")
-            }
-            .mbHeaderRow()
-            tabs.padding(.horizontal, MB.Space.stageSide)
+        HStack(spacing: MB.Space.xs) {
+            MBAppBack()
+            tabs
         }
+        .mbHeaderRow(inset: MB.Space.s)
         .padding(.bottom, MB.Space.xxs)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .contain)
@@ -31,11 +27,11 @@ struct RankHeader: View {
     }
 
     private var tabs: some View {
-        HStack(spacing: MB.Space.s) {
+        HStack(spacing: MB.Space.xs) {
             ForEach(RankView.allCases, id: \.self) { (v: RankView) in
-                tab(v.rawValue, isOn: selection.tab != .reviews && view == v, identifier: "board-view-\(v.rawValue.lowercased())") {
+                tab(v.rawValue, isOn: selection.tab != .reviews && !selection.boardHelpful && view == v, identifier: "board-view-\(v.rawValue.lowercased())") {
                     view = v
-                    selection.tab = .board
+                    selection.openBoard()
                 }
             }
             if reviewsOpen {

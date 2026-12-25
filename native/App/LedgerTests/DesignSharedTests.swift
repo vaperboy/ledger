@@ -154,7 +154,8 @@ final class DesignSharedTests: XCTestCase {
         XCTAssertEqual(lease.figureLabel, "You save")
         XCTAssertEqual(lease.figure, 23700)
         XCTAssertEqual(OfferChoice.no, "No thanks")
-        XCTAssertEqual(OfferChoice.warning, "Gone when you press Next day")
+        XCTAssertEqual(OfferChoice.warning(daysLeft: 1), "Last day: it ends when you press Next day")
+        XCTAssertEqual(OfferChoice.warning(daysLeft: nil), "Open until you answer")
     }
 
     func testACompanyWithoutALogoStillHasAPictureOnItsChoice() throws {

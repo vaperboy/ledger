@@ -1,4 +1,4 @@
-# Rule choices
+# Rule choices made without the owner (owner may overrule)
 
 ## 25 Dec: manager behind target
 - A manager behind target offers up to three things: more money to work with, more time, an easier target. Why: these are the three a real owner gives, and each already maps to something the manager is judged or limited by.
@@ -6,3 +6,42 @@
 - More time lasts to the first month end at least 4 weeks away: that month end cannot lower how much they like the job, count as a bad month or start the "do we keep them" talk; liking the job rises by 4 at once. Why: months are 4 or 5 weeks, so this always covers one judgment.
 - An easier target is half way between today and the old target (profit), or one tenth of a star up (rating). Why: half way is a step a ten-year-old can follow and is never "already done".
 - Stepping in for a week was not added. Why: a company with a manager takes none of the owner's hours, so it would need a second rule for the same thing; the three above cover support and time.
+- "Use this price" compares whole cents inside the slider's range with the saved price. Why: a price outside today's range, or a fraction of a cent, is not something the player changed.
+- The price page names a wages-and-rent loss only when the item keeps less than nothing after wages, rent and other costs and the last 7 days would lose money at that margin. Why: one weak item in a company that earns is not "the company loses money".
+
+## 25 Dec: day moves and offers
+- A company that serves less than one customer on a usual day gets no day card: nothing a single day does can be counted in part-customers by a player.
+- A day card needs at least 50 kr (scaled to the country) at stake in one of its two options: below that there is nothing worth stopping a player for. The owner's "+13 kr" is under it; 100 kr would have removed the card from starting cafés.
+- Flyers cost 5% of the day's expected sales and never less than 100 kr (scaled to the country): about what printing 100 leaflets costs.
+- No move or paid press story is promised a whole customer any more; the expected part of a customer is booked by chance, so the average equals the card.
+- A change under one customer is written as "about 6 in 100 fewer customers", which a ten-year-old can follow.
+- An offer is open for 7 game days, the day it arrives included, as a written quote usually is; it then leaves with an inbox note. It also leaves early if it can no longer be honoured.
+- An offer saved before this change has no end day and stays until answered: nothing is taken away from an old save.
+- No offer is made when its money is under the same 50 kr, or when a press story would not be expected to earn back its fee.
+- A new offer pops up once, on the day it arrives; after that it waits under "Needs you" on Home and on the company page, so it does not nag every day.
+- The third button stays as the quiet "Decide later" (the ruling asked for one), renamed from "Later".
+- News is off Home altogether, as claude/w-o-home-inbox did it: the bell and the Inbox carry the messages, so nothing is shown twice.
+- The 90-day season is not changed here: it is already built on claude/w-v-plans (decision D111), with its server files; doing it twice would collide.
+
+## 25 Dec: day report
+- Day report costs: a day carries one seventh of each item the last weekly run booked, because those are the bills that come back every week.
+- Day report one-offs: oth, acc and fin payments booked during the day outside the weekly run get their own line 'One-off costs', because they will not come back.
+- Day report payments made by hand between two days stay out of the day result, as before, and are listed by name under 'Cash changed today'.
+- Day report weekly true-up: the gap between what the days counted and what the week booked is its own line 'Last week's final count', so no cost line swells on that day.
+- Day report loss: when no proven cause explains a loss, the sentence gives money out, money in and the biggest cost, because those are always true.
+
+## 25 Dec: services and suppliers
+- Bought hours are paid as they are used and billed with the other running costs: that is how a real firm is invoiced. Your own firm is paid at once, as before.
+- Hours beyond the contract, or with no contract, cost 1.5 times the list price: the rule that already existed.
+- Hours in stock in an old save are paid back at what they cost, to the business that held them: nobody loses money and nothing is charged twice.
+- Power is treated like the other bought services: nobody keeps electricity on a shelf.
+- Traders are named from the country's own word lists (for example "... Supply", "... & Co"): made-up people no longer front a sale of goods.
+- This replaces "Government imports" (14 Dec) for computer goods sellers only, following 19 Dec (computer players appear as players). Machines and land stay the government's.
+- For hours the last-resort seller is "Government help desk": nobody imports an hour of accounting.
+- The Marketplace shows goods sellers under the same names as Suppliers: one seller, one name.
+- A weekly order smaller than a pack is priced per piece, hour, kg or litre; "pcs" is written "pieces".
+- The sales line stays weekly history and is labelled so: seven daily points say less than twelve weeks.
+- Sales under one a day are counted by the week.
+- With no premises of your own, distance in your town is measured from the city centre.
+- "Would cost less" appears only for a seller that covers as much of the need and saves at least 1 a week.
+- While the server lacks warehouse renting, the renting part is hidden without a message: there is nothing the player can do.

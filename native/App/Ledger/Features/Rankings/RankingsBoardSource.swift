@@ -5,15 +5,6 @@ import GameCore
 
 enum LeaderboardScope: String, CaseIterable, Sendable {
     case global, city, country, friends
-
-    var title: String {
-        switch self {
-        case .global: return "World"
-        case .city: return "Nearby"
-        case .country: return "Country"
-        case .friends: return "Friends"
-        }
-    }
 }
 
 protocol LeaderboardService: Sendable {
@@ -47,7 +38,78 @@ enum BoardRankMemory {
 }
 
 enum RankView: String, CaseIterable, Hashable, Sendable {
-    case nearby = "Nearby", world = "World", friends = "Friends"
+    case nearby = "Nearby", country = "Country", world = "World", friends = "Friends"
+
+    var scope: LeaderboardScope {
+        switch self {
+        case .nearby: return .city
+        case .country: return .country
+        case .world: return .global
+        case .friends: return .friends
+        }
+    }
+
+    var line: String {
+        switch self {
+        case .nearby: return "In your city"
+        case .country: return "In your country"
+        case .world: return "In the whole world"
+        case .friends: return "Among your friends"
+        }
+    }
+
+    var listTitle: String {
+        switch self {
+        case .world, .country: return "Top players"
+        case .nearby, .friends: return rawValue
+        }
+    }
+}
+
+enum RankPick: String, CaseIterable, Hashable, Sendable {
+    case weekProfit, netWorth, tradingResult, helpful
+
+    init(_ kind: LeaderboardKind, helpful: Bool) {
+        if helpful {
+            self = .helpful
+            return
+        }
+        switch kind {
+        case .weekProfit: self = .weekProfit
+        case .netWorth: self = .netWorth
+        case .tradingResult: self = .tradingResult
+        }
+    }
+
+    var kind: LeaderboardKind? { LeaderboardKind(rawValue: rawValue) }
+
+    var title: String {
+        switch self {
+        case .weekProfit: return "Profit"
+        case .netWorth: return "Richest"
+        case .tradingResult: return "Shares"
+        case .helpful: return "Helpers"
+        }
+    }
+}
+
+enum RankBoardNotice: Equatable {
+    case quiet, empty, alone
+
+    static func of(rows: Int, count: Int, hasYou: Bool, friendsView: Bool, friendCount: Int) -> RankBoardNotice {
+        if rows == 0 { return .empty }
+        if count <= 1 && hasYou && (!friendsView || friendCount == 0) { return .alone }
+        return .quiet
+    }
+}
+
+enum RankJoin {
+    static func line(weeksLeft: Int?, daysLeft: Int?) -> String? {
+        var parts: [String] = []
+        if let w = weeksLeft, w > 0 { parts.append(w == 1 ? "1 game week" : "\(w) game weeks") }
+        if let d = daysLeft, d > 0 { parts.append(d == 1 ? "1 day" : "\(d) days") }
+        return parts.isEmpty ? nil : "You join this board in " + parts.joined(separator: " and ")
+    }
 }
 
 enum RankWeek {

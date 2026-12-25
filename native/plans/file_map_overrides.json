@@ -614,10 +614,13 @@
     "0511_rankings_waiting_moves_and_race_stake.sql",
     "0532_race_counts_at_least_four_weeks.sql",
     "0533_company_earnings_need_real_days.sql",
-    "0534_best_profit_counts_own_companies.sql"
+    "0534_best_profit_counts_own_companies.sql",
+    "0571_race_stake_settles_itself.sql",
+    "0572_board_join_distance.sql"
    ],
    "sqltests": [
     "rankings_waiting_and_stake.sql",
+    "board_join_distance.sql",
     "net_worth_company_records.sql",
     "board_history.sql",
     "profile_extras.sql",

@@ -342,6 +342,7 @@ final class FriendPlayModel {
         var mine = 0.0
         var claimedGoalWeek = 0
         var baseWeek: Int? = nil
+        var boughtBase: Double? = nil
         var span: Int? = nil
         var boughtBase: Double? = nil
         var pendingSpan: Int? = nil
