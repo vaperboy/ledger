@@ -122,6 +122,7 @@ public enum CompanyKey {
     public static let shareholders = "holders"
     public static let shelf = "shelf"
     public static let softwareProducts = "swp"
+    public static let brandActions = "bact"
     public static let staffingPlan = "stfPlan"
     public static let orderGenerosity = "supGen"
     public static let successors = "succ"

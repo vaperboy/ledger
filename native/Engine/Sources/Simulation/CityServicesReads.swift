@@ -17,6 +17,7 @@ public struct CityServiceJob: Codable, Equatable, Sendable, Identifiable {
     public var trades: [String]
     public var openedAt: Double
     public var expiresAt: Double
+    public var poster: String? = nil
 
     public var mark: CityJobMark {
         CityJobMark(id: id, placeID: placeID, kind: kind, openedHour: Int(openedAt / 3600), dueHour: Int(expiresAt / 3600))

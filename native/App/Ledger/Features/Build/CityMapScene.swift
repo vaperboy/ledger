@@ -240,6 +240,7 @@ final class CityMapScene: Sendable {
     var traffic: [CityMapTrafficLine] = []
     var bare = false
     var tags: [CityMapTag] = []
+    var overview: CGImage?
 
     init(places: [CityPlaceRead], filtering: Bool, matches: (CityPlaceRead) -> Bool, price: (CityPlaceRead) -> String,
          light: CityMapLight, serial: Int, art: (CityPlaceRead, ArtSlot) -> ArtShape? = { _, _ in nil },
@@ -506,7 +507,7 @@ final class CityMapScene: Sendable {
         props = furniture
         people = walkers
         houses = Set(places.filter { $0.place.residents() > 0 }.map(\.id))
-        order = drawn.enumerated().sorted { ($0.element.depth, $0.offset) < ($1.element.depth, $1.offset) }.map(\.element.what)
+        self.order = drawn.enumerated().sorted { ($0.element.depth, $0.offset) < ($1.element.depth, $1.offset) }.map(\.element.what)
         index = Dictionary(made.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
         roads = lanes
         junctions = crossings
@@ -652,6 +653,14 @@ final class CityMapScene: Sendable {
     }
 
     func footprint(_ id: String) -> [CGPoint] {
+        let walker: [Substring] = id.split(separator: "|")
+        if walker.count == 3 && walker[0] == "walker", let number = Int(walker[1]), people.indices.contains(number) {
+            let feet: CGPoint = point(people[number].x, people[number].y)
+            return (0..<24).map { (turn: Int) -> CGPoint in
+                let angle: Double = Double(turn) / 24 * 2 * Double.pi
+                return CGPoint(x: Double(feet.x) + 6 * cos(angle), y: Double(feet.y) - 4 + 9 * sin(angle))
+            }
+        }
         guard let at = index[id] else { return [] }
         return lot(items[at])
     }

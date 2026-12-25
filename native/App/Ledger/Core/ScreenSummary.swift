@@ -18,16 +18,39 @@ extension GameStore {
         return held
     }
 
+    func laterSummary<S: ScreenSummary>(_ key: String, stamp: String = "", live: Bool = true, _ build: @escaping @Sendable (GameEngine) -> S) -> S? {
+        _ = preparedSummaries
+        guard let raw = keptSummaries[key], let held = raw as? S else {
+            prepare(key, stamp: stamp, build)
+            return nil
+        }
+        if live { prepare(key, stamp: stamp, build) }
+        return held
+    }
+
+    func readySummary<S: ScreenSummary>(_ key: String, stamp: String = "", _ build: @escaping @Sendable (GameEngine) -> S) async -> S? {
+        prepare(key, stamp: stamp, build)
+        while keptSummaries[key] == nil && preparing[key] != nil && !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        return keptSummaries[key] as? S
+    }
+
     func prepare<S: ScreenSummary>(_ key: String, stamp: String = "", _ build: @escaping @Sendable (GameEngine) -> S) {
         guard let e = engine else { return }
         let wanted: String = "\(revision).\(stamp)"
         guard keptStamps[key] != wanted, preparing[key] != wanted else { return }
         preparing[key] = wanted
+        let game: Int = preparingGame
         Task { @MainActor [weak self] in
             let made: S = await Task.detached(priority: .userInitiated) { build(e) }.value
-            guard let self, self.preparing[key] == wanted else { return }
-            self.keep(made, key: key, stamp: stamp)
-            if wanted == "\(self.revision).\(stamp)" { self.seedMemo("summary.\(key).\(stamp)", made) }
+            guard let self, self.preparingGame == game else { return }
+            if self.preparing[key] == wanted {
+                self.keep(made, key: key, stamp: stamp)
+                if wanted == "\(self.revision).\(stamp)" { self.seedMemo("summary.\(key).\(stamp)", made) }
+            } else if self.keptSummaries[key] == nil {
+                self.keptSummaries[key] = made
+            }
             self.preparedSummaries &+= 1
         }
     }

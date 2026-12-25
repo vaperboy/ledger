@@ -58,6 +58,8 @@ struct CityMapView: View {
     @State private var aim = CityMapAim()
     @State private var entry = CityMapEntry()
     @State private var drawn: CityMapScene?
+    @State private var drawnKey: CityKey?
+    @State private var lastView: (key: CityKey, image: UIImage)?
     @State private var jobsOnly = false
     @State private var centres: [CityCentreRow] = []
     @State private var showsVans = false
@@ -67,19 +69,24 @@ struct CityMapView: View {
     var body: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
         let held: CityMapSummary? = store.cityMapShown(key, live: tabActive)
-        let prepares: Bool = tabActive || (drawn == nil && CitySceneKeep.scene(key) == nil)
+        let prepares: Bool = tabActive || (drawnKey != key && CitySceneKeep.scene(key) == nil)
         let job: CitySceneJob? = prepares ? held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour, layer: layer) } : nil
         let vans: [CityVan] = showsVans && !listed ? onTheRoad(hour: hour) : []
         ZStack(alignment: .top) {
-            CityMapGlass.ground.ignoresSafeArea()
-            if let held, let scene = drawn ?? CitySceneKeep.scene(key) {
-                if listed {
+            if let scene = drawn ?? CitySceneKeep.scene(key) {
+                if listed, let held {
                     CityPlaceList(summary: held, filter: filter, need: need, top: headerHeight) { (id: String) in show(id) }
                 } else {
-                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene), vans: vans, marks: vans.isEmpty ? [:] : vanMarks) { (id: String?) in pick(id) }
+                    CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene, held), vans: vans, marks: vans.isEmpty ? [:] : vanMarks, ring: walkRing, keeps: key) { (id: String?) in pick(id) }
                         .accessibilityLabel("City map")
                         .ignoresSafeArea()
                 }
+            } else if let lastView, lastView.key == key {
+                Color.clear
+                    .overlay { Image(uiImage: lastView.image).resizable().scaledToFill() }
+                    .clipped()
+                    .ignoresSafeArea()
+                    .accessibilityHidden(true)
             } else {
                 MBSkeletonCard(kind: .strip)
                     .padding(MB.Space.page)
@@ -87,7 +94,7 @@ struct CityMapView: View {
             }
             header(vans: vans.count)
                 .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.height } action: { (now: CGFloat) in headerHeight = now }
-            if let held, drawn != nil || CitySceneKeep.scene(key) != nil {
+            if let held {
                 if !listed {
                     bottom(held)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -95,15 +102,23 @@ struct CityMapView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { CityMapGlass.ground.ignoresSafeArea() }
         .mbPhoneStyle(MBAppLook.land)
         .mbLive(topics: [.city(key.text)], screen: .other) { await CityShared.shared.load(key) }
         .task(id: job?.stamp) {
             guard let job else { return }
-            if drawn == nil && CitySceneKeep.scene(key) == nil, let early = await CitySceneKeep.early(key, job: job), !Task.isCancelled, drawn == nil { drawn = early }
-            guard let made = await CitySceneKeep.refresh(key, job: job) else { return }
-            drawn = made
+            if drawnKey != key && CitySceneKeep.scene(key) == nil, let early = await CitySceneKeep.early(key, job: job), !Task.isCancelled, drawnKey != key { present(early) }
+            await CitySceneKeep.settle(key)
+            if let kept = CitySceneKeep.scene(key), drawnKey != key || kept.serial > (drawn?.serial ?? 0), !Task.isCancelled { present(kept) }
+            if drawnKey == key, drawn?.bare == false { try? await Task.sleep(nanoseconds: 250_000_000) }
+            guard !Task.isCancelled, let made = await CitySceneKeep.refresh(key, job: job) else { return }
+            present(made)
         }
-        .onChange(of: key) { drawn = nil }
+        .task(id: "last." + key.text) {
+            let wanted: CityKey = key
+            let image: UIImage? = await Task.detached(priority: .userInitiated) { CityMapLastView.load(wanted) }.value
+            if let image { lastView = (wanted, image) }
+        }
         .navigationDestination(item: $roadPage) { (page: RoadPage) in RoadPageView(page: page, key: key) }
         .task(id: "roads." + key.text) { await RoadStore.shared.load(key, store: store) }
         .task(id: "centres." + key.text) {
@@ -115,6 +130,8 @@ struct CityMapView: View {
             await CityFlips.shared.load(country: key.countryCode, service: online.service)
         }
         .task(id: key) {
+            _ = await store.cityMapReady(key)
+            if Task.isCancelled { return }
             if entry.aims(key) {
                 selection = focus ?? selection
                 aim = CityMapAim(placeID: focus ?? firstOwn(), serial: aim.serial + 1)
@@ -138,15 +155,27 @@ struct CityMapView: View {
         }
     }
 
+    private func present(_ scene: CityMapScene) {
+        let moved: Bool = drawnKey != nil && drawnKey != key
+        drawn = scene
+        drawnKey = key
+        if moved { aim = CityMapAim(placeID: focus ?? firstOwn(), serial: aim.serial + 1) }
+    }
+
+    private var walkRing: Double? {
+        guard let selection, let place = store.cityMapSummary(key)?.read?.place(selection), place.place.floorM2 > 0, place.place.kind != .house else { return nil }
+        return Double(CityNeighbourhood.walkMetres()) / Double(CityPlace.cellM2).squareRoot()
+    }
+
     private var fetchStamp: String {
-        let own: [String] = store.cityMapSummary(key)?.read?.places.filter { $0.status == .mine }.map(\.id).sorted() ?? []
+        let own: [String] = store.cityMapKept(key)?.read?.places.filter { $0.status == .mine }.map(\.id).sorted() ?? []
         let week: Int = store.engine?.state.week ?? 0
         return key.text + "." + String(week) + "." + own.joined(separator: ",")
     }
 
-    private func pins(_ scene: CityMapScene) -> [CityJobPin] {
+    private func pins(_ scene: CityMapScene, _ summary: CityMapSummary?) -> [CityJobPin] {
         var jobs: [CityJobPin] = jobsOnly || filter == .all ? CityJobPin.pins(CityServicesModel.shared.jobs[key] ?? []) : []
-        if filter == .all && !jobsOnly, let held = store.cityMapSummary(key)?.read {
+        if filter == .all && !jobsOnly, let held = summary?.read {
             let flips: [String: HomeFlip] = CityFlips.shared.placed(key: key, homeCity: store.engine?.state.player.cityID ?? "", places: held.places)
             let marked = Set(jobs.map(\.placeID))
             jobs += CityJobPin.runDownPins(flips.filter { HomeFlipStage.of($0.value) == .worn && !marked.contains($0.key) }.map(\.key))
@@ -288,7 +317,7 @@ struct CityMapView: View {
     }
 
     private func firstOwn() -> String? {
-        store.cityMapSummary(key)?.read?.places.first { $0.status == .mine }?.id
+        store.cityMapKept(key)?.read?.places.first { $0.status == .mine }?.id
     }
 
     private func pick(_ id: String?) {

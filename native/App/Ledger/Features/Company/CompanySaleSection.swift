@@ -302,9 +302,7 @@ struct CompanyBidBar: View {
                     .accessibilityIdentifier("mk-bid-withdraw")
             }
         }
-        .modifier(MBPopupModifier(key: "mk-counter-sign", priority: .confirm, active: signing,
-                                  draw: .drawer(title: "", detent: .fit, bleed: false, paper: false),
-                                  onClose: { signing = false }, onDismiss: nil, card: { signCard(offer) }))
+        .mbSheet(isPresented: $signing, detent: .page, paper: true) { signCard(offer) }
     }
 
     @ViewBuilder private func signCard(_ offer: ServerBusinessListing) -> some View {

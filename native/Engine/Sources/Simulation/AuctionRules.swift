@@ -31,7 +31,10 @@ public struct Auction: Codable, Equatable, Identifiable, Sendable {
     public var extensions = 0
     public var status: Status = .live
     public var soldFor: Int?
+    public var bidders: Int?
+    public var limit: Int?
 
+    public var bidderCount: Int { bidders ?? Set(bids.map(\.bidder)).count }
     public var currentPrice: Int { bids.last?.amount ?? startPrice }
     public var leader: String? { bids.last?.bidder }
     public var reserveMet: Bool { reserve == nil || currentPrice >= (reserve ?? 0) && !bids.isEmpty }
@@ -66,6 +69,7 @@ extension AuctionError: LocalizedError {
 public enum AuctionRules {
     public static let feePercent = 10
     public static let antiSnipeWindow: Double = 120
+    public static let quietForComputers: Double = 60
     public static let bidExtension: Double = 15
     public static let maxExtensions = 12
     public static let minimumStartPrice = 1
@@ -241,7 +245,30 @@ public struct AuctionBook: Codable, Equatable, Sendable {
         let ext = AuctionRules.extendedEnd(endsAt: a.endsAt, extensions: a.extensions, bidAt: now)
         auctions[i].bids.append(AuctionBid(bidder: bidder, amount: amount, at: now))
         if ext.extended { auctions[i].endsAt = ext.end; auctions[i].extensions += 1 }
+        if bidder != me { raiseForMe(i, now: now) }
         return (ext.extended, auctions[i].endsAt)
+    }
+
+    private mutating func raiseForMe(_ i: Int, now: Double) {
+        guard let limit = auctions[i].limit, auctions[i].leader != me else { return }
+        let next: Int = AuctionRules.minimumBid(auctions[i])
+        if next <= limit { auctions[i].bids.append(AuctionBid(bidder: me, amount: next, at: now)) }
+    }
+
+    @discardableResult
+    public mutating func setLimit(_ auctionID: String, limit: Int, now: Double, cash: Int) throws -> Bool {
+        guard let i = index(auctionID), auctions[i].isLive(at: now) else { throw AuctionError.notLive }
+        let a: Auction = auctions[i]
+        if a.seller == me { throw AuctionError.sellerCannotBid }
+        if linked(a.seller, me) { throw AuctionError.linkedAccount }
+        let leading: Bool = a.leader == me
+        let least: Int = leading ? a.currentPrice : AuctionRules.minimumBid(a)
+        if limit < least { throw AuctionError.tooLow(minimum: least) }
+        let free: Int = available(cash: cash) + (leading ? a.currentPrice : 0)
+        if limit > free { throw AuctionError.notEnoughCash(missing: limit - free) }
+        if !leading { try place(auctionID, bidder: me, amount: least, now: now, cash: cash) }
+        auctions[i].limit = limit
+        return !leading
     }
 
     public mutating func buyNow(_ auctionID: String, buyer: String, now: Double, cash: Int = 0) throws {
@@ -380,6 +407,7 @@ public enum AuctionMarket {
         let ceiling: Double = botCeiling(a, priceLevel: priceLevel)
         var p: Double = 0.025 * appetite
         let left: Double = a.endsAt - t
+        if a.leader == book.me && left <= AuctionRules.quietForComputers { return }
         if left < 300 { p += 0.10 * appetite }
         if a.leader == book.me { p += 0.07 * appetite }
         if a.bids.isEmpty && left > a.duration.seconds * 0.5 { p *= 0.5 }

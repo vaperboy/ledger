@@ -15,6 +15,7 @@ import Simulation
     private(set) var jobs: [CityKey: [CityServiceJob]] = [:]
     private(set) var agentJobs: [CityAgentJob] = []
     private(set) var unavailable = false
+    private(set) var problem: String?
     private(set) var sending = false
     @ObservationIgnored private var owner: String?
     @ObservationIgnored private var tried: Set<String> = []
@@ -46,12 +47,14 @@ import Simulation
         let held: CityServiceInbox
         do {
             held = try await server.cityServiceInbox()
-        } catch OnlineError.notFound {
+        } catch OnlineError.notFound, OnlineError.notAvailable {
             unavailable = true
             return
         } catch {
+            problem = CityServiceAction.words(error)
             return
         }
+        problem = nil
         inbox = held
         more = try? await server.cityServiceMore()
         agentJobs = (try? await server.cityAgentJobs()) ?? agentJobs

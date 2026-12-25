@@ -18,10 +18,11 @@ final class MBScaleTests: XCTestCase {
     }
 
     func testMetrics() {
-        XCTAssertEqual(MB.Space.page, 18)
+        XCTAssertEqual(MB.Space.page, 16)
+        XCTAssertEqual(MB.Space.card, 12)
         XCTAssertEqual(MB.Space.gutter, 10)
         XCTAssertEqual(MB.Space.l, 14)
-        XCTAssertEqual(MB.Space.xl, 26)
+        XCTAssertEqual(MB.Space.xl, 20)
         XCTAssertEqual(MB.Space.row, 44)
         XCTAssertEqual(MB.Radius.card, 14)
         XCTAssertEqual(MBButtonSize.large.height, 40)
@@ -40,6 +41,18 @@ final class MBScaleTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(MB.Space.touch, 44)
         for size in [MBButtonSize.large, .compact] { XCTAssertGreaterThanOrEqual(size.height + size.touchInset * 2, 44) }
         XCTAssertEqual(MBTextRole.barLabel.size, 12)
+    }
+
+    func testFreeSizesStayOnTheRamp() {
+        for size in stride(from: CGFloat(11), through: 72, by: 0.5) {
+            XCTAssertLessThanOrEqual(MBFaceRamp.fitted(size), size)
+            XCTAssertLessThanOrEqual(MBFaceRamp.fitted(size), MBFaceRamp.fitted(size + 0.5))
+        }
+        XCTAssertEqual(MBFaceRamp.fitted(13), 13)
+        XCTAssertEqual(MBFaceRamp.fitted(17), 15)
+        XCTAssertEqual(MBFaceRamp.fitted(22), 20)
+        XCTAssertEqual(MBFaceRamp.fitted(42), 30)
+        XCTAssertEqual(MBFaceRamp.fitted(72), 40)
     }
 
     func testBankCardAspect() throws {

@@ -26,6 +26,34 @@ final class CompanyPagesReadTests: XCTestCase {
         XCTAssertFalse(form.renewalDue)
     }
 
+    func testAHeldLicenceIsValidUntilItsOwnDateAndSaysWhenThatIsClose() throws {
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
+        func hold(_ bought: Int, due: Double = 0) {
+            e.update { s, _, _ in
+                guard let i = s.companyIndex(id) else { return }
+                var docs = s.companies[i].value(CompanyKey.documents)
+                docs["alcohol_serving"] = .object(["st": "ok", "ok": .number(Double(bought)), "due": .number(due)])
+                s.companies[i].set(CompanyKey.documents, docs)
+                s.week = 60
+            }
+        }
+        hold(20)
+        var form = try XCTUnwrap(e.documentForm(companyID: id, documentID: "alcohol_serving"))
+        XCTAssertEqual(form.validUntilWeek, 72)
+        XCTAssertEqual(form.weeksValid, 12)
+        XCTAssertFalse(form.renewalSoon)
+        hold(15)
+        form = try XCTUnwrap(e.documentForm(companyID: id, documentID: "alcohol_serving"))
+        XCTAssertEqual(form.validUntilWeek, 67)
+        XCTAssertTrue(form.renewalSoon)
+        hold(8, due: 2)
+        form = try XCTUnwrap(e.documentForm(companyID: id, documentID: "alcohol_serving"))
+        XCTAssertTrue(form.renewalDue)
+        XCTAssertEqual(form.validUntilWeek, 63, "an unpaid renewal lapses three weeks later")
+        XCTAssertFalse(form.renewalSoon)
+    }
+
     func testAnUnheldLicenceHasNoRenewalDate() throws {
         var e = try ScenarioTests.engine()
         let id = ScenarioTests.start(&e, "cafe")

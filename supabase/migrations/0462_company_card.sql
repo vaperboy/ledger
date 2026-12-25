@@ -12,3 +12,7 @@ begin
 end $$;
 revoke execute on function public.city_company_card(text) from public, anon;
 grant execute on function public.city_company_card(text) to authenticated;
+
+insert into private.gate_rules (rpc, per_minute, per_day, needs_apple, needs_attest) values
+  ('city_company_card', 60, 2000, false, false)
+on conflict (rpc) do nothing;

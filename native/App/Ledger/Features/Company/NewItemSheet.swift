@@ -37,6 +37,10 @@ struct NewItemChoice: Equatable, Identifiable {
         names.isEmpty ? "No supplier yet" : "From " + names.joined(separator: ", ")
     }
 
+    static func materialLine(_ material: String, _ supplier: String?) -> String {
+        supplier.map { "\(material) from \($0)" } ?? "\(material), no supplier yet"
+    }
+
     static func usesLine(_ uses: [String]) -> String {
         uses.isEmpty ? "Nothing to buy" : "Uses the " + uses.map { $0.lowercased() }.joined(separator: " and ") + " you have"
     }
@@ -149,7 +153,7 @@ struct NewItemSheet: View {
             }
             MBRowStack {
                 if p.materialCost > 0 {
-                    MBRow(title: isService ? "Supplies" : "Materials", subtitle: NewItemChoice.supplierLine(p.suppliers),
+                    MBRow(title: isService ? "Supplies" : "Materials", subtitle: p.material.map { (m: String) -> String in NewItemChoice.materialLine(m, p.supplier) } ?? NewItemChoice.supplierLine(p.suppliers),
                           leading: { MBIconView(.tag, size: MB.Icon.m, color: MB.brass) },
                           trailing: { Text(itemAmount(p.materialCost, cur)).mbText(.rowFigure, color: MB.ink) })
                 }
