@@ -27,6 +27,7 @@ struct LandmarkRow: Decodable, Equatable, Identifiable, Sendable {
     var materials: [LandmarkMaterial]
     var upkeep: Double
     var upkeepPaid: Bool
+    var paidUntil: Double?
     var openedAt: String?
     var funders: [LandmarkFunder]
     var suppliers: [String]

@@ -9,14 +9,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 996, engine 1041, tours 80, migrations 295, server functions 12, SQL tests 207.
+- Files read: app 996, engine 1041, tours 80, migrations 298, server functions 12, SQL tests 208.
 - Shared infrastructure files (design system, core, test kits; not a feature): 349.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 86 | 24 | 46 | 4 |
-| Map | tab | 86 | 24 | 46 | 4 |
+| Map | tab | 86 | 24 | 47 | 4 |
+| Map | tab | 86 | 24 | 47 | 4 |
 | Group | tab | 20 | 0 | 0 | 2 |
 | Home | tab | 44 | 0 | 2 | 29 |
 | Phone | tab | 6 | 0 | 0 | 0 |
@@ -44,13 +44,13 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 3 |
 | Decisions, events, news | system | 3 | 34 | 2 | 0 |
-| Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look | system | 2 | 2 | 4 | 0 |
+| Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look | system | 2 | 2 | 5 | 0 |
 | Map: plots, construction, buildings, letting empty land | system | 0 | 55 | 3 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | Building together: shopping centre with anchor, joint build (land, builder, lender), old landmarks, pop-up places | system | 1 | 6 | 0 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | system | 1 | 2 | 3 | 0 |
-| Traffic, jams, road money, road projects, taking a plot, lawsuits | system | 5 | 2 | 4 | 0 |
+| Traffic, jams, road money, road projects, taking a plot, lawsuits | system | 5 | 2 | 5 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
 | Chains (more locations) | system | 2 | 3 | 0 | 0 |
 | Group view, boardroom, owners | system | 0 | 3 | 3 | 0 |
@@ -109,8 +109,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:LateGame/Resources/`: late_game.json
   - `E:Property/City/Life/`: AreaCrowds, AreaEnvironment, AreaInputs, AreaMapLayers, AreaResources, AreaRise, AreaRisk, AreaStreets, AreaTraffic, AreaTuning, AreaWhy
   - `E:Simulation/`: CityAreaLife, CityAreaView
-- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages, 0408_city_money_is_game_money, 0431_goods_deal_fee_game_money, 0432_city_link_holding, 0450_city_service_lapsed_jobs, 0460_museum_loans, 0461_agents_let_homes_and_sender_rating, 0462_company_card, 0490_service_job_poster, 0491_centre_shop_rents, 0492_funding_friend_towns, 0495_museum_likes, 0497_company_first_seen, 0512_city_shop_tax_figures, 0516_city_raw_goods_land
-- Server SQL tests: cheat_city_alts, cheat_city_auction, cheat_city_currency, cheat_city_sealed, cheat_city_sold_twice, cheat_city_stuck, city_actions, city_agent_letting, city_build, city_company_card, city_layout, city_link_holding, city_live, city_money, city_noise, city_race, city_service_deals, city_service_poster, city_services, city_shared_rules, city_shop_tax_figures, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_friend_towns, funding_pages, goods_deal_fee_abroad, late_game, late_game_app_reads, late_game_pushes, museum_loans, shared_land, social_extras, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
+- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages, 0408_city_money_is_game_money, 0431_goods_deal_fee_game_money, 0432_city_link_holding, 0450_city_service_lapsed_jobs, 0460_museum_loans, 0461_agents_let_homes_and_sender_rating, 0462_company_card, 0490_service_job_poster, 0491_centre_shop_rents, 0492_funding_friend_towns, 0495_museum_likes, 0497_company_first_seen, 0512_city_shop_tax_figures, 0516_city_raw_goods_land, 0542_landmark_paid_until
+- Server SQL tests: cheat_city_alts, cheat_city_auction, cheat_city_currency, cheat_city_sealed, cheat_city_sold_twice, cheat_city_stuck, city_actions, city_agent_letting, city_build, city_company_card, city_layout, city_link_holding, city_live, city_money, city_noise, city_race, city_service_deals, city_service_poster, city_services, city_shared_rules, city_shop_tax_figures, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_friend_towns, funding_pages, goods_deal_fee_abroad, late_game, late_game_app_reads, late_game_pushes, museum_loans, rebuild_game_weeks, shared_land, social_extras, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
 - Tours: FeatureToursBuild, ScreenShotsTests, MotionFilmTests, FeatureToursContracts
 
 ### Map (tab)
@@ -123,8 +123,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:LateGame/Resources/`: late_game.json
   - `E:Property/City/Life/`: AreaCrowds, AreaEnvironment, AreaInputs, AreaMapLayers, AreaResources, AreaRise, AreaRisk, AreaStreets, AreaTraffic, AreaTuning, AreaWhy
   - `E:Simulation/`: CityAreaLife, CityAreaView
-- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages, 0408_city_money_is_game_money, 0431_goods_deal_fee_game_money, 0432_city_link_holding, 0450_city_service_lapsed_jobs, 0460_museum_loans, 0461_agents_let_homes_and_sender_rating, 0462_company_card, 0490_service_job_poster, 0491_centre_shop_rents, 0492_funding_friend_towns, 0495_museum_likes, 0497_company_first_seen, 0512_city_shop_tax_figures, 0516_city_raw_goods_land
-- Server SQL tests: cheat_city_alts, cheat_city_auction, cheat_city_currency, cheat_city_sealed, cheat_city_sold_twice, cheat_city_stuck, city_actions, city_agent_letting, city_build, city_company_card, city_layout, city_link_holding, city_live, city_money, city_noise, city_race, city_service_deals, city_service_poster, city_services, city_shared_rules, city_shop_tax_figures, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_friend_towns, funding_pages, goods_deal_fee_abroad, late_game, late_game_app_reads, late_game_pushes, museum_loans, shared_land, social_extras, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
+- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages, 0408_city_money_is_game_money, 0431_goods_deal_fee_game_money, 0432_city_link_holding, 0450_city_service_lapsed_jobs, 0460_museum_loans, 0461_agents_let_homes_and_sender_rating, 0462_company_card, 0490_service_job_poster, 0491_centre_shop_rents, 0492_funding_friend_towns, 0495_museum_likes, 0497_company_first_seen, 0512_city_shop_tax_figures, 0516_city_raw_goods_land, 0542_landmark_paid_until
+- Server SQL tests: cheat_city_alts, cheat_city_auction, cheat_city_currency, cheat_city_sealed, cheat_city_sold_twice, cheat_city_stuck, city_actions, city_agent_letting, city_build, city_company_card, city_layout, city_link_holding, city_live, city_money, city_noise, city_race, city_service_deals, city_service_poster, city_services, city_shared_rules, city_shop_tax_figures, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_friend_towns, funding_pages, goods_deal_fee_abroad, late_game, late_game_app_reads, late_game_pushes, museum_loans, rebuild_game_weeks, shared_land, social_extras, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
 - Tours: FeatureToursBuild, ScreenShotsTests, MotionFilmTests, FeatureToursContracts
 
 ### Group (tab)
@@ -389,7 +389,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Property/`: BuildingFloors
   - `E:Simulation/`: BuildingFloorActions
-- Server migrations: 0345_building_floors, 0346_building_actions, 0411_city_sealed_and_twins, 0485_place_looks
+- Server migrations: 0345_building_floors, 0346_building_actions, 0411_city_sealed_and_twins, 0485_place_looks, 0540_rebuild_game_weeks
 - Server SQL tests: building_floors, place_looks
 
 ### Map: plots, construction, buildings, letting empty land (system)
@@ -437,7 +437,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: TrafficRules
   - `E:Simulation/`: TrafficReads
-- Server migrations: 0385_road_traffic, 0386_road_projects, 0430_road_venture_places, 0437_road_tax_from_fleet
+- Server migrations: 0385_road_traffic, 0386_road_projects, 0430_road_venture_places, 0437_road_tax_from_fleet, 0541_road_notice_real_days
 - Server SQL tests: road_vehicle_tax, roads, roads_joint_building
 
 ### More businesses (system)

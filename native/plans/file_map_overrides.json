@@ -206,7 +206,8 @@
     "0408_city_money_is_game_money.sql",
     "045*_city_service*.sql",
     "0431_goods_deal_fee_game_money.sql",
-    "0432_city_link_holding.sql"
+    "0432_city_link_holding.sql",
+    "0542_landmark_paid_until.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -224,7 +225,8 @@
     "funding_pages.sql",
     "together_phone_reads.sql",
     "cheat_city_*.sql",
-    "goods_deal_fee_abroad.sql"
+    "goods_deal_fee_abroad.sql",
+    "rebuild_game_weeks.sql"
    ],
    "engine": [
     "LateGame"
