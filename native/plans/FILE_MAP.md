@@ -670,7 +670,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - `A:Features/Profile/`: FunderBadgeViews
 
 **Server migrations (1)**
-- `S:./`: 0340_funding_pages.sql
+- `S:./`: 0395_funding_pages.sql
 
 **Server SQL tests (1)**
 - `supabase/tests/./`: funding_pages.sql
