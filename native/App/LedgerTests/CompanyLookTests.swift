@@ -1,4 +1,5 @@
 import XCTest
+import SwiftUI
 import GameCore
 import Simulation
 import Businesses
@@ -105,5 +106,22 @@ final class CompanyLookTests: XCTestCase {
         let rows = MyThings.rows(clothes: ("Blazer", 6), cards: ("Gold", 3), backdrops: ("City night", 3), forCard: ("Crown", 3), forCompanies: ("Wave logo", 2), badges: 2, companyID: 1)
         XCTAssertEqual(MyThings.heading(rows), "19 things are yours")
         XCTAssertEqual(rows.map(\.title), ["Clothes", "Bank cards", "Backdrops", "For your card", "For your companies", "Badges"])
+    }
+
+    func testTheShelfIsNamedForWhatItHolds() {
+        XCTAssertFalse(ProfileShelfSection.title.lowercased().contains("trophy"))
+    }
+
+    func testAPaintedCardWearsNoSymbolAndFillsItsNiche() throws {
+        let painted = try XCTUnwrap(CardCatalog.all.first { CardThumb.art($0) != nil })
+        XCTAssertFalse(CardThumb.stampsSymbol(painted))
+        XCTAssertGreaterThanOrEqual(NicheCell.cardWidth(niche: 100), 85)
+    }
+
+    func testTheGoldPillAndProfilePillGrowWithLargeText() {
+        let pill = UIHostingController(rootView: ProfilePill(title: "Records", isOn: false).environment(\.dynamicTypeSize, .accessibility5))
+        let text = UIHostingController(rootView: Text("Records").mbText(.buttonS, color: MB.ink).fixedSize().environment(\.dynamicTypeSize, .accessibility5))
+        let room = CGSize(width: 400, height: 1000)
+        XCTAssertGreaterThanOrEqual(pill.sizeThatFits(in: room).height, text.sizeThatFits(in: room).height + 8)
     }
 }

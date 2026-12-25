@@ -108,7 +108,7 @@ struct ProfileView: View {
         if let e = store.engine, !s.companies.isEmpty { GroupNameRow(name: e.groupName) }
         ProfileLinks(summary: s, friends: friends)
         InviteAcceptCard()
-        ProfileShelfSection(trophyCount: s.trophyCount, trophyTotal: s.trophyTotal)
+        ProfileShelfSection()
         FunderProfileSection()
         ProfileCollectionRow(itemIDs: Self.collectionIDs(store.engine))
         ProfileSettingsCard(privacy: $privacy, plan: ent.planName)

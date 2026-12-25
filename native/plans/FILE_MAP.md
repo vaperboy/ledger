@@ -29,7 +29,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 15 | 0 | 14 | 1 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
-| Profile | phone app | 20 | 0 | 0 | 1 |
+| Profile | phone app | 20 | 0 | 0 | 2 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 26 | 0 | 9 | 1 |
 | Found a business, trades (72) | system | 19 | 279 | 11 | 12 |
@@ -80,7 +80,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 33 | 0 |
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 17 | 1 | 9 | 1 |
-| Trophies, collections, artifacts | system | 6 | 3 | 3 | 2 |
+| Trophies, collections, artifacts | system | 6 | 3 | 3 | 1 |
 | Friends, player groups | system | 24 | 12 | 12 | 2 |
 | Selling a company | system | 2 | 1 | 7 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
@@ -238,7 +238,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: ProfileStreak
   - `A:Core/Online/`: ProfileRules, ProfileVisibility
   - `A:Features/Profile/`: FunderBadgeViews, NicheCell, OwnPlayerCard, PlayerCardData, PlayerCardShare, ProfileAccountCard, ProfileBadge, ProfileBento, ProfileHeader, ProfileLocal, ProfileSettingsCard, ProfileSummary, ProfileTile, ProfileView, RenameCard, UsernameChange, YourCardView
-- Tours: FeatureToursWardrobe
+- Tours: FeatureToursWardrobe, ScreenShotsApps
 
 ### Settings (phone app)
 - Screens and app logic:
@@ -657,7 +657,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Events/`: Trophies, TrophiesMore
   - `E:Simulation/`: Artifacts
 - Server migrations: 0007_gold_auctions, 0032_server_wallet, 0206_market_item_quotes
-- Tours: FeatureToursWardrobe, ScreenShotsApps
+- Tours: FeatureToursWardrobe
 
 ### Friends, player groups (system)
 - Screens and app logic:
