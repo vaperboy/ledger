@@ -117,7 +117,7 @@ extension ManagerModel {
 
     static func meetingKind(_ kind: String) -> String? {
         switch kind {
-        case "dividend", "ceo": return kind
+        case "dividend", "ceo", "payout", "space", "eq": return kind
         case "close": return "close"
         default: return nil
         }
@@ -186,6 +186,9 @@ extension ManagerModel {
         case "dividend": return "Dividend at \(name)"
         case "close": return "Closing \(name)"
         case "ceo": return "New manager at \(name)"
+        case "payout": return "Payout at \(name)"
+        case "space": return "Extension at \(name)"
+        case "eq": return "Equipment for \(name)"
         default: return d.title
         }
     }
@@ -195,6 +198,9 @@ extension ManagerModel {
         case "dividend": return "dividend set"
         case "close": return "wound up"
         case "ceo": return "manager replaced"
+        case "payout": return "paid out"
+        case "space": return "extended"
+        case "eq": return "bought"
         default: return "done"
         }
     }
@@ -258,6 +264,10 @@ extension ManagerModel {
             add("close", recommends: false, reason: p3 < 0 ? "Losses over three months. Selling it from Money may bring more than closing." : "It is profitable. Selling it from Money is kinder than closing it.")
             if c.str("dp27", "none") == "none", !c.value("holders").array.isEmpty {
                 add("dividend", recommends: p3 > 0 && s.cash > p3, reason: p3 > 0 ? "It made money over three months." : "There is no profit to pay out.")
+            }
+            if !raised.contains("payout:\(c.id)"), memo["payout:\(c.id)"].isNull || memo["payout:\(c.id)"].int <= s.week,
+               let offer = payoutDecision(s, c, key: key, data: data) {
+                out.append(offer)
             }
             if let mid = c.managerID, let n = s.people[mid], c.int("ceoBlk") <= s.week {
                 add("ceo", manager: n.name, recommends: p3 < 0, reason: p3 < 0 ? "It lost money over three months." : "It made money over three months. Give them time.")

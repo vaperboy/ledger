@@ -92,6 +92,9 @@ extension ManagerModel {
                     risk: t.risk, recommends: s.cash > p3,
                     reason: "It made \(cur.amount(p3)) over three months and pays its owners nothing." + (s.cash > p3 ? "" : " Cash is thin, so I would wait."))
             }
+            if let ask = growthDecision(s, c, key: key, data: data), memo[ask.id].isNull || memo[ask.id].int <= s.week {
+                out.append(ask)
+            }
             if let mid = c.managerID, let n = s.people[mid], loss3, s.week - c.int("mgrW0") >= 13, c.int("ceoBlk") <= s.week {
                 let t = decisionText("ceo", c, manager: n.name)
                 add("ceo", t.title, effect: t.effect,
@@ -106,6 +109,7 @@ extension ManagerModel {
         switch kind {
         case "close", "shut": return "close"
         case "dividend": return "dividend"
+        case "payout", "space", "eq": return kind
         default: return nil
         }
     }
@@ -158,6 +162,10 @@ extension ManagerModel {
             case .blocked(let w): return .refused("Replacing the manager was put to the owners lately. Try again in \(w) \(w == 1 ? "week" : "weeks").")
             case .refused(let why): return .refused(why)
             }
+        case "payout":
+            return payOut(&s, companyID: co.id, data: data, context: fc)
+        case "space", "eq":
+            return grow(&s, d, data: data)
         default:
             return .refused("There is nothing the board can do about that.")
         }
