@@ -279,14 +279,16 @@ struct BankCardFace: View {
     private let balance: String
     private let digits: String
     private let width: CGFloat
+    private let holder: String
 
     static let ratio: CGFloat = 1.6
 
-    init(cardID: String, balance: String, digits: String, width: CGFloat) {
+    init(cardID: String, balance: String, digits: String, width: CGFloat, holder: String = "") {
         self.cardID = cardID
         self.balance = balance
         self.digits = digits
         self.width = width
+        self.holder = holder
     }
 
     private var scale: CGFloat { width / 350 }
@@ -306,6 +308,7 @@ struct BankCardFace: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             if showsWords { words }
+            if !holder.isEmpty && width >= 100 { holderName }
         }
         .frame(width: width, height: height)
         .clipShape(shape)
@@ -317,6 +320,18 @@ struct BankCardFace: View {
 
     private var showsWords: Bool { full && !balance.isEmpty }
 
+    private var holderName: some View {
+        Text(holder)
+            .font(MBFont.fixed(size: max(9, 16 * scale), weight: 600))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .foregroundStyle(Color.white)
+            .shadow(color: .black.opacity(0.75), radius: 3, x: 0, y: 1)
+            .frame(maxWidth: width * 0.62, alignment: .trailing)
+            .padding(max(6, 16 * scale))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+    }
+
     private var shade: some View {
         LinearGradient(stops: [.init(color: LookTone.scrimColour.color.opacity(0), location: 0.3),
                                .init(color: LookTone.scrimColour.color.opacity(0.68), location: 0.62),
@@ -326,7 +341,7 @@ struct BankCardFace: View {
 
     private var spoken: String {
         let title: String = MBSkinCatalog.skin(cardID).title + " bank card"
-        if balance.isEmpty { return title }
+        if balance.isEmpty { return holder.isEmpty ? title : title + ", " + holder }
         return title + ", " + balance + " in the bank" + (digits.isEmpty ? "" : ", ending " + digits)
     }
 
