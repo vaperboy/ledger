@@ -155,7 +155,7 @@ struct HireWorkersView: View {
         let filtered: [ApplicantCardSummary] = typing ? s.applicants : s.applicants.filter { (a: ApplicantCardSummary) -> Bool in pick.map { $0.id == a.role } ?? true }
         let shown: [ApplicantCardSummary] = ordered(filtered)
         return ScrollView {
-            VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
                 CompanyTitle(face: look)
                 content(s, cur, shown, pick?.id)
             }
@@ -232,7 +232,7 @@ struct HireWorkersView: View {
         let lost: Int = s.hours?.turnedAway ?? 0
         VStack(alignment: .leading, spacing: MB.Space.m) {
             Text(lost > 0 ? "\(lost.countText("customer")) gave up waiting" : "Who do you need?")
-                .mbText(.screenTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                .mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             if let hours = s.hours { CompanyHoursCard(hours: hours) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -311,8 +311,9 @@ struct HireWorkersView: View {
     private func roleBlock(_ s: HireScreenSummary, _ cur: Currency) -> some View {
         let picked: HireScreenSummary.Role? = typing ? nil : s.roles.first(where: { (r: HireScreenSummary.Role) -> Bool in r.id == activeRole })
         let one = GridItem(.flexible(), spacing: MB.Space.s, alignment: .top)
+        let small = GridItem(.adaptive(minimum: 96), spacing: MB.Space.s, alignment: .top)
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            LazyVGrid(columns: type.isAccessibilitySize ? [one] : [one, one], spacing: MB.Space.s) {
+            LazyVGrid(columns: type.isAccessibilitySize ? [one] : [small], spacing: MB.Space.s) {
                 ForEach(s.roles) { (r: HireScreenSummary.Role) in
                     roleCard(r, cur, isOn: !typing && r.id == activeRole)
                 }

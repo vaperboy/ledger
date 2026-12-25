@@ -177,7 +177,7 @@ struct UsedCarYardSection: View {
             }
             buyersBlock(summary)
         }
-        .navigationDestination(item: $openCar) { (p: UsedCarPick) in UsedCarPageView(companyID: company.id, carID: p.id) }
+        .navigationDestination(item: $openCar) { (p: UsedCarPick) in UsedCarPageView(companyID: company.id, carID: p.id).modifier(CompanyColours(companyID: company.id)) }
         .navigationDestination(isPresented: $showHire) { HireWorkersView(companyID: company.id, startRole: "buyer") }
     }
 

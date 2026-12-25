@@ -138,7 +138,7 @@ struct CompanyLookHub<Top: View>: View {
         let look: BusinessLook = BusinessLook.of(e, co)
         CompanyHeroPicture(company: co, look: look)
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("Make it yours").mbText(.momentTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            Text("Make it yours").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
             Text("Everything you change here is seen by every player.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s), count: type.isAccessibilitySize ? 2 : 3), spacing: MB.Space.s) {
