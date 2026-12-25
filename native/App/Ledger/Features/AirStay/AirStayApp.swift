@@ -460,7 +460,10 @@ struct AirStayApp: View {
             .navigationDestination(item: $openedRental) { (id: String) in
                 HomeRentalPage(rental: homeRentals.first { $0.id == id }) { (key: String) in
                     openedRental = nil
-                    store.openRentedHome(key)
+                    Task { @MainActor in
+                        await MBMotion.sleep(MBMotion.medium)
+                        store.openRentedHome(key)
+                    }
                 }
             }
             .task(id: store.engine?.state.week ?? 0) {

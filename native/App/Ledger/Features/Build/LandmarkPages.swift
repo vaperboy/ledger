@@ -55,6 +55,7 @@ struct LateGameMapRoutes: ViewModifier {
                 await LandmarkShelf.shared.load(key, store: store, online: online)
             }
             .navigationDestination(item: $page) { (p: LatePage) in LatePageView(page: p, key: key) }
+            .closesOnRetap(of: .build) { page = nil }
     }
 }
 
