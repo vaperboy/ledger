@@ -1772,6 +1772,8 @@ On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI te
 - D121: the older Home top (large net worth, large bank card, Bank/Invest/Goals/More, profit line, company cards side by side), today's parts below. Built from the picture; not compiled, not seen.
 - D122: one way in on Home. What went where is in native/plans/REMOVALS.md.
 - D121: the day report's first page follows thirteen-screens screen 1. Not compiled, not seen.
+## 25 Dec: older mockups, places (branch claude/w-m-places, app not compiled, in no build)
+- D121 and D122 and the "places" list of docs/qa/OLDER_MOCKUPS.md: ticked per picture in `docs/built/places.md`. Two are not done: room layer pictures are missing, and the resource zones are not drawn on the map.
 ## 25 Dec: approved people pages
 - 24 Dec 2026, auctions submenu: in the pictures of build 74 the header and submenu are at the same place on Browse and Auctions. The film test testF8bG_HeaderStaysPutOnEveryTab did not finish on a slow Mac (failed or over 15 minutes, twice) and must still pass.
 - 24 Dec 2026, world economy (branch v-economy, not merged): one economy per country on the server, phases announced ahead, events and wages. Not accepted yet: sales in a recession fall unevenly (cafe -72 percent in one game, gym 0), trade between countries is missing. Decided: players open a country's economy from the Map header and from Inbox > News > World; elections stay admin only; times are shown as real days.

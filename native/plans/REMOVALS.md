@@ -436,3 +436,4 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testAReadyGoalCanBeClaimedOnHome`: D123, claimed in Goals.
 - `test testTheSeasonRowNamesTheKindOfReward`: D123, no season row on Home.
 - `test testTheHomeHeaderHoldsTheProfileGoldLookAndBell`: D123, the header holds the face and the bell. Covered by testEveryHomeFeatureHasOneWayIn.
+- The second like button on a museum visit (likes for the gallery room): approved picture city-life/museum-fairness.jpg 3, one heart count (D120). The museum heart stays; room likes stay on the house visit page.

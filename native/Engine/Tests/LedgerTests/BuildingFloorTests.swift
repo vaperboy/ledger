@@ -221,6 +221,31 @@ final class BuildingFloorTests: XCTestCase {
         XCTAssertEqual(gap(game.engine), start, accuracy: 1)
     }
 
+    func testTheJoinOfferShowsTheStreetSizeAndRentThatJoiningGives() throws {
+        var game = try neighbours()
+        let option = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)?.neighbours.first { $0.placeID == game.other })
+        try game.engine.joinPlaces(placeID: game.place, with: game.other).get()
+        let street = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)).units.filter { $0.level == 0 }
+        XCTAssertEqual(street.count, option.streetShops)
+        XCTAssertEqual(street.reduce(0) { $0 + $1.squareMetres }, option.streetM2)
+        XCTAssertEqual(street.reduce(0) { $0 + $1.fairRent }, option.streetRent)
+    }
+
+    func testALetShopCanBeDividedOnlyAfterTheTownTenantHasHadNotice() throws {
+        var game = try owned()
+        let shop = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)?.units.first { $0.level == 0 })
+        try game.engine.letFloorToTown(placeID: game.place, level: 0, rent: Double(shop.fairRent)).get()
+        try game.engine.giveFloorNotice(placeID: game.place, level: 0).get()
+        XCTAssertThrowsError(try game.engine.divideFloor(placeID: game.place, level: 0, divided: true, charged: false).get()) { XCTAssertEqual($0 as? FloorRefusal, .floorTaken) }
+        game.engine.update { s, d, _ in
+            s.week += FloorRules.noticeWeeks
+            BuildingFloorWeek.weekly(&s, data: d)
+        }
+        XCTAssertNil(game.engine.buildingFloors(placeID: game.place)?.units.first { $0.level == 0 }?.holder)
+        try game.engine.divideFloor(placeID: game.place, level: 0, divided: true, charged: false).get()
+        XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.units.filter { $0.level == 0 }.count, 2)
+    }
+
     func testWhoHoldsAFloorFollowsThePlayerTenantNoticeAndCompanyMoves() throws {
         var game = try owned()
         let top = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)?.units.last)

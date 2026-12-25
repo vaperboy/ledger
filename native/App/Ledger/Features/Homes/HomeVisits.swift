@@ -328,28 +328,37 @@ struct FriendHomeDoor: View {
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var home: HomeAtPlace?
     @State private var shown = false
+    @State private var hasMuseum = false
+    @State private var museumShown = false
 
-    @ViewBuilder private func door(_ title: String) -> some View {
+    @ViewBuilder private func door(_ title: String, identifier: String = "city-visit-home", action: @escaping () -> Void) -> some View {
         if pale {
-            CityMapWideButton(title: title, main: false, pale: true, identifier: "city-visit-home") { shown = true }
+            CityMapWideButton(title: title, main: false, pale: true, identifier: identifier, action: action)
         } else {
-            Button(title) { shown = true }
+            Button(title, action: action)
                 .buttonStyle(BuildButtonStyle())
-                .accessibilityIdentifier("city-visit-home")
+                .accessibilityIdentifier(identifier)
         }
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: MB.Space.s) {
             if let home {
-                door("Visit " + (home.name ?? "their") + (home.name == nil ? " home" : " at home"))
+                door("Visit " + (home.name ?? "their") + (home.name == nil ? " home" : " at home")) { shown = true }
                     .navigationDestination(isPresented: $shown) { HomeEntry.screen(home.key, visit: HouseVisit(ownerID: home.ownerID, name: home.name ?? "A friend")) }
+                if hasMuseum {
+                    door("Visit " + (home.name.map { $0 + "'s" } ?? "their") + " museum", identifier: "city-visit-museum") { museumShown = true }
+                        .navigationDestination(isPresented: $museumShown) { MuseumVisitPage(owner: home.ownerID) }
+                }
             }
         }
         .task(id: placeID) {
             home = nil
+            hasMuseum = false
             guard let online, online.isSignedIn else { return }
             home = try? await online.service.homeAtPlace(placeID)
+            guard let found = home, let homes = try? await online.service.friendHomes(ownerID: found.ownerID) else { return }
+            hasMuseum = homes.contains { $0.key == found.key && $0.visit.museum == true }
         }
     }
 }
