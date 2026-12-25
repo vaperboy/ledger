@@ -30,6 +30,16 @@ final class CompanyTodayTests: XCTestCase {
         }
     }
 
+    func testTheMonthAddsUpAndMatchesResults() throws {
+        for trade in Self.trades {
+            let (e, id) = try played(trade)
+            let month = try XCTUnwrap(e.companyMonth(companyID: id), trade)
+            let results = try XCTUnwrap(e.businessResults(companyID: id), trade).lastThirtyDays
+            XCTAssertEqual(month.profit, results.estimatedProfit, accuracy: 0.001, trade)
+            XCTAssertEqual(month.sales - month.pay - month.goods - month.rent - month.other, month.profit, accuracy: 0.001, trade)
+        }
+    }
+
     func testOfferWordsFitTheTrade() throws {
         let expected = ["cafe": "Menu and prices", "tutor": "Lessons and prices", "hotel": "Rooms and prices", "cleaning": "Services and prices", "kiosk": "Products and prices"]
         for (trade, title) in expected {

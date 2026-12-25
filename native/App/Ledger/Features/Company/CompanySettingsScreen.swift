@@ -169,7 +169,7 @@ struct CompanySettingsScreen: View {
             } else if let leaf = st.leaf {
                 store.openCompany(companyID, section: leaf)
             }
-        case .team, .sales, .stock, .customers, .work, .marketing: break
+        case .team, .sales, .stock, .customers, .work, .marketing, .more: break
         }
     }
 
