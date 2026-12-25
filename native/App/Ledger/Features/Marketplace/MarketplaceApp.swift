@@ -368,12 +368,26 @@ struct MarketplaceApp: View {
 
     private var filterOn: Bool { recentOnly || onlineOnly || category != nil || sort != .newest }
 
-    @ViewBuilder private var activeFilters: some View {
-        if let category {
-            MBChip(title: category.rawValue, icon: .close, isSelected: true) { self.category = nil }
-                .accessibilityLabel("Showing " + category.rawValue + ". Show all listings")
-                .accessibilityIdentifier("mk-chip-on")
+    private var categoryChips: some View {
+        MBHScroll {
+            MBChip(title: "All", isSelected: category == nil) { category = nil }
+                .accessibilityIdentifier("mk-cat-all")
+            ForEach(MarketCategory.allCases, id: \.self) { (c: MarketCategory) in
+                MBChip(title: c.rawValue, isSelected: category == c) { category = category == c ? nil : c }
+                    .accessibilityIdentifier(category == c ? "mk-chip-on" : chipID(c))
+            }
         }
+    }
+
+    private func chipID(_ c: MarketCategory) -> String {
+        switch c {
+        case .homes: return "mk-homes"
+        case .looks: return "mk-looks"
+        default: return "mk-cat-" + c.rawValue.lowercased()
+        }
+    }
+
+    @ViewBuilder private var activeFilters: some View {
         if let focus {
             MBChip(title: focus.name, icon: .close, isSelected: true) { self.focus = nil }
                 .accessibilityLabel("Showing " + focus.name + ". Show all listings")
@@ -419,15 +433,8 @@ struct MarketplaceApp: View {
         MBScroll {
             shopBlock
             MarketSearchBar(query: $query, placeholder: searchPrompt(shelves.total), filterOn: filterOn, filter: { open(.filter) })
+            categoryChips
             activeFilters
-            if category == nil && !narrowed {
-                Button { category = .homes } label: { MBRow(title: "Homes", subtitle: "Ready built, from players, plots and run-down", chevron: true) }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityIdentifier("mk-homes")
-                Button { category = .looks } label: { MBRow(title: "Looks", subtitle: "Clothes, bank cards and backdrops from players, for gold", chevron: true) }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityIdentifier("mk-looks")
-            }
             if category != .homes && category != .looks { dealShelf(shelves) }
             if category == .homes {
                 MarketHomesSection(country: browsedCountry, query: query, chooseCountry: { open(.trade(.country)) }, open: { (route: HomesRoute) in open(.home(route)) })
