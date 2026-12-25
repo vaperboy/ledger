@@ -45,7 +45,7 @@ struct BuildRootScreen: View {
 
     var body: some View {
         let towns: [String: CityTownState] = CityShared.shared.states
-        let summary: BuildRootSummary = store.refreshedSummary("build.root", stamp: "\(CityShared.shared.revision)", live: tabActive) { (e: GameEngine) -> BuildRootSummary in BuildRootSummary.make(e, towns: towns) } ?? BuildRootSummary()
+        let summary: BuildRootSummary = store.laterSummary("build.root", stamp: "\(CityShared.shared.revision)", live: tabActive) { (e: GameEngine) -> BuildRootSummary in BuildRootSummary.make(e, towns: towns) } ?? BuildRootSummary()
         Group {
             if listed && !summary.isEmpty {
                 BuildPropertyList(summary: summary, filter: $filter, showMap: { listed = false }, crew: { sheet = .crew })
@@ -66,6 +66,7 @@ struct BuildRootScreen: View {
             takeBuilt()
         }
         .modifier(BuiltHomeWatch(built: takeBuilt))
+        .onChange(of: summary.places.count) { _, _ in takeFocus(summary) }
         .onChange(of: store.mapFocus) { _, _ in takeFocus(summary) }
         .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .page) { (s: BuildRootSheet) in
             if s == .rentals {
