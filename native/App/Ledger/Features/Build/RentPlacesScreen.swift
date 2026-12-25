@@ -8,9 +8,10 @@ struct RentPlacesScreen: View {
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        let summary: AirStayExploreSummary? = store.summary("stay.explore.all.0..\(CityShared.shared.revision)") {
-            AirStayExploreSummary.make($0, category: nil, query: "", focus: 0, towns: CityShared.shared.states)
+        let directory: AirStayDirectory? = store.summary("stay.directory.0", stamp: "\(CityShared.shared.revision)") {
+            AirStayDirectory.make($0, focus: 0, towns: CityShared.shared.states)
         }
+        let summary: AirStayExploreSummary? = directory.map { (d: AirStayDirectory) -> AirStayExploreSummary in AirStayExploreSummary.make(d, category: nil, query: "") }
         let places: [StayCard] = (summary?.offers ?? []).filter { !$0.isSale }
         VStack(spacing: 0) {
             BuildHeader(title: "Rent a place", trailing: places.count == 1 ? "1 place" : "\(places.count) places")
