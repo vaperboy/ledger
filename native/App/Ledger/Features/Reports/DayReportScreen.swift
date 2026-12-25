@@ -74,8 +74,9 @@ enum DayReportWords {
 
     static let total = "Today\u{2019}s total"
 
-    static func wholeDayDetail(lines: Int, week: Bool) -> String {
-        let money: String = lines == 1 ? "1 money line" : "All \(lines) money lines"
+    static func wholeDayDetail(lines: Int, week: Bool, companies: Int = 0) -> String {
+        let count: String = lines == 1 ? "1 money line" : "All \(lines) money lines"
+        let money: String = companies > companiesShown ? "All \(companies) companies, " + count.lowercased() : count
         return week ? money + " and the last 7 days" : money
     }
 
@@ -97,10 +98,6 @@ enum DayReportWords {
         if let missed = report.missed.first(where: { (m: DayReportReason) -> Bool in m.id == c.id }) { return (missed.text, false) }
         if c.units > 0 { return ("\(c.units) sold today", false) }
         return ("Nothing sold today", false)
-    }
-
-    static func endLines(_ r: DayReport) -> [String] {
-        r.nextDay.map { ["Next day: " + $0.text] } ?? []
     }
 
     static func chevronTurn(open: Bool) -> Double { open ? -90 : 90 }
@@ -268,13 +265,6 @@ struct DayReportTable: View {
                 if c.id != shown.first?.id { MBHairline() }
                 DayReportCompanyRow(company: c, report: r, currency: homeCurrency)
             }
-            if r.companies.count > shown.count {
-                MBHairline()
-                Button("All \(r.companies.count) companies") { onWhole() }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-                    .accessibilityIdentifier("day-report-companies-all")
-            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("day-report-reasons")
@@ -290,7 +280,7 @@ struct DayReportTable: View {
                 HStack(spacing: MB.Space.m) {
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text("The whole day").mbText(.name, color: MB.ink)
-                        Text(DayReportWords.wholeDayDetail(lines: r.resultLines.count, week: DayReportWeekLayout.shows(r.recentProfits)))
+                        Text(DayReportWords.wholeDayDetail(lines: r.resultLines.count, week: DayReportWeekLayout.shows(r.recentProfits), companies: r.companies.count))
                             .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     }
                     .multilineTextAlignment(.leading)
@@ -807,7 +797,7 @@ struct DayReportHost: ViewModifier {
         Task { @MainActor in
             await MBMotion.sleep(reduceMotion ? 0.15 : 0.28)
             store.finishDayReport(ads: ads)
-            if let step { store.go(popup: step) }
+            if let step { store.followReport(step) }
             after?()
         }
     }

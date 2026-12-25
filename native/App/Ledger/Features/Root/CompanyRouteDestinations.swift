@@ -39,7 +39,7 @@ struct CompanyRouteDestination: View {
             switch route {
             case .company, .companyAt, .companyPart, .ops, .wardrobeBusiness, .dealerAddons, .companySettings, .newCompany,
                  .hire, .franchising, .franchises, .abroad, .companyShows, .businessPlace, .productionPlan, .factory,
-                 .allCompanies, .homeResults, .moneyTrouble, .bankTransaction, .bankLoans, .customise:
+                 .homeResults, .moneyTrouble, .bankTransaction, .bankLoans, .customise:
                 CompanyRoutePage(route: route)
             case .hireTalk, .tenderTalk, .contractTalk, .reviewTalk, .dealChat, .loanTalk, .contractDeal, .contract:
                 TalkRoutePage(route: route)
@@ -93,7 +93,6 @@ private struct CompanyRoutePage: View {
         case .factory(let line): FactoryScreen(lineID: line)
         case .moneyTrouble: MoneyTroublePage()
         case .bankLoans: BankLoansPage()
-        case .allCompanies: HomeCompaniesRoute()
         case .companyShows(let id): CompanyShowsPage(companyID: id, open: { (place: CompanyShowPlace) in place.open(in: store, companyID: id) })
         case .businessPlace(let id, let building): BusinessPlacePage(companyID: id, buildingID: building)
         case .homeResults: HomeResultsPage()

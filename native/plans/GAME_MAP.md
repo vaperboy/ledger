@@ -30,9 +30,9 @@ The round middle button is Home on inner screens and Next day only on Home.
 Locked tabs show a lock screen with "Unlocks at level N". There is no Companies tab any more: Map (raw value `build`) replaced it; businesses live on Home.
 
 ### Home (`A:Features/Home/HomeView.swift`, `HomeCards.swift`)
-- Header: face with level ring (Profile), name, level and date, gold (gold shop), brush (change look), bell (opens what waits; number = how many). Feedback and Records are under More.
-- Top (D121): net worth large with the change over the last month, then the large bank card with the bank balance (the card is a picture; Bank opens from its circle).
-- Panel: Bank, Invest, Goals (badge when a reward is ready), More (Records, Feedback); "Profit this month" with its line (opens Results: 7 days, month, year, best, net worth); company cards side by side (picture, name, last 7 days, one line), then See all and Start a business. Goals is not a phone app: two pages (Missions and Battle Pass). The debt card and first steps stand above the circles when they apply.
+- Header: face with level ring (opens Profile: Records, My look), name, level and date, bell (opens what waits; number = how many).
+- Top (D121): net worth large with the change over the last month, then the large bank card with the bank balance (a picture; Bank opens from its circle).
+- Panel: Bank, Invest, Goals (badge when a reward is ready); "Profit this month" with its line (opens Results); every company as a card side by side, then Start a business; store deal row; Today; Send feedback last. No goal or season row (D123). The debt card and first steps stand above the circles when they apply.
 - Below: store deal row, Today (today's result against the day before, money in and out, Day report again, deliveries, weather, team note, one city change), Goals (next goal with Collect, season step). The order is fixed; Home cannot be rearranged.
 - The day report is one short page (why, figure, one row per company, one next step) with "The whole day" behind it (week, every money line, rivals, news). Choices and offers are full pages after it; an unanswered offer also stands in the Inbox.
 - Next day (round button and bar), decisions popup, day report (headline with its proven cause and a button to that page, payoff stamp, profit, last seven days, reasons, one next step). There are no weekly, monthly or yearly report popups; the period figures live in Bank statements and Stats.

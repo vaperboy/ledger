@@ -6,6 +6,7 @@ struct MissionSection: View {
     @Environment(GameStore.self) var store
     let title: String
     let rows: [MissionCardSummary]
+    let onTop: String
     let period: String
     let resets: PlayMissions.Period
     let flash: String?
@@ -29,7 +30,7 @@ struct MissionSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .mbCard()
             }
-            ForEach(Array(shown.enumerated()), id: \.element.id) { (i: Int, m: MissionCardSummary) in
+            ForEach(Array(shown.filter { (m: MissionCardSummary) -> Bool in m.id != onTop }.enumerated()), id: \.element.id) { (i: Int, m: MissionCardSummary) in
                 MissionRow(summary: m, folded: folded[m.id], flash: flash == m.id, settle: settle)
                     .mbStagger(i)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))

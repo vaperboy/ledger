@@ -1766,6 +1766,10 @@ On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI te
 ## 25 Dec: build pages second round and homes and plots from players (branch claude/w-m-build, app not compiled, in no build)
 - D116: plot pages are cream by day and dark by night. Pay now says who builds, offers two friends, and warns when the daily payments empty the account. Land tax is on the contract for plots bought from the city.
 - D118 sheet map-property-homes-market built; what differs is in docs/built/build.md.
+## 25 Dec: Home top, D121 and D122 (branch claude/w-m-home, app not compiled, in no build)
+- D121: the older Home top (large net worth, large bank card, Bank/Invest/Goals/More, profit line, company cards side by side), today's parts below. Built from the picture; not compiled, not seen.
+- D122: one way in on Home. What went where is in native/plans/REMOVALS.md.
+- D121: the day report's first page follows thirteen-screens screen 1. Not compiled, not seen.
 ## 25 Dec: approved people pages
 - 24 Dec 2026, auctions submenu: in the pictures of build 74 the header and submenu are at the same place on Browse and Auctions. The film test testF8bG_HeaderStaysPutOnEveryTab did not finish on a slow Mac (failed or over 15 minutes, twice) and must still pass.
 - 24 Dec 2026, world economy (branch v-economy, not merged): one economy per country on the server, phases announced ahead, events and wages. Not accepted yet: sales in a recession fall unevenly (cafe -72 percent in one game, gym 0), trade between countries is missing. Decided: players open a country's economy from the Map header and from Inbox > News > World; elections stay admin only; times are shown as real days.
@@ -1861,11 +1865,9 @@ On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI te
 - 25 Dec 2026, owner: use the mockups that already exist, older ones too, for the remaining screens (D120). Every older mockup is being compared with the game.
 - 25 Dec 2026, owner: for pages drawn twice, yesterday's mockup wins (D121); Home, Store, Map and My look answered one by one. Rework of the pages already built with today's version starts now. Not in a build yet.
 - 25 Dec 2026, owner: no duplicate screens and no second way into the same feature (D122). Whole game being checked, list in docs/qa/ONE_WAY_IN.md. Not in a build yet.
-## 25 Dec: Home top, D121 and D122 (branch claude/w-m-home, app not compiled, in no build)
-- D121: the older Home top (large net worth, large bank card, Bank/Invest/Goals/More, profit line, company cards side by side), today's parts below. Built from the picture; not compiled, not seen.
-- D122: one way in on Home. What went where is in native/plans/REMOVALS.md.
-- D121: the day report's first page follows thirteen-screens screen 1. Not compiled, not seen.
 - 25 Dec 2026: 363 screens of the older approved mockups compared with the code: 174 built, 38 real gaps, listed per builder in docs/qa/OLDER_MOCKUPS.md together with the pages where yesterday's picture now counts. Not fixed yet.
+- Player walk faults 1, 14, 15, 16 (Home part): fixed on claude/w-m-home, app not compiled.
 - 25 Dec 2026: crash seen once by the Mac session on batch 39 (stack overflow after Continue on a game with a character but no company; simulator, Debug build). The bottom bar, the root of the game, the first Home block and the list of routes are split into small views, and a test opens such a game the way Continue does. Not compiled yet; whether it is gone is not known until the Mac repeats the same steps.
 - 25 Dec 2026: duplicate check done on the code: 34 features with two pages, 76 with more than one way in, 18 rows of dead code (docs/qa/ONE_WAY_IN.md). The owner answered the choices (D123). Builders remove and move now. Not in a build yet.
 - 25 Dec 2026: crash seen once on the simulator (batch 39) when an unfinished save from the live version is opened. The bottom bar and root views were split on claude/w-m-crash; cause not proven, fix not confirmed.
+- D123 Home rows applied on claude/w-m-home (three circles, no goal, season or gold, feedback last, every company card). App not compiled.

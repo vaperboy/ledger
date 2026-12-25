@@ -21,10 +21,6 @@ final class HomeSummaryTests: XCTestCase {
         XCTAssertEqual(s.companies.first?.id, troubled)
     }
 
-    func testHomeShowsAtMostFourCompanies() {
-        XCTAssertEqual(HomeSummary.maxCompanies, 4)
-    }
-
     func testProfitLineEndsOnThePeriodSoFar() throws {
         let e = try GameEngine.showcase(wealthy: false)
         let s = HomeSummary.make(e, cards: [], seasonReady: 0)

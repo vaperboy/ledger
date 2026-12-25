@@ -25,32 +25,59 @@ final class HomeInboxFaultTests: XCTestCase {
         return e
     }
 
+    func testTheWeatherLineOpensTheWeatherPage() throws {
+        XCTAssertEqual(PhoneApp.requested(by: .newsWeather), .news)
+        XCTAssertTrue(try source("Features/Home/HomeToday.swift").contains("openApp(.inbox, tab: .news, request: .newsWeather)"))
+        XCTAssertTrue(try source("Features/News/NewsView.swift").contains("takeNewsWeatherRequest() { section = .weather }"))
+    }
+
+    func testAChoiceFromTheDayReportIsAskedWhereThePlayerIs() throws {
+        var e = try played()
+        let company = try XCTUnwrap(e.state.liveCompanies.first?.id)
+        e.update { s, _, _ in
+            s.addMessage(kind: "decision", from: "Maria", title: "Weekend shift?", body: "It adds a wage.", companyID: company, status: "open",
+                         options: [.option("No", ""), .option("Yes", "")], expiresWeek: s.week + 2, route: .decision)
+        }
+        let id = try XCTUnwrap(e.state.messages.last { $0.title == "Weekend shift?" }?.id)
+        let store = GameStore()
+        store.engine = e
+        let tab = store.tab
+        store.followReport(.openMessage(id))
+        XCTAssertEqual(store.decisionQueue.first, .message(id))
+        XCTAssertEqual(store.tab, tab)
+        XCTAssertNil(store.appRequest)
+    }
+
     func testEveryHomeFeatureHasOneWayIn() throws {
         let cards = try source("Features/Home/HomeCards.swift")
         let today = try source("Features/Home/HomeToday.swift")
-        let card = try source("Design/Look/HomeBankCard.swift")
-        XCTAssertFalse(card.contains("Button("))
-        XCTAssertFalse(cards.contains("home-all-apps"))
+        XCTAssertFalse(try source("Design/Look/HomeBankCard.swift").contains("Button("))
+        for gone in ["home-all-apps", "home-more", "home-records", "home-look", "home-gold", "show-all-companies", "request: .stats", "push(.customise)", "openStore()"] {
+            XCTAssertFalse(cards.contains(gone), gone)
+        }
         XCTAssertEqual(cards.components(separatedBy: "openApp(.bank)").count, 2)
-        XCTAssertEqual(cards.components(separatedBy: "request: .stats").count, 2)
-        XCTAssertEqual(cards.components(separatedBy: "push(.customise)").count, 2)
-        XCTAssertFalse(today.contains("openApp(.bank)"))
-        XCTAssertFalse(today.contains("request: .stats"))
+        for gone in ["openApp(.bank)", "request: .stats", "HomeGoalCard", "HomeSeasonCard"] {
+            XCTAssertFalse(today.contains(gone), gone)
+        }
+        for id in ["home-bank", "home-market", "home-goals", "home-feedback", "home-bell", "home-profile", "home-new-company", "home-results"] {
+            XCTAssertTrue(cards.contains(id), id)
+        }
+    }
+
+    func testAWaitingQuestionOpensThePageSeenAfterTheDayReport() throws {
+        let view = try source("Features/Home/HomeView.swift")
+        XCTAssertTrue(view.contains("store.ask(id)"))
+        XCTAssertFalse(view.contains("openMessage("))
+    }
+
+    func testTheTopGoalIsNotListedASecondTime() throws {
+        XCTAssertFalse(try source("Features/Goals/MissionsPage.swift").contains("GoalsPassStrip"))
+        XCTAssertTrue(try source("Features/Goals/MissionSection.swift").contains("m.id != onTop"))
     }
 
     func testTheNetWorthLineSaysMoreOrLess() {
         XCTAssertEqual(ChangeWords.worth("48 100 kr", amount: 48_100, days: 30), "48 100 kr more than a month ago")
         XCTAssertEqual(ChangeWords.worth("5 kr", amount: -5, days: 1), "5 kr less than yesterday")
-    }
-
-    func testTheHomeHeaderHoldsTheProfileGoldLookAndBell() throws {
-        let bar = try part(source("Features/Home/HomeCards.swift"), from: "struct HomeTopBar", to: "struct HomeShortcuts")
-        XCTAssertFalse(bar.contains("FeedbackHeaderButton"))
-        XCTAssertTrue(bar.contains("home-look"))
-        XCTAssertTrue(bar.contains("home-gold"))
-        XCTAssertTrue(bar.contains("home-bell"))
-        let more = try part(source("Features/Home/HomeCards.swift"), from: "struct HomeShortcuts", to: "struct HomeProfitRow")
-        for id in ["home-records", "home-feedback"] { XCTAssertTrue(more.contains(id), id) }
     }
 
     func testTheHeaderDateIsShort() throws {
@@ -172,7 +199,7 @@ final class HomeInboxFaultTests: XCTestCase {
 
     func testTheWorstLoserIsNeverPushedOffHomeByWinners() {
         let week: [Double] = [900, 800, -5, 700, 600, -300, 500, 400, 100, 200, 300, 50, 60, 70, 80, 90, 1000, 1100, 1200, -1]
-        let shown = Array(week.sorted { HomeSummary.comesFirst($0, $1) }.prefix(HomeSummary.maxCompanies))
+        let shown = Array(week.sorted { HomeSummary.comesFirst($0, $1) }.prefix(4))
         XCTAssertEqual(shown, [-300, -5, -1, 1200])
     }
 
@@ -234,26 +261,6 @@ final class HomeInboxFaultTests: XCTestCase {
     func testADayReportRowNamesTheReasonFirst() {
         XCTAssertEqual(DayReportWords.wholeDayDetail(lines: 9, week: true), "All 9 money lines and the last 7 days")
         XCTAssertEqual(DayReportWords.wholeDayDetail(lines: 1, week: false), "1 money line")
-    }
-
-    func testAReadyGoalCanBeClaimedOnHome() throws {
-        let card = try part(source("Features/Home/HomeToday.swift"), from: "struct HomeGoalCard", to: "struct HomeSeasonCard")
-        XCTAssertTrue(card.contains("store.claimMission"))
-        XCTAssertTrue(card.contains("home-goal-claim"))
-        let e = try played()
-        guard var goal = HomeGoalSummary.make(e) else { return }
-        goal.ready = true
-        XCTAssertTrue(goal.heading.hasPrefix("Goal done: "))
-        XCTAssertEqual(goal.detail, goal.reward)
-    }
-
-    func testTheSeasonRowNamesTheKindOfReward() {
-        var season = HomeSeasonSummary(number: 1, tier: 21, tiers: 50, fraction: 0.4, daysLeft: 94, nextTier: 22,
-                                       nextID: "x", nextTitle: "Silver leaf", nextKind: "Company card")
-        XCTAssertEqual(season.detail, "Next reward: Silver leaf company card. 94 real days left")
-        season.nextTitle = "5 gold"
-        season.nextKind = ""
-        XCTAssertEqual(season.detail, "Next reward: 5 gold. 94 real days left")
     }
 
     func testTheInboxOpensOnNeedsYouWithTheSelectedChipInView() throws {

@@ -284,10 +284,11 @@ public extension GameEngine {
                                               items: [DayReportItem(id: "taxbill-item", label: "Tax you now owe, paid when the bill is due", quantity: 1, amount: -added)], reason: nil)
             lines.append(DayReportLine(id: "taxbill", label: "Added to your tax bill", amount: -added, countsInResult: false, businesses: [entry]))
         }
-        let cashBeforeDay: Double = before.dayHistory.cash.last ?? (dayHistory.cash.last ?? 0)
+        let firstDay: Bool = before.isBeforeFirstTradingDay
+        let cashBeforeDay: Double = firstDay ? before.state.cash : before.dayHistory.cash.last ?? (dayHistory.cash.last ?? 0)
         let moved = cashMoved(since: before.cashByEntity())
         let feed: [Message] = state.feedToday()
-        let nwBefore: Double = before.dayHistory.netWorth.last ?? netWorth.total
+        let nwBefore: Double = firstDay ? before.netWorth.total : before.dayHistory.netWorth.last ?? netWorth.total
         let owner: [Message] = fresh.filter { $0.list == .inbox && $0.isOwnerAddressed && $0.status != "open" }
         return DayReport(
             week: state.week, day: state.day, dateLabel: GameCalendar.dateString(week: state.week, dayOffset: state.day),
