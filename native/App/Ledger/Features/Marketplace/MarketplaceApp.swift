@@ -168,6 +168,15 @@ struct MarketplaceApp: View {
         after(0.38) { MBHaptics.play(.open) }
     }
 
+    private func openPlayerListing(_ id: String) {
+        if let e = store.engine, let l = (players.state.listings + players.listings).first(where: { (x: PlayerListing) -> Bool in x.id == id }),
+           let item = MarketBrowse.playerItems([l], e, now: Date().timeIntervalSince1970).first {
+            open(item)
+        } else {
+            open(.item("p" + id))
+        }
+    }
+
     private func open(_ item: MarketItem) {
         remembered[item.id] = item
         open(.item(item.id))
@@ -282,11 +291,16 @@ struct MarketplaceApp: View {
         case .home(let route):
             HomesRouteView(route: route, country: browsedCountry) { opened = nil }
                 .mbPhoneStyle(PhoneApp.marketplace.look)
-        case .item, .inventory, .material:
+        case .item, .material:
             reading(r)
+        case .inventory(let id):
+            InventoryItemPage(model: players, itemID: id, listed: { opened = nil; selection.marketMode = .mine }, openListing: { (listing: String) in openPlayerListing(listing) })
+                .environment(store)
+                .environment(online)
+                .mbPhoneStyle(PhoneApp.marketplace.look)
         case .filter:
             MarketFilterPage(category: $category, sort: $sort, recentOnly: $recentOnly, onlineOnly: $onlineOnly,
-                             countryCode: $countryCode, count: matching, done: { opened = nil })
+                             countryCode: $countryCode, count: { (c: MarketCategory?, recent: Bool, sellers: Bool) -> Int in matching(c, recent, sellers) }, done: { opened = nil })
                 .environment(store)
                 .mbPhoneStyle(PhoneApp.marketplace.look)
         case .needs:
@@ -378,8 +392,6 @@ struct MarketplaceApp: View {
                     MBEmptyState.nothingFound(title: "This listing is gone.", actionTitle: "Back", action: { opened = nil })
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-            case .inventory(let id):
-                InventoryItemPage(model: players, itemID: id)
             case .material(let good):
                 MaterialPage(good: GoodID(rawValue: good), countryCode: browsedCountry)
             default:
@@ -417,7 +429,7 @@ struct MarketplaceApp: View {
             }
         case .deals:
             MarketDealsView(model: players, open: { (d: MarketDeal, toSign: Bool) in open(.deal(id: d.id, name: d.otherName, toSign: toSign)) },
-                            seeForSale: { selection.marketMode = .browse }, seeOwned: { open(.owned) }, seeListing: { (id: String) in open(.item("p" + id)) })
+                            seeForSale: { selection.marketMode = .browse }, seeOwned: { open(.owned) }, seeListing: { (id: String) in openPlayerListing(id) })
         case .sell:
             MarketSellView(model: players, onSell: { (target: TradeSheet) in open(.trade(target)) }, open: { (route: MarketplaceRoute) in open(route) },
                            seeForSale: { selection.marketMode = .browse })

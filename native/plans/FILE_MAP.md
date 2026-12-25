@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 80 (tabs 5, phone apps 11, systems 60, screens 4).
 - Features with no files: 2.
-- Files read: app 1050, engine 1068, tours 87, migrations 318, server functions 12, SQL tests 219.
+- Files read: app 1051, engine 1068, tours 87, migrations 318, server functions 12, SQL tests 219.
 - Shared infrastructure files (design system, core, test kits; not a feature): 360.
 - Orphans (match no feature and no shared group): 0.
 
@@ -24,7 +24,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 2 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 1 |
-| Marketplace | phone app | 40 | 35 | 39 | 3 |
+| Marketplace | phone app | 41 | 35 | 39 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 16 | 0 | 14 | 1 |
 | Inbox | phone app | 19 | 0 | 1 | 3 |
@@ -184,7 +184,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: MarketPayments, MarketplaceBridge
   - `A:Core/Online/`: MarketplaceService, MockMarketplace, PlayerDealsService, PlayerMarketGateway, PlayerMarketService, SupabaseMarketplace
   - `A:Core/Online/Sim/`: FakeSupabase, NetSim, SimTokens
-  - `A:Features/Marketplace/`: ClosingSalePages, DealPages, MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketKit, MarketListingPage, MarketMineOrder, MarketModelPictures, MarketMyListings, MarketShop, MarketStripLoader, MarketStripPlaces, MarketStripReads, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, MaterialsViews, PlaceListingPage, PlayerListingPage, SellPages, SellerTalkPage, TradeKit, TradeListingEditor, TradeSellPicker, TradeSummaries
+  - `A:Features/Marketplace/`: ClosingSalePages, DealPages, ItemPages, MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketKit, MarketListingPage, MarketMineOrder, MarketModelPictures, MarketMyListings, MarketShop, MarketStripLoader, MarketStripPlaces, MarketStripReads, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, MaterialsViews, PlaceListingPage, PlayerListingPage, SellPages, SellerTalkPage, TradeKit, TradeListingEditor, TradeSellPicker, TradeSummaries
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, CounterPrice, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, ModelKey, MoneyMove, PlayerDealClock, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice

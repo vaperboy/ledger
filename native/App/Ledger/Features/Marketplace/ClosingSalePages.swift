@@ -343,7 +343,7 @@ struct MarketBargainsPage: View {
         Button {
             ask(item)
         } label: {
-            BargainCard(item: item, name: name(item), line: detail(item), price: money(item.unitPrice), usual: item.usual.map(money))
+            BargainCard(item: item, name: name(item), line: detail(item), price: money(item.unitPrice), usual: item.usual.map { (u: Double) -> String in money(u) })
         }
         .buttonStyle(MBPressStyle())
         .disabled(item.mine)
