@@ -104,6 +104,7 @@ struct CityMapView: View {
 
     private func titled(_ title: CityMapTitle, vans: Int) -> CityMapTitle {
         var out: CityMapTitle = title
+        if let said = layer.flatMap(CityMapText.headline) { out.day = said }
         if showsVans { out.day = vans == 1 ? "1 delivery on the road" : "\(vans) deliveries on the road" }
         return out
     }
@@ -140,6 +141,14 @@ struct CityMapView: View {
                     BuildChip(title: "The city needs your place", selected: true, identifier: "road-taking-chip") { roadPage = .taking(taking.id) }
                         .padding(.horizontal, MB.Space.page)
                 }
+                if layer == .traffic {
+                    RoadLegend(ink: CityMapGlass.ink)
+                        .padding(.horizontal, MB.Space.m)
+                        .padding(.vertical, MB.Space.s)
+                        .background(Capsule().fill(CityMapGlass.fill))
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.horizontal, MB.Space.page)
+                }
                 if let legend = layer.flatMap(CityMapText.legend) {
                     CityLegendPill(text: legend)
                         .padding(.vertical, MB.Space.xs)
@@ -164,7 +173,7 @@ struct CityMapView: View {
                 .padding(.horizontal, MB.Space.s)
                 .padding(.bottom, MB.Space.s)
         } else if layer == .traffic && selection == nil && !opened && choose == nil {
-            RoadMapPanel(key: key) { roadPage = $0 }
+            RoadMapPanel(key: key, open: { roadPage = $0 }, close: { layer = nil })
         } else if selection != nil || opened {
             CityBottomPanel(summary: held, selection: $selection, opened: $opened, header: panelHeader, choose: choose)
                 .padding(.horizontal, MB.Space.s)

@@ -47,6 +47,10 @@ struct RoadPageView: View {
     var key: CityKey
 
     var body: some View {
+        screen.mbPageLook(MBAppLook.city)
+    }
+
+    @ViewBuilder private var screen: some View {
         switch page {
         case .jam(let street): JamPage(key: key, street: street)
         case .roads: CityRoadsPage(key: key)
@@ -78,9 +82,7 @@ struct RoadCard<Content: View>: View {
             }
             content
         }
-        .padding(MB.Space.page)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 }
 
@@ -89,23 +91,32 @@ struct RoadRow: View {
     var detail: String = ""
     var value: String = ""
     var tint: Color = MB.ink
+    var icon: MBIcon? = nil
+    var iconTint: Color = MB.brass
 
     var body: some View {
-        HStack(alignment: .center, spacing: MB.Space.s) {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(title).mbText(.bodyStrong).fixedSize(horizontal: false, vertical: true)
-                if !detail.isEmpty { Text(detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: MB.Space.s) {
+                if let icon { MBIconView(icon, size: MB.Icon.m, color: iconTint).frame(width: MB.Icon.l) }
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(title).mbText(.bodyStrong).fixedSize(horizontal: false, vertical: true)
+                    if !detail.isEmpty { Text(detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                }
+                Spacer(minLength: MB.Space.s)
+                Text(value).mbText(.rowFigure, color: tint).lineLimit(1)
             }
-            Spacer(minLength: MB.Space.s)
-            Text(value).mbText(.rowFigure, color: tint).lineLimit(1)
+            .padding(.vertical, MB.Space.xs)
+            .frame(minHeight: MB.Space.touch)
+            MBHairline()
         }
-        .frame(minHeight: MB.Space.touch)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }
 
 struct RoadLegend: View {
+    var ink: Color = MB.inkSoft
+
     var body: some View {
         HStack(spacing: MB.Space.m) {
             dot(CityMapTones.go, "Free")
@@ -119,7 +130,7 @@ struct RoadLegend: View {
     private func dot(_ tone: UInt32, _ words: String) -> some View {
         HStack(spacing: MB.Space.xs) {
             Circle().fill(Color(cgColor: CityMapTones.colour(tone))).frame(width: MB.Space.s, height: MB.Space.s)
-            Text(words).mbText(.caption, color: MB.inkSoft)
+            Text(words).mbText(.caption, color: ink)
         }
     }
 }
@@ -127,12 +138,12 @@ struct RoadLegend: View {
 struct RoadMapPanel: View {
     var key: CityKey
     var open: (RoadPage) -> Void
+    var close: () -> Void
     @Environment(GameStore.self) private var store
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MBLandShape.sheet, style: .continuous)
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            RoadLegend()
             if let state = RoadStore.shared.state(key) {
                 content(state)
             } else if RoadStore.shared.failed.contains(key.text) {
@@ -154,19 +165,35 @@ struct RoadMapPanel: View {
     @ViewBuilder private func content(_ state: RoadStateRead) -> some View {
         let jams: [RoadStreetRead] = state.streets.filter { $0.level > 0 }
         if let worst = jams.first(where: { $0.mine }) ?? jams.first {
-            Text("\(worst.level == 2 ? "Jam" : "Slow traffic") on \(worst.name)").mbText(.cardTitle)
-            BuildNote(text: since(worst) + "\(worst.trips) trips a day, room for \(worst.room).")
+            head("\(worst.level == 2 ? "Jam" : "Slow traffic") on \(worst.name)", line: since(worst) + "\(worst.trips) trips a day, room for \(worst.room).")
             effects(worst)
             Button(worst.mine ? "See why and what you can do" : "See who is on the road") { open(.jam(worst.street)) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("road-see-why")
         } else {
-            Text("No jams").mbText(.cardTitle)
-            BuildNote(text: "Every street has room right now.")
+            head("No jams", line: "Every street has room right now.")
         }
         Button("Road works and money") { open(.roads) }
             .buttonStyle(MBSecondaryButtonStyle(size: .regular))
             .accessibilityIdentifier("road-works")
+    }
+
+    private func head(_ title: String, line: String) -> some View {
+        HStack(alignment: .top, spacing: MB.Space.s) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(title).mbText(.cardTitle)
+                BuildNote(text: line)
+            }
+            Spacer(minLength: MB.Space.s)
+            Button(action: close) {
+                MBIconView(.close, size: MB.Icon.m, color: MB.ink)
+                    .frame(width: MB.Space.touch, height: MB.Space.touch)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityLabel("Close")
+            .accessibilityIdentifier("road-panel-close")
+        }
     }
 
     private func since(_ street: RoadStreetRead) -> String {
@@ -177,8 +204,8 @@ struct RoadMapPanel: View {
     @ViewBuilder private func effects(_ street: RoadStreetRead) -> some View {
         let level: TrafficLevel = TrafficLevel(rawValue: street.level) ?? .free
         let mine: String = street.companies.first { $0.mine }?.name ?? "businesses here"
-        RoadRow(title: "Deliveries to \(mine)", detail: "Slower and a bit dearer", value: "+\(Figures.percent(TrafficRules.timeExtra[level.rawValue], decimals: 0)) time", tint: MB.loss)
-        RoadRow(title: "Customers who drive", detail: "Fewer stop by", value: "-" + Figures.percent(TrafficRules.driveCut[level.rawValue], decimals: 0), tint: MB.loss)
-        RoadRow(title: "Customers on foot", value: "Not affected", tint: MB.gain)
+        RoadRow(title: "Deliveries to \(mine)", detail: "Slower and a bit dearer", value: "+\(Figures.percent(TrafficRules.timeExtra[level.rawValue], decimals: 0)) time", icon: .truck, iconTint: MB.loss)
+        RoadRow(title: "Customers who drive", detail: "Fewer stop by", value: "-" + Figures.percent(TrafficRules.driveCut[level.rawValue], decimals: 0), icon: .group, iconTint: MB.loss)
+        RoadRow(title: "Customers on foot", detail: "Not affected", icon: .person, iconTint: MB.gain)
     }
 }
