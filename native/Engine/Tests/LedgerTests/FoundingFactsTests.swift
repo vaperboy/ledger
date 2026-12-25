@@ -50,3 +50,39 @@ extension FoundingFactsTests {
         XCTAssertGreaterThan(seen, 0)
     }
 }
+
+extension FoundingFactsTests {
+    func testTheSuggestedNameStaysTheSameAndIsTheOneFounded() throws {
+        var e = try ScenarioTests.engine()
+        let first = try XCTUnwrap(e.suggestedCompanyName(tradeID: "barber"))
+        XCTAssertFalse(first.isEmpty)
+        XCTAssertEqual(e.suggestedCompanyName(tradeID: "barber"), first)
+        let out = try e.startCompanyChoosingPremises(tradeID: "barber", cityID: e.state.player.cityID, size: nil, name: first, pick: nil).get()
+        XCTAssertEqual(e.state.company(out.companyID)?.name, first)
+    }
+
+    func testMonthlyWagesFollowTheChosenTeam() throws {
+        let e = try ScenarioTests.engine()
+        let city = e.state.player.cityID
+        let plan = try XCTUnwrap(e.newCompanyPlan(tradeID: "cafe", cityID: city, size: 1))
+        XCTAssertLessThan(plan.estimate.minimumPayroll, plan.estimate.firstPayroll)
+        XCTAssertLessThan(plan.estimate.coreHeads, plan.estimate.heads)
+        let core = try XCTUnwrap(e.monthlyFixedCostEstimate(tradeID: "cafe", cityID: city, team: .minimum))
+        let full = try XCTUnwrap(e.monthlyFixedCostEstimate(tradeID: "cafe", cityID: city, team: .standard))
+        XCTAssertLessThan(core.total, full.total)
+        XCTAssertLessThan(core.staffCount, full.staffCount)
+        let coreWages = try XCTUnwrap(core.lines.first { $0.id == "wages" }?.amount)
+        let fullWages = try XCTUnwrap(full.lines.first { $0.id == "wages" }?.amount)
+        XCTAssertLessThan(coreWages, fullWages)
+    }
+
+    func testWhatYouPayNowIsFeesPlusYourMoneyInTheCompany() throws {
+        let e = try ScenarioTests.engine()
+        for trade in ["cafe", "barber", "tutor"] {
+            let plan = try XCTUnwrap(e.newCompanyPlan(tradeID: trade, cityID: e.state.player.cityID, size: 1))
+            XCTAssertNil(plan.firstRun)
+            XCTAssertEqual(plan.payNow, plan.feesNow + plan.ownMoneyIn, accuracy: 0.001)
+            XCTAssertEqual(plan.isShortOfMoney, plan.available < plan.total + plan.registrationAndCapital)
+        }
+    }
+}

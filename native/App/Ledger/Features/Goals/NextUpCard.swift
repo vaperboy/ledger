@@ -68,7 +68,8 @@ struct NextUpCard: View {
             }
         case .goal(let l):
             face(overline: l.claim == nil ? "NEXT UP" : "REWARD READY", fraction: 0, done: l.done,
-                 prize: l.reward.isEmpty ? nil : Unlockable.goalReward(l.reward), title: l.title, detail: l.detail, reward: l.reward)
+                 prize: l.reward.isEmpty ? nil : Unlockable.goalReward(l.reward), title: l.title, detail: l.detail,
+                 reward: l.reward.isEmpty ? "+\(PlayerLevel.ladderXP) XP" : l.reward + " and +\(PlayerLevel.ladderXP) XP")
             if let c = l.claim {
                 Button("Claim reward") { claim(l, c) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
@@ -103,7 +104,7 @@ struct NextUpCard: View {
 
     private func words(_ m: MissionCardSummary) -> String {
         MissionCardSummary.words(progress: m.progress, target: m.target, money: m.entry.money) { (v: Double) -> String in
-            store.engine?.homeCurrency.amount(v) ?? Int(v).formatted()
+            store.engine?.homeCurrency.amount(v) ?? Int(v).whole
         }
     }
 

@@ -71,6 +71,7 @@ public struct NewCompanyPlan: Equatable {
         public var listingIndex: Int
         public var buy: Bool
         public var financing: ContractFinancing?
+        public var place: FoundingPlace? = nil
         public init(listingIndex: Int, buy: Bool, financing: ContractFinancing? = nil) {
             self.listingIndex = listingIndex; self.buy = buy; self.financing = financing
         }
@@ -92,6 +93,10 @@ public struct NewCompanyPlan: Equatable {
     public var registrationShortfall: Double
     public var risks: [String]
     public var isFunded: Bool { shortfall <= 0 && registrationShortfall <= 0 }
+    public var feesNow: Double { estimate.registration + estimate.abroad }
+    public var ownMoneyIn: Double { intoCompany + estimate.shareCapital }
+    public var payNow: Double { firstRun?.paidFromSavings ?? (ownMoneyIn + feesNow) }
+    public var isShortOfMoney: Bool { available < total + registrationAndCapital }
     public var choices = SetupChoices()
     public var lines: [PlanLine] = []
     public var neededNow = 0.0
@@ -117,6 +122,10 @@ public struct NewCompanyOutcome: Equatable {
 }
 
 public extension GameEngine {
+    func suggestedCompanyName(tradeID: String) -> String? {
+        CompanySetup.suggestedName(tradeID: tradeID, state: state, data: data)
+    }
+
     func previewCompany(tradeID: String, cityID: String, size: Double, countryCode: String? = nil) -> (state: GameState, companyID: Int)? {
         var tmp = state
         tmp.cash += Double(Int32.max)
@@ -151,6 +160,7 @@ public extension GameEngine {
             }
         }
         let standard = min(2, max(0, options.count - 1))
+        if kind == .place, let spot = pick?.place, let option = mapOption(spot, tradeID: tradeID, cityID: cityID, size: size, countryCode: countryCode) { options.insert(option, at: 0) }
         var chosen = pick
         if let p = chosen, !options.contains(where: { $0.index == p.listingIndex }) { chosen = nil }
         if let p = chosen, p.buy, options.first(where: { $0.index == p.listingIndex })?.canBuy == false { chosen = nil }
@@ -288,7 +298,8 @@ public extension GameEngine {
                   newCompanyPlan(tradeID: plan.tradeID, cityID: cityID, size: size, pick: pick, countryCode: countryCode, choices: c, withAlternatives: false))
         }
         if pick?.buy == true {
-            let rented = NewCompanyPlan.Pick(listingIndex: pick?.listingIndex ?? plan.standardIndex, buy: false)
+            var rented = NewCompanyPlan.Pick(listingIndex: pick?.listingIndex ?? plan.standardIndex, buy: false)
+            rented.place = pick?.place
             offer("rent", "Rent the place instead of buying", "Only a deposit and the fit-out go out now.",
                   newCompanyPlan(tradeID: plan.tradeID, cityID: cityID, size: size, pick: rented, countryCode: countryCode, choices: plan.choices, withAlternatives: false))
         }
@@ -326,7 +337,7 @@ public extension GameEngine {
 
     mutating func startCompanyChoosingPremises(tradeID: String, cityID: String, size: Double?, name: String?, pick: NewCompanyPlan.Pick?,
                                                choices requested: SetupChoices = SetupChoices()) -> Result<NewCompanyOutcome, CompanySetup.StartError> {
-        guard pick?.buy == true else {
+        guard pick?.buy == true || pick?.place != nil else {
             return foundCompany(tradeID: tradeID, cityID: cityID, size: size, name: name, pick: pick, choices: requested)
         }
         var trial = self

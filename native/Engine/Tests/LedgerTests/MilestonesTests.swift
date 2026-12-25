@@ -2,13 +2,14 @@ import XCTest
 import GameCore
 import Countries
 import Finance
+import Events
 @testable import SaveSystem
 @testable import Simulation
 
 final class MilestonesTests: XCTestCase {
     private func game(_ seed: Int = 5) throws -> GameEngine { try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed) }
     private func give(_ e: inout GameEngine, _ amount: Double) {
-        let a = e.homeCurrency.scaledPrice(amount)
+        let a = Trophies.netWorthMark(amount, e.homeCurrency)
         e.update { s, _, _ in Ledger.move(&s, a, why: "Test funds") }
     }
     private func week(_ e: inout GameEngine) { for _ in 0..<7 { _ = e.nextDay() } }

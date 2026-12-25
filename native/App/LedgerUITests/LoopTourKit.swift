@@ -238,6 +238,7 @@ class LoopTourCase: XCTestCase {
         guard chooseFirstTrade() else { return }
         for id in Self.foundingSteps {
             if id == "new-company-pay" { app.walkToFoundingSign() }
+            if id == "new-company-review" { app.leaveFoundingMap() }
             let button: XCUIElement = app.buttons[id]
             guard waitFor("founding: \(id) is ready", within: LoopBudget.screen, { button.exists && button.isEnabled }) != nil else { return }
             button.tap()
@@ -318,6 +319,7 @@ enum DayCoverBudget {
 
 extension XCUIApplication {
     func walkToFoundingSign() {
+        leaveFoundingMap()
         for _ in 0..<6 {
             if buttons["new-company-pay"].exists { break }
             let next: XCUIElement = buttons["new-company-review"]
@@ -328,10 +330,16 @@ extension XCUIApplication {
         signFounding()
     }
 
+    func leaveFoundingMap() {
+        let list: XCUIElement = buttons["founding-map-list"]
+        if list.waitForExistence(timeout: 4) { list.tap() }
+    }
+
     func signFounding() {
         let pad: XCUIElement = descendants(matching: .any).matching(identifier: "signature-pad").firstMatch
-        for _ in 0..<5 {
-            if pad.exists && pad.isHittable { break }
+        let screenHeight: CGFloat = windows.firstMatch.frame.height
+        for _ in 0..<8 {
+            if pad.exists && pad.isHittable && pad.frame.maxY < screenHeight - 190 && pad.frame.minY > 110 { break }
             swipeUp(velocity: .slow)
         }
         guard pad.exists else { return }

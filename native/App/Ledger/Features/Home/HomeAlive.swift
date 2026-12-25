@@ -10,6 +10,7 @@ struct HomeLineRow: View {
     let detail: String
     let look: PlayerLook
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         Button {
@@ -21,8 +22,8 @@ struct HomeLineRow: View {
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(look.tile))
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(title).mbText(.name, color: look.ink).lineLimit(3)
-                    if !detail.isEmpty { Text(detail).mbText(.caption, color: look.soft).lineLimit(3) }
+                    Text(title).mbText(.bodyStrong, color: look.ink).lineLimit(type.isAccessibilitySize ? 4 : 2)
+                    if !detail.isEmpty { Text(detail).mbText(.caption, color: look.soft).lineLimit(type.isAccessibilitySize ? 4 : 2) }
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -38,7 +39,6 @@ struct HomeLineRow: View {
 }
 
 struct HomeCityCard: View {
-    let news: [HomeTodaySummary.News]
     let look: PlayerLook
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online: OnlineSession?
@@ -50,15 +50,10 @@ struct HomeCityCard: View {
     var body: some View {
         let changes: [CityChange] = town.map { (t: CityKey) -> [CityChange] in CityNeighbours.shared.away(t) } ?? []
         VStack(alignment: .leading, spacing: 0) {
-            if !changes.isEmpty || !news.isEmpty {
+            if !changes.isEmpty {
                 Text("Around town").mbText(.cardTitle, color: look.ink).accessibilityAddTraits(.isHeader)
                     .padding(.bottom, MB.Space.xs)
                 ForEach(changes) { (change: CityChange) in changeRow(change) }
-                ForEach(news) { (n: HomeTodaySummary.News) in
-                    HomeLineRow(icon: .bell, tint: n.tone > 0 ? look.gain : (n.tone < 0 ? look.loss : look.second),
-                                title: n.text, detail: "In the news this week", look: look) { store.openApp(.inbox, tab: .news) }
-                        .accessibilityIdentifier("home-city-news-\(n.id)")
-                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

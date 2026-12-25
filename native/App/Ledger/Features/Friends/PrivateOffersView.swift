@@ -144,7 +144,7 @@ private struct PrivateOfferCard: View {
 
     private var state: String {
         switch offer.status {
-        case "open", "countered": return offer.daysLeft == 1 ? "1 day left" : "\(offer.daysLeft) days left"
+        case "open", "countered": return RealTimeWords.daysLeft(offer.daysLeft)
         case "agreed": return offer.selling ? "Price agreed. Accept to finish the sale." : "Price agreed. Waiting for the seller."
         case "accepted": return "Sold"
         case "declined": return "Declined"

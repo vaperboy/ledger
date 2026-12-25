@@ -81,7 +81,7 @@ struct AdminGiftsSection: View {
                         AdminBoxPicker(boxes: $boxes)
                     }
                     HStack(spacing: MB.Space.s) {
-                        Text(uses == 1 ? "One account" : "\(uses.formatted()) accounts").mbText(.body, color: MB.ink)
+                        Text(uses == 1 ? "One account" : "\(uses.whole) accounts").mbText(.body, color: MB.ink)
                         Spacer(minLength: MB.Space.s)
                         MBStepper(value: Binding<Double>(get: { Double(uses) }, set: { (v: Double) in uses = Int(v) }), range: 1...1_000_000,
                                   step: uses >= 100 ? 100 : (uses >= 10 ? 10 : 1), label: "Accounts")
@@ -103,7 +103,7 @@ struct AdminGiftsSection: View {
                         let draft = AdminGiftDraft(gold: g, items: items, boxes: boxes, uses: uses, expiry: expires ? Self.day(expiry) : nil,
                                                    note: String(note.trimmingCharacters(in: .whitespaces).prefix(80)))
                         pending = PendingAction.online(title: "Make this gift code?", effect: "a code is made for " + AdminKit.contents(gold: g, items: items, boxes: boxes)
-                                                       + (uses == 1 ? ", for one account." : ", for up to \(uses.formatted()) accounts.") + " It is logged; the code itself is shown once.",
+                                                       + (uses == 1 ? ", for one account." : ", for up to \(uses.whole) accounts.") + " It is logged; the code itself is shown once.",
                                                        button: "Make code", tone: .info, icon: "gift") {
                             Task {
                                 if let code = await model.createGift(draft) {
@@ -149,7 +149,7 @@ struct AdminGiftsSection: View {
 
     private func giftRow(_ g: AdminGift) -> some View {
         let title: String = (g.note.isEmpty ? "Gift code" : g.note) + (g.hint.map { (h: String) -> String in " \u{00B7} \u{2026}" + h } ?? "")
-        var status: String = "Used \(g.redeemed.formatted()) of \(g.uses.formatted())"
+        var status: String = "Used \(g.redeemed.whole) of \(g.uses.whole)"
         if g.expired { status += " \u{00B7} ended" } else if let end = g.expiresAt {
             status += " \u{00B7} until " + Date(timeIntervalSince1970: end).addingTimeInterval(-1).formatted(date: .abbreviated, time: .omitted)
         }

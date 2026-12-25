@@ -38,6 +38,7 @@ struct CityLifeScreen: View {
 }
 
 @MainActor @Observable final class CityNeighbours {
+    private(set) var contestsReadAt: Date?
     static let shared = CityNeighbours()
 
     private(set) var changes: [CityKey: [CityChange]] = [:]
@@ -78,6 +79,7 @@ struct CityLifeScreen: View {
     func loadContests(service: any CityNeighbourService) async -> Bool {
         guard let list = try? await service.cityContests() else { return false }
         contests = list
+        contestsReadAt = Date()
         return true
     }
 }
@@ -88,20 +90,14 @@ enum CityNeighbourWords {
         let words: [(String, String)] = [
             ("already_sent", "You have already sent a gift."), ("own_listing", "This is your own opening."), ("no_party", "The party is over."),
             ("not_same_trade", "A contest needs two businesses of the same kind in one town."), ("rivalry_busy", "One of the two is already in a contest."),
-            ("closed", "This has closed."), ("already_bid", "You have already bid."), ("in_grace", "New players cannot make a purchase this large yet."),
+            ("closed", "This has closed."), ("already_bid", "You have already bid."), ("in_grace", GraceWords.blocked),
             ("not_a_bargain", "The price is too high for a closing sale."), ("company_open", "The business is still open."),
             ("still_building", "The work is not finished yet."), ("in_use", "Someone is using it. Empty it first."), ("not_sealed", "You need a place in this town before you can bid.")
         ]
         return words.first { why.contains($0.0) }?.1 ?? CityWords.refusal(error)
     }
 
-    static func when(_ epoch: Double) -> String {
-        let date = Date(timeIntervalSince1970: epoch)
-        let time: String = date.formatted(date: .omitted, time: .shortened)
-        if Calendar.current.isDateInToday(date) { return "today at \(time)" }
-        if Calendar.current.isDateInTomorrow(date) { return "tomorrow at \(time)" }
-        return date.formatted(date: .abbreviated, time: .shortened)
-    }
+    static func when(_ epoch: Double) -> String { RealTimeWords.when(Date(timeIntervalSince1970: epoch)) }
 
     static func daysLeft(_ epoch: Double, now: Date = Date()) -> Int { max(0, Int(((epoch - now.timeIntervalSince1970) / 86_400).rounded(.up))) }
 
@@ -136,7 +132,7 @@ struct CityPlacePicture: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        if let read, let engine = store.engine, let art = CityMapPictures.art(read, slot: ArtSlot(), engine: engine) {
+        if let read, let engine = store.engine, let art = CitySceneKeep.art(read, engine: engine) {
             BuildingPicture(art: art, height: height)
         } else {
             MBIconView(.storefront, size: MB.Icon.l, color: MB.inkSoft)

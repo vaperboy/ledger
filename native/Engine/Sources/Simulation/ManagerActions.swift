@@ -24,6 +24,7 @@ public extension GameEngine {
         return out
     }
     func successorCandidates(companyID: Int) -> [Person] { ManagerModel.successorCandidates(state, companyID: companyID) }
+    func hasManagerShortlist(companyID: Int) -> Bool { ManagerModel.hasShortlist(state, companyID: companyID) }
 
     mutating func interviewManager(personID: Int, skill: String) -> Double? {
         var out: Double?
@@ -87,6 +88,14 @@ public extension GameEngine {
         guard let weekly = managerWeeklyLimit(toAllow: messageID, companyID: companyID) else { return false }
         update { s, d, _ in ManagerModel.allow(&s, companyID: companyID, weekly: weekly, data: d) }
         return answer(messageID: messageID, option: 0)
+    }
+
+    @discardableResult
+    mutating func giveManagerHelp(companyID: Int, kind: ManagerHelp.Kind) -> Bool {
+        var done = false
+        update { s, d, _ in done = ManagerModel.giveHelp(&s, companyID: companyID, kind: kind, data: d) }
+        if done { markOwnerAction(companyID) }
+        return done
     }
 
     func managerDesk(companyID: Int) -> ManagerDesk? { ManagerModel.desk(state, companyID: companyID, data: data) }

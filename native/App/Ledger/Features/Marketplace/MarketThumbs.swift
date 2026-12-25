@@ -31,7 +31,7 @@ enum MarketPictures {
         let line: String = record.detail[m.isVehicle ? "model" : MachineDetail.line]?.string ?? ""
         let family: String = line.isEmpty ? (model.last ?? "") : line
         let trade: String = record.usedBy.flatMap { e.state.company($0)?.type } ?? (model.count == 3 ? model[1] : "")
-        return MarketPhoto.engineEquipment(family: family, trade: m.isVehicle ? "" : trade, isVehicle: m.isVehicle, seed: String(m.id))
+        return MarketPhoto.engineEquipment(family: family, trade: m.isVehicle ? "" : trade, isVehicle: m.isVehicle, seed: String(m.id), title: record.detail["name"]?.string ?? "")
     }
 
     static func building(_ ref: AssetRef, title: String, _ e: GameEngine) -> ArtSource? {
@@ -47,7 +47,7 @@ enum MarketPictures {
 
     static func deal(_ d: MarketDeal, listings: [PlayerListing]) -> ArtSource? {
         let listing: PlayerListing? = listings.first { (l: PlayerListing) -> Bool in l.id == d.listingID }
-        return MarketPhoto.player(kind: d.itemKind, family: listing?.family ?? d.family ?? "", ref: listing?.item["ref"].string ?? "", seed: listing?.itemID ?? d.listingID)
+        return MarketPhoto.player(kind: d.itemKind, family: listing?.family ?? d.family ?? "", ref: listing?.item["ref"].string ?? "", seed: listing?.itemID ?? d.listingID, title: d.title)
     }
 
     static func sell(_ target: TradeSellTarget, _ summary: TradeSellSummary, _ e: GameEngine) -> ArtSource? {

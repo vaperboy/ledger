@@ -55,6 +55,14 @@ enum CompanyRunner {
     }
 }
 
+enum GapWords {
+    static func title(_ lead: String, _ names: [String]) -> String {
+        names.count == 1 ? "\(lead): \(names[0])" : "\(lead): \(names.count.whole) things"
+    }
+
+    static func names(_ names: [String]) -> String { names.joined(separator: ", ") }
+}
+
 struct CompanyDashboardSummary: ScreenSummary {
     enum Tone: Equatable, Sendable { case loss, caution }
 
@@ -82,6 +90,7 @@ struct CompanyDashboardSummary: ScreenSummary {
     struct Offer: Equatable, Sendable {
         var title: String
         var detail: String
+        var accept: String
     }
 
     struct Live: Equatable, Sendable {
@@ -158,7 +167,7 @@ struct CompanyDashboardSummary: ScreenSummary {
                        status: ItemModels.statusWord(ItemModels.record(co, itemID: it.id), it))
             }
         let offer: Offer? = e.dayOffer.flatMap { (o: DayOffer) -> Offer? in
-            o.companyID == co.id ? Offer(title: o.title, detail: o.detail) : nil
+            o.companyID == co.id ? Offer(title: o.title, detail: [o.detail, e.dayOfferDaysLeft.map { (days: Int) -> String in DayOffer.endWords(daysLeft: days) + "." } ?? ""].joined(separator: " "), accept: o.acceptWords(e.currency(for: co))) : nil
         }
         return CompanyDashboardSummary(
             status: co.status,
@@ -253,6 +262,15 @@ struct CompanyDashboardSummary: ScreenSummary {
         let setupLeft = co.status == .setup ? e.openingChecklist(companyID: co.id).filter { !$0.isDone }.count : 0
         let behind = co.int("supCut") > 0
         if behind { out.append(Issue(id: "behind", icon: .warning, tone: .loss, title: "Behind on payments", sub: "Suppliers", action: "Results", target: .results)) }
+        let gaps: CompanyGaps = e.companyGaps(companyID: co.id)
+        if !gaps.requiredLicences.isEmpty {
+            out.append(Issue(id: "licences", icon: .licence, tone: .loss, title: GapWords.title("Licence needed", gaps.requiredLicences),
+                             sub: GapWords.names(gaps.requiredLicences), action: "Licences", target: .ops(.licences)))
+        }
+        if !gaps.requiredEquipment.isEmpty {
+            out.append(Issue(id: "equipment", icon: .wrench, tone: .loss, title: GapWords.title("Equipment needed", gaps.requiredEquipment),
+                             sub: GapWords.names(gaps.requiredEquipment), action: "Equipment", target: .ops(.equipment)))
+        }
         if short == nil, runner.nobody { out.append(Issue(id: "nobody", icon: .person, tone: .loss, title: runner.title, sub: runner.why, action: "Team", target: .tab(.team))) }
         for m in asks.prefix(3) {
             out.append(Issue(id: "ask\(m.id)", icon: .inbox, tone: .caution, title: m.title, sub: m.from.isEmpty ? "Waiting for your answer" : "From \(m.from)", action: "Decide", target: .message(m.id)))
@@ -285,8 +303,9 @@ struct CompanyDashboard: View {
 
     var body: some View {
         let co = company
-        let s: CompanyDashboardSummary = store.summary("coDashboard\(co.id)", live: tabActive) { CompanyDashboardSummary.make($0, companyID: co.id, team: store.teamOverviewNow) }
-            ?? CompanyDashboardSummary.make(engine, companyID: co.id)
+        let id: Int = co.id
+        let s: CompanyDashboardSummary = store.refreshedSummary("coDashboard\(id)", live: tabActive) { CompanyDashboardSummary.make($0, companyID: id) }
+            ?? CompanyDashboardSummary.make(engine, companyID: id)
         let cur: Currency = engine.currency(for: co)
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             if s.status == .sold || s.status == .bust {
@@ -348,10 +367,10 @@ struct CompanyDashboard: View {
         if let offer = s.offer {
             CompanyAlertCard(text: offer.title, detail: offer.detail) {
                 HStack(spacing: MB.Space.s) {
-                    Button("Take it") { MBHaptics.play(.tick); store.settleDayOffer(take: true) }
+                    Button(offer.accept) { MBHaptics.play(.tick); store.settleDayOffer(take: true) }
                         .buttonStyle(CompanyAlertButtonStyle())
                         .accessibilityIdentifier("company-offer-take")
-                    Button("Pass") { MBHaptics.play(.tick); store.settleDayOffer(take: false) }
+                    Button("No thanks") { MBHaptics.play(.tick); store.settleDayOffer(take: false) }
                         .buttonStyle(CompanyAlertButtonStyle(filled: false))
                         .accessibilityIdentifier("company-offer-pass")
                 }
@@ -498,7 +517,7 @@ struct CompanyDashboard: View {
                 if let rating = s.rating {
                     if s.places != nil { MBHairline() }
                     factRow("customers", .person, "Customers",
-                            rating.formatted(.number.precision(.fractionLength(1))) + " of 5, " + s.reviews.countText("review"), MB.inkSoft) { run(.page(.customers)) }
+                            rating.oneDecimal + " of 5, " + s.reviews.countText("review"), MB.inkSoft) { run(.page(.customers)) }
                 }
             }
         }

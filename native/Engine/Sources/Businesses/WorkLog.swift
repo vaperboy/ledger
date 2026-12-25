@@ -130,7 +130,7 @@ public enum WorkLog {
         let recent = weeks(m).filter { week - $0.week < window && $0.hoursContracted > 0 }
         let worked = recent.filter { !$0.sickWeek }
         guard worked.count >= minimumWeeks else {
-            return Feedback(weeksObserved: worked.count, observations: [], summary: "Too early to say: they have not worked enough weeks yet to judge.", enoughToJudge: false)
+            return Feedback(weeksObserved: worked.count, observations: [], summary: "No work report yet. It comes after \(minimumWeeks) weeks of work.", enoughToJudge: false)
         }
         return compose(recent: recent, worked: worked, trial: false)
     }

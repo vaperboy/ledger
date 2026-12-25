@@ -118,7 +118,7 @@ public extension GameEngine {
             if Payday.hasPayroll(state, co, bills: s.bills) {
                 let np = Payday.nextPay(co, config: cfg, today: today)
                 let est = s.bills.owed("wages", by: co.id) + context.weeklyPayroll(co, s) * Double(max(0, (np - today) / 7))
-                add("pay\(co.id)", "Payroll · \(co.name)", "Paid on the 15th", est, np, kind: .payroll, essential: true, company: co.id)
+                add("pay\(co.id)", "Next pay run · \(co.name)", "Paid on the 15th", est, np, kind: .payroll, essential: true, company: co.id)
             }
             let bills = s.bills.owed("rent", by: co.id) + s.bills.owed("other", by: co.id)
             add("bills\(co.id)", "Rent and supplier bills · \(co.name)", "Paid on the last day of the month", bills, monthEnd, kind: .bills, essential: true, company: co.id)

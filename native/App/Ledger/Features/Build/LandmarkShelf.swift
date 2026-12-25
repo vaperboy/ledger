@@ -122,8 +122,8 @@ final class LandmarkShelf {
         }
         do {
             let found: [LandmarkRow] = try await online.service.landmarks(country: key.countryCode, city: key.cityID)
-            let asked: [LandmarkFundingRow] = (try? await online.service.landmarkFunding(country: key.countryCode, city: key.cityID)) ?? []
-            let held: [CityEventRow] = (try? await online.service.cityEvents(country: key.countryCode, city: key.cityID)) ?? []
+            let asked: [LandmarkFundingRow] = try await online.service.landmarkFunding(country: key.countryCode, city: key.cityID)
+            let held: [CityEventRow] = try await online.service.cityEvents(country: key.countryCode, city: key.cityID)
             rows[key.text] = found
             funding[key.text] = asked
             events[key.text] = held

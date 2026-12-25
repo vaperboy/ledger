@@ -34,6 +34,10 @@ public struct GoldShortfall: Equatable, Sendable {
         GoldStore.packs.filter { GoldStore.totalGold($0, firstPurchase: firstPurchase) >= missing }.min { $0.priceCents < $1.priceCents }
     }
 
+    public func suggestedPack(doubled: Set<String>) -> GoldPack? {
+        GoldStore.packs.filter { GoldStore.totalGold($0, firstPurchase: GoldStore.isFirst($0, doubled: doubled)) >= missing }.min { $0.priceCents < $1.priceCents }
+    }
+
     public var text: String {
         let what: String
         switch purpose {

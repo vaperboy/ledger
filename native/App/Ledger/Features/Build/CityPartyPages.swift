@@ -82,7 +82,7 @@ struct CityPartyCard: View {
     }
 
     private var detail: String {
-        let left: String = opening.endsAt.map { "The party lasts \(CityNeighbourWords.daysLeft($0)) more days." } ?? ""
+        let left: String = opening.endsAt.map { "The party lasts \(RealTimeWords.days(CityNeighbourWords.daysLeft($0))) more." } ?? ""
         return [opening.owner.map { $0 + "." }, left].compactMap { $0 }.joined(separator: " ")
     }
 

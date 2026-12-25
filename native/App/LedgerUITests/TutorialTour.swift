@@ -7,6 +7,7 @@ final class TutorialTour: LoopTourCase {
         "Tap here to start your first business.": "home-start-business",
         "Now tap the gold button.": "first-trade-open",
         "Tap Open my own to choose this one.": "new-company-start",
+        "Now tap Choose this place.": "city-choose",
         "Pick a place, then tap Take this place.": "new-company-review",
         "No place to pick here. Tap Next.": "new-company-review",
         "Name your shop, pick a colour, tap Next.": "new-company-review",
@@ -102,6 +103,13 @@ final class TutorialTour: LoopTourCase {
         if words == "Tap the business you want to run." { return chooseFirstTrade() }
         if words == Self.price || words == Self.pickRow, element("item-price-done").exists {
             element("item-price-done").tap()
+            return true
+        }
+        if words == "Tap a free place on the map." {
+            let row: XCUIElement = first(prefix: "city-row-free-")
+            if !row.exists { app.buttons["city-list"].firstMatch.tap() }
+            guard row.waitForExistence(timeout: 8) else { return false }
+            row.tap()
             return true
         }
         if words == Self.sign {
@@ -225,9 +233,20 @@ final class TutorialTour: LoopTourCase {
             bought = true
         }
         record(bought, "buy: the place can be bought at first start", heard.joined(separator: " | "))
+        record(heard.contains("Now tap Choose this place."), "map: the first place is chosen on the city map", heard.joined(separator: " | "))
         record(heard.contains("Tap this button to sign the deal."), "buy: the guide walks the contract to the signature", heard.joined(separator: " | "))
         record(says() == "Tap your business to open it." || says() == Self.pickRow, "buy: the tutorial goes on after the deal", says())
         shot("tutorial-bought")
+    }
+
+    func testTheFirstPlaceIsChosenOnTheMap() {
+        chooseFounderProfile()
+        follow(stopAt: ["Pick a place, then tap Take this place."])
+        record(heard.contains("Tap a free place on the map."), "map: founding opens the city map", heard.joined(separator: " | "))
+        record(heard.contains("Now tap Choose this place."), "map: a place can be chosen", heard.joined(separator: " | "))
+        record(element("premises-100").waitForExistence(timeout: 8), "map: the chosen place comes back to founding", says())
+        record(app.buttons["founding-on-map"].exists, "map: the map is one tap away from the list", says())
+        shot("founding-place-chosen")
     }
 
     func testTheHiringScreensOnPurpose() {
@@ -269,7 +288,7 @@ final class TutorialTour: LoopTourCase {
         let row: XCUIElement = first(prefix: "sales-item-")
         guard row.waitForExistence(timeout: 6) else { record(false, "menu: a product row to open", "none"); return }
         row.tap()
-        guard element("item-price-done").waitForExistence(timeout: 8) else { record(false, "menu: the sheet opened", "no price sheet"); return }
+        guard element("item-price-all").waitForExistence(timeout: 8) else { record(false, "menu: the sheet opened", "no price sheet"); return }
         record(says() != "Tap Next day and see who buys.", "menu: the next step waits", says())
         shot("tutorial-menu-open")
         expectGuide(Self.goBack, "menu: the way out is shown", within: 12)

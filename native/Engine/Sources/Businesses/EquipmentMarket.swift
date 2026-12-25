@@ -100,6 +100,7 @@ public enum EquipmentMarket {
         public var lifeYears: Double
         public var warrantyYears: Double
         public var ofTrade: Bool = true
+        public var essential: Bool = false
     }
 
     public static func needs(_ s: GameState, companyID: Int, data: GameData) -> [Need] {
@@ -115,7 +116,7 @@ public enum EquipmentMarket {
             let wanted = PersonalEquipment.rule(bd, e, tables: tables) != nil ? PersonalEquipment.needed(s, co, bd, e, tables: tables) : (std[e.id] ?? (e.isRequired ? 1 : 0))
             return Need(equipmentID: e.id, name: e.name, kind: k, have: have, need: wanted, required: e.isRequired, isVehicle: e.vehicleModels != nil, isSoftware: k == "soft",
                         newPrice: price, canUsed: canBuyUsed(e, tradeID: bd.id, tables: tables), lifeYears: e.lifeYears, warrantyYears: years,
-                        ofTrade: !bd.foreignItems.contains(where: { $0.id == e.id }))
+                        ofTrade: !bd.foreignItems.contains(where: { $0.id == e.id }), essential: CompanySetup.opensTheTrade(e, bd, tables: tables))
         }
     }
 

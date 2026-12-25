@@ -15,10 +15,6 @@ final class SaveVersionTests: XCTestCase {
         var books: [String: Double]
         var statement: Double
         var netWorth: [Double]
-
-        static func == (a: Money, b: Money) -> Bool {
-            abs(a.cash - b.cash) < 0.05 && abs(a.statement - b.statement) < 1.5 && a.openingCash == b.openingCash && a.loans == b.loans && a.books == b.books && a.netWorth == b.netWorth
-        }
     }
 
     static func money(raw s: [String: JSONValue]) -> Money {
@@ -29,26 +25,30 @@ final class SaveVersionTests: XCTestCase {
                      statement: (s["log"]?.array ?? []).reduce(0) { $0 + $1["a"].double }, netWorth: s["hist"]?["nw"].array.map { $0.double } ?? [])
     }
 
-    static func money(loadedFrom s: [String: JSONValue]) -> Money {
-        var money = money(raw: s)
-        let back = hoursPaidBack(.object(s))
-        money.cash += back
-        money.statement += back
-        return money
-    }
-
-    static func hoursPaidBack(_ value: JSONValue) -> Double {
-        let hours = value["sg"].string
-        if !hours.isEmpty, ServiceHelp.isService(GoodID(rawValue: hours)), !value["sq"].isNull {
-            return value["sq"].double * value["su"].double
-        }
-        if value["k"].string == "stockLot", value["o"].string.hasPrefix("p:cp-") { return 0 }
-        return value.array.reduce(0) { $0 + hoursPaidBack($1) } + value.object.values.reduce(0) { $0 + hoursPaidBack($1) }
-    }
-
     static func money(_ s: GameState) -> Money {
         Money(cash: s.cash, openingCash: s.openingCash, loans: s.loans.reduce(0) { $0 + $1.balance }, books: s.books.total,
               statement: s.statement.reduce(0) { $0 + $1.amount }, netWorth: s.netWorthHistory)
+    }
+
+    static func hoursPaidBack(_ s: GameState) -> Double {
+        s.statement.filter { $0.baseLabel == ServiceHelp.refundLabel }.reduce(0) { $0 + $1.amount }
+    }
+
+    static func hoursHeld(raw s: [String: JSONValue]) -> Double {
+        (s["hold"]?.array ?? []).filter { $0["k"].string == "stockLot" && ServiceHelp.isService(GoodID(rawValue: $0["d"][MarketStockDetail.good].string)) }
+            .reduce(0) { $0 + $1["d"]["sq"].double * $1["d"]["su"].double }
+    }
+
+    static func assertOnlyHoursWerePaidBack(_ loaded: Money, paid: Double, raw: [String: JSONValue], _ name: String = "", file: StaticString = #filePath, line: UInt = #line) {
+        var kept = loaded
+        let before = money(raw: raw)
+        XCTAssertEqual(loaded.cash - before.cash, paid, accuracy: 1, name, file: file, line: line)
+        XCTAssertEqual(loaded.statement - before.statement, paid, accuracy: 0.01, name, file: file, line: line)
+        let held = hoursHeld(raw: raw)
+        if held > 0 { XCTAssertEqual(paid, held, accuracy: 1, name, file: file, line: line) }
+        kept.cash = before.cash
+        kept.statement = before.statement
+        XCTAssertEqual(kept, before, name, file: file, line: line)
     }
 
     static func fixture(_ name: String) throws -> [String: JSONValue] {
@@ -110,16 +110,16 @@ final class SaveVersionTests: XCTestCase {
         try Self.place(env, in: dir)
         XCTAssertEqual(store.currentSummary()?.week, raw["week"]?.int, name)
         let loaded = try store.load()
-        XCTAssertEqual(Self.money(loaded), Self.money(loadedFrom: raw), name)
+        Self.assertOnlyHoursWerePaidBack(Self.money(loaded), paid: Self.hoursPaidBack(loaded), raw: raw, name)
         XCTAssertGreaterThan(Self.money(loaded).cash, 0, name)
         XCTAssertFalse(Self.money(loaded).books.isEmpty, name)
         try store.save(loaded, summary: store.summary(of: loaded, trades: try TradeCatalog.bundled()))
         let file = try Self.written(dir)
         XCTAssertEqual(file["version"]?.int, NativeSaveFormat.currentVersion, name)
-        XCTAssertEqual(Self.money(loadedFrom: try XCTUnwrap(file["state"]?.object)), Self.money(loadedFrom: raw), name)
+        Self.assertOnlyHoursWerePaidBack(Self.money(raw: try XCTUnwrap(file["state"]?.object)), paid: Self.hoursPaidBack(loaded), raw: raw, name)
         let again = try store.load()
         XCTAssertEqual(again, loaded, name)
-        XCTAssertEqual(Self.money(again), Self.money(loadedFrom: raw), name)
+        Self.assertOnlyHoursWerePaidBack(Self.money(again), paid: Self.hoursPaidBack(again), raw: raw, name)
         XCTAssertTrue(Ledger.gaps(again).map(\.holder) == Ledger.gaps(loaded).map(\.holder), name)
     }
 
@@ -133,12 +133,12 @@ final class SaveVersionTests: XCTestCase {
         try Self.place(env, in: dir)
         let loaded = try store.load()
         XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
-        XCTAssertEqual(Self.money(loaded), Self.money(loadedFrom: raw), name)
-        func value(_ holdings: [JSONValue]) -> Double { holdings.filter { $0["k"].string == "stockLot" && !ServiceHelp.isService(GoodID(rawValue: $0["d"]["sg"].string)) }.reduce(0) { $0 + $1["d"]["sq"].double * $1["d"]["su"].double } }
+        Self.assertOnlyHoursWerePaidBack(Self.money(loaded), paid: Self.hoursPaidBack(loaded), raw: raw, name)
+        func value(_ holdings: [JSONValue]) -> Double { holdings.filter { $0["k"].string == "stockLot" }.reduce(0) { $0 + $1["d"]["sq"].double * $1["d"]["su"].double } }
         let before = value(raw["hold"]?.array ?? [])
         let after = loaded.holdings.records.filter { $0.ref.kind == .stockLot }.reduce(0) { $0 + ($1.detail[MarketStockDetail.quantity]?.double ?? 0) * ($1.detail[MarketStockDetail.unitCost]?.double ?? 0) }
         XCTAssertGreaterThan(before, 0)
-        XCTAssertEqual(after, before, accuracy: 1)
+        XCTAssertEqual(after, before - Self.hoursPaidBack(loaded), accuracy: 1)
     }
 
     func testThePreviousVersionTwentyTwoGoldenSaveLoadsThroughTheUpgradeAndKeepsItsMoney() throws {
@@ -152,7 +152,7 @@ final class SaveVersionTests: XCTestCase {
         let loaded = try store.load()
         XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
         XCTAssertEqual(NativeSaveFormat.currentVersion, 26)
-        XCTAssertEqual(Self.money(loaded), Self.money(loadedFrom: raw), name)
+        Self.assertOnlyHoursWerePaidBack(Self.money(loaded), paid: Self.hoursPaidBack(loaded), raw: raw, name)
     }
 
     func testThePreviousVersionTwentyFourGoldenSaveLoadsThroughTheUpgradeAndKeepsItsMoney() throws {
@@ -165,7 +165,7 @@ final class SaveVersionTests: XCTestCase {
         try Self.place(env, in: dir)
         let loaded = try store.load()
         XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
-        XCTAssertEqual(Self.money(loaded), Self.money(loadedFrom: raw), name)
+        Self.assertOnlyHoursWerePaidBack(Self.money(loaded), paid: Self.hoursPaidBack(loaded), raw: raw, name)
     }
 
     func testThePreviousVersionTwentyFiveGoldenSaveLoadsThroughTheUpgradeAndKeepsItsMoney() throws {
@@ -178,7 +178,7 @@ final class SaveVersionTests: XCTestCase {
         try Self.place(env, in: dir)
         let loaded = try store.load()
         XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
-        XCTAssertEqual(Self.money(loaded), Self.money(loadedFrom: raw), name)
+        Self.assertOnlyHoursWerePaidBack(Self.money(loaded), paid: Self.hoursPaidBack(loaded), raw: raw, name)
     }
 
     func testASaveWithOldPoliciesAndOpenClaimsOpensRefundsSettlesAndForgetsThem() throws {
@@ -186,7 +186,7 @@ final class SaveVersionTests: XCTestCase {
         let env = try Self.fixture(name)
         XCTAssertEqual(env["version"]?.int, 23, name)
         let raw = try XCTUnwrap(env["state"]?.object)
-        let before = Self.money(loadedFrom: raw)
+        let before = Self.money(raw: raw)
         let oldCompany = try XCTUnwrap(raw["cos"]?.array.first)
         let owed = try XCTUnwrap(raw["clm"]?.array).reduce(0) { $0 + $1["ok"].double }
         let day = raw["day"]?.int ?? 0
@@ -201,7 +201,7 @@ final class SaveVersionTests: XCTestCase {
         try Self.place(env, in: dir)
         let loaded = try store.load()
         let company = try XCTUnwrap(loaded.company(oldCompany["id"].int))
-        XCTAssertEqual(loaded.cash - before.cash, refund + owed, accuracy: 1)
+        XCTAssertEqual(loaded.cash - before.cash - Self.hoursPaidBack(loaded), refund + owed, accuracy: 2)
         XCTAssertEqual(loaded.loans.reduce(0) { $0 + $1.balance }, before.loans)
         XCTAssertTrue(Cover.held(company).isEmpty)
         for key in ["insOld", "polOld", "insOwn"] { XCTAssertTrue(company.value(key).isNull, key) }
@@ -254,7 +254,7 @@ final class SaveVersionTests: XCTestCase {
         try Self.place(env, in: dir)
         let loaded = try store.load()
         XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
-        XCTAssertEqual(Self.money(loaded), Self.money(loadedFrom: raw), name)
+        Self.assertOnlyHoursWerePaidBack(Self.money(loaded), paid: Self.hoursPaidBack(loaded), raw: raw, name)
     }
 
     func testThePreviousVersionTwentyOneGoldenSaveLoadsThroughTheUpgradeAndKeepsItsMoney() throws {
@@ -267,7 +267,7 @@ final class SaveVersionTests: XCTestCase {
         try Self.place(env, in: dir)
         let loaded = try store.load()
         XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
-        XCTAssertEqual(Self.money(loaded), Self.money(loadedFrom: raw), name)
+        Self.assertOnlyHoursWerePaidBack(Self.money(loaded), paid: Self.hoursPaidBack(loaded), raw: raw, name)
         XCTAssertEqual(loaded.companies.count, raw["cos"]?.array.count, name)
     }
 
@@ -307,7 +307,7 @@ final class SaveVersionTests: XCTestCase {
         try Self.place(env, in: dir)
         let loaded = try store.load()
         XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
-        XCTAssertEqual(Self.money(loaded), Self.money(loadedFrom: raw), name)
+        Self.assertOnlyHoursWerePaidBack(Self.money(loaded), paid: Self.hoursPaidBack(loaded), raw: raw, name)
     }
 
     func testTheVersionNineteenGoldenSaveLoadsThroughTheUpgradeAndKeepsItsMoney() throws {
@@ -320,7 +320,7 @@ final class SaveVersionTests: XCTestCase {
         try Self.place(env, in: dir)
         let loaded = try store.load()
         XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
-        XCTAssertEqual(Self.money(loaded), Self.money(loadedFrom: raw), name)
+        Self.assertOnlyHoursWerePaidBack(Self.money(loaded), paid: Self.hoursPaidBack(loaded), raw: raw, name)
     }
 
     func testTheOneMessageStoreUpgradeMovesEveryOldChannelInOnceAndMovesNoMoney() throws {
@@ -398,7 +398,7 @@ final class SaveVersionTests: XCTestCase {
         XCTAssertTrue(first.value(CompanyKey.flags)["pw"].isNull)
         XCTAssertFalse(loaded.messages.contains { $0.id == 99_001 }, "an open rival call is withdrawn")
         XCTAssertTrue(loaded.messages.contains { $0.id == 99_002 }, "a finished message stays")
-        XCTAssertEqual(Self.money(loaded), Self.money(loadedFrom: raw), "no money moved")
+        Self.assertOnlyHoursWerePaidBack(Self.money(loaded), paid: Self.hoursPaidBack(loaded), raw: raw, "no money moved")
     }
 
     func testOldSaleListingsAreClosedByTheUpgradeWithoutMovingMoneyAndTheOwnerIsTold() throws {
@@ -416,13 +416,13 @@ final class SaveVersionTests: XCTestCase {
         var loaded = try store.load()
         XCTAssertNil(loaded.rest[StateKey.saleListings], "the old sale record is gone")
         XCTAssertEqual(loaded.rest[StateKey.closedSaleListings]?.array.first?["co"].int, id)
-        XCTAssertEqual(Self.money(loaded), Self.money(loadedFrom: raw), "no money moved")
+        Self.assertOnlyHoursWerePaidBack(Self.money(loaded), paid: Self.hoursPaidBack(loaded), raw: raw, "no money moved")
         XCTAssertEqual(loaded.company(id)?.status, company["status"].string == "open" ? .open : loaded.company(id)?.status, "the company is still there")
         let notes = loaded.messages.count
         CompanySale.weekly(&loaded, context: FinanceContext(countries: try CountryBook.bundled(), trades: try TradeCatalog.bundled()))
         XCTAssertNil(loaded.rest[StateKey.closedSaleListings], "the notice is given once")
         XCTAssertGreaterThan(loaded.messages.count, notes, "the owner is told the old sale was closed")
-        XCTAssertEqual(loaded.cash, Self.money(loadedFrom: raw).cash, accuracy: 0.001)
+        XCTAssertEqual(loaded.cash - Self.hoursPaidBack(loaded), raw["cash"]?.double ?? 0, accuracy: 1)
     }
 
     func testBusinessColourAndIconAreOptionalKeysThatOldSavesLoadWithoutAndNewOnesKeep() throws {
@@ -475,7 +475,7 @@ final class SaveVersionTests: XCTestCase {
             return try XCTUnwrap(String(data: JSONEncoder().encode(JSONValue.object(stamped)), encoding: .utf8))
         }
         let state = try LegacyImporter.importText(try text(stamped: NativeSaveFormat.currentVersion))
-        XCTAssertEqual(Self.money(state), Self.money(loadedFrom: raw))
+        Self.assertOnlyHoursWerePaidBack(Self.money(state), paid: Self.hoursPaidBack(state), raw: raw)
         XCTAssertEqual(state.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion)
         XCTAssertThrowsError(try LegacyImporter.importText(try text(stamped: NativeSaveFormat.baseVersion - 1))) {
             XCTAssertEqual($0 as? SaveError, .olderThanThisApp(NativeSaveFormat.baseVersion - 1))

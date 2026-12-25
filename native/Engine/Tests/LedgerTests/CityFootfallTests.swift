@@ -136,3 +136,12 @@ final class CityFootfallTests: XCTestCase {
         XCTAssertGreaterThan(try stored(refreshed(e), game.company), 0)
     }
 }
+
+final class CityTownWarmTests: XCTestCase {
+    func testWarmingATownLeavesTheGameAsItWas() throws {
+        let engine = try GameEngine.newGame(countryCode: "UK", playerName: "Warm", seed: 11)
+        let before = engine.state
+        engine.warmCityTown(countryCode: engine.state.homeCountryCode, cityID: engine.state.player.cityID)
+        XCTAssertEqual(engine.state, before)
+    }
+}

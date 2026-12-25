@@ -500,6 +500,7 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         screen("founding-3-setup") {
             guard tapEnabled("new-company-start", wait: 6) else { return "Continue stayed disabled: the trade could not be chosen" }
+            app.leaveFoundingMap()
             return ok(has("new-company-review", wait: 5), "the set-up step did not open")
         }
         act { _ = tapID("keyboard-done", wait: 1) }
@@ -522,7 +523,7 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         screen("tutorial-price") {
             inCompany("no product row on Sales") {
-                tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && tapPrefix("sales-item-", wait: 4) && has("item-price-done", wait: 5)
+                tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && tapPrefix("sales-item-", wait: 4) && has("item-price-all", wait: 5)
             }
         }
         act {
@@ -743,12 +744,13 @@ extension ScreenShotsTests {
         clearPopups(4)
         guard goTab("Map") else { return false }
         toRoot()
-        return has("build-overview-open", wait: 6) || has("build-buy-plot", wait: 2) || has("build-filter-All", wait: 2)
+        return has("city-more", wait: 6) || has("build-buy-plot", wait: 2) || has("build-filter-All", wait: 2)
     }
 
     private func buildMap() -> Bool {
         guard openBuild() else { return false }
         if has("build-show-map", wait: 1) { _ = tapID("build-show-map") }
+        if !has("build-buy-plot", wait: 1) && !has("build-overview-open", wait: 1) { _ = tapID("city-more", wait: 3) }
         if has("build-overview-open", wait: 3) { _ = tapID("build-overview-open") }
         return has("build-buy-plot", wait: 6)
     }

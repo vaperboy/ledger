@@ -24,6 +24,8 @@ public struct CityAreaView: Sendable {
     let seed: Int
     let typicalFootfall: Int
     let typicalPricePerM2: Int
+    private let typicalRentPerM2: Int
+    private let typicalBuyPerM2: Int
     private let sources: [String]
     private let spots: [String: Int]
 
@@ -41,6 +43,8 @@ public struct CityAreaView: Sendable {
         }
         typicalFootfall = middle(read.places.map(\.place.footfall))
         typicalPricePerM2 = middle(read.places.map { Self.pricePerM2($0) })
+        typicalRentPerM2 = middle(read.places.filter { Self.rented($0) }.map { Self.asked($0) })
+        typicalBuyPerM2 = middle(read.places.filter { !Self.rented($0) }.map { Self.asked($0) })
         let loud = Set(AreaTuning.bundled.environment.noise.keys).union(AreaTuning.bundled.environment.smoke.keys)
         sources = read.places.filter { found in Self.category(found, built[found.id]).map { loud.contains($0) } == true }.map(\.id)
         spots = Dictionary(read.places.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
@@ -49,6 +53,18 @@ public struct CityAreaView: Sendable {
     private func held(_ id: String) -> CityPlaceRead? { spots[id].map { read.places[$0] } }
 
     static func pricePerM2(_ found: CityPlaceRead) -> Int { found.landValue / max(1, found.place.landM2) }
+
+    static func rented(_ found: CityPlaceRead) -> Bool {
+        if let offer = found.offer { return !offer.isSale }
+        return found.place.floorM2 > 0 && found.place.kind != .house
+    }
+
+    static func cost(_ found: CityPlaceRead) -> Int { found.offer?.price ?? (rented(found) ? found.monthlyRent : found.price) }
+
+    static func asked(_ found: CityPlaceRead) -> Int {
+        let size: Int = found.place.floorM2 > 0 ? found.place.floorM2 : found.place.landM2
+        return cost(found) * 100 / max(1, size)
+    }
 
     static func category(_ found: CityPlaceRead, _ extra: CityBuiltExtra?) -> String? {
         if let trade = found.holder?.trade { return trade == "taxi" ? "taxi" : CityZones.category(trade: trade) ?? trade }
@@ -192,14 +208,15 @@ public struct CityAreaView: Sendable {
         let street = Self.street(found.place.address)
         return AreaWhy.reasons(AreaWhyInput(neighbours: neighbours(id), trade: found.holder?.trade, footfallPercent: footfall, pricePercent: price,
                                             air: air(id), risk: risk(id), riseLevel: riseLevel(id), streetName: streetName(id),
-                                            traffic: traffic(id), plaque: plaqueStreet == street))
+                                            traffic: traffic(id), plaque: plaqueStreet == street, home: found.place.kind == .house))
     }
 
     public func rating(_ layer: AreaLayer, _ id: String, money: Double) -> AreaRating {
         guard let found = held(id) else { return .neutral }
         let holder: String? = found.status == .free ? nil : found.status == .mine ? "me" : "other"
-        let place = AreaMapPlace(footfall: found.place.footfall, typicalFootfall: typicalFootfall, price: found.price,
-                                 pricePerM2: Self.pricePerM2(found), typicalPricePerM2: typicalPricePerM2,
+        let asked = layer == .prices
+        let place = AreaMapPlace(footfall: found.place.footfall, typicalFootfall: typicalFootfall, price: asked ? Self.cost(found) : found.price,
+                                 pricePerM2: asked ? Self.asked(found) : 0, typicalPricePerM2: asked ? (Self.rented(found) ? typicalRentPerM2 : typicalBuyPerM2) : 0,
                                  noise: layer == .noise ? air(id).noise : 0, holder: holder, suits: true)
         return AreaMapLayers.rating(layer, place: place, asker: AreaAsker(player: "me", money: money))
     }

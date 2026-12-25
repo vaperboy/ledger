@@ -94,7 +94,7 @@
     {"id": "backdrop.ev.heist.casinofloor", "kind": "backdrop", "use": "company", "title": "Casino floor", "detail": "Roulette wheels and green felt.", "rarity": "epic", "colors": ["4FA3A5", "0E1B24"], "art": "backdrop.ev.heist.casinofloor"},
     {"id": "outfit.ev.heist.dealerswaistcoat", "kind": "outfit", "title": "Dealer's waistcoat", "detail": "A crisp waistcoat with a gold chain.", "rarity": "epic", "colors": ["4FA3A5", "0E1B24"], "art": "avatar.body.ev.heist.dealerswaistcoat"},
     {"id": "backdrop.ev.heist.highrollerlounge", "kind": "backdrop", "use": "company", "title": "High-roller lounge", "detail": "A private room with stacked chips.", "rarity": "legendary", "colors": ["4FA3A5", "0E1B24"], "art": "backdrop.ev.heist.highrollerlounge"},
-    {"id": "screen.velvetvault", "kind": "screenBackground", "title": "Velvet strongroom", "detail": "A velvet vault behind every screen, from the Heist event chest.", "rarity": "epic", "theme": "heist", "colors": [], "art": "backdrop.ev.heist.velvetvault"}
+    {"id": "screen.velvetvault", "kind": "screenBackground", "title": "Velvet strongroom", "detail": "A velvet vault behind your game pages, from the Heist event chest.", "rarity": "epic", "theme": "heist", "colors": [], "art": "backdrop.ev.heist.velvetvault"}
    ]
   },
   {

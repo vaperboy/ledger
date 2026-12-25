@@ -12,11 +12,28 @@ public struct SeasonDef: Equatable, Sendable, Identifiable {
     public var days: Int { SeasonCatalog.days(months: months) }
 }
 
+public final class SeasonStart: @unchecked Sendable {
+    public static let shared = SeasonStart()
+    private let lock = NSLock()
+    private var set: Int?
+
+    public var day: Int? {
+        lock.lock(); defer { lock.unlock() }
+        return set
+    }
+
+    public func replace(_ iso: String?) {
+        let next: Int? = iso.flatMap { SeasonCatalog.eraDay($0) }
+        lock.lock(); defer { lock.unlock() }
+        set = next
+    }
+}
+
 public enum SeasonCatalog {
-    public static let monthsPerSeason = 6
+    public static let monthsPerSeason = 3
     public static let maxSeasons = 60
 
-    public static func days(months: Int) -> Int { months * 365 / 12 }
+    public static func days(months: Int) -> Int { months * 30 }
 
     public static let all: [SeasonDef] = {
         var out: [SeasonDef] = []
@@ -45,7 +62,9 @@ public enum SeasonCatalog {
         return eraDay(year: parts[0], month: parts[1], day: parts[2])
     }
 
-    public static let firstSeasonStart: Int? = eraDay(ContentFile.load("season", "season_1")["starts"].string)
+    public static let defaultFirstSeasonStart: Int? = eraDay(ContentFile.load("season", "season_1")["starts"].string)
+
+    public static var firstSeasonStart: Int? { SeasonStart.shared.day ?? defaultFirstSeasonStart }
 
     public static func startDay(of number: Int) -> Int? {
         guard let first = firstSeasonStart, number >= 1 else { return nil }

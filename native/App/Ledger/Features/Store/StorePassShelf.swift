@@ -150,7 +150,7 @@ struct StorePassShelf: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             terms(GoldStore.seasonBundle)
             Button { MBHaptics.play(.tick); purchases.request(.seasonLevels) } label: {
-                Text("Pass and \(GoldStore.seasonLevels.tiers) steps at once, " + priceText(.seasonLevels))
+                Text(GoldStore.seasonLevels.name + ", " + priceText(.seasonLevels))
             }
             .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch, fill: MBStoreTone.ink, ink: MBStoreTone.passStart))
             .disabled(purchases.isBusy || purchases.price(.seasonLevels) == nil)
@@ -200,7 +200,7 @@ struct StoreBoxesShelf: View {
                 Text(kind.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
                 HStack(spacing: MB.Space.xs) {
                     MBCoin(size: 16)
-                    Text(kind.price.formatted()).storeText(.name, MBStoreTone.gold).monospacedDigit()
+                    Text(kind.price.whole).storeText(.name, MBStoreTone.gold).monospacedDigit()
                 }
                 StoreOddsLines(kind: kind)
                 Spacer(minLength: 0)

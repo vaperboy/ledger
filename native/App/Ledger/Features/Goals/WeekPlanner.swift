@@ -5,7 +5,7 @@ struct WeekPlanner: View {
     let current: Int
 
     var body: some View {
-        MBCardSection("This week") {
+        MBCardSection("Your game week") {
             MBBarSlots(values: days, labels: ["M", "T", "W", "T", "F", "S", "S"], currentIndex: current, spoken: "Days played this week")
         }
     }

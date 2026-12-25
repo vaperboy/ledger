@@ -178,7 +178,7 @@ struct BoardDecisions<Middle: View>: View {
             header("Decided before", "")
             ForEach(past) { (p: BoardAgendaSummary.PastLine) in
                 MBRow(title: p.title, subtitle: p.detail,
-                      leading: { MBIconView(p.carried ? .check : .cross, size: MB.Icon.m, color: MB.brass) },
+                      leading: { MBIconView(p.carried ? .check : .close, size: MB.Icon.m, color: MB.brass) },
                       trailing: { Text(p.month).mbText(.rowFigure, color: MB.ink) })
             }
         }

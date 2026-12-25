@@ -176,10 +176,11 @@ extension FeatureToursTests {
             guard openHiring(), tapID("hire-talk-terms", wait: 4, search: true) else { return .waiting("no applicant waiting") }
             guard find(wait: 12, { $0.id.hasPrefix("chat-answer-") }) != nil else { return .fail("the talk showed no answers: \(signature().text)") }
             var problems: [String] = []
-            if bringIn(answerCard("The going rate"), wait: 4) != nil {
-                for title in ["Below the rate", "Above the rate", "Walk away"] where bringIn(answerCard(title), wait: 2) == nil { problems.append("no '\(title)' answer") }
+            if has("hire-talk-send", wait: 2) {
+                for title in ["Pay less than most", "Pay what most pay", "Pay more than most"] where bringIn(answerCard(title), wait: 2) == nil { problems.append("no '\(title)' answer") }
+                if bringIn({ (h: Hit) -> Bool in h.id == "hire-talk-walk" }, wait: 2) == nil { problems.append("no Walk away") }
                 if case .fail(let m) = health("hire talk", clip: false) { problems.append(m) }
-                return problems.isEmpty ? .pass("set terms: three wage tiers") : .fail(problems.joined(separator: "; "))
+                return problems.isEmpty ? .pass("offer page: three wage picks") : .fail(problems.joined(separator: "; "))
             }
             for title in ["Offer the going rate", "Change the terms", "Walk away"] where bringIn(answerCard(title), wait: 4) == nil { problems.append("no '\(title)' answer") }
             if case .fail(let m) = health("hire talk", clip: false) { problems.append(m) }
@@ -190,7 +191,7 @@ extension FeatureToursTests {
         }
         step("hire: Offer the going rate with a tap and the talk answers") {
             guard openHiring(), tapID("hire-talk-terms", wait: 4, search: true) else { return .waiting("no applicant waiting") }
-            guard tapWhere(wait: 4, answerCard("Offer the going rate")) || tapWhere(wait: 2, answerCard("The going rate")) else { return .fail("no going-rate answer") }
+            guard tapWhere(wait: 4, answerCard("Offer the going rate")) || (tapWhere(wait: 2, answerCard("Pay what most pay")) && tapID("hire-talk-send", wait: 3)) else { return .fail("no going-rate answer") }
             if find(wait: 1, { $0.id.hasPrefix("chat-hold-") }) != nil { return .fail("the answer still asks for a hold") }
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }
@@ -261,7 +262,7 @@ extension FeatureToursTests {
     }
 
     private func openFirstItem() -> Bool {
-        let open: () -> Bool = { self.tapWhere(wait: 4, search: true) { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" } && self.has("item-price-done", wait: 3) }
+        let open: () -> Bool = { self.tapWhere(wait: 4, search: true) { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" } && self.has("item-price-all", wait: 3) }
         if open() { return true }
         guard tapWhere(wait: 3, search: true, { ($0.type == .switch || $0.type == .button) && $0.id.hasPrefix("offer-item-") }) else { return false }
         pause(1)
@@ -318,7 +319,7 @@ extension FeatureToursTests {
             guard openFirstItem() else { return .fail("no item row opens a popup: " + tabState()) }
             let r: R = primaryInView("item-price-bar")
             let h: R = health("sales item", clip: true)
-            closePopup(prefer: ["item-price-done"]); _ = waitPopupGone(3)
+            closePopup(prefer: [Self.backID]); _ = waitPopupGone(3)
             if case .fail(let m) = r { return .fail(m) }
             return h
         }
@@ -334,12 +335,12 @@ extension FeatureToursTests {
             let moved: Bool = readout() != before
             var problems: [String] = []
             if !moved { problems.append("the price readout did not change when the slider was dragged") }
-            if hits().filter({ (h: Hit) -> Bool in h.id == "popup-card" }).count > 1 || (popupUp() && !has("item-price-bar")) { problems.append("the price change raised a popup"); closePopup(prefer: ["item-price-done"]) }
+            if hits().filter({ (h: Hit) -> Bool in h.id == "popup-card" }).count > 1 || (popupUp() && !has("item-price-bar")) { problems.append("the price change raised a popup"); closePopup(prefer: [Self.backID]) }
             if let sl2 = hit("item-price-bar") {
                 o.withOffset(CGVector(dx: sl2.frame.minX + sl2.frame.width * 0.7, dy: sl2.frame.midY)).press(forDuration: 0.2, thenDragTo: o.withOffset(CGVector(dx: sl2.frame.minX + sl2.frame.width * 0.45, dy: sl2.frame.midY)))
                 pause(0.8)
             }
-            closePopup(prefer: ["item-price-done"]); if !waitPopupGone(3) { problems.append("the item popup did not close") }
+            closePopup(prefer: [Self.backID]); if !waitPopupGone(3) { problems.append("the item popup did not close") }
             let after: TourSig = signature()
             if !sales.same(after, strictText: false) { problems.append("Closing changed the screen: \(sales.text) -> \(after.text)") }
             return problems.isEmpty ? .pass("") : .fail(problems.prefix(3).joined(separator: "; "))
@@ -350,16 +351,16 @@ extension FeatureToursTests {
             guard let f = bringIn({ $0.id == "item-price-field" && $0.type == .textField }, wait: 3) else { return .skip("no typed-price field") }
             let before: String = readout()
             touch(f)
-            guard let field = find(wait: 2, { $0.id == "item-price-field" && $0.type == .textField }) else { closePopup(prefer: ["item-price-done"]); return .fail("the field is not editable") }
+            guard let field = find(wait: 2, { $0.id == "item-price-field" && $0.type == .textField }) else { closePopup(prefer: [Self.backID]); return .fail("the field is not editable") }
             let old: String = field.value
             let num: Double = Double(old.filter { "0123456789.".contains($0) }) ?? 0
-            guard num > 0 else { closePopup(prefer: ["item-price-done"]); return .skip("the field shows no price to start from ('\(old)')") }
+            guard num > 0 else { closePopup(prefer: [Self.backID]); return .skip("the field shows no price to start from ('\(old)')") }
             app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: max(old.count, 8)) + (num * 1.05).formatted(.number.precision(.fractionLength(2)).grouping(.never)))
             pause(0.4)
             if !tapID("item-price-set", wait: 1) { app.typeText("\n") }
             pause(1)
             let changed: Bool = readout() != before
-            closePopup(prefer: ["item-price-done"]); _ = waitPopupGone(3)
+            closePopup(prefer: [Self.backID]); _ = waitPopupGone(3)
             return changed ? .pass() : .fail("typing a price and return did not change the item popup")
         }
         step("marketing: it is a page, agencies answer, one is chosen and it runs") {
@@ -390,7 +391,7 @@ extension FeatureToursTests {
     func testT14_CompanyPopups() {
         step("company sales: a product's price page goes back to the factory") {
             guard openCompany("Fact"), tapID("company-tab-sales"), tapPrefix("sales-item-") else { return .skip("no factory product to open") }
-            guard has("item-price-done", wait: 4) else { return .fail("no price page: \(signature().text)") }
+            guard has("item-price-all", wait: 4) else { return .fail("no price page: \(signature().text)") }
             guard tapBack() else { return .fail("no Back on the price page") }
             return isSelected("company-tab-sales") ? .pass() : .fail("Back did not return to Sales: \(signature().text)")
         }

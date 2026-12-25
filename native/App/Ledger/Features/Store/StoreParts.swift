@@ -6,7 +6,7 @@ extension StoreError {
 }
 
 enum StoreText {
-    static func gold(_ n: Int) -> String { n == 1 ? "1 gold" : "\(n.formatted()) gold" }
+    static func gold(_ n: Int) -> String { n == 1 ? "1 gold" : "\(n.whole) gold" }
 
     static func timeLeft(_ seconds: Double) -> String {
         let s: Int = Int(saturating: seconds.rounded(.down))

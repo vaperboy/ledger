@@ -199,7 +199,7 @@ struct MissionRow: View {
     private var progressWords: String {
         if summary.done { return "Done" }
         return MissionCardSummary.words(progress: summary.progress, target: summary.target, money: summary.entry.money) { (v: Double) -> String in
-            store.engine?.homeCurrency.amount(v) ?? Int(v).formatted()
+            store.engine?.homeCurrency.amount(v) ?? Int(v).whole
         }
     }
 
@@ -242,10 +242,15 @@ struct LadderGoalRow: View {
                 RewardPicture(item: Unlockable.goalReward(line.reward), size: 46)
             }
         } rewards: {
-            if !line.reward.isEmpty {
-                Text(line.reward).mbText(.caption, color: MB.brass).fixedSize(horizontal: false, vertical: true)
-                    .reportsGoalFrame(line.id)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                if !finished {
+                    RewardChip(item: .xp(PlayerLevel.ladderXP), text: "+\(PlayerLevel.ladderXP) XP", size: 22, opensPreview: false)
+                }
+                if !line.reward.isEmpty {
+                    Text(line.reward).mbText(.caption, color: MB.brass).fixedSize(horizontal: false, vertical: true)
+                }
             }
+            .reportsGoalFrame(line.id)
         } action: {
             if let c = line.claim {
                 Button("Claim") { claim(c) }

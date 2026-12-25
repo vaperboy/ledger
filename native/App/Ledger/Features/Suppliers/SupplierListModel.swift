@@ -34,7 +34,6 @@ struct SupplierRowModel: Equatable, Identifiable {
     var deliveryDays: Int
     var comparison: String?
     var place: String? = nil
-    var character: String? = nil
     var metres: Int? = nil
 }
 
@@ -69,16 +68,6 @@ enum SupplierListModel {
         return [seller, stock].compactMap { $0 }.joined(separator: " \u{00B7} ")
     }
 
-    static func contractLine(_ c: SupplierContractRow, weekly: String) -> String {
-        if c.isOwn { return "Your own production supplies this" }
-        if c.isService { return "\(c.sellerName) helps about \(c.amountText) a week, about \(weekly) a week, paid as you use it" }
-        return "\(c.sellerName) supplies \(c.amountText) a week, \(weekly) a week, paid when ordered"
-    }
-
-    static func cheaperLine(_ seller: String, amount: String) -> String {
-        "\(seller) would cost \(amount) less a week than the supplier you use."
-    }
-
     static func perUnit(_ unit: String) -> String {
         switch unit {
         case "", "pcs": return "each"
@@ -92,11 +81,64 @@ enum SupplierListModel {
         isFull ? "Full" : "Buy " + good.lowercased() + " here"
     }
 
-    static func changeLine(_ change: Double?) -> String? {
-        guard let change else { return nil }
-        let percent: Int = Int((change * 100).rounded())
-        if percent == 0 { return "no change this week" }
-        return (percent > 0 ? "up " : "down ") + Figures.percentPoints(Double(abs(percent)), decimals: 0) + " this week"
+    static func shownUnits(weekly: Int, pack: Int) -> Int {
+        weekly < pack ? 1 : max(1, pack)
+    }
+
+    static func amountWords(_ units: Int, unit: String) -> String {
+        switch unit {
+        case "": return "\(units)"
+        case "pcs": return units == 1 ? "1 piece" : "\(units) pieces"
+        case "h": return units == 1 ? "1 hour" : "\(units) hours"
+        case "units": return units == 1 ? "1 unit" : "\(units) units"
+        default: return "\(units) \(unit)"
+        }
+    }
+
+    static func usualLine(shownUnits: Int, unit: String) -> String {
+        "Usual price now for " + amountWords(shownUnits, unit: unit)
+    }
+
+    static func perShown(shownUnits: Int, unit: String) -> String {
+        shownUnits == 1 ? perUnit(unit) : "per " + amountWords(shownUnits, unit: unit)
+    }
+
+    static func detail(_ m: SupplierRowModel, sort: SupplierSort) -> String {
+        if sort == .reliability || m.isService { return reliabilityText(m.reliability) }
+        return m.place ?? reliabilityText(m.reliability)
+    }
+
+    static func weeklyLine(_ c: SupplierContractRow, unit: String, cur: Currency) -> String {
+        let amount: String = amountWords(c.unitsPerWeek, unit: unit) + " a week"
+        if c.isOwn { return amount + " from your own production, at cost" }
+        return amount + ", about " + SupplierWords.money(c.priceAfterGroup * Double(c.unitsPerWeek), cur)
+    }
+
+    static func coverageLine(_ coverage: Double) -> String? {
+        coverage >= 1 ? nil : "Covers \(Figures.percent(coverage, decimals: 0)) of the weekly need"
+    }
+
+    static func groupLine(_ rate: Double) -> String? {
+        rate > 0 ? "\(Figures.percent(rate, decimals: 0)) off for buying together" : nil
+    }
+
+    static func qualityLine(_ read: LocalImportRead?, sellerID: String?) -> String? {
+        guard let read, read.qualityLoss > 0, let sellerID, sellerID == read.importSellerID else { return nil }
+        let points: Int = max(1, Int(read.qualityLoss.rounded()))
+        return "Imports lower your quality by \(points) \(points == 1 ? "point" : "points")"
+    }
+
+    static func cheaper(than current: SupplierContractRow, in offers: [SupplierOffer]) -> SupplierOffer? {
+        guard !current.isOwn, current.noticeWeeksLeft == nil else { return nil }
+        let paid: Double = offers.first { $0.sellerID == current.sellerID }?.priceAfterGroup ?? current.priceAfterGroup
+        return offers.filter { !$0.isFull && $0.listedPrice > 0 && $0.sellerID != current.sellerID && $0.priceAfterGroup < paid - 0.005 }
+            .min { $0.priceAfterGroup < $1.priceAfterGroup }
+    }
+
+    static func otherName(_ offer: SupplierOffer, current: String, town: String?) -> String {
+        if offer.sellerName != current { return offer.sellerName }
+        if offer.isService { return "Another supplier" }
+        return town.map { "The one in " + $0 } ?? "Another supplier"
     }
 
     static func comparison(_ price: Double, average: Double?) -> String? {
@@ -144,7 +186,7 @@ enum SupplierListModel {
         switch source {
         case .ownCompany: return "Your company"
         case .otherPlayer: return nil
-        case .government: return "Government"
+        case .government: return nil
         }
     }
 
@@ -162,16 +204,20 @@ enum SupplierListModel {
         let average: Double? = GameEngine.averageSupplierPrice(offers)
         return ordered(offers).map { (o: SupplierOffer) -> SupplierRowModel in
             let isCurrent: Bool = current?.sellerID == o.sellerID && current?.sellerID != nil
-            return SupplierRowModel(id: o.sellerID, name: o.sellerName, tag: tag(o.source), priceText: priceText(o, cur), stars: stars(quality: o.quality),
+            return SupplierRowModel(id: o.sellerID, name: o.sellerName, tag: tag(o.source), priceText: rowPrice(o, cur), stars: stars(quality: o.quality),
                                     isCurrent: isCurrent, noticeWeeksLeft: isCurrent ? current?.noticeWeeksLeft : nil, isFull: o.isFull, source: o.source,
                                     companyID: o.companyID, isService: o.isService, reliability: o.reliability, deliveryDays: o.deliveryDays,
                                     comparison: comparison(o.priceAfterGroup, average: average), place: places[o.sellerID],
-                                    character: o.character.isEmpty ? nil : o.character, metres: metres[o.sellerID])
+                                    metres: metres[o.sellerID])
         }
     }
 
     static func priceText(_ o: SupplierOffer, _ cur: Currency) -> String {
-        SupplierWords.perPack(o.priceAfterGroup, packUnits: o.packUnits, packName: o.packName, cur)
+        SupplierWords.perPack(o.priceAfterGroup, weeklyOrder: o.weeklyOrder, packUnits: o.packUnits, packName: o.packName, cur)
+    }
+
+    static func rowPrice(_ o: SupplierOffer, _ cur: Currency) -> String {
+        SupplierWords.money(o.priceAfterGroup * Double(shownUnits(weekly: o.weeklyOrder, pack: o.packUnits)), cur)
     }
 
     static func noticeLine(weeks: Int) -> String {

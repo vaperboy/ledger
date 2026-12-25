@@ -57,7 +57,7 @@ struct MBGoldPill: View {
             if session.adminPowers {
                 Text("Unlimited").mbText(.button, color: MB.brassPale)
             } else {
-                Text(amountText)
+                Text(Self.amountText(shown, short: short))
                     .mbText(.button, color: MB.brassPale)
                     .monospacedDigit()
                     .contentTransition(abs(delta?.amount ?? 100) < 10 ? .identity : .numericText(value: Double(shown)))
@@ -76,14 +76,16 @@ struct MBGoldPill: View {
         }
     }
 
-    private var amountText: String {
-        guard short, shown >= 1_000 else { return shown.formatted() }
-        let thousands = (Double(shown / 100) / 10).formatted(.number.precision(.fractionLength(0...1)))
-        return thousands + "k"
+    static func amountText(_ gold: Int, short: Bool) -> String {
+        guard short, gold >= 1_000 else { return gold.whole }
+        let million: Bool = gold >= 1_000_000
+        let tenths: Int = gold / (million ? 100_000 : 100)
+        let figure: String = (Double(tenths) / 10).atMostOneDecimal
+        return figure + (million ? "M" : "k")
     }
 
     private func deltaText(_ n: Int) -> String {
-        (n > 0 ? "+" : "\u{2212}") + abs(n).formatted()
+        (n > 0 ? "+" : "\u{2212}") + abs(n).whole
     }
 
     private func open() {

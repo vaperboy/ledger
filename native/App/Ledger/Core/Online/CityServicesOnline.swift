@@ -205,7 +205,7 @@ enum CityServiceAction: Equatable, Sendable {
             ("own_building", "This is your own."),
             ("linked_account", "Accounts that belong together cannot trade."),
             ("muted", "This business does not take your offers."),
-            ("in_grace", "New players cannot do this yet.")
+            ("in_grace", GraceWords.blocked)
         ]
         return known.first { why.contains($0.0) }?.1 ?? "The city did not accept this."
     }

@@ -46,7 +46,9 @@ struct FundingInviteScreen: View {
     }
 
     @ViewBuilder private var list: some View {
-        if let friends = model.friends {
+        if let failure = model.friendsFailure, model.friends == nil {
+            MBEmptyState.error(title: failure, retry: { Task { if let online { await model.loadFriends(online: online) } } })
+        } else if let friends = model.friends {
             VStack(alignment: .leading, spacing: 0) {
                 FundingSection(title: "Your friends", side: "\(friends.filter { $0.invited }.count) invited")
                 if friends.isEmpty {

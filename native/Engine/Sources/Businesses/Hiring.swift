@@ -251,6 +251,7 @@ public enum Hiring {
         if term > 0, FixedTerm.renewalBlock(World(state: s, data: data).labour(s.companies[ci]), StaffMember(raw: [:]), weeks: term, now: s.week) != nil { return .planRefused }
         n.employerID = companyID
         s.people[personID] = n
+        FaceBook.assign(personID: personID, countryCode: s.companies[ci].countryCode, style: FaceBook.style(for: n, trade: data.catalog[s.companies[ci].type]), state: &s)
         var m = StaffMember(raw: [:])
         m.id = personID; m.set("role", n.role); m.monthlyWage = wage0
         m.staffFlat = terms.staffFlat

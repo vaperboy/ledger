@@ -47,10 +47,14 @@ final class AdminModel {
         } catch {
             failure = text(error)
         }
-        usage = try? await server.adminUsageReport()
-        health = try? await server.adminHealth()
-        activity = try? await server.adminActivity()
-        reports = try? await server.adminReports(open: true)
+        do {
+            usage = try await server.adminUsageReport()
+            health = try await server.adminHealth()
+            activity = try await server.adminActivity()
+            reports = try await server.adminReports(open: true)
+        } catch {
+            failure = text(error)
+        }
         do {
             computers = try await server.adminComputerPlayers()
             computersUnavailable = false

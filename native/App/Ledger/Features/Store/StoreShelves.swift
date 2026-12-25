@@ -1,6 +1,7 @@
 import SwiftUI
 import Countries
 import Simulation
+import GameCore
 
 struct StoreShelfTitle: View {
     var title: String
@@ -84,10 +85,10 @@ struct StoreItemTile: View {
         }
     }
 
-    private var now: some View { Text(price.formatted()).storeText(.name).monospacedDigit().fixedSize() }
+    private var now: some View { Text(price.whole).storeText(.name).monospacedDigit().fixedSize() }
 
     @ViewBuilder private var before: some View {
-        if let was { Text(was.formatted()).storeText(.note, MBStoreTone.faint).strikethrough().monospacedDigit().fixedSize() }
+        if let was { Text(was.whole).storeText(.note, MBStoreTone.faint).strikethrough().monospacedDigit().fixedSize() }
     }
 
     private var spoken: String {
@@ -190,7 +191,7 @@ struct StorePicksShelf: View {
     var body: some View {
         if !picks.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                StoreShelfTitle(title: "Season picks", note: daysLeft == 1 ? "1 day left" : "\(daysLeft) days left")
+                StoreShelfTitle(title: "Season picks", note: RealTimeWords.daysLeft(daysLeft))
                 StoreTileGrid(columns: StoreGrid.columns(count: picks.count, most: 3)) {
                     ForEach(picks) { (p: SeasonPick) in
                         StoreItemTile(reward: p.item.item, rarity: MBRarity(p.item.rarity), price: p.price, mark: "This season") { ask(.limited(p)) }

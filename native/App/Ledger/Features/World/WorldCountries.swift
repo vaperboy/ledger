@@ -92,7 +92,7 @@ struct WorldCountriesPage: View {
     }
 
     private func countryRow(_ c: MarketUI.CountryLine, _ mood: CountriesSummary.Mood?) -> some View {
-        let pop: String = c.population >= 10 ? String(format: "%.0f m", c.population) : String(format: "%.1f m", c.population)
+        let pop: String = c.population >= 10 ? c.population.whole + " m" : c.population.oneDecimal + " m"
         let tax: String = "tax " + Figures.percent(c.profitTax, decimals: 0)
         let facts: String = "\(pop) people \u{00B7} \(c.currency) \u{00B7} \(tax)"
         let reason: String = mood?.reason ?? ""
@@ -257,13 +257,13 @@ struct CountryPageSummary: ScreenSummary {
         let trade: String? = live.first { (co: Company) -> Bool in co.status == .open }?.type ?? MarketData.companies(e).first?.type
         let cities: [City] = MarketData.cities(e, country: code, tradeID: trade).prefix(12).map { (city: MarketCity) -> City in
             City(id: city.id, name: city.name,
-                 subtitle: "\(Int(saturating: city.population.rounded()).formatted())k \u{00B7} \(MarketWords.level(city.tradeDemand ?? city.demand)) demand \u{00B7} \(MarketWords.cost(city.rentLevel)) rent",
+                 subtitle: "\(Int(saturating: city.population.rounded()).whole)k \u{00B7} \(MarketWords.level(city.tradeDemand ?? city.demand)) demand \u{00B7} \(MarketWords.cost(city.rentLevel)) rent",
                  value: city.yourCompanies > 0 ? city.yourCompanies.countText("company", plural: "companies") : "")
         }
         let expanders: [Expander] = MarketData.expanders(e, country: code).map { (co: Company) -> Expander in
             Expander(id: co.id, title: "\(co.name) \u{00B7} \(e.tradeName(co))")
         }
-        let pop: String = c.populationMillions >= 10 ? String(format: "%.0f million", c.populationMillions) : String(format: "%.1f million", c.populationMillions)
+        let pop: String = c.populationMillions >= 10 ? c.populationMillions.whole + " million" : c.populationMillions.oneDecimal + " million"
         let figures: [Figure] = [
             Figure(label: "Demand", value: MarketWords.level(c.marketStrength)),
             Figure(label: "Wages", value: MarketWords.cost(c.wageLevel)),

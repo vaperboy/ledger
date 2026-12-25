@@ -61,9 +61,9 @@ extension Unlockable {
         case .pieceDef(let d): return d.name
         case .card(let d): return d.name
         case .box(let k): return k.title
-        case .gold(let n): return "+" + n.formatted() + " gold"
+        case .gold(let n): return "+" + n.whole + " gold"
         case .cash(let text): return text
-        case .xp(let n): return "+" + n.formatted() + " XP"
+        case .xp(let n): return "+" + n.whole + " XP"
         case .other(let text): return text
         }
     }
@@ -118,7 +118,7 @@ extension Unlockable {
         case .badge: return "Badge \u{00B7} shows on your profile"
         case .advisorLine: return "Advisor line \u{00B7} your advisor says it"
         case .bankCard: return "Bank card \u{00B7} skins your bank card"
-        case .screenBackground: return "Screen background \u{00B7} behind every screen"
+        case .screenBackground: return "Screen background \u{00B7} Home and your game pages"
         case .buildingStyle: return "Building style \u{00B7} a roof for one of your companies"
         case .box: return "Box \u{00B7} open it in the Store"
         case .gold: return "Gold \u{00B7} spend it in the Store"
@@ -189,7 +189,8 @@ struct RewardPicture: View {
             } else if let d = item.asCard {
                 CardThumb(def: d, width: size)
             } else {
-                pictured(RewardPicture.catalogueSource(ItemArt.category(of: r), r.id), fill: r.kind == .backdrop) {
+                pictured(RewardPicture.catalogueSource(ItemArt.category(of: r), r.id), fill: r.kind == .backdrop || r.kind == .screenBackground,
+                         tall: r.kind == .screenBackground) {
                     let art: ItemArt = ItemArt(reward: r, rarity: rarity, size: size * 0.8)
                     if art.hasArt { art } else { symbol(.gift) }
                 }
@@ -228,12 +229,13 @@ struct RewardPicture: View {
     }
 
     private func fitted(_ p: Image) -> some View { p.resizable().scaledToFit().frame(width: size, height: size) }
-    private func filled(_ p: Image) -> some View { p.resizable().scaledToFill().frame(width: size, height: size).clipped() }
+    private func filled(_ p: Image, anchor: Alignment) -> some View { p.resizable().scaledToFill().frame(width: size, height: size, alignment: anchor).clipped() }
 
-    private func pictured<Fallback: View>(_ source: ArtSource?, fill: Bool = false, @ViewBuilder fallback: @escaping () -> Fallback) -> some View {
-        ArtLoaded(source: source, size: CGSize(width: size, height: size)) { phase in
+    private func pictured<Fallback: View>(_ source: ArtSource?, fill: Bool = false, tall: Bool = false, @ViewBuilder fallback: @escaping () -> Fallback) -> some View {
+        let shown = CGSize(width: size, height: size)
+        return ArtLoaded(source: source, size: tall ? PictureFill.tallDecodeSize(shown) : shown) { phase in
             switch phase {
-            case .image(let p): if fill { filled(p) } else { fitted(p) }
+            case .image(let p): if fill { filled(p, anchor: tall ? .top : .center) } else { fitted(p) }
             case .loading: ArtPlaceholder(shape: .rounded(0.22)).frame(width: size, height: size)
             case .missing: fallback()
             }

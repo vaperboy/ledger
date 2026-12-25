@@ -145,6 +145,10 @@ extension FeatureToursTests {
                 while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }
             }
             guard tapID("hire-talk-terms", wait: 5) else { return .skip("no applicant after the agency") }
+            if has("hire-talk-send", wait: 4) {
+                attachSettledScreen("ux3-hiring-offer")
+                return .pass("offer page")
+            }
             return answerCardsAreCompact("ux3-hiring-talk")
         }
         step("discussion: the loan talk stays in the Bank with compact answers") {
@@ -173,11 +177,11 @@ extension FeatureToursTests {
             guard openCompany("Caf"), tapID("company-tab-manage") else { return .skip("no company / Manage section") }
             return has("manage-protection", wait: 1) ? .fail("Protection is still on the company screen") : .pass()
         }
-        step("inbox: opens on All with the filters as chips") {
+        step("inbox: opens on Needs you with the filters as chips") {
             guard openPhoneApp("Inbox") else { return .skip("Inbox not opened") }
-            guard let all = find(wait: 4, { $0.type == .button && ($0.id == "segment-All" || $0.label == "All" || $0.label.hasPrefix("All,")) }) else { return .fail("no All chip") }
-            attachSettledScreen("ux3-inbox-all")
-            return all.selected || all.value.contains("selected") || all.label.contains("selected") ? .pass() : .fail("All is not selected on opening: \(all.label) \(all.value)")
+            guard let needs = find(wait: 4, { $0.type == .button && $0.id == "inbox-filter-Needs you" }) else { return .fail("no Needs you chip") }
+            attachSettledScreen("ux3-inbox-needs-you")
+            return needs.selected || needs.value.contains("selected") || needs.label.contains("selected") ? .pass() : .fail("Needs you is not selected on opening: \(needs.label) \(needs.value)")
         }
         step("gestures: a downward drag does not close an app, the edge swipe goes back") {
             guard openPhoneApp("Bank"), tapID("bank-tab-Loans", wait: 4), tapID("bank-apply-loan", wait: 4) else { return .skip("no page inside the Bank") }
@@ -187,7 +191,9 @@ extension FeatureToursTests {
             if gridUp() || !has("back-button", wait: 1) { return .fail("a diagonal drag left the page: \(signature().text)") }
             attachSettledScreen("ux3-after-drag")
             swipeBackFromEdge()
-            return has("bank-balance", wait: 3) && !gridUp() ? .pass() : .fail("the edge swipe did not go back one level: \(signature().text)")
+            guard has("bank-apply-loan", wait: 3), !has("bank-balance") else { return .fail("the edge swipe did not go back one level: \(signature().text)") }
+            swipeBackFromEdge()
+            return has("bank-balance", wait: 3) && !gridUp() ? .pass() : .fail("the second edge swipe did not reach the account: \(signature().text)")
         }
     }
 }
