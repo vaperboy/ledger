@@ -90,6 +90,8 @@ public enum Agencies {
         public var weeks: Int
         public var price: Double
         public var channels: [String: Double]
+        public var quality: Double = 50
+        public var orderID: String? = nil
     }
 
     public struct Week: Equatable, Sendable {
@@ -118,7 +120,11 @@ public enum Agencies {
         public var ratio: Double
         public var carried: Double
         public var weeks: [Week]
+        public var orderID: String? = nil
+        public var paidUntil: Int? = nil
+        public var rating: Int? = nil
 
+        public func prepaid(week: Int) -> Bool { paidUntil.map { week < $0 } ?? false }
         public var newCustomers: Double { weeks.reduce(0) { $0 + $1.newCustomers } }
         public var earned: Double { weeks.reduce(0) { $0 + $1.earned } }
         public var net: Double { earned - spent }
@@ -153,6 +159,9 @@ public enum Agencies {
             ratio = max(1, j["ratio"].double)
             carried = j["acc"].double
             weeks = j["weeks"].array.map { Week(week: $0["w"].int, newCustomers: $0["n"].double, earned: $0["e"].double, cost: $0["c"].double) }
+            orderID = j["order"].isNull ? nil : j["order"].string
+            paidUntil = j["paid"].isNull ? nil : j["paid"].int
+            rating = j["stars"].isNull ? nil : j["stars"].int
         }
 
         init(offer: Offer, brief: Brief, week: Int, factor: Double) {
@@ -174,6 +183,8 @@ public enum Agencies {
             ratio = 1
             carried = 0
             weeks = []
+            orderID = offer.orderID
+            paidUntil = offer.orderID == nil ? nil : week + offer.weeks
         }
 
         var json: JSONValue {
@@ -185,16 +196,36 @@ public enum Agencies {
                 "weeks": .array(weeks.map { .object(["w": .number(Double($0.week)), "n": .number($0.newCustomers), "e": .number($0.earned), "c": .number($0.cost)]) }),
             ]
             if let own = ownCompanyID { o["own"] = .number(Double(own)) }
+            if let orderID { o["order"] = .string(orderID) }
+            if let paidUntil { o["paid"] = .number(Double(paidUntil)) }
+            if let rating { o["stars"] = .number(Double(rating)) }
             return .object(o)
         }
     }
 
+    public static let trade = "mktg"
+    static let craftRoles: Set<String> = ["marketer", "designer"]
+    static let agencyShare = 0.85
     static let keptWeeks = 12
     static let freshWeeks = 3
     static let tiringPerWeek = 0.14
     static let floorInterest = 0.3
 
     public static func interest(age: Int) -> Double { max(floorInterest, 1 - tiringPerWeek * Double(max(0, age - freshWeeks))) }
+
+    public static func agencies(_ s: GameState, except companyID: Int? = nil) -> [Company] {
+        s.companies.filter { $0.type == trade && $0.status == .open && $0.id != companyID }
+    }
+
+    public static func quality(_ s: GameState, _ agency: Company) -> Double {
+        let craft: [Double] = s.staff(of: agency).filter { craftRoles.contains($0.role) }.compactMap { m in
+            s.people[m.id].map { clamp($0.skill + m.skillGain, 0, 100) }
+        }
+        let team = craft.isEmpty ? agency.ownerSkill : craft.reduce(0, +) / Double(craft.count)
+        return clamp(team * 0.7 + agency.reputation * 0.3, 0, 100)
+    }
+
+    static func priceShare(_ nerve: Nerve, quality: Double) -> Double { min(1, nerve.share * (0.9 + clamp(quality, 0, 100) / 500)) }
 
     public static func campaign(_ co: Company) -> Campaign? { Campaign(json: co.value(CompanyKey.agencyCampaign)) }
 
@@ -228,41 +259,94 @@ public enum Agencies {
         return v
     }
 
+    private static func split(_ w: World, _ co: Company, _ bd: Trade, _ channels: [MarketingChannel], brief: Brief, nerve: Nerve, price: Double,
+                              used: Set<String>, tables: MarketingTables) -> [String: Double] {
+        let weekly = price / Double(nerve.weeks)
+        let fitting = channels.filter { c in
+            c.minimumWeeks <= max(nerve.weeks, 4) && (nerve != .safe || !c.isHighVariance) && weekly >= c.scale(in: w.currency(co)) * 0.05
+        }
+        let pool = fitting.isEmpty ? channels.filter { !$0.isPrimeTime } : fitting
+        let ranked = pool.map { c -> (MarketingChannel, Double) in
+            var v = score(c, brief, bd, co, w, weekly: weekly, tables: tables)
+            if nerve == .risky && c.isHighVariance { v *= 1.6 }
+            if used.contains(c.id) { v *= 0.6 }
+            return (c, v)
+        }.sorted { ($0.1, $1.0.id) > ($1.1, $0.0.id) }
+        let picks = Array(ranked.prefix(nerve == .risky ? 1 : 2))
+        let total = picks.reduce(0) { $0 + $1.1 }
+        var split: [String: Double] = [:]
+        for (c, v) in picks { split[c.id] = jsRound(weekly * (total > 0 ? v / total : 1 / Double(picks.count))) }
+        return split
+    }
+
     public static func offers(_ s: GameState, companyID: Int, brief: Brief, data: GameData, tables: MarketingTables) -> [Offer] {
         guard let co = s.company(companyID), let bd = data.catalog[co.type], brief.budget > 0 else { return [] }
         let w = World(state: s, data: data)
         let channels = offeredChannels(co, w, tables: tables)
         guard !channels.isEmpty else { return [] }
-        let own = s.companies.first { $0.type == "mktg" && $0.status == .open && $0.id != co.id }
+        let own = agencies(s, except: co.id).first
         let country = w.country(co)
         var used: Set<String> = []
         return Nerve.allCases.enumerated().map { (i: Int, nerve: Nerve) -> Offer in
             let seed = "agency:\(s.seed):\(s.week):\(companyID):\(brief.goal.rawValue):\(brief.crowd.rawValue):\(i)"
             var roll = HashedRandom(seed)
-            let price = jsRound(brief.budget * nerve.share)
-            let weekly = price / Double(nerve.weeks)
-            let fitting = channels.filter { c in
-                c.minimumWeeks <= max(nerve.weeks, 4) && (nerve != .safe || !c.isHighVariance) && weekly >= c.scale(in: w.currency(co)) * 0.05
-            }
-            let pool = fitting.isEmpty ? channels.filter { !$0.isPrimeTime } : fitting
-            let ranked = pool.map { c -> (MarketingChannel, Double) in
-                var v = score(c, brief, bd, co, w, weekly: weekly, tables: tables)
-                if nerve == .risky && c.isHighVariance { v *= 1.6 }
-                if used.contains(c.id) { v *= 0.6 }
-                return (c, v)
-            }.sorted { ($0.1, $1.0.id) > ($1.1, $0.0.id) }
-            let picks = Array(ranked.prefix(nerve == .risky ? 1 : 2))
-            used.formUnion(picks.map { $0.0.id })
-            let total = picks.reduce(0) { $0 + $1.1 }
-            var split: [String: Double] = [:]
-            for (c, v) in picks { split[c.id] = jsRound(weekly * (total > 0 ? v / total : 1 / Double(picks.count))) }
-            let person = Personas.person(seed, country: country, trade: "mktg")
+            let person = Personas.person(seed, country: country, trade: trade)
             let mine = i == 0 ? own : nil
             let lines = brief.goal.headlines
+            let headline = lines[Int(roll.next() * Double(lines.count)) % lines.count]
+            let colour = Int(roll.next() * 6) % 6
+            let q = mine.map { quality(s, $0) } ?? jsRound(35 + roll.next() * 50)
+            let weeklyByChannel = split(w, co, bd, channels, brief: brief, nerve: nerve, price: jsRound(brief.budget * priceShare(nerve, quality: q)), used: used, tables: tables)
+            used.formUnion(weeklyByChannel.keys)
             return Offer(id: i, agency: mine?.name ?? person.company, person: mine == nil ? person.name : "Your agency", ownCompanyID: mine?.id,
-                         nerve: nerve, headline: lines[Int(roll.next() * Double(lines.count)) % lines.count], colour: Int(roll.next() * 6) % 6,
-                         weeks: nerve.weeks, price: split.values.reduce(0, +) * Double(nerve.weeks), channels: split)
+                         nerve: nerve, headline: headline, colour: colour, weeks: nerve.weeks, price: weeklyByChannel.values.reduce(0, +) * Double(nerve.weeks),
+                         channels: weeklyByChannel, quality: q)
         }
+    }
+
+    public struct Bid: Equatable, Sendable {
+        public var id: String
+        public var agency: String
+        public var nerve: Nerve
+        public var price: Double
+        public var quality: Double
+        public var rating: Double?
+        public var ratings: Int
+        public init(id: String, agency: String, nerve: Nerve, price: Double, quality: Double, rating: Double? = nil, ratings: Int = 0) {
+            self.id = id; self.agency = agency; self.nerve = nerve; self.price = price; self.quality = quality; self.rating = rating; self.ratings = ratings
+        }
+
+        var by: String {
+            guard let rating, ratings > 0 else { return "A player's agency" }
+            return "A player's agency, rated \(String(format: "%.1f", rating)) of 5"
+        }
+    }
+
+    public static func offer(_ s: GameState, companyID: Int, brief: Brief, bid: Bid, slot: Int, data: GameData, tables: MarketingTables) -> Offer? {
+        guard let co = s.company(companyID), let bd = data.catalog[co.type], bid.price > 0 else { return nil }
+        let w = World(state: s, data: data)
+        let channels = offeredChannels(co, w, tables: tables)
+        guard !channels.isEmpty else { return nil }
+        let weeklyByChannel = split(w, co, bd, channels, brief: brief, nerve: bid.nerve, price: bid.price, used: [], tables: tables)
+        var roll = HashedRandom("agency:bid:\(bid.id)")
+        let lines = brief.goal.headlines
+        let headline = lines[Int(roll.next() * Double(lines.count)) % lines.count]
+        return Offer(id: slot, agency: bid.agency, person: bid.by, ownCompanyID: nil, nerve: bid.nerve, headline: headline, colour: Int(roll.next() * 6) % 6,
+                     weeks: bid.nerve.weeks, price: bid.price, channels: weeklyByChannel, quality: bid.quality, orderID: bid.id)
+    }
+
+    public static func receiveFee(_ s: inout GameState, agencyID: Int, amount: Double, client: String) {
+        Payments.companyReceives(&s, companyID: agencyID, amount: amount, category: "rev", label: "Marketing for \(client)")
+    }
+
+    public static func rate(_ s: inout GameState, companyID: Int, stars: Int) -> Bool {
+        guard let i = s.companyIndex(companyID), var c = campaign(s.companies[i]), c.done, c.rating == nil, (1...5).contains(stars) else { return false }
+        c.rating = stars
+        keep(c, in: &s.companies[i])
+        if let own = c.ownCompanyID, let k = s.companyIndex(own) {
+            s.companies[k].reputation = clamp(s.companies[k].reputation + Double(stars - 3), 0, 100)
+        }
+        return true
     }
 
     public static func running(_ co: Company) -> [(channel: String, weekly: Double)] {
@@ -274,7 +358,9 @@ public enum Agencies {
         var co = s.companies[i]
         guard running(co).isEmpty else { return "Stop what is running now first." }
         guard !offer.channels.isEmpty else { return "This agency has nothing to offer here." }
-        let factor = s.random.range(offer.nerve.odds.lowerBound, offer.nerve.odds.upperBound)
+        let odds = offer.nerve.odds
+        let craft = (offer.quality - 50) / 200 * (odds.upperBound - odds.lowerBound)
+        let factor = clamp(s.random.range(odds.lowerBound, odds.upperBound) + craft, odds.lowerBound, odds.upperBound)
         var mkt = co.value(CompanyKey.marketing)
         var mktEnd = co.value("mktEnd")
         for (k, b) in offer.channels {

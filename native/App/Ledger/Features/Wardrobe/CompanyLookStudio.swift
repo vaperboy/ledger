@@ -86,7 +86,7 @@ struct CompanyLookStudio: View {
         let left: Int = e.renameCooldownLeft(companyID: co.id)
         let cur: Currency = e.currency(for: co)
         let cost: Double = e.renameCost(companyID: co.id)
-        CompanyLookPicture(backdropID: shown.banner, tradeID: co.type, hue: shown.hue, height: 160)
+        CompanyLookPicture(backdropID: shown.banner, tradeID: co.type, hue: shown.hue, height: 220)
         CompanySign(name: co.name, logoID: shown.logo, tradeID: co.type, hue: shown.hue, mark: shown.mark, style: shown.sign, lettering: shown.lettering)
         Text("Name").mbText(.name, color: MB.ink)
         Button { MBHaptics.play(.tick); renaming = true } label: {
@@ -331,9 +331,34 @@ enum CompanyShowPlace: String, CaseIterable, Identifiable {
 struct CompanyHeroPicture: View {
     var company: Company
     var look: BusinessLook
+    var neighbours: [Int] = []
+
+    @Environment(GameStore.self) var store
+
+    private static let height: CGFloat = 240
+    private static let sideHeight: CGFloat = 176
 
     var body: some View {
-        CompanyLookPicture(backdropID: look.banner, tradeID: company.type, hue: look.hue, height: 200)
+        if let own = shape(company.id) {
+            let sides: [ArtShape] = Array(neighbours.compactMap { (id: Int) -> ArtShape? in shape(id) }.prefix(2))
+            HStack(alignment: .bottom, spacing: 0) {
+                if sides.count > 0 { BuildingPicture(art: sides[0], height: Self.sideHeight) }
+                BuildingPicture(art: own, height: Self.height)
+                if sides.count > 1 { BuildingPicture(art: sides[1], height: Self.sideHeight) }
+            }
+            .frame(maxWidth: .infinity)
+        } else {
+            CompanyLookPicture(backdropID: look.banner, tradeID: company.type, hue: look.hue, height: Self.height)
+        }
+    }
+
+    private func shape(_ id: Int) -> ArtShape? {
+        let made: ArtShape?? = store.memo("lookHero.\(id)") { (e: GameEngine) -> ArtShape? in
+            guard let composer = BuildingComposer.bundled, let read = e.premisesLookRead(companyID: id),
+                  let base = PremisesArt.base(e, companyID: id, building: read.building, country: read.country) else { return nil }
+            return PremisesArt.shape(base, shown: PremisesLookShown(look: read.look, week: e.state.week), composer: composer)
+        }
+        return made ?? nil
     }
 }
 
@@ -363,7 +388,7 @@ struct CompanyShowsPage: View {
         let standing: CompanyTradeStanding? = e.companyTradeStanding(companyID: co.id)
         return MBScroll(lazy: false) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                CompanyHeroPicture(company: co, look: look)
+                CompanyHeroPicture(company: co, look: look, neighbours: e.state.companies.filter { (c: Company) -> Bool in c.status.isLive && c.id != co.id }.map { (c: Company) -> Int in c.id })
                 Text("One look, everywhere").mbText(.momentTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
                     ForEach(CompanyShowPlace.allCases) { (place: CompanyShowPlace) in

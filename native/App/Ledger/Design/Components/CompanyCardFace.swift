@@ -31,6 +31,8 @@ struct CompanyBackdrop: View {
         "oilgas": "yard", "parking": "yard", "pcbang": "shop", "pets": "warehouse", "physio": "clinic", "power": "yard",
         "realdev": "office", "salmon": "yard", "skires": "slope", "taxi": "yard", "travel": "shop", "usedcar": "yard",
         "vineyard": "yard", "webshop": "warehouse", "wholesale": "warehouse",
+        "pharmacy": "shop", "optician": "shop", "vet": "clinic", "nursery": "clinic", "carehome": "hotel", "florist": "shop", "butcher": "shop", "bookshop": "shop", "jeweller": "shop", "bikeshop": "shop",
+        "phonerepair": "shop", "pub": "kitchen", "icecream": "kitchen", "cinema": "gym", "theatre": "gym", "recycling": "yard", "moving": "warehouse", "solar": "industrial", "printer": "shop",
     ]
 
     static func place(tradeID: String) -> String {

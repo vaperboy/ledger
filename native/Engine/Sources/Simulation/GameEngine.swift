@@ -112,7 +112,8 @@ public struct GameEngine: Sendable {
             state.note("Welcome to Ledger. The family café is yours, open and trading, with \(currency.amount(state.cash)) in your account and no loan.", tone: "good")
         }
         let bank = country.pack["authorities"]["cb"].string
-        state.news("\(bank): policy rate unchanged at \(Figures.percent(state.economy.policyRate, decimals: 2)). New year, new opportunities.")
+        let newYear = GameCalendar.month(week: state.week) == 0 ? " New year, new opportunities." : ""
+        state.news("\(bank): policy rate unchanged at \(Figures.percent(state.economy.policyRate, decimals: 2)).\(newYear)")
         var engine = GameEngine(state: state, data: data, events: events, marketing: marketing)
         engine.openReportBaselines()
         engine.settleTutorial()

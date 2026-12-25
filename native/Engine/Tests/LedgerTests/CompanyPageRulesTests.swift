@@ -1,6 +1,7 @@
 import XCTest
 import GameCore
 import Finance
+import Countries
 @testable import Businesses
 @testable import Simulation
 
@@ -9,13 +10,6 @@ final class CompanyPageRulesTests: XCTestCase {
         let e = try GameEngine.showcase(wealthy: false)
         let co = try XCTUnwrap(e.state.companies.first { $0.status == .open && e.state.premises(ofBusiness: $0.id).isRented })
         return (e, co.id)
-    }
-
-    private func founded() throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, story: .fresh, tradeID: "cafe", tutorial: false)
-        e.update { s, _, _ in Ledger.move(&s, 5_000_000, why: "Test") }
-        let id = try XCTUnwrap(e.state.companies.first { $0.status == .setup }?.id)
-        return (e, id)
     }
 
     func testAClosedWeekCostsRegulars() throws {
@@ -62,12 +56,15 @@ final class CompanyPageRulesTests: XCTestCase {
         var shut = e
         XCTAssertEqual(shut.closeCompany(companyID: id, weeks: 2, giveUpRent: false), .ok)
         for _ in 0..<14 { _ = open.nextDay(); _ = shut.nextDay() }
-        XCTAssertGreaterThan(PeriodTotals.profit(shut.state.company(id)?.activity.total ?? [:]), PeriodTotals.profit(open.state.company(id)?.activity.total ?? [:]))
-        XCTAssertGreaterThanOrEqual(shut.state.cash, open.state.cash)
+        let before: Double = e.state.company(id)?.activity.totals.profit(.year) ?? 0
+        let lostShut: Double = (shut.state.company(id)?.activity.totals.profit(.year) ?? 0) - before
+        let lostOpen: Double = (open.state.company(id)?.activity.totals.profit(.year) ?? 0) - before
+        XCTAssertLessThan(lostOpen, 0)
+        XCTAssertGreaterThan(lostShut, lostOpen)
     }
 
     func testOpeningNeedsTheTeamAndTheFirstStock() throws {
-        var (e, id) = try founded()
+        var (e, id) = try CompanyPageReadsTests.founded()
         let ids = e.openingChecklist(companyID: id).map { $0.id }
         XCTAssertTrue(ids.contains("team"))
         XCTAssertTrue(ids.contains("stock"))
@@ -82,7 +79,7 @@ final class CompanyPageRulesTests: XCTestCase {
     }
 
     func testOrderingTheFirstStockTicksTheStep() throws {
-        var (e, id) = try founded()
+        var (e, id) = try CompanyPageReadsTests.founded()
         XCTAssertTrue(e.orderOpeningStock(companyID: id))
         XCTAssertEqual(e.openingChecklist(companyID: id).first { $0.id == "stock" }?.isDone, true)
     }

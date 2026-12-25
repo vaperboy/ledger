@@ -14,6 +14,9 @@ struct DealerAddonsSummary {
     var settings: DealerAddonSettings
     var totals: DealerAddonTotals
     var reserve: Double
+    var target: Double
+
+    var covered: Double { target > 0 ? min(1, max(0, reserve / target)) : 1 }
 
     static func make(_ e: GameEngine, _ co: Company) -> DealerAddonsSummary {
         var setups: [DealerAddon: DealerSetupStatus] = [:]
@@ -26,7 +29,8 @@ struct DealerAddonsSummary {
             setups: setups,
             settings: e.dealerAddonSettings(companyID: co.id) ?? DealerAddonSettings(),
             totals: e.dealerAddonTotals(companyID: co.id) ?? DealerAddonTotals(),
-            reserve: e.dealerWarrantyReserve(companyID: co.id))
+            reserve: e.dealerWarrantyReserve(companyID: co.id),
+            target: e.dealerWarrantyTarget(companyID: co.id))
     }
 
     func isOn(_ a: DealerAddon) -> Bool {
@@ -91,7 +95,9 @@ struct DealerAddonsView: View {
                     addonBlock(a, s)
                 }
                 MBHairline()
-                MBRow(title: "Set aside for claims", subtitle: "owed for claims") { MBMoney(amount: s.reserve, currency: s.currency) }
+                MBMeterRow(title: "Set aside for claims", value: usedCarMoney(s.reserve, s.currency),
+                           detail: usedCarMoney(s.target, s.currency) + " still expected", note: s.covered >= 0.995 ? "Covered" : "Short",
+                           fraction: s.covered, tint: s.covered >= 0.995 ? MB.gain : MB.caution)
             }
             FactBox(items: s.facts(priceStep: priceStep))
             recordsBlock(s)

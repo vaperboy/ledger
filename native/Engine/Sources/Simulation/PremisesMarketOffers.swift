@@ -190,20 +190,45 @@ extension GameEngine {
                               let made = state.cityListing(place.place, profile: profile, use: size.kind, amount: Double(place.monthlyRent), buying: false, data: data) else { continue }
                         seen.insert(place.id)
                         onShelf += 1
-                        let line = made.listing
-                        var offer = PlaceMarket.Offer(id: "city:" + place.id, originCompanyID: 0, listing: line, placeKind: size.kind,
-                                                      category: PlaceMarket.category(kind: size.kind, squareMetres: line.squareMetres), buildingType: premises.name,
-                                                      cityID: spot.city, cityName: read.cityName, canBuy: false, title: place.place.address,
-                                                      photoSlot: place.place.lot % 3, listingID: 0,
-                                                      price: Double(place.monthlyRent),
-                                                      isSale: false)
-                        offer.cityPlaceID = place.id
-                        offer.countryCode = read.countryCode
-                        out.append(offer)
+                        out.append(cityOffer(place, line: made.listing, kind: size.kind, building: premises.name, city: spot.city, read: read))
                     }
                 }
             }
         }
         return out
+    }
+
+    private func cityOffer(_ place: CityPlaceRead, line: CompanySetup.Listing, kind: String, building: String, city: String, read: CityMapRead) -> PlaceMarket.Offer {
+        var offer = PlaceMarket.Offer(id: "city:" + place.id, originCompanyID: 0, listing: line, placeKind: kind,
+                                      category: PlaceMarket.category(kind: kind, squareMetres: line.squareMetres), buildingType: building,
+                                      cityID: city, cityName: read.cityName, canBuy: false, title: place.place.address,
+                                      photoSlot: place.place.lot % 3, listingID: 0, price: Double(place.monthlyRent), isSale: false)
+        offer.cityPlaceID = place.id
+        offer.countryCode = read.countryCode
+        return offer
+    }
+}
+
+public extension GameEngine {
+    func placeOffer(id: String, towns: [String: CityTownState] = [:]) -> PlaceMarket.Offer? {
+        if let found = placeDirectory(towns: towns).first(where: { $0.id == id }) { return found }
+        return freeCityOffer(id: id, towns: towns)
+    }
+
+    private func freeCityOffer(id: String, towns: [String: CityTownState]) -> PlaceMarket.Offer? {
+        guard id.hasPrefix("city:") else { return nil }
+        let placeID = String(id.dropFirst(5))
+        let parts = placeID.split(separator: ".").map(String.init)
+        guard parts.count > 2 else { return nil }
+        let town = towns[parts[0] + "." + parts[1]] ?? CityTownState()
+        guard let read = cityMap(cityID: parts[1], countryCode: parts[0], holders: town.holders, openBlocks: town.openBlocks, taxPercent: town.taxPercent),
+              let profile = cityProfile(cityID: read.cityID, countryCode: read.countryCode), let place = read.place(placeID),
+              place.status == .free, place.place.floorM2 > 0, place.place.kind != .house else { return nil }
+        let wanted = PlaceMarket.eligible(state, data: data).filter { $0.cityID == parts[1] && $0.countryCode == parts[0] }
+            .compactMap { co in data.catalog[co.type].flatMap { PlaceMarket.placeKind(co, $0) } }
+        let kind = wanted.first { place.place.uses.contains($0) } ?? place.place.uses.first { data.catalog.tables.premises[$0] != nil }
+        guard let kind, let premises = data.catalog.tables.premises[kind],
+              let made = state.cityListing(place.place, profile: profile, use: kind, amount: Double(place.monthlyRent), buying: false, data: data) else { return nil }
+        return cityOffer(place, line: made.listing, kind: kind, building: premises.name, city: parts[1], read: read)
     }
 }

@@ -4,7 +4,7 @@ import Countries
 import Finance
 
 public enum RetailItems {
-    public static let trades: Set<String> = ["kiosk", "boutique", "grocery", "hardware", "webshop", "pets", "carrepair"]
+    public static let trades: Set<String> = ["kiosk", "boutique", "grocery", "hardware", "webshop", "pets", "carrepair", "pharmacy", "florist", "butcher", "bookshop", "jeweller", "bikeshop", "phonerepair", "printer"]
     static let marker = "w2"
     static let holdingShare = 0.0008
 

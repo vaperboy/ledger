@@ -70,6 +70,7 @@ extension SeasonReward {
         case .hair, .face, .skin: return "Changes your character everywhere"
         case .bankCard: return "Your net-worth card on Home"
         case .tradePlate: return "Under your company name"
+        case .buildingStyle: return "A roof for one of your company buildings"
         default: return kindLabel
         }
     }

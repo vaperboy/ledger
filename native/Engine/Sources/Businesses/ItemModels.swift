@@ -129,12 +129,13 @@ public enum ItemModels {
     public static func liveProfit(_ s: GameState, companyID: Int, itemID: String, price: Double, data: GameData) -> LiveProfit? {
         guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return nil }
         guard let it = SalesItems.items(co, bd).first(where: { $0.id == itemID }) else { return nil }
+        let local = LocalGoods.itemCostFactor(co, bd, it)
         if let r = record(co, itemID: itemID) {
             let held = r.since.map { s.week - $0 } ?? 0
-            return liveProfit(price: price, cost: unitCost(r, weeksHeld: held))
+            return liveProfit(price: price, cost: unitCost(r, weeksHeld: held) * local)
         }
         let market = SalesItems.marketTicket(co, bd, World(state: s, data: data)) * it.ratio
-        return liveProfit(price: price, cost: fallbackCost(market: market, bd))
+        return liveProfit(price: price, cost: fallbackCost(market: market, bd) * local)
     }
 
     public static func saleProbability(price: Double, fair: Double, baseRate: Double = baseSaleRate) -> Double {
@@ -235,9 +236,12 @@ public enum ItemModels {
         guard !s.companies[i].value(key).isNull else { return }
         let id = s.companies[i].id
         let rows = SalesItems.rows(s, companyID: id, data: data)
-        for r in records(s.companies[i]) {
+        let co = s.companies[i]
+        let items: [SalesItems.Item] = data.catalog[co.type].map { SalesItems.items(co, $0) } ?? []
+        for r in records(co) {
             guard let row = rows.first(where: { $0.id == r.id }) else { continue }
-            let cost = unitCost(r, weeksHeld: r.since.map { s.week - $0 } ?? 0)
+            let local = items.first { $0.id == r.id }.flatMap { it in data.catalog[co.type].map { LocalGoods.itemCostFactor(co, $0, it) } } ?? 1
+            let cost = unitCost(r, weeksHeld: r.since.map { s.week - $0 } ?? 0) * local
             logWeek(&s, companyID: id, itemID: r.id, units: row.weeklyUnits, revenue: row.weeklyRevenue, profit: row.weeklyRevenue - row.weeklyUnits * cost)
         }
     }
