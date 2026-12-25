@@ -153,6 +153,8 @@ public struct CityReachRead: Equatable, Sendable {
     public var address: String
     public var homes: Int
     public var shops: Int
+
+    public static var gridRadius: Double { Double(minutes * PeopleTuning.bundled.staff.walkPerMinute) / Double(CityPlace.cellM2).squareRoot() }
 }
 
 public struct CityStaffingRead: Equatable, Sendable {
