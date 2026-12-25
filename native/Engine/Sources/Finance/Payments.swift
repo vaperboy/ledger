@@ -80,10 +80,10 @@ public enum Payments {
 
     public enum DividendResult: Equatable, Sendable { case ok, notEnoughCash }
 
-    public static func payDividend(_ s: inout GameState, companyID: Int, amount: Double) -> DividendResult {
+    public static func payDividend(_ s: inout GameState, companyID: Int, amount: Double, serverPaidPercent: Double = 0) -> DividendResult {
         guard amount.isFinite, let i = s.companyIndex(companyID) else { return .notEnoughCash }
         let co = s.companies[i]
-        let outside = jsRound(amount * (1 - co.ownership / 100))
+        let outside = jsRound(amount * max(0, 1 - (co.ownership + serverPaidPercent) / 100))
         if outside <= 0 { return .ok }
         if s.cash - outside < 0 { return .notEnoughCash }
         AccountingLedger.note(category: "owner", label: "Dividend to other shareholders")

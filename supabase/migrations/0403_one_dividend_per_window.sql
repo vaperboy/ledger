@@ -36,3 +36,13 @@ begin
   return paid;
 end $function$
 ;
+
+create or replace function private.settle_company(uid uuid, amount numeric, currency text, kind text, ref text, label text, meta jsonb default '{}'::jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if amount < 0 then
+    perform private.settle_local(uid, round(amount, 2), currency, kind, ref, label, meta);
+  else
+    perform private.settle_raw(uid, round(amount, 2), currency, kind, ref, label, meta);
+  end if;
+end $$;

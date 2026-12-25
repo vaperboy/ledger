@@ -56,7 +56,7 @@ public extension GameEngine {
                     guard quantity > 0 else { continue }
                     rows.append(AccountHolding(kind: kind.rawValue, id: record.ref.id, good: good, quantity: quantity, value: value))
                 } else {
-                    rows.append(AccountHolding(kind: kind.rawValue, id: record.ref.id, value: value))
+                    rows.append(AccountHolding(kind: kind.rawValue, id: record.ref.id, value: value, model: state.marketMachineKey(record.ref)?.rawValue))
                 }
             }
         }
