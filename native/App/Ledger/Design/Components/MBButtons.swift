@@ -115,6 +115,7 @@ private struct MBButtonFeel: ViewModifier {
             .padding(.vertical, touchInset)
             .contentShape(Rectangle())
             .padding(.vertical, -touchInset)
+            .mbPressSource(pressed, radius: MB.Radius.stage)
             .onChange(of: pressed) { old, new in
                 guard old, !new, isEnabled else { return }
                 feedback.play()
@@ -437,6 +438,7 @@ private struct MBPressOnly: ViewModifier {
     func body(content: Content) -> some View {
         content
             .modifier(MBPressEffect(pressed: pressed))
+            .mbPressSource(pressed)
             .onChange(of: pressed) { old, new in
                 if old, !new, isEnabled { MBHaptics.play(.tick) }
             }
@@ -501,6 +503,7 @@ struct MBScalePressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? scale : 1)
             .animation(configuration.isPressed ? MBMotion.pressDown : MBMotion.release, value: configuration.isPressed)
+            .mbPressSource(configuration.isPressed)
     }
 }
 
@@ -515,6 +518,7 @@ struct MBTouchPressStyle: ButtonStyle {
             .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
             .contentShape(Rectangle())
             .modifier(MBTouchFeedback(pressed: pressed))
+            .mbPressSource(pressed, radius: MB.Radius.control)
     }
 }
 

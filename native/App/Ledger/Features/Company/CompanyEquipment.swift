@@ -66,9 +66,13 @@ struct EquipmentSummary {
         items.sorted { (a: Item, b: Item) -> Bool in (a.needsCare ? 0 : 1, -a.risk, a.name, a.id) < (b.needsCare ? 0 : 1, -b.risk, b.name, b.id) }
     }
 
-    static func headline(_ attention: Int) -> String {
-        attention == 0 ? "All in order" : attention == 1 ? "One thing needs care" : "\(attention) things need care"
+    static func headline(_ attention: Int, missing: Int = 0) -> String {
+        if attention == 0 { return "All in order" }
+        if attention == missing { return missing == 1 ? "1 thing is missing" : "\(missing) things are missing" }
+        return attention == 1 ? "One thing needs care" : "\(attention) things need care"
     }
+
+    var onlyMissing: Bool { !missing.isEmpty && attention == missing.count }
 
     static func make(_ e: GameEngine, _ co: Company) -> EquipmentSummary {
         let rel = e.equipmentRelevance(companyID: co.id)
@@ -184,8 +188,9 @@ struct CompanyEquipmentScreen: View {
                     } else {
                         header(s)
                         let lead: EquipmentSummary.Item? = leading(s)
+                        if s.onlyMissing { missing(s) }
                         if let lead { hero(lead, s) }
-                        missing(s)
+                        if !s.onlyMissing { missing(s) }
                         if s.machines { units(title: "Machines", items: s.machineItems.filter { $0.id != lead?.id }, plans: s.machinePlans, total: s.machineItems.count, s) }
                         if s.vehicles { units(title: "Vehicles", items: s.vehicleItems.filter { $0.id != lead?.id }, plans: [], total: s.vehicleItems.count, s) }
                         spareSection(s)
@@ -218,10 +223,10 @@ struct CompanyEquipmentScreen: View {
 
     private func header(_ s: EquipmentSummary) -> some View {
         var parts: [String] = []
-        if s.machines { parts.append(s.machineCount.countText("machine")) }
+        if s.machines { parts.append(s.machineCount == 1 ? "1 piece of equipment" : "\(s.machineCount) pieces of equipment") }
         if s.vehicles { parts.append(s.vehicleCount.countText("vehicle")) }
         return VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(EquipmentSummary.headline(s.attention)).mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            Text(EquipmentSummary.headline(s.attention, missing: s.missing.count)).mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
             Text(parts.joined(separator: " \u{00B7} ")).mbText(.caption, color: MB.inkSoft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -239,7 +244,7 @@ struct CompanyEquipmentScreen: View {
                 HStack {
                     Text(title).mbText(.cardTitle, color: MB.ink)
                     Spacer(minLength: MB.Space.s)
-                    Text("Opens the Marketplace").mbText(.caption, color: MB.inkSoft)
+                    Text("Buy it in the Marketplace").mbText(.caption, color: MB.inkSoft)
                 }
                 MBRowStack {
                     ForEach(rows) { (x: EquipmentSummary.Missing) in

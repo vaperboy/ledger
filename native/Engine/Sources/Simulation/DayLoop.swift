@@ -422,8 +422,8 @@ public enum DayOffers {
                         itemID: it.id, product: it.name, quantity: quantity, unitPrice: unitPrice)
     }
 
-    static let leaseCut = 0.25
-    static let leaseWeeks = 26
+    public static let leaseCut = 0.25
+    public static let leaseWeeks = 26
 
     static func take(_ s: inout GameState, data: GameData) -> String? {
         guard let o = DayLoop.offer(s) else { return nil }

@@ -2,6 +2,17 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: second stage (D118), sheets home-first-days and home-day-turn
+On claude/w-m-home (not compiled, in no build). Open for the owner: "Hold to buy" is drawn but hold buttons are forbidden by the design guard. Not done: big moment pages, alarm extra rows, order of moments and questions.
+
+## 25 Dec: approved Home mockups (D115), package Home
+On claude/w-m-home (app not compiled, not run on a Mac, in no build). Details and what differs: docs/built/home.md.
+- Home, More, Results, the day report, The whole day, the choice and the offer page rebuilt as drawn.
+- Home and the day report count the day before in one way (test HomeWordsTests).
+- The home-goals fault list is worked through; not done and why are listed in docs/built/home.md.
+
+## 25 Dec: the approved Map built (D115, branch claude/w-m-map, app not compiled, in no build)
+- One white search line replaces the rows of buttons; one sheet asks what to see; a list, My places, More and the event cards as drawn. What differs is in docs/built/map.md.
 ## 25 Dec: the owner's newest screenshots, package cities
 On claude/w-p-cities (engine and SQL tests run on Linux; app not compiled, app tests not run, migration 0570 not applied to the live server, in no build).
 - 1, every town could be chosen: the three pickers (map, buy land, founding) offer open towns and towns where you already hold or run something; the others cannot be chosen and say 'Opens when <town> is full' or the date; city_register no longer opens towns (0570). Tests CityOpenTownsTests, LandScreensTests, supabase/tests/city_register_open.sql.
@@ -21,6 +32,7 @@ On claude/w-q-market-bank (app not compiled, app tests and tours not run on a Ma
 - Two cars and two vans in Browse shared a picture: each shows the picture of its model or body. No drawing exists for them: docs/qa/MARKET_PICTURES_MISSING.md. Test MarketTourFaultsTests.
 ## 25 Dec: ways back, second round
 On claude/w-o-nav2 (app not compiled, tests not run on a Mac, in no build).
+- 25 Dec 2026, D115 movement ("Yes, everywhere"), on claude/w-m-motion (syntax checked, app not compiled, not merged, in no build): what is pressed grows into its page and closes from the left edge only; tapped tabs cross over; the day report grows from Next day; numbers count only when changed. Not built: map house lift, shelf-to-stage, founding push, decision page fold, placeholders. Details docs/built/motion.md.
 - Item 1, tab tapped again on Map: every Map local page closes (head start, landmarks, garage, renovation, road). Test NavSecondRoundTests.
 - Item 2, company switcher: the new company page keeps the old page's in-company steps, so Back from Team or Sales goes to Manage. Test NavSecondRoundTests.
 - Item 3, VoiceOver escape: first the page's own step, then the shown page (path or local), then the path, then the previous tab. Test NavSecondRoundTests. Which handler VoiceOver reaches is not run.
@@ -110,17 +122,6 @@ On claude/w-p-staff-facts (not on main, engine tests run on Linux, app not compi
 - 53. Indented "Profile" link gone.
 
 ## 25 Dec: ways back, second round
-On claude/w-o-nav2 (app not compiled, tests not run on a Mac, in no build).
-- Item 1, tab tapped again on Map: every Map local page closes (head start, landmarks, garage, renovation, road). Test NavSecondRoundTests.
-- Item 2, company switcher: the new company page keeps the old page's in-company steps, so Back from Team or Sales goes to Manage. Test NavSecondRoundTests.
-- Item 3, VoiceOver escape: first the page's own step, then the shown page (path or local), then the path, then the previous tab. Test NavSecondRoundTests. Which handler VoiceOver reaches is not run.
-- Item 4, Production plan button: the building opens above the plan (Back returns to the plan) and the button says what it does again. Tests NavSecondRoundTests, NavigationMapBackTests (its old label assertion now checks the path).
-- Item 4, same shape on the plan's other buttons (factory, plot, project): the page behind the plan is no longer cut back to. Test NavSecondRoundTests.
-- Item 5, sign-in: the gate over the start menu is gone while the menu is up; over the game it has a close back to the menu. Playing still needs the sign-in (New game asks for it first). Tests LaunchRulesTests (run on Linux, pass), NavSecondRoundTests.
-- Item 6, Build a home from 'all homes': that list and the homes opened from it are pages of the tab; designs stay under Find land. Test NavSecondRoundTests.
-- Item 7, Homes for sale with Marketplace locked: 'Build a home' there already opens the designs as a page (first round's openHomesPage), now also never closes them; a bought listing closes before the house is pushed. Test NavSecondRoundTests.
-- Item 8, See all packs: the building look page, company rename and username change show Gold packs from their own page, so Back returns to the item. Test NavSecondRoundTests.
-- Same shapes found elsewhere and fixed: swipe in Off the books, a company section link from a page over the company, the franchise start form under its contract, a signed rental. List and what was left: docs/qa/WAY_BACK_CODE.md.
 
 ## 25 Dec: game-rule faults from the owner's screenshots
 3. "Closest" offered for hours: not offered.
@@ -1273,6 +1274,107 @@ Branch claude/w-o-phone-apps (parse check, guards and the board server test; app
 - 276: a top tab leaves the Helpers board.
 - 25 Dec 2026, on claude/w-a-backdrops2 (app not compiled, in no build): the 14 screen backgrounds that were stretched from small pictures have tall pictures of their own, used full screen and, top part, in small previews; veil, button tints and picture readings recomputed. Contrast of backdrops and buttons passes in tools/ci/background-contrast.py. Test: PictureLoadTests.testEveryScreenBackgroundHasATallPictureOfItsOwn. Still wide only: Velvet strongroom and Aurora sky.
 
+## 25 Dec: the owner's screenshots of build 75, package company-pages
+On claude/w-o-company-pages (not on main, app not compiled, in no build). App tests: CompanyPagesBuild75Tests. Engine tests: SalesItemsTests.
+- 93: the signing page is gone; the papers are one "Papers" row on the setup list and one tap applies for all of them.
+- 94: licence rows apply straight from their price button, as in the approved picture.
+- 95: the chip says "Get" or the fee; "Fill in" and "Sign and send" are gone.
+- 96: "Answer expected" and "The authority" lines gone with the page.
+- 97: police certificate note rewritten for children and people in care.
+- 98: the sign popup circle uses the backdrop palette's well.
+- 99: no empty full-height signing page.
+- 100: the sign popup's two facts are one row stack with hairlines.
+- 158: the price page always shows the price, the people, the slider and the figures, also when a manager sets the price.
+- 159: the picture of what is sold is large at the top.
+- 160: "Use this price" shows only for a changed price (or in the set-price tutorial step).
+- 162: "Cost each" replaced by what is kept or lost on each sale after staff and rent.
+- 163: "Why it loses money" also shows when staff and rent make the loss, naming the biggest cost.
+- 164: one price; the breakdown link is "Where the money goes".
+- 165: picture, price, people, slider and figures fill the page.
+- 166: two quiet links in one row; chart, promotion and Stop selling sit under More.
+- 167: "Your manager ... sets this price. Move it to set it yourself." and no Change button.
+- 168: real service names for the service trades; default items in old saves are renamed.
+- 169: Back and swipe from Team or Sales return to Manage when nothing else opened them.
+- 170: the bar names the page (Team, Sales, Customers); the Team/Sales switch is gone.
+- 171: no empty chart before two weeks of history.
+- 172: the chart is labelled as weekly history.
+- 173: plain words for how known the name is; best seller only with two or more on sale.
+- 174: bought-in hours never "run out"; goods read "Name: 6 days left".
+- 175: bought-in hours are not in the Supplies list.
+- 176: tutoring items are one-to-one lesson, group class and exam course, with their pictures.
+- 177: "about 1 a week" under one a day; the word "Service" is dropped from the row.
+- 178: the company bar has back and the brush; Settings and Switch company are tiles in Manage.
+- 179: Team and Sales sit on the plain company ground.
+- 180: the add button uses the same slot and colour as the other rows.
+- From design-shared: a day offer's buttons are "Pay <cost>" and "No thanks". From phone-apps: "Shop / retail unit" is now "Shop".
+
+## 25 Dec: the owner's newest screenshots, package place-pages
+In code on claude/w-p-place-pages; not yet compiled on a Mac or in a build.
+- 63: Own plot with a build: headed 'Building here', percent built, 'Open the build' first.
+- 64: No 'Collect money to build here' while a build runs.
+- 65: Own plot opens on the approved dark plot block, old facts below.
+- 66: Filled 'Build here' on an own plot.
+- 67: 'Sell or build' and 'Protect against damage' on bare land.
+- 68: No 'customers fit' or 'building about' on bare land.
+- 69: 'Can build N kinds here' row opens the list.
+- 70: Land tax rule behind 'How land tax works'.
+- 71: Figure on bare land says 'land tax at the start'.
+- 72: Bad points use a cross, not the first-aid kit.
+- 73: Own plot shows its own dressed plot picture.
+- 75: Address once on an own plot; passers-by grouped.
+- 221: '<Kind> to rent' and 'Empty. Rent it from the city'.
+- 224: Free house: 'See this house', no company offer.
+- 225: Free house: says the city sells it and 'Price'.
+- 226: 'Who lives here' kept; words say the city owns the house and people rent there (owner to confirm the rule).
+- 232: Homes say 'No car park nearby'; scoring unchanged.
+- 243: No two people of one home share a face.
+- 244: 'The city owns it. N people rent here.'.
+- 245: 'N homes, N people'; over two households is a block of flats.
+- 246: Resident rows say job and whether they shop with you or work nearby.
+- 247: 'Age 37'.
+- 248: Residents grouped by household.
+- 250: Row arrow turns up and down; the opened card does not repeat face and name.
+- 252: One neutral button 'See the plot'; choosing rows waits for an owner picture.
+- 253: Button promises only the plot; real choice of building waits for an owner picture.
+- 254: 'Who would live here', 'Out of every 100 who would move in'.
+- 255: Notes say which way each thing pushes.
+- 256: Own icon per group, one colour.
+- 257: Headline is the top of the card.
+- 258: Headline in panel size, tighter rows.
+- 259: Size, price and reserved line under the headline.
+- 260: 'minute' or 'minutes' by the count.
+
+
+## 25 Dec: the owner's screenshots of build 75, package map
+Branch claude/w-o-map (engine suites CityInsightTests and AreaLifeTests pass; app not compiled, app and UI tests not run; in no build).
+- 0: identical free places in the city list share one row with "Show all".
+- 1: the list has its own solid header; rows no longer scroll behind the city name.
+- 2: the map tells the app when the list shows, so the bottom bar takes the land colours.
+- 3: smaller list filter chips; the chosen one is scrolled into view.
+- 4, 12, 35: "Empty. Rent it from the city"; headings "Empty shop building"; "Free plot" stays for plots.
+- 5: your rows say "You rent this" with the rent you pay, or "You own this".
+- 6: closing a card opened from the list returns to the list at the same place.
+- 7, 10: a filter left on shows as a chip on the map that clears it; the Map button resets it.
+- 8: list icon for the list, a "Map" button back; "My property" is not shown in the list.
+- 9, 34: the place panel takes the height it needs, so the main button shows without dragging.
+- 11: the blue dots under free buildings show only with the Free layer or a filter.
+- 13: the panel button says "See the place".
+- 14, 21: the More button is gone; Traffic, Vans and Jobs are in the layer row; "My property" is a chip on the map.
+- 16, 17, 18, 24: one gold button (Buy land), the rest small chips; the city rentals popup is gone (Rent a place covers it); the panel is not cut at rest.
+- 19: the no-internet line shows only when loading failed.
+- 20: "City news", on the button and the page.
+- 23, 36: price tags say "Buy" or "a month".
+- 25: the Buy land header stays put.
+- 26: tapping a listed place shows its panel with "Open in AirStay"; no jump.
+- 27, 28: a colour layer is a few soft zones with at most a handful of marks.
+- 29: street names are drawn into every map tile they reach.
+- 30: price tags are spaced by their own width; layer tags give way to each other.
+- 31: rent tags on buildings under Prices; no price tags under Customers, Noise or Traffic.
+- 32: the Prices colours judge rent per square metre (price for plots) and what it costs to take the place.
+- 33: each layer's legend and header line use its own words.
+- 37: your business pin shows the trade picture.
+- Owner's later remarks: ready-made buildings stand on a plot of their own shape; "Who lives here" is grouped by household with jobs; the plot panel says "See the plot" and no longer names what to build.
+
 
 ## 25 Dec: the owner's screenshots of build 75, package founding
 Branch claude/w-o-founding (parse check, guards and the founding engine tests only; app not compiled, app and UI tests not run, in no build).
@@ -1391,6 +1493,18 @@ Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the a
 - 82. As 4.
 - 83. As 9.
 - 84. As 72; people are drawn only close.
+## 25 Dec: the owner's screenshots of build 75, package map
+- 13: the panel button says "See the place".
+- 19: the no-internet line shows only when loading failed.
+- 20: "City news", on the button and the page.
+- 23, 36: price tags say "Buy" or "a month".
+- 25: the Buy land header stays put.
+- 29: street names are drawn into every map tile they reach.
+- 33: each layer's legend and header line use its own words.
+- 37: your business pin shows the trade picture.
+>>>>
+
+
 ## 25 Dec: the owner's newest screenshots, package design-kit (branch claude/w-p-design-kit, not in a build; app not compiled)
 Numbers are IMG_39xx. Includes the merge of claude/w-o-design-shared.
 - 18, the speech bubble at the top right: the header now has the More menu with "Send feedback" inside, and the feedback icon is a megaphone.
@@ -1452,6 +1566,8 @@ Branch claude/w-o-day-report. Not compiled on a Mac and not in a build yet.
 - 53: the cheaper rent offer says who pays, what changes and about what is left.
 - 117: day card titles no longer repeat the company name.
 - 121: day card options say "on the next open day" or "in N days".
+
+- 33, the painted background never loads: the same fix.
 ## 25 Dec: the owner's screenshots of build 75, package marketing
 - 182: Marketing shows the building scene instead of the rectangle shop front. In code, not yet compiled on a Mac.
 - 183: The poster picture stays inside its own frame. In code, not yet compiled on a Mac.
@@ -1551,6 +1667,15 @@ Branch claude/w-p-map-plots, in no build. The app is not compiled on a Mac; the 
 - 24, a farm on a villa's plot: no two lots share ground, in every bundled city (CityLotTests).
 - 26, a one-floor home shown as a tall villa: the picture follows floors and size and varies by place; large or tall homes are blocks of flats.
 - 27, field stripes under houses: fields stop at plots, roads, water and forests.
+## 25 Dec: the owner's screenshots of build 75, package map
+- 13: the panel button says "See the place".
+- 19: the no-internet line shows only when loading failed.
+- 20: "City news", on the button and the page.
+- 23, 36: price tags say "Buy" or "a month".
+- 25: the Buy land header stays put.
+- 29: street names are drawn into every map tile they reach.
+- 33: each layer's legend and header line use its own words.
+- 37: your business pin shows the trade picture.
 ## 25 Dec: faults the coordinator saw in the Mac's pictures
 Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app and UI tests not run, in no build).
 - 1 Terms page: the text scrolls above a solid footer with the age line and the button. UI test MacShotFaultUITests.
@@ -1566,36 +1691,48 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 - 11 The price page of an item opens with its name, picture and figures; only the crowd curve comes after.
 - 12 A perk nobody gets yet says when it starts to matter and what each person costs.
 - 25 Dec 2026, claude/w-f-tutorial (not compiled on a Mac): the first company picks its place on the city map (own page, "Show as a list", back to founding with monthly cost and what is paid at signing; guests too). Fixed: choosing Buy at founding disabled "Take this place". Not done: a signed-in player's founding place is not claimed on the city server.
-## 25 Dec: the owner's screenshots of build 75, package company-pages
-On claude/w-o-company-pages (not on main, app not compiled, in no build). App tests: CompanyPagesBuild75Tests. Engine tests: SalesItemsTests.
-- 93: the signing page is gone; the papers are one "Papers" row on the setup list and one tap applies for all of them.
-- 94: licence rows apply straight from their price button, as in the approved picture.
-- 95: the chip says "Get" or the fee; "Fill in" and "Sign and send" are gone.
-- 96: "Answer expected" and "The authority" lines gone with the page.
-- 97: police certificate note rewritten for children and people in care.
-- 98: the sign popup circle uses the backdrop palette's well.
+
+## 25 Dec: approved mockups, places, cities, homes and people (branch claude/w-m-places, app not compiled, in no build)
+- D115: the approved pages for your plot, about this plot, a rented place, no place yet, cities, the home card, who lives here and one person are built. Details and what differs: `docs/built/places.md`.
+- Owner, "Only buy": a whole house from the city has no rent button.
+- A home says the same words on the map card, the map list, the place page and who lives here.
+
+## 25 Dec: D116, one set of plot pages, and the clickers' items (branch claude/w-m-places, app not compiled, in no build)
+- The plot's first page has Rent out, Sell and Dress as buttons; cream from 7 to 19, dark at night by the phone clock.
+- The four "places" items are done; see `docs/built/places.md`.
+## 25 Dec: from plot to building (branch claude/w-m-build, engine tests run, app not compiled, in no build)
+- Approved mockups built: plot for sale and details, empty plot and More, what to build, how big, how to pay, collect money, free house, free farm. Buy the plot keeps the shared contract page.
+- The player chooses what to build; nothing is preselected. Demand is shown as advice.
+- Build on it and Collect money use one rule for what fits a plot. A free whole house is only for sale.
+- Faults 205 to 222, 227 and 266 of the build and property list: see docs/built/plot-to-building.md.
+## 25 Dec: the owner's screenshots of build 75, package map
+- 13: the panel button says "See the place".
+- 19: the no-internet line shows only when loading failed.
+- 20: "City news", on the button and the page.
+- 23, 36: price tags say "Buy" or "a month".
+- 25: the Buy land header stays put.
+- 29: street names are drawn into every map tile they reach.
+- 33: each layer's legend and header line use its own words.
+- 37: your business pin shows the trade picture.
+- 68 The bar under the founding steps has the page's colour.
+- 69 The picture uses the empty height of "Make it yours".
+- 72 One title on each step, with "3 of 5".
+- 75 Every founding step has the same look as the first.
+- 76 No black slab under the buttons.
+- 77 Ready to open starts with a picture of the premises.
+- 78 The line under the money is calm unless money is short.
+- 80 The opening goods line follows the choice.
+- 81 One title and one card on Ready to open.
+- 86 The bottom bar of the sign step has the page's colour.
+- 90 No second amount that contradicts "You pay now".
+- 91 The monthly figure reads "You pay each month".
+- 92 Monthly wages follow Core team or Full team.
 - 99: no empty full-height signing page.
-- 100: the sign popup's two facts are one row stack with hairlines.
-- 158: the price page always shows the price, the people, the slider and the figures, also when a manager sets the price.
 - 159: the picture of what is sold is large at the top.
-- 160: "Use this price" shows only for a changed price (or in the set-price tutorial step).
-- 162: "Cost each" replaced by what is kept or lost on each sale after staff and rent.
-- 163: "Why it loses money" also shows when staff and rent make the loss, naming the biggest cost.
-- 164: one price; the breakdown link is "Where the money goes".
-- 165: picture, price, people, slider and figures fill the page.
-- 166: two quiet links in one row; chart, promotion and Stop selling sit under More.
-- 167: "Your manager ... sets this price. Move it to set it yourself." and no Change button.
-- 168: real service names for the service trades; default items in old saves are renamed.
-- 169: Back and swipe from Team or Sales return to Manage when nothing else opened them.
-- 170: the bar names the page (Team, Sales, Customers); the Team/Sales switch is gone.
 - 171: no empty chart before two weeks of history.
 - 172: the chart is labelled as weekly history.
-- 173: plain words for how known the name is; best seller only with two or more on sale.
-- 174: bought-in hours never "run out"; goods read "Name: 6 days left".
 - 175: bought-in hours are not in the Supplies list.
-- 176: tutoring items are one-to-one lesson, group class and exam course, with their pictures.
-- 177: "about 1 a week" under one a day; the word "Service" is dropped from the row.
-- 178: the company bar has back and the brush; Settings and Switch company are tiles in Manage.
 - 179: Team and Sales sit on the plain company ground.
-- 180: the add button uses the same slot and colour as the other rows.
-- From design-shared: a day offer's buttons are "Pay <cost>" and "No thanks". From phone-apps: "Shop / retail unit" is now "Shop".
+## 25 Dec: decided by the owner: supplies by hand without a manager
+"You only find suppliers the stock is auto ordered if a manager is hired. If no manager you order a day or two before depending what shipping is chosen."
+On claude/w-m-supplies (engine tests run on Linux, app not compiled, app and UI tests not run, in no build). What was built and what was not: docs/built/supplies.md.

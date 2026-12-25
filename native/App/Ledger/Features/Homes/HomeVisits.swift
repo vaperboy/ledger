@@ -327,16 +327,25 @@ struct HomeListingRooms: View {
 
 struct FriendHomeDoor: View {
     let placeID: String
+    var pale = false
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var home: HomeAtPlace?
     @State private var shown = false
 
+    @ViewBuilder private func door(_ title: String) -> some View {
+        if pale {
+            CityMapWideButton(title: title, main: false, pale: true, identifier: "city-visit-home") { shown = true }
+        } else {
+            Button(title) { shown = true }
+                .buttonStyle(BuildButtonStyle())
+                .accessibilityIdentifier("city-visit-home")
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             if let home {
-                Button("Visit " + (home.name ?? "their") + (home.name == nil ? " home" : " at home")) { shown = true }
-                    .buttonStyle(BuildButtonStyle())
-                    .accessibilityIdentifier("city-visit-home")
+                door("Visit " + (home.name ?? "their") + (home.name == nil ? " home" : " at home"))
                     .navigationDestination(isPresented: $shown) { HomeEntry.screen(home.key, visit: HouseVisit(ownerID: home.ownerID, name: home.name ?? "A friend")) }
             }
         }

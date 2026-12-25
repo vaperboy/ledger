@@ -744,20 +744,23 @@ extension ScreenShotsTests {
         clearPopups(4)
         guard goTab("Map") else { return false }
         toRoot()
-        return has("city-more", wait: 6) || has("build-buy-plot", wait: 2) || has("build-filter-All", wait: 2)
+        return has("build-overview-open", wait: 6) || has("build-buy-plot", wait: 2) || has("build-filter-All", wait: 2)
     }
 
     private func buildMap() -> Bool {
         guard openBuild() else { return false }
         if has("build-show-map", wait: 1) { _ = tapID("build-show-map") }
-        if !has("build-buy-plot", wait: 1) && !has("build-overview-open", wait: 1) { _ = tapID("city-more", wait: 3) }
-        if has("build-overview-open", wait: 3) { _ = tapID("build-overview-open") }
+        if has("city-more-back", wait: 1) { _ = tapID("city-more-back") }
+        if !has("build-buy-plot", wait: 1) { _ = tapID("build-overview-open", wait: 3) }
         return has("build-buy-plot", wait: 6)
     }
 
     private func buildList() -> Bool {
         guard openBuild() else { return false }
-        if !has("build-show-list", wait: 1) { _ = tapID("city-more", wait: 3) }
+        if !has("build-show-list", wait: 1) {
+            if !has("city-more", wait: 1) { _ = tapID("build-overview-open", wait: 3) }
+            _ = tapID("city-more", wait: 3, search: true)
+        }
         if has("build-show-list", wait: 2) { _ = tapID("build-show-list") }
         return has("build-show-map", wait: 6)
     }
@@ -813,9 +816,9 @@ extension ScreenShotsTests {
             ok(tapID("plot-rent", wait: 3, search: true) && has("plot-let-apply", wait: 6), "the plot letting page did not open")
         }
         screen("build-design") {
-            ok(buildRow("build-plot-") && tapID("plot-build", wait: 4, search: true) && has("build-continue", wait: 8), "the design page did not open")
+            ok(buildRow("build-plot-") && tapID("plot-build", wait: 4, search: true) && has("build-next", wait: 8), "the design page did not open")
         }
-        screen("build-who-builds") { ok(tapID("build-continue", wait: 3, search: true) && has("contract-runner-myself", wait: 6), "the builder choice did not open") }
+        screen("build-who-builds") { ok(tapThroughBuildSteps() && has("contract-runner-myself", wait: 6), "the builder choice did not open") }
         screen("build-site") { ok(tapID("contract-runner-myself", wait: 3, search: true) && has("project-status", wait: 8), "the site did not open") }
         screen("build-list-with-site") { ok(buildList(), "the property list did not open") }
     }

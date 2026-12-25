@@ -272,7 +272,7 @@ enum SupabaseWire {
         case "no_box": return .rejected("You have no box of that kind.")
         case "no_scan": return .rejected("Scan the box first.")
         case "needs_premium": return .rejected("This reward is on the premium track.")
-        case "tier_not_reached": return .rejected("This tier is not reached yet.")
+        case "tier_not_reached": return .rejected("This step is not reached yet.")
         case "season_over": return .rejected("That season has ended.")
         case "invalid_receipt", "wrong_app", "mismatch": return .rejected("The App Store could not confirm this purchase.")
         case "wrong_account": return .rejected(StoreWireText.wrongAccount)

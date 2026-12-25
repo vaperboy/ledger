@@ -45,11 +45,11 @@ struct CityMapStamp {
 
     @MainActor static func of(_ callout: CityMapCallout) -> CityMapStamp? {
         switch callout.kind {
-        case .name: return name(callout.text)
-        case .price(let plot): return price(callout.text, plot: plot)
-        case .own(let own): return bubble(own)
+        case .name: return name(callout.text, size: 15, angle: 0)
+        case .street(let angle): return name(callout.text, size: 12, angle: CGFloat(angle))
+        case .price(let able, let chosen, let tone): return price(callout.text, able: able, chosen: chosen, tone: tone)
+        case .own(let own): return bubble(own, name: callout.text)
         case .ownDot: return dot()
-        case .verdict(let good): return verdict(good)
         case .note(.plaque): return plaque(callout.text)
         case .note(let tone): return note(callout.text, tone)
         case .jam: return pill("\u{26A0}\u{FE0E} " + callout.text, CityMapTones.stop, lift: 30)
@@ -57,10 +57,19 @@ struct CityMapStamp {
         }
     }
 
-    private static func name(_ text: String) -> CityMapStamp {
-        let size: CGSize = CityMapInk.string(text, size: 13, CityMapTones.ink).size()
-        return made(CGRect(x: -size.width / 2 - 6, y: -size.height / 2 - 1, width: size.width + 12, height: size.height + 2)) { (context: CGContext) in
-            CityMapInk.word(text, at: .zero, size: 13, context)
+    private static func name(_ text: String, size: CGFloat, angle: CGFloat) -> CityMapStamp {
+        let string: NSAttributedString = CityMapInk.string(text, size: size, CityMapTones.paper)
+        let halo: NSAttributedString = CityMapInk.string(text, size: size, CityMapTones.ink)
+        let extent: CGSize = string.size()
+        let wide: CGFloat = extent.width * abs(cos(angle)) + extent.height * abs(sin(angle)) + 6
+        let tall: CGFloat = extent.width * abs(sin(angle)) + extent.height * abs(cos(angle)) + 6
+        return made(CGRect(x: -wide / 2, y: -tall / 2, width: wide, height: tall)) { (context: CGContext) in
+            context.rotate(by: angle)
+            let at = CGPoint(x: -extent.width / 2, y: -extent.height / 2)
+            context.setShadow(offset: CGSize(width: 0, height: 1), blur: 3, color: CityMapTones.colour(CityMapTones.ink, alpha: 0.9))
+            for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)] { CityMapInk.draw(halo, at: CGPoint(x: at.x + CGFloat(dx), y: at.y + CGFloat(dy)), context) }
+            context.setShadow(offset: .zero, blur: 0, color: nil)
+            CityMapInk.draw(string, at: at, context)
         }
     }
 
@@ -74,20 +83,34 @@ struct CityMapStamp {
         }
     }
 
-    private static func price(_ text: String, plot: Bool) -> CityMapStamp {
-        let hex: UInt32 = plot ? CityMapTones.sign : CityMapTones.ink
-        let string: NSAttributedString = CityMapInk.string(text, size: 13, hex)
-        let extent: CGSize = string.size()
-        let box = CGRect(x: -extent.width / 2 - 17, y: -30, width: extent.width + 34, height: 27)
-        return made(box) { (context: CGContext) in
-            CityMapInk.capsule(box, corner: box.height / 2, CityMapTones.colour(CityMapTones.paper), context)
-            let post = CGPoint(x: box.minX + 10, y: box.midY)
-            context.setStrokeColor(CityMapTones.colour(hex))
-            context.setLineWidth(1.4)
-            context.stroke(CGRect(x: post.x - 3.5, y: post.y - 5, width: 7, height: 5))
-            context.strokeLineSegments(between: [post, CGPoint(x: post.x, y: post.y + 5.5)])
-            CityMapInk.draw(string, at: CGPoint(x: box.minX + 19, y: box.midY - extent.height / 2), context)
+    private static func price(_ text: String, able: Bool, chosen: Bool, tone verdict: Int?) -> CityMapStamp {
+        let words: [String] = text.split(separator: " ", maxSplits: 1).map(String.init)
+        let led: Bool = words.count == 2 && (words[0] == "Rent" || words[0] == "Buy")
+        let judged: UInt32? = verdict.map { $0 == 0 ? CityMapTones.sign : $0 == 1 ? CityMapTones.usualInk : CityMapTones.stop }
+        let tone: UInt32 = chosen ? CityMapTones.ink : judged ?? (able ? CityMapTones.sign : CityMapTones.quiet)
+        let line = NSMutableAttributedString()
+        if led { line.append(CityMapInk.string(words[0] + " ", size: 13, chosen ? CityMapTones.ink : CityMapTones.quiet)) }
+        line.append(CityMapInk.string(led ? words[1] : text, size: 13, tone))
+        let extent: CGSize = line.size()
+        let box = CGRect(x: -extent.width / 2 - 11, y: -36, width: extent.width + 22, height: 29)
+        let fill: CGColor = CityMapTones.colour(chosen ? CityMapTones.glassLit : CityMapTones.card)
+        return made(CGRect(x: box.minX - 4, y: box.minY - 2, width: box.width + 8, height: 40)) { (context: CGContext) in
+            context.setShadow(offset: CGSize(width: 0, height: 2), blur: 4, color: CityMapTones.colour(CityMapTones.ink, alpha: 0.35))
+            pointer(box, fill, context)
+            CityMapInk.capsule(box, corner: box.height / 2, fill, context)
+            context.setShadow(offset: .zero, blur: 0, color: nil)
+            CityMapInk.draw(line, at: CGPoint(x: box.midX - extent.width / 2, y: box.midY - extent.height / 2), context)
         }
+    }
+
+    private static func pointer(_ box: CGRect, _ fill: CGColor, _ context: CGContext) {
+        context.setFillColor(fill)
+        context.beginPath()
+        context.move(to: CGPoint(x: box.midX - 6, y: box.maxY - 1))
+        context.addLine(to: CGPoint(x: box.midX + 6, y: box.maxY - 1))
+        context.addLine(to: CGPoint(x: box.midX, y: box.maxY + 6))
+        context.closePath()
+        context.fillPath()
     }
 
     private static func dot() -> CityMapStamp {
@@ -96,27 +119,6 @@ struct CityMapStamp {
             context.fillEllipse(in: CGRect(x: -6, y: -6, width: 12, height: 12))
             context.setFillColor(CityMapTones.colour(CityMapTones.sign))
             context.fillEllipse(in: CGRect(x: -3.6, y: -3.6, width: 7.2, height: 7.2))
-        }
-    }
-
-    private static func verdict(_ good: Bool) -> CityMapStamp {
-        made(CGRect(x: -9, y: -9, width: 18, height: 18)) { (context: CGContext) in
-            context.setFillColor(CityMapTones.colour(good ? CityMapTones.sign : CityMapTones.stop))
-            context.fillEllipse(in: CGRect(x: -9, y: -9, width: 18, height: 18))
-            context.setStrokeColor(CityMapTones.colour(CityMapTones.paper))
-            context.setLineWidth(2.2)
-            context.setLineCap(.round)
-            if good {
-                context.move(to: CGPoint(x: -4, y: 0))
-                context.addLine(to: CGPoint(x: -1, y: 3))
-                context.addLine(to: CGPoint(x: 4, y: -3))
-            } else {
-                context.move(to: CGPoint(x: -3.4, y: -3.4))
-                context.addLine(to: CGPoint(x: 3.4, y: 3.4))
-                context.move(to: CGPoint(x: 3.4, y: -3.4))
-                context.addLine(to: CGPoint(x: -3.4, y: 3.4))
-            }
-            context.strokePath()
         }
     }
 
@@ -163,8 +165,8 @@ struct CityMapStamp {
         }
     }
 
-    @MainActor private static func bubble(_ own: CityMapOwn) -> CityMapStamp? {
-        let renderer = ImageRenderer(content: CityOwnBubble(own: own))
+    @MainActor private static func bubble(_ own: CityMapOwn, name: String) -> CityMapStamp? {
+        let renderer = ImageRenderer(content: CityOwnBubble(own: own, name: name))
         renderer.scale = UIScreen.main.scale
         guard let image = renderer.uiImage else { return nil }
         return CityMapStamp(image: image, foot: CGPoint(x: image.size.width / 2, y: image.size.height))
@@ -173,31 +175,28 @@ struct CityMapStamp {
 
 struct CityOwnBubble: View {
     var own: CityMapOwn
+    var name: String
 
-    private var icon: MBIcon {
-        switch own {
-        case .home: return .home
-        case .business: return .storefront
-        case .site: return .projects
-        case .place: return .building
+    var body: some View {
+        let shape = Capsule()
+        VStack(spacing: 0) {
+            HStack(spacing: MB.Space.xs) {
+                face
+                Text(name).mbFace(14, 800, CityMapGlass.dark).lineLimit(1).fixedSize()
+            }
+            .padding(.horizontal, MB.Space.s)
+            .frame(height: 34)
+            .background(shape.fill(CityMapGlass.card))
+            .overlay(shape.strokeBorder(CityMapGlass.gold, lineWidth: 2.6))
+            CityOwnPointer().fill(CityMapGlass.gold).frame(width: 12, height: 8)
         }
     }
 
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous)
-        VStack(spacing: 0) {
-            Group {
-                if case .business(let company?) = own {
-                    LogoTile(logoID: company.logoID, tradeID: company.trade, hue: company.hue, mark: company.mark, size: 30, still: true)
-                } else {
-                    MBIconView(icon, size: MB.Icon.l, color: CityMapGlass.sign)
-                }
-            }
-            .frame(width: 34, height: 34)
-            .background(shape.fill(CityMapGlass.paper))
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(CityMapGlass.gold, lineWidth: 2.6))
-            CityOwnPointer().fill(CityMapGlass.gold).frame(width: 12, height: 8)
+    @ViewBuilder private var face: some View {
+        if case .business(let company?) = own {
+            LogoTile(logoID: company.logoID, tradeID: company.trade, hue: company.hue, mark: company.mark, size: 24, still: true)
+        } else if own == .home {
+            MBIconView(.home, size: MB.Icon.m, color: CityMapGlass.sign)
         }
     }
 }
@@ -210,35 +209,5 @@ struct CityOwnPointer: Shape {
             path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
             path.closeSubpath()
         }
-    }
-}
-
-enum CityMapWash {
-    static func picture(_ scene: CityMapScene, calm: CityMapCalm = .bundled) -> CGImage? {
-        let cells: [CityMapHeat] = scene.heat.filter { $0.value >= calm.good || $0.value < calm.bad }
-        guard !cells.isEmpty else { return nil }
-        let scale: CGFloat = min(0.125, CityMapOverview.longest / max(scene.size.width, scene.size.height, 1))
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = false
-        let size = CGSize(width: (scene.size.width * scale).rounded(.up), height: (scene.size.height * scale).rounded(.up))
-        return UIGraphicsImageRenderer(size: size, format: format).image { (renderer: UIGraphicsImageRendererContext) in
-            let context: CGContext = renderer.cgContext
-            context.scaleBy(x: size.width / scene.size.width, y: size.height / scene.size.height)
-            for cell in cells {
-                let tone: CGColor = CityMapTones.colour(cell.value >= calm.good ? CityMapTones.go : CityMapTones.stop, alpha: calm.washAlpha)
-                guard let clear = tone.copy(alpha: 0),
-                      let shade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [tone, clear] as CFArray, locations: [0, 1]) else { continue }
-                context.saveGState()
-                context.translateBy(x: cell.at.x, y: cell.at.y)
-                context.scaleBy(x: 1, y: 0.5)
-                context.drawRadialGradient(shade, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: CGFloat(calm.washRadius), options: [])
-                context.restoreGState()
-            }
-        }.cgImage
-    }
-
-    static func strength(_ detail: CityMapDetail, selected: Bool, calm: CityMapCalm = .bundled) -> Float {
-        selected ? calm.washSelected : detail == .city ? calm.washFar : 1
     }
 }

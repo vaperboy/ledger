@@ -294,6 +294,8 @@ public struct GameEngine: Sendable {
         Valuation.recordDayNetWorth(&state, trades: data.catalog)
         GoodsMarket.step(&state, countries: data.countries)
         PlayerMarketWeek.arrive(&state)
+        SupplyOrders.noteRuleChange(&state)
+        SupplyOrders.refreshOrdered(&state)
         runCompanyModels(day: day)
         runWorldProcesses(day: day)
         state.transient.simulatingWeek = false
@@ -317,7 +319,7 @@ public struct GameEngine: Sendable {
             let booked: [String: Double] = state.companies[i].activity.total
             let named: [GameState.DayCost] = state.transient.dayCosts[state.companies[i].id] ?? []
             UsedCarMarketBuying.run(&state, companyIndex: i, data: data)
-            SupplierRestock.run(&state, companyIndex: i, data: data)
+            if SupplyOrders.byHand(state.companies[i]) { SupplyOrders.keepDeals(&state, companyIndex: i, data: data) } else { SupplierRestock.run(&state, companyIndex: i, data: data) }
             CompanyWeek.run(&state, companyIndex: i, data: data, marketing: marketing)
             state.chargeCityShopTax(companyIndex: i, before: booked, data: data)
             DayAccrual.noteWeek(&state, companyIndex: i, before: booked, named: named)

@@ -22,7 +22,7 @@ final class SeasonPassTests: XCTestCase {
         p.earned = 130
         XCTAssertEqual(p.tier, 1)
         XCTAssertEqual(p.xpIntoTier, 60)
-        XCTAssertEqual(p.progressText, "Tier 1 of 50. 60 of 70 XP to tier 2")
+        XCTAssertEqual(p.progressText, "Step 1 of 50. 60 of 70 XP to step 2")
         p.earned = 3_500
         XCTAssertTrue(p.isComplete)
         XCTAssertEqual(p.tierProgress, 1)
@@ -133,7 +133,7 @@ final class SeasonPassTests: XCTestCase {
         XCTAssertTrue(waiting?.contains("waiting") == true && waiting?.contains("added to your account") == true, waiting ?? "")
         _ = p.claimAll(isPlus: false, today: late)
         let close = p.endingNote(today: late, isPlus: false)
-        XCTAssertTrue(close?.contains("tier 4") == true && close?.contains("XP away") == true, close ?? "")
+        XCTAssertTrue(close?.contains("step 4") == true && close?.contains("XP away") == true, close ?? "")
         XCTAssertEqual(p.xpToNextTier, SeasonPass.xpPerTier)
         p.earned = SeasonPass.maxXP
         _ = p.claimAll(isPlus: true, today: late)

@@ -16,9 +16,6 @@ struct RentPlacesScreen: View {
         VStack(spacing: 0) {
             BuildHeader(title: "Rent a place", trailing: places.count == 1 ? "1 place" : "\(places.count) places")
             MBScroll(lazy: true) {
-                BuildCityMap(city: store.engine?.homeBuildCityID ?? "")
-                    .aspectRatio(2, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.control, style: .continuous))
                 if places.isEmpty {
                     BuildNote(text: summary?.emptyText ?? "No places are for rent right now.")
                 }
@@ -36,6 +33,7 @@ struct RentPlacesScreen: View {
             store.openApp(.airStay, request: .airStayListing(card.id))
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
+                AirStayPhoto(source: card.photo)
                 Text(card.title).mbFace(15, 700).lineLimit(2)
                 Text(card.line).mbFace(12, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {

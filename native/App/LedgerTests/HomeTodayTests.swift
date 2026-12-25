@@ -14,7 +14,7 @@ final class HomeTodayTests: XCTestCase {
     }
 
     func testHomeHasOneFixedOrderAndNoArrange() throws {
-        XCTAssertEqual(HomePart.allCases, [.shortcuts, .profit, .businesses, .today, .goal, .season, .offer])
+        XCTAssertEqual(HomePart.allCases, [.shortcuts, .businesses, .offer, .today, .goal, .season])
         let e = try played()
         let before = HomeSummary.make(e, cards: [], seasonReady: 0).parts
         UserDefaults.standard.set(Data(#"{"order":["offer","profit","businesses","shortcuts"],"hidden":["businesses"]}"#.utf8), forKey: "ledger.home.order")

@@ -26,7 +26,8 @@ public enum PremisesExtras {
         return k == "home" ? placeKind(bd) : k
     }
     public static func isAtHome(_ state: GameState, _ co: Company, _ bd: Trade) -> Bool { isHomeTrade(bd) && !state.premises(of: co).hasPlace }
-    public static func hasOutgrownHome(_ state: GameState, _ co: Company, _ bd: Trade) -> Bool { isAtHome(state, co, bd) && onSiteHeads(state, co) >= 4 }
+    public static let homeCrowd = 4
+    public static func hasOutgrownHome(_ state: GameState, _ co: Company, _ bd: Trade) -> Bool { isAtHome(state, co, bd) && onSiteHeads(state, co) >= homeCrowd }
 
     public static func weekly(_ s: inout GameState, data: GameData) {
         for i in s.companies.indices where s.companies[i].status == .open {

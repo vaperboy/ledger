@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Countries
 import Property
 import Simulation
 
@@ -52,14 +53,19 @@ struct BuildWorthCard: View {
     var identifier: String
     @Environment(GameStore.self) private var store
 
+    private var left: Double {
+        store.engine?.homeCurrency.shownDifference(worth.monthlyRent, [worth.monthlyUpkeep]) ?? worth.monthlyRent - worth.monthlyUpkeep
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !title.isEmpty { Text(title).mbFace(17, 700).fixedSize(horizontal: false, vertical: true) }
             BuildNote(text: worth.kind.purpose)
             BuildLine(label: "Price with land", value: store.buildMoney(worth.totalPrice))
             BuildLine(label: worth.rentTitle, value: store.buildMoney(worth.monthlyRent))
-            BuildLine(label: "Upkeep and insurance a month", value: store.buildMoney(worth.monthlyCosts))
-            BuildLine(label: "Left a month", value: store.buildMoney(worth.monthlyLeft), tint: worth.monthlyLeft > 0 ? MB.gain : MB.caution)
+            BuildLine(label: "Upkeep a month", value: store.buildMoney(worth.monthlyUpkeep))
+            BuildLine(label: "Insurance, if you want it", value: store.buildMoney(worth.monthlyInsurance))
+            BuildLine(label: "Left after upkeep", value: store.buildMoney(left), tint: left > 0 ? MB.gain : MB.caution)
             BuildLine(label: "Pays for itself in", value: worth.paybackText, ruled: false)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -122,7 +122,11 @@ struct CarDealerSection: View {
 
     private func showroom(_ s: CarDealerSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            CompanyTradeScene(tradeID: "cardealer", fallback: s.picture)
+            if s.entries.isEmpty {
+                CompanyPageArt(height: 240) { MBArt(s.picture) }
+            } else {
+                CompanyTradeScene(tradeID: "cardealer", fallback: s.picture)
+            }
             Text(s.headline).mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
             if s.entries.isEmpty {
                 MBEmptyState(drawing: .emptyShowroom, title: "The showroom is empty. Order cars and they arrive on the lot.", actionTitle: "Order cars", action: { ordering = true })

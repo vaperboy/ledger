@@ -27,16 +27,11 @@ final class CompanyPagesBuild75Tests: XCTestCase {
 
     func testTheCompanyBarNamesTheSalesPageAndKeepsOnlyBackAndTheBrush() throws {
         let text = try source("Features/Company/CompanyDetailView.swift")
-        XCTAssertTrue(text.contains("case .sales: return title(salesPart"))
+        XCTAssertTrue(text.contains("case .sales: return e.offerWords("))
         XCTAssertTrue(text.contains("\"company-page-\" + current.id"))
         XCTAssertFalse(text.contains("partSwitch("))
         XCTAssertFalse(text.contains("PictureButton(icon: .settings"))
         XCTAssertFalse(text.contains("PictureButton(icon: .group"))
-    }
-
-    func testSettingsAndSwitchingCompanyLiveInManage() {
-        XCTAssertEqual(ManageTile.housekeeping(companies: 1).map(\.id), ["company-settings"])
-        XCTAssertEqual(ManageTile.housekeeping(companies: 3).map(\.id), ["company-settings", "company-switch"])
     }
 
     func testThePapersAreOneRowOnTheSetupList() throws {
@@ -65,11 +60,11 @@ final class CompanyPagesBuild75Tests: XCTestCase {
     }
 
     func testThePricePageSaysWhoSetsThePriceAndAlwaysShowsThePicture() throws {
-        XCTAssertEqual(ItemPriceSheet.setterWords(.manager(name: "Piotr Henriksen")), "Your manager Piotr sets this price. Move it to set it yourself.")
+        XCTAssertEqual(ItemPriceSheet.setterWords(.manager(name: "Piotr Henriksen")), "Piotr set it.")
         let text = try source("Features/Company/ItemPriceSheet.swift")
         XCTAssertFalse(text.contains("setBy"))
         XCTAssertFalse(text.contains("Cost each"))
-        XCTAssertTrue(text.contains("Where the money goes"))
+        XCTAssertTrue(text.contains("What is in "))
     }
 
     func testSalesWordsArePlain() {
@@ -94,7 +89,7 @@ final class CompanyPagesBuild75Tests: XCTestCase {
         let co = try XCTUnwrap(e.state.liveCompanies.first)
         let offer = DayOffer(kind: .cheapLease, companyID: co.id, title: "t", detail: "d", fee: 500, saving: 900)
         XCTAssertTrue(offer.acceptWords(e.currency(for: co)).hasPrefix("Pay "))
-        let text = try source("Features/Company/CompanyDashboard.swift")
+        let text = try source("Features/Company/CompanyToday.swift")
         XCTAssertTrue(text.contains("Button(\"No thanks\")"))
     }
 }
