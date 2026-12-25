@@ -153,11 +153,11 @@ struct HomeSaleSection: View {
     }
 
     private func ask(_ title: String, _ message: String, _ button: String, _ amount: Double, _ step: HomeSaleStep) {
-        sheet(title, message, button, amount) { send(step) }
+        openPaper(title, message, button, amount) { send(step) }
     }
 
     private func buy(_ price: Double) {
-        sheet("Buy for " + money(price), "You pay " + money(price) + " and it is yours.", "Buy", price) {
+        openPaper("Buy for " + money(price), "You pay " + money(price) + " and it is yours.", "Buy", price) {
             run {
                 if kind == "home" {
                     _ = try await online.service.buyPlayerHome(listingID, requestID: requestID)
@@ -168,7 +168,7 @@ struct HomeSaleSection: View {
         }
     }
 
-    private func sheet(_ title: String, _ message: String, _ button: String, _ amount: Double, _ act: @escaping @MainActor () -> Void) {
+    private func openPaper(_ title: String, _ message: String, _ button: String, _ amount: Double, _ act: @escaping @MainActor () -> Void) {
         paper = SalePaper(title: title, heading: sale?.title ?? "", message: message, button: "Sign and " + button.lowercased(), amount: money(amount), act: act)
     }
 
