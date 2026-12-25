@@ -99,7 +99,7 @@ struct LandmarksPage: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(LandmarkWords.title(kind)).mbText(.name)
                     Spacer(minLength: MB.Space.s)
-                    Text(state(row, pledge)).mbText(.rowFigure, color: MB.inkSoft)
+                    Text(state(kind, row, pledge)).mbText(.rowFigure, color: MB.inkSoft)
                 }
                 Text(LandmarkWords.gives(kind)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
@@ -112,7 +112,7 @@ struct LandmarksPage: View {
         .accessibilityIdentifier("landmark-\(kind)")
     }
 
-    private func state(_ row: LandmarkRow?, _ pledge: LandmarkFundingRow?) -> String {
+    private func state(_ kind: String, _ row: LandmarkRow?, _ pledge: LandmarkFundingRow?) -> String {
         if let row { return row.status == "open" ? "Open" : "Stage \(row.stagesDone + 1) of \(row.stages)" }
         if let pledge, pledge.status == "open", pledge.target > 0 { return "Funding \(Int(pledge.raised / pledge.target * 100))\u{2009}%" }
         return store.compact(LandmarkWords.price(kind))

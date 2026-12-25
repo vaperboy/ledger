@@ -57,7 +57,7 @@ struct WorkerHomeBlock: View {
     private func move(_ placeID: String?) {
         let done: Bool = store.act { (e: inout GameEngine) -> Bool in e.setStaffFlat(companyID: companyID, staffID: employeeID, placeID: placeID) } ?? false
         if done {
-            MBHaptics.play(.success)
+            MBHaptics.play(.outcomeGood)
             store.show(placeID == nil ? "They moved out." : "They moved into your flat.", tone: "good")
         }
     }
