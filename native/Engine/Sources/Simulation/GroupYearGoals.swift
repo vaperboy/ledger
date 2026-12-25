@@ -2,9 +2,12 @@ import Foundation
 import GameCore
 import Businesses
 import LateGame
+import Events
 
 public enum YearGoalKind: String, Codable, CaseIterable, Sendable {
     case chain, country, profit, noLosers, directors, grow
+
+    public var trophyID: String { "yg_" + rawValue }
 
     public var points: Int {
         switch self {
@@ -159,6 +162,7 @@ public enum GroupYearGoals {
         if !unlocked.isEmpty {
             s.rest["logos"] = .array((s.rest["logos"] ?? .null).array + unlocked.map { .string($0) })
         }
+        for goal in done { Trophies.grant(&s, id: goal.kind.trophyID, text: "\(goal.title), \(year(s)).") }
         value.result = YearGoalResult(year: year(s), goals: goals, points: points, unlocked: Array(unlocked))
         value.year = nil
         value.picked = []
@@ -170,12 +174,12 @@ public enum GroupYearGoals {
 }
 
 public extension GameEngine {
-    private var chainGapNames: [String] {
+    internal var chainGapNames: [String] {
         var seen = Set<GoodID>()
         return groupChain().nodes.flatMap(\.needs).filter { $0.state == .gap && seen.insert($0.good).inserted }.map(\.name)
     }
 
-    private var chainGapCount: Int { chainGapNames.count }
+    internal var chainGapCount: Int { chainGapNames.count }
 
     func groupYearGoals() -> GroupYearGoalsRead {
         let value = GroupYearGoals.load(state)

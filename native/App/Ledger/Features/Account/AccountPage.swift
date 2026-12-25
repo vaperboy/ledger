@@ -55,9 +55,9 @@ struct AccountPage: View {
         VStack(spacing: MB.Space.l) {
             CityPageHeading(title: "Create your account to join the city", size: 28)
             VStack(spacing: 0) {
-                CityPageRow(icon: .building, title: "Buy and rent next to real players", detail: "Plots, homes and places")
+                CityPageRow(icon: .worldMap, title: "Buy and rent next to real players", detail: "Plots, homes and places")
                 MBHairline()
-                CityPageRow(icon: .trophy, title: "Friends, races and rankings", detail: "Offers and auctions too")
+                CityPageRow(icon: .team, title: "Friends, races and rankings", detail: "Offers and auctions too")
                 MBHairline()
                 CityPageRow(icon: .phone, title: "Your game follows you", detail: "Open it on a new phone")
             }

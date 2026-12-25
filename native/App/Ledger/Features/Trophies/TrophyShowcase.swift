@@ -94,3 +94,30 @@ struct TrophyShowcase: View {
         }
     }
 }
+
+struct YearTrophyStrip: View {
+    @Environment(GameStore.self) private var store
+    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 80), spacing: MB.Space.gutter, alignment: .top)]
+
+    var body: some View {
+        let won: [Trophies.Entry] = store.engine.map { (e: GameEngine) -> [Trophies.Entry] in TrophyList.unlocked(e).filter { $0.id.hasPrefix("yg_") } } ?? []
+        if !won.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Year trophies").mbText(.cardTitle, color: MB.ink)
+                LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
+                    ForEach(won) { (t: Trophies.Entry) in
+                        Button { MBHaptics.play(.tick); store.push(.trophies) } label: {
+                            NicheCell(picture: .trophy(key: ArtLibrary.trophyKey(id: t.id, group: t.group)), name: t.name,
+                                      plate: GameCalendar.dateString(week: t.reachedWeek ?? 0), rarity: nil, isNew: false, locked: false)
+                        }
+                        .buttonStyle(MBPressStyle())
+                        .accessibilityIdentifier("year-trophy-" + t.id)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("year-trophies")
+        }
+    }
+}

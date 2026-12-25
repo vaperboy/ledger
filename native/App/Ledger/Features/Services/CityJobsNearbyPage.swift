@@ -315,8 +315,8 @@ struct CityJobMapCard: View {
                 HStack(alignment: .top, spacing: MB.Space.m) {
                     CityServiceFigure(value: CityServiceText.money(job.market, engine), label: "price offered")
                     CityServiceFigure(value: CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())), label: "left of 3 days")
-                    if !mine, let minutes = minutesAway(engine) {
-                        CityServiceFigure(value: "\(minutes) min", label: "away from you")
+                    if !mine, let near = nearest(engine) {
+                        CityServiceFigure(value: "\(near.formatted()) m", label: "\(CityStaffHomes.minutes(distance: near)) min away")
                     }
                 }
             }
@@ -332,8 +332,11 @@ struct CityJobMapCard: View {
         .accessibilityIdentifier("city-job-card")
     }
 
-    private func minutesAway(_ engine: GameEngine) -> Int? {
+    private func nearest(_ engine: GameEngine) -> Int? {
         let able: [Company] = engine.state.companies.filter { $0.status == .open && job.trades.contains($0.type) }
-        return able.compactMap { CityServiceReads.minutesAway(placeID: job.placeID, company: $0, engine: engine, map: map) }.min()
+        return able.compactMap { (company: Company) -> Int? in
+            guard let record = engine.state.premisesRecord(ofBusiness: company.id), let from = engine.state.cityPlaceID(of: record.ref) else { return nil }
+            return map.metres(from, job.placeID)
+        }.min()
     }
 }

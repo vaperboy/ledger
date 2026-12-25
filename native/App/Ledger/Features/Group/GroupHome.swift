@@ -133,6 +133,7 @@ struct GroupHome: View {
                 decisions(sum, look)
                 rows(sum, look)
             }
+            YearTrophyStrip()
             PartnerSharesSection(part: .decisions)
         }
     }

@@ -21,14 +21,14 @@ extension SupabaseOnlineService {
         try decode([Double].self, try await rpcData("read_goal_units", ["p_week": week]))
     }
 
-    func submitRaceScore(week: Int, growth: Double) async throws {
+    func submitRaceScore(week: Int, growth: Double, gameWeek: Int) async throws {
         guard growth.isFinite else { return }
-        _ = try await rpcData("submit_race_score", ["p_week": week, "p_growth": growth])
+        _ = try await rpcData("submit_race_score", ["p_week": week, "p_growth": growth, "p_game_week": gameWeek])
     }
 
-    func submitGoalUnits(week: Int, units: Double) async throws {
+    func submitGoalUnits(week: Int, units: Double, gameWeek: Int) async throws {
         guard units.isFinite else { return }
-        _ = try await rpcData("submit_goal_units", ["p_week": week, "p_units": units])
+        _ = try await rpcData("submit_goal_units", ["p_week": week, "p_units": units, "p_game_week": gameWeek])
     }
 
     func claimGoalReward(week: Int) async throws -> Bool {

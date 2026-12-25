@@ -219,7 +219,7 @@ struct CompanySetupScreen: View {
             MBChip(title: "Set up") { setUpLines() }
                 .accessibilityIdentifier("setup-production-line")
         case .hire:
-            MBChip(title: "Hire") { store.push(.hire(company.id)) }
+            MBChip(title: "Hire now") { store.push(.hire(company.id)) }
                 .accessibilityIdentifier("setup-hire")
         case .stock:
             MBChip(title: "Order") { orderStock() }
