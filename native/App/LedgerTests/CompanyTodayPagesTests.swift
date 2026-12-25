@@ -60,6 +60,13 @@ final class CompanyTodayPagesTests: XCTestCase {
         }
     }
 
+    func testBackFromCustomersOpenedInManageReturnsToManage() {
+        var steps = CompanyBackSteps()
+        steps.move(from: CompanyStop(tab: .manage), to: .sales)
+        XCTAssertEqual(CompanyDetailView.stepTarget(steps, current: .sales, hasManage: true)?.tab, .manage)
+        XCTAssertEqual(CompanyDetailView.stepTarget(CompanyBackSteps(), current: .sales, hasManage: true)?.tab, .manage)
+    }
+
     func testMoreShowsAtMostTwoCompanyCards() {
         XCTAssertEqual(CompanySettingsScreen.cards(current: 1, others: []), [1])
         XCTAssertEqual(CompanySettingsScreen.cards(current: 1, others: Array(2...20)), [1, 2])
