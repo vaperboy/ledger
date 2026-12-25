@@ -178,8 +178,10 @@ extension BalanceProbeTests {
 }
 
 final class BalanceGuardTests: XCTestCase {
+    static let cityTrades = ["pharmacy", "optician", "vet", "nursery", "carehome", "florist", "butcher", "bookshop", "jeweller", "bikeshop", "phonerepair", "pub", "icecream", "cinema", "theatre", "recycling", "moving", "solar", "printer"]
+
     func testNoTradeMakesYouRichQuickly() throws {
-        for t in ["cons", "foodtruck", "acctfirm", "photo", "law"] {
+        for t in ["cons", "foodtruck", "acctfirm", "photo", "law"] + Self.cityTrades {
             guard let o = try BalanceProbeTests.play(trade: t, seed: 21, years: 2) else { return XCTFail("\(t) did not start") }
             XCTAssertLessThan(o.profitY3, max(o.invested * 1.6, 1_500_000), "\(t): yearly profit \(Int(o.profitY3)) on \(Int(o.invested)) invested")
             XCTAssertLessThan(o.value, o.invested * 6 + 2_000_000, "\(t): worth \(Int(o.value)) after two years on \(Int(o.invested))")
@@ -187,7 +189,10 @@ final class BalanceGuardTests: XCTestCase {
     }
 
     func testCapitalHeavyTradesEarnModestReturns() throws {
-        let trades = ["grocery", "hardware", "cardealer", "carrepair", "hotel", "vineyard", "wh3pl", "courier", "brewery", "casino", "skires", "kiosk", "boutique", "furniture"]
+        try assertModestReturns(["grocery", "hardware", "cardealer", "carrepair", "hotel", "vineyard", "wh3pl", "courier", "brewery", "casino", "skires", "kiosk", "boutique", "furniture"])
+    }
+
+    fileprivate func assertModestReturns(_ trades: [String]) throws {
         var rois: [Double] = []
         for t in trades {
             var roi = 0.0, ratio = 0.0
@@ -250,6 +255,12 @@ final class BalanceGuardTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertGreaterThan(co.lastWeekUnits, 0)
         XCTAssertFalse(e.state.staff(of: co).isEmpty)
+    }
+}
+
+final class BalanceGuardCityTradesTests: XCTestCase {
+    func testCityTradesEarnModestReturns() throws {
+        try BalanceGuardTests().assertModestReturns(BalanceGuardTests.cityTrades)
     }
 }
 
