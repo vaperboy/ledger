@@ -26,6 +26,7 @@ public enum CompanySale {
         for l in s.loans(onAssetsOf: co.id) { Banking.close(loanID: l.id, repaid: l.balance, state: &s) }
         s.endContracts(ofBusiness: co.id)
         s.releaseEquipmentAndVehicles(of: co.id)
+        s.removeMarketStock(ofBusiness: co.id)
         s.removeOwnedBuildings(of: co.id)
         s.endLeasedBuildings(of: co.id)
         ShareLog.add(&s, i, .companySold, name: buyer, percent: co.ownership, amount: proceeds)

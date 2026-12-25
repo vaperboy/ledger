@@ -46,6 +46,7 @@ struct MBSpotlight: View {
                     .padding(place.atBottom ? .bottom : .top, place.atBottom ? geo.size.height - bottom : top)
             }
             .opacity(visible ? 1 : 0)
+            .offset(y: visible || motion.reduceMotion ? 0 : MB.Space.s)
             .animation(MBMotion.fade, value: visible)
             .animation(motion.reduceMotion ? nil : MBMotion.enter, value: lit)
         }

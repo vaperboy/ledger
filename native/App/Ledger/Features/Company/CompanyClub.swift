@@ -255,11 +255,14 @@ private struct ClubPages: View {
             case .club:
                 MBSegmented(selection: $tab, items: CompanyClub.Tab.allCases, title: { (t: CompanyClub.Tab) -> String in t.rawValue }, style: .tabs, label: "Club",
                             identifier: { (t: CompanyClub.Tab) -> String in "club-tab-" + t.rawValue.lowercased() })
-                switch tab {
-                case .squad: squad(s, e, cur)
-                case .tickets: tickets(s, cur)
-                case .staff: people(s, e, cur)
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    switch tab {
+                    case .squad: squad(s, e, cur)
+                    case .tickets: tickets(s, cur)
+                    case .staff: people(s, e, cur)
+                    }
                 }
+                .mbSectionSlide(tab, in: CompanyClub.Tab.allCases)
             case .sponsors: sponsors(s.club, cur)
             case .table: table(s.club)
             }

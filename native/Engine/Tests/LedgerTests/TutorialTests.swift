@@ -59,8 +59,8 @@ final class TutorialTests: XCTestCase {
 
     func testStepsTeachTheLoopInOrder() {
         XCTAssertEqual(TutorialStep.allCases, [.chooseTrade, .setUpCompany, .signCompany, .setPrice, .nextDay, .customers, .suppliers, .hire, .team,
-                                               .money, .phone, .bank, .tax, .insurance, .goal, .finish])
-        XCTAssertEqual(Tutorial.stepCount, 16)
+                                               .money, .phone, .bank, .tax, .insurance, .goal, .map, .finish])
+        XCTAssertEqual(Tutorial.stepCount, 17)
     }
 
     func testFreshGameStartsOnPricingAndOtherStartsHaveNone() throws {

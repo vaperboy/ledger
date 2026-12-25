@@ -9,9 +9,8 @@ import PlayerMarket
 enum BusinessBids {
     static let buyerID = "cp-buyer"
     static let buyer = OwnerRef.player(buyerID)
-    static func roll(listingID: Int, week: Int) -> Double {
-        let mixed = (listingID &* 2_654_435_761) ^ (week &* 40_503) ^ 0x5bd1e995
-        return Double(abs(mixed) % 1000) / 1000
+    static func roll(listingID: Int, week: Int, seed: Int) -> Double {
+        HashedRandom.first("\(seed):bid:\(listingID):\(week)")
     }
 
     static func weekly(_ s: inout GameState, data: GameData) {

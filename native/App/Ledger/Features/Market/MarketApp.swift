@@ -197,11 +197,12 @@ private struct MarketTaskPage<Content: View>: View {
 private struct MarketLiveTask<Content: View>: View {
     @ObservedObject var live: ExchangeLiveModel
     @ViewBuilder var content: () -> Content
+    @Environment(\.mbTabActive) private var tabActive
 
     var body: some View {
         content()
-            .task {
-                while !Task.isCancelled {
+            .task(id: tabActive) {
+                while tabActive && !Task.isCancelled {
                     await live.refresh()
                     try? await Task.sleep(nanoseconds: 15_000_000_000)
                 }

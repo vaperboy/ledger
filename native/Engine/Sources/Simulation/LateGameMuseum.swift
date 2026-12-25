@@ -9,7 +9,7 @@ public struct MuseumPiece: Equatable, Sendable, Identifiable {
     public var artItemID: String
 }
 
-public struct MuseumRead: Equatable, Sendable {
+public struct HomeMuseumRead: Equatable, Sendable {
     public var homeKey: String
     public var title: String
     public var pieces: [MuseumPiece]
@@ -21,12 +21,12 @@ public struct MuseumRead: Equatable, Sendable {
 }
 
 public extension GameEngine {
-    func museum(_ key: String) -> MuseumRead? {
+    func museum(_ key: String) -> HomeMuseumRead? {
         guard let home = home(key) else { return nil }
         var pieces = parkedCars(in: key).map { MuseumPiece(id: $0.id, kind: "car", title: $0.title, artItemID: $0.artItemID) }
         pieces += homeThings().filter { $0.homeID == key }.map { MuseumPiece(id: $0.id, kind: $0.kind.rawValue, title: $0.title, artItemID: $0.artItemID) }
         let hasGallery = home.rooms.contains(.gallery)
-        return MuseumRead(homeKey: key, title: home.title, pieces: pieces, trophies: state.homesRecord.plaques,
+        return HomeMuseumRead(homeKey: key, title: home.title, pieces: pieces, trophies: state.homesRecord.plaques,
                           themes: MuseumRules.themes(kinds: pieces.map(\.kind)),
                           piecesNeeded: max(0, LateTuning.bundled.museum.minPieces - pieces.count),
                           canOpen: !home.isLet && MuseumRules.canOpen(hasGallery: hasGallery, pieces: pieces.count),

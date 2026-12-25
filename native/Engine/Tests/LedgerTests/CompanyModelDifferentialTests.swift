@@ -9,7 +9,10 @@ final class CompanyModelDifferentialTests: XCTestCase {
         if var mk = s.rest["mk"] { for k in mk.object.keys { mk[k][Competitors.membersKey] = .array([]) }; s.rest["mk"] = mk }
         s.useOriginalInflation()
         for i in s.companies.indices { s.companies[i].set(OwnerAttention.lastActionKey, .number(Double(s.week))) }
-        return World(state: s, countries: try CountryBook.bundled(realCityMarket: false), catalog: try TradeCatalog.bundled(), balance: try Balance.bundled())
+        let catalog = try TradeCatalog.bundled()
+        var balance = try Balance.bundled()
+        for trade in Set(s.companies.map(\.type)) where catalog[trade] != nil { balance.economySensitivity[trade] = nil }
+        return World(state: s, countries: try CountryBook.bundled(realCityMarket: false), catalog: catalog, balance: balance)
     }
 
     func testDemandPartsMatchOriginal() throws {

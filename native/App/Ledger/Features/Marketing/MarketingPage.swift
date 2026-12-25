@@ -139,21 +139,21 @@ struct MarketingPage: View {
             phrase("I want", "marketing-goal", goal.words, Agencies.Goal.allCases.map(\.words)) { i in goal = Agencies.Goal.allCases[i] }
             phrase("from", "marketing-crowd", crowd.words, Agencies.Crowd.allCases.map(\.words)) { i in crowd = Agencies.Crowd.allCases[i] }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("for").mbText(.body, color: MB.inkSoft)
-                Text(m.companyName).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                Text("for").mbText(.momentTitle, color: MB.inkSoft)
+                Text(m.companyName).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
             }
             if !budgets.isEmpty {
                 phrase("and spend at most", "marketing-budget", m.currency.amount(budgets[step]), budgets.map { m.currency.amount($0) }) { i in budgetStep = i }
             }
         }
-        .padding(.top, MB.Space.l)
+        .padding(.top, MB.Space.xxl)
     }
 
     private func phrase(_ lead: String, _ id: String, _ value: String, _ choices: [String], pick: @escaping (Int) -> Void) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(lead).mbText(.body, color: MB.inkSoft)
+            Text(lead).mbText(.momentTitle, color: MB.inkSoft)
             Button { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { open = open == id ? nil : id } } label: {
-                Text(value).mbText(.screenTitle, color: MB.brass).underline()
+                Text(value).mbText(.pageTitle, color: MB.brass).underline()
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                     .frame(minHeight: MB.Space.touch, alignment: .leading)
@@ -209,7 +209,7 @@ struct MarketingPage: View {
     private func offerPage(_ found: [Agencies.Offer], _ m: MarketingLoad) -> some View {
         let o: Agencies.Offer? = found.first(where: { $0.id == shown }) ?? found.first
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            Text("Three ideas for you").mbText(.cardTitle)
+            Text("Three ideas for you").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: MB.Space.m) {
                     ForEach(found) { (o: Agencies.Offer) in

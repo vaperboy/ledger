@@ -74,6 +74,7 @@ private struct MarketShelves {
 }
 
 struct MarketplaceApp: View {
+    @Environment(\.mbTabActive) private var tabActive
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(PhoneTabSelection.self) private var selection
@@ -124,7 +125,7 @@ struct MarketplaceApp: View {
             .environment(\.openLook, { (route: LookRoute) in opened = .look(route) })
             .navigationDestination(item: $opened) { (r: MarketplaceRoute) in destination(r) }
             .task { await players.watch(online) }
-            .task { await keepBusinessesFresh() }
+            .task(id: tabActive) { if tabActive { await keepBusinessesFresh() } }
             .task { landOnEquipment() }
             .task { landOnHomes(); landOnLook() }
             .onChange(of: store.appRequest) { _, _ in landOnHomes(); landOnLook() }

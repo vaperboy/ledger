@@ -134,9 +134,9 @@ enum PlaceGuests {
         let today = s.marketToday
         let open = world.market.listings.filter { $0.kind.isRent && $0.seller == s.playerOwner && $0.isLive(on: today) && today - $0.listedOnDay >= quietDays }
         for listing in open.sorted(by: { $0.id < $1.id }) {
-            guard BusinessBids.roll(listingID: listing.id, week: s.week) < GuestRentRule.weeklyLook, let building = listing.assets.first else { continue }
+            guard BusinessBids.roll(listingID: listing.id, week: s.week, seed: s.seed) < GuestRentRule.weeklyLook, let building = listing.assets.first else { continue }
             guard let fair = s.marketBasePrice(of: listing, catalog: catalog), fair > 0 else { continue }
-            guard GuestRentRule(fairRent: fair).takes(listing.unitPrice, draw: BusinessBids.roll(listingID: listing.id &+ 11, week: s.week)) else { continue }
+            guard GuestRentRule(fairRent: fair).takes(listing.unitPrice, draw: BusinessBids.roll(listingID: listing.id &+ 11, week: s.week, seed: s.seed)) else { continue }
             let guest = guest(listingID: listing.id)
             guard case .player(let guestID) = guest else { continue }
             world.computerCash[guestID, default: 0] += listing.unitPrice * 2

@@ -3,17 +3,18 @@ import Foundation
 enum CoachStop: Hashable {
     case founderFace, founderName, founderCountry
     case nextDay, homeCompany
-    case startBusiness, tradeList, tradeOpen, foundContinue, foundReview, foundPay
+    case startBusiness, tradeList, tradeOpen, foundContinue, foundPlace, foundLook, foundReady, foundSign, foundPay, dealNext, dealSign
     case firstItemRow, itemPrice
     case companyBar, manageGrid, managePrices, manageCustomers, manageStock, manageSuppliers, manageTeam, teamHire
     case customersPage, supplierList, teamWall, results
-    case hireApplicant, hireActions, hireTalk
+    case hireRole, hireApplicant, hireActions, hireWait, hireTalk
     case phoneHome, phoneApp(String), homeBank, homeGoals
     case bankAccount, bankTaxTab, bankTax, insuranceHome, goalsPage
     case tabBar, customTab, tabItem(String)
+    case mapActions
     case groupCard
     case appHeader
-    case back, sheetClose
+    case back, sheetBack, sheetClose
 
     var onBar: Bool {
         switch self {
@@ -24,7 +25,7 @@ enum CoachStop: Hashable {
 
     var isArea: Bool {
         switch self {
-        case .customersPage, .supplierList, .teamWall, .results, .phoneHome, .bankAccount, .bankTax, .insuranceHome, .goalsPage, .manageGrid, .itemPrice: return true
+        case .customersPage, .supplierList, .teamWall, .results, .phoneHome, .bankAccount, .bankTax, .insuranceHome, .goalsPage, .manageGrid, .itemPrice, .hireWait: return true
         default: return false
         }
     }
@@ -77,8 +78,8 @@ struct CoachScene: Equatable {
 enum CoachTiming {
     static let calm: TimeInterval = 0.45
     static let lost: TimeInterval = 4
-    static let ring: TimeInterval = 6
-    static let arrow: TimeInterval = 12
+    static let ring: TimeInterval = 8
+    static let arrow: TimeInterval = 16
     static let done: TimeInterval = 2.6
 
     static let marks: [TimeInterval] = [lost, ring, arrow]
@@ -138,8 +139,8 @@ enum CoachDirector {
             }
         }
         guard guides, scene.idle >= CoachTiming.lost else { return nil }
-        if scene.sights[.back]?.isSeen == true { return CoachCue(kind: .wayOut, stop: .back, text: words.back, help: CoachHelp.after(scene.idle)) }
-        if scene.sights[words.homeStop]?.isSeen == true { return CoachCue(kind: .wayOut, stop: words.homeStop, text: words.home, help: CoachHelp.after(scene.idle)) }
+        if scene.sights[.back]?.isSeen == true { return CoachCue(kind: .wayOut, stop: .back, text: words.back, help: .arrow) }
+        if scene.sights[words.homeStop]?.isSeen == true { return CoachCue(kind: .wayOut, stop: words.homeStop, text: words.home, help: .arrow) }
         return scene.idle >= CoachTiming.ring ? CoachCue(kind: .stuck, text: words.stuck, ack: words.later) : nil
     }
 
@@ -149,8 +150,10 @@ enum CoachDirector {
             guard scene.idle >= CoachTiming.ring else { return nil }
             return CoachCue(kind: .point, stop: found.stop, text: mark.text, help: CoachHelp.after(scene.idle), ack: mark.ack)
         }
-        guard guides, scene.idle >= CoachTiming.lost, scene.sights[.sheetClose]?.isSeen == true else { return nil }
-        return CoachCue(kind: .wayOut, stop: .sheetClose, text: words.close, help: CoachHelp.after(scene.idle))
+        guard guides, scene.idle >= CoachTiming.lost else { return nil }
+        if scene.sights[.sheetBack]?.isSeen == true { return CoachCue(kind: .wayOut, stop: .sheetBack, text: words.back, help: .arrow) }
+        guard scene.sights[.sheetClose]?.isSeen == true else { return nil }
+        return CoachCue(kind: .wayOut, stop: .sheetClose, text: words.close, help: .arrow)
     }
 
     private static func sight(_ mark: CoachMark, _ scene: CoachScene) -> (stop: CoachStop, sight: CoachSight)? {

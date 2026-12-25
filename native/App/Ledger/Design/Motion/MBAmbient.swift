@@ -240,6 +240,12 @@ extension View {
         })
     }
 
+    func mbBob(period: Double, rise: CGFloat = 7) -> some View {
+        modifier(MBLoop(duration: period / 2, enabled: true) { content, v in
+            AnyView(content.offset(y: -rise * v))
+        })
+    }
+
     func mbLiveDot() -> some View {
         modifier(MBLoop(duration: 1.6, enabled: true) { content, v in
             AnyView(content.opacity(1 - 0.6 * v))
