@@ -792,3 +792,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 25 Dec 2026, owner: use the mockups that already exist, older ones too, for the remaining screens (D120). Every older mockup is being compared with the game.
 - 25 Dec 2026, owner: for pages drawn twice, yesterday's mockup wins (D121); Home, Store, Map and My look answered one by one. Rework of the pages already built with today's version starts now. Not in a build yet.
 - 25 Dec 2026, owner: no duplicate screens and no second way into the same feature (D122). Whole game being checked, list in docs/qa/ONE_WAY_IN.md. Not in a build yet.
+- 25 Dec 2026: 363 screens of the older approved mockups compared with the code: 174 built, 38 real gaps, listed per builder in docs/qa/OLDER_MOCKUPS.md together with the pages where yesterday's picture now counts. Not fixed yet.
