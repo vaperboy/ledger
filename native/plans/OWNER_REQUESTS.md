@@ -910,3 +910,13 @@ Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and nex
 - Owner decisions: one headline with the cause on the day report and a button to the page that caused it; a short stamp when a choice from the last week paid off; a countdown to payback on the store's page and on Home.
 - Built in the engine with tests (DayPayoffTests); the screens are written but not compiled and not seen.
 - Not covered: opening hours (the game has none), stores and first places opened before this version (no opening cost was kept), stores opened by an event choice.
+
+## 25 Dec: no way back and wrong Back, area store
+Branch claude/w-o-nav-store (parse check and guards only; app not compiled, tests not run, in no build).
+- "Where it shows" is now a page of its own, so Back from Rankings, Profile or the Marketplace returns to it.
+- "Other ways in the Store" on the Season Pass opens the Store front, not the last Store page.
+- "See all packs" opens a gold packs page over the box or wardrobe; Back returns to it.
+- "Use now" after a purchase opens the wardrobe on the thing bought.
+- "Show me" on a reward card in a box opening closes the card and the box, then opens the place.
+- An ad that does not load or finish now says so, and one that did not load no longer counts as a decline.
+- The wardrobe keeps the chosen business and sub-tabs while you look at another part.
