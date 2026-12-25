@@ -7,6 +7,7 @@ final class DayAccrualTests: XCTestCase {
     private struct Day {
         var profit: Double
         var books: Double
+        var open: Double
         var expenses: Double
         var monthEnd: Bool
     }
@@ -19,6 +20,7 @@ final class DayAccrualTests: XCTestCase {
             e.nextDay()
             let co = try XCTUnwrap(e.state.company(id))
             out.append(Day(profit: e.dayResult?.profit ?? 0, books: PeriodTotals.profit(co.activity.total),
+                           open: DayAccrual.overlayProfit(DayAccrual.store(co)),
                            expenses: PeriodTotals.expenses(co.activity.total), monthEnd: GameCalendar.isMonthEnd(week: e.state.week, day: e.state.day)))
         }
         return out
@@ -35,6 +37,7 @@ final class DayAccrualTests: XCTestCase {
             let booked: Double = days[b].books - days[a].books
             XCTAssertEqual(shown, booked, accuracy: Double(b - a), "\(trade): day results \(shown) vs month books \(booked)")
             let monthCosts: Double = days[b].expenses - days[a].expenses
+            XCTAssertLessThan(abs(days[b].open - days[a].open), monthCosts * 0.35, "\(trade): accrual left open at month end is under a week of costs")
             let worstDay: Double = days[(a + 1)...b].map { $0.profit }.min() ?? 0
             XCTAssertGreaterThan(worstDay, -monthCosts * 0.5, "\(trade): no single day carries the month's bills")
             let losingDays: Int = days[(a + 1)...b].filter { $0.profit < 0 }.count
