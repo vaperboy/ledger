@@ -374,13 +374,19 @@ public extension GameEngine {
         return .success(())
     }
 
+    func rebuildRefusal(placeID: String, floors: Int) -> FloorRefusal? {
+        guard let site = state.floorSite(placeID, data: data) else { return .notYours }
+        guard site.plan.joined == nil else { return .joined }
+        guard site.plan.works == nil else { return .worksUnderWay }
+        guard site.rebuildOptions.contains(where: { $0.floors == floors }) else { return .tooTall }
+        guard !site.plan.units.contains(where: { if case .player = $0.holder { return true } else { return false } }) else { return .floorTaken }
+        return nil
+    }
+
     @discardableResult
     mutating func rebuildBigger(placeID: String, floors: Int, charged: Bool = true) -> Result<RebuildStep, FloorRefusal> {
-        guard let site = state.floorSite(placeID, data: data) else { return .failure(.notYours) }
-        guard site.plan.joined == nil else { return .failure(.joined) }
-        guard site.plan.works == nil else { return .failure(.worksUnderWay) }
-        guard let option = site.rebuildOptions.first(where: { $0.floors == floors }) else { return .failure(.tooTall) }
-        guard !site.plan.units.contains(where: { if case .player = $0.holder { return true } else { return false } }) else { return .failure(.floorTaken) }
+        if let why = rebuildRefusal(placeID: placeID, floors: floors) { return .failure(why) }
+        guard let site = state.floorSite(placeID, data: data), let option = site.rebuildOptions.first(where: { $0.floors == floors }) else { return .failure(.notYours) }
         let tenants = site.plan.units.filter { if case .town = $0.holder { return true } else { return false } }
         if !tenants.isEmpty {
             for unit in tenants { giveFloorNotice(placeID: placeID, level: unit.level, part: unit.part) }
@@ -397,6 +403,23 @@ public extension GameEngine {
             s.setFloorPlan(placeID, plan)
         }
         return .success(.started(weeks: option.weeks))
+    }
+
+    mutating func followSharedRebuild(placeID: String, floors: Int, readyWeek: Int, cost: Int) -> Bool {
+        guard let site = state.floorSite(placeID, data: data) else { return false }
+        if site.floors >= floors { return true }
+        if site.plan.works == nil {
+            stopWholeTownRent(placeID: placeID)
+            update { s, _, _ in
+                if let ref = s.cityRecord(placeID: placeID)?.ref { s.addBuildingSpend(ref, Double(cost)) }
+                var plan = s.floorPlans[placeID] ?? FloorPlan()
+                plan.works = FloorWorks(floors: floors, readyWeek: readyWeek, cost: Double(cost))
+                s.setFloorPlan(placeID, plan)
+            }
+        }
+        guard state.floorSite(placeID, data: data)?.plan.works?.floors == floors, state.week >= readyWeek else { return false }
+        finishRebuild(placeID: placeID, floors: floors)
+        return true
     }
 
     mutating func finishRebuild(placeID: String, floors: Int) {
@@ -492,8 +515,9 @@ enum BuildingFloorWeek {
 
     static func finish(_ s: inout GameState, placeID: String, floors: Int, data: GameData) {
         guard let site = s.floorSite(placeID, data: data) else { return }
+        guard floors >= site.floors else { return }
         var plan = site.plan
-        plan.works = nil
+        if let works = plan.works, works.floors <= floors { plan.works = nil }
         plan.floors = floors
         s.setFloorPlan(placeID, plan)
         if var building = s.building(site.record.ref) {
