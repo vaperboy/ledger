@@ -249,6 +249,7 @@ final class MoneyLiteralLintTests: XCTestCase {
         "Claims.swift": ["100_000": "cover floor at the reference level; scaled with scaledPrice where the insured amount is worked out", "250_000": "cover floor at the reference level; scaled with scaledPrice where the insured amount is worked out"],
         "Banking.swift#annuity": ["100000": "ratio: instalment per 100 000 borrowed, any currency"],
         "Unlocks.swift": ["300_000": "compared with a trade's opening cost from trades.json, which is at the reference level", "1_500_000": "compared with a trade's opening cost from trades.json, which is at the reference level"],
+        "Milestones.swift": ["100_000": "net worth mark at the reference level; turned into the player's money by Trophies.netWorthMark or Currency.scaledPrice"],
         "PlayMissions.swift": ["86400": "seconds in a day (clock arithmetic, not money)"],
         "TradeGauge.swift": ["2013": "en dash escape, not money"],
         "Backoff.swift": ["1001": "URL error code, not money", "1003": "URL error code, not money", "1004": "URL error code, not money", "1005": "URL error code, not money", "1009": "URL error code, not money"],
