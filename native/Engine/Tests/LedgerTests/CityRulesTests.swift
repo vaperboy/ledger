@@ -2,7 +2,7 @@ import XCTest
 import GameCore
 import Countries
 import Property
-import Simulation
+@testable import Simulation
 
 final class CityRulesTests: XCTestCase {
     private let tuning = CityTuning.bundled
