@@ -4,6 +4,7 @@ import UIKit
 import GameCore
 import Countries
 import Simulation
+import Businesses
 @testable import Ledger
 
 @MainActor
@@ -58,5 +59,15 @@ final class MacShotFaultTests: XCTestCase {
         }
         let today = CompanyDashboardSummary.make(e, companyID: id)
         XCTAssertFalse(today.issues.contains { $0.id == "licences" || $0.id == "equipment" })
+    }
+
+    func testThePriceOfAnItemHasItsContentAtOnce() throws {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .fresh, tradeID: "cafe", companyName: "Test Cafe", tutorial: true)
+        let id: Int = try XCTUnwrap(e.state.companies.first?.id)
+        let item: SalesItem = try XCTUnwrap(e.salesItems(companyID: id).first)
+        let first = try XCTUnwrap(ItemPriceFirstLook.make(e, companyID: id, itemID: item.id))
+        XCTAssertEqual(first.page.item.name, item.name)
+        XCTAssertGreaterThan(first.page.unitCost, 0)
+        XCTAssertNil(ItemPriceFirstLook.make(e, companyID: id, itemID: "no-such-item"))
     }
 }
