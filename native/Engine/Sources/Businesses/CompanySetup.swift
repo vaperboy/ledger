@@ -38,6 +38,14 @@ public enum CompanySetup {
         return (starts.isEmpty ? "Nova" : r.pick(starts)) + " " + end
     }
 
+    public static func suggestedName(tradeID: String, state s: GameState, data: GameData) -> String? {
+        guard let bd = data.catalog[tradeID], let country = data.countries[s.homeCountryCode] else { return nil }
+        var hash: UInt32 = 2_166_136_261
+        for byte in "\(s.seed)|\(s.companies.count)|\(tradeID)".utf8 { hash = (hash ^ UInt32(byte)) &* 16_777_619 }
+        var random = DeterministicRandom(seed: Int(hash))
+        return generateName(country: country, family: bd.family, &random)
+    }
+
     static func coined(_ starts: [String], endings: [String], _ r: inout DeterministicRandom) -> String {
         let endings = endings.isEmpty ? ["ia", "ex", "ora", "on", "ix"] : endings
         let start = starts.isEmpty ? "Nova" : r.pick(starts)
@@ -197,6 +205,7 @@ public enum CompanySetup {
         public var requiredEquipmentUpfront = 0.0
         public var premisesLeast = 0.0
         public var minimumPayroll = 0.0
+        public var coreHeads = 0, heads = 0
         public var premisesFitOut = 0.0
         public var monthlyRent = 0.0
         public var property = 0.0
@@ -256,7 +265,11 @@ public enum CompanySetup {
             let n = (i == 0 && bd.ownerFillsFirstPost && !FarmFactory.handles(bd.id)) ? max(0, needed - 1) : needed
             let cost = n * Wages.market(role: st.role, company: co, state: tmp, data: data) * country.employerCostFactor
             r.firstPayroll += cost
-            if i == 0 { r.minimumPayroll += cost }
+            r.heads += Int(saturating: n.rounded())
+            if i == 0 {
+                r.minimumPayroll += cost
+                r.coreHeads = Int(saturating: n.rounded())
+            }
         }
         r.buffer = bd.weeklyFixedCosts * 6 * pow(size, 0.9) * city.rent * 0.5 + SpecialFamilies.extraStartupBuffer(bd, size: size, country: country)
         RentalFinance.addEstimate(&r, bd, size: size, city: city, currency: w.currency(co), tmp, w)
