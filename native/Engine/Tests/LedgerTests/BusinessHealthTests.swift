@@ -105,7 +105,7 @@ final class BusinessHealthTests: XCTestCase {
         XCTAssertEqual(try word(after: rising), .thriving)
     }
 
-    func testAOneOffPurchaseDoesNotChangeTheWordWhileThirtyDaysStayInProfit() throws {
+    func testAOneOffPurchaseDoesNotChangeTheWord() throws {
         var weeks = steady(100_000, 80_000, other: 500)
         weeks[6].other = 90_000
         XCTAssertEqual(try word(after: weeks, cash: 1), .healthy)
