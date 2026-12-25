@@ -799,3 +799,11 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 25 Dec 2026, owner: about 10% usage left, compile everything now. Batch 42 is the last join for build 76; after it only fixes. The new characters and the undrawn screens move to build 77.
 - 25 Dec 2026: start-up crash with an unfinished TestFlight save: batch 39 crashed in 2 of 2 finished Debug tries; batch 41 with the split views reaches Home in 5 of 5 Debug and 5 of 5 Release tries on the simulator (docs/qa/MAC_COMPILE.md). Batch 42, the last join for build 76, compiles on the Mac at 7e519a843; app tests and pictures follow. Left for build 77: w-m-people 48758fcc1, w-m-places 20a994f19, w-m-store 75d89c234, the new characters.
 - 25 Dec 2026, build 76, batch 44 (claude/next-build 29a60d91b, not compiled yet): every finished screen branch is joined (people, places, store, phone, looks, start, money, Marketplace). One building page, one item page in the Store, one answer page for questions, the friend race only in Rankings. Found in the pictures of batch 42 and fixed in code: blue building pages next to the cream map, a small house drawn as a mansion on Extend, a goal asking for nothing, a Stock warning that never went away for fresh food, "Add a item".
+
+## 25 Dec 2026, evening: build 76 in progress (claude/next-build)
+- Owner bug: the style chosen for a home did not change its look. Corrected in a5dde91f8 with tests; compiles; needs a new picture before it counts as done.
+- Crash on opening an unfinished TestFlight save: 5 of 5 old saves reached Home on 36523c357 on the Mac.
+- Found on the first-day pictures and corrected in code: placeholder price list on opening day, wrong supplier days, wrong team size on the contract, stamp over text, profit shown twice, grey strip during hints.
+- Battle Pass showed "No reward" on every step before the season's start day; corrected and tested in the engine.
+- Weekly statement and profit chart left out part of the week's takings; corrected, the ten tests that caught it pass.
+- Open question to the owner: should the daily question disappear once its day has passed?
