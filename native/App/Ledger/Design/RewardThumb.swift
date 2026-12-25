@@ -61,9 +61,9 @@ extension Unlockable {
         case .pieceDef(let d): return d.name
         case .card(let d): return d.name
         case .box(let k): return k.title
-        case .gold(let n): return "+" + n.formatted() + " gold"
+        case .gold(let n): return "+" + n.whole + " gold"
         case .cash(let text): return text
-        case .xp(let n): return "+" + n.formatted() + " XP"
+        case .xp(let n): return "+" + n.whole + " XP"
         case .other(let text): return text
         }
     }

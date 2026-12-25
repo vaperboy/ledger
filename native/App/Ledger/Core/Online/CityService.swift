@@ -102,6 +102,7 @@ struct CityRegisterRead: Decodable, Sendable {
 
 protocol CityService: CityWorkService, FundingService {
     func cityBrowse(country: String, city: String) async throws -> CityBrowseRead
+    func cityList(country: String) async throws -> CityCountryRead
     func cityRecords(country: String, city: String) async throws -> CityRecordsRead
     func cityRegister(companies: [String]) async throws -> CityRegisterRead
     func cityLink(place: String, kind: String, item: Int) async throws
@@ -114,6 +115,7 @@ protocol CityService: CityWorkService, FundingService {
 
 extension CityService {
     func cityBrowse(country: String, city: String) async throws -> CityBrowseRead { throw OnlineError.offline }
+    func cityList(country: String) async throws -> CityCountryRead { throw OnlineError.offline }
     func cityRecords(country: String, city: String) async throws -> CityRecordsRead { throw OnlineError.offline }
     func cityRegister(companies: [String]) async throws -> CityRegisterRead { throw OnlineError.offline }
     func cityLink(place: String, kind: String, item: Int) async throws { throw OnlineError.offline }
@@ -131,6 +133,10 @@ extension SupabaseOnlineService {
 
     func cityBrowse(country: String, city: String) async throws -> CityBrowseRead {
         try decode(CityBrowseRead.self, try await rpcData("city_browse", ["p_country": country, "p_city": city], read: true))
+    }
+
+    func cityList(country: String) async throws -> CityCountryRead {
+        try decode(CityCountryRead.self, try await rpcData("city_list", ["p_country": country], read: true))
     }
 
     func cityRecords(country: String, city: String) async throws -> CityRecordsRead {

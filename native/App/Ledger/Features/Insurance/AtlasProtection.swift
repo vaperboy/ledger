@@ -87,7 +87,7 @@ struct AtlasProtection: View {
     }
 
     private func detail(_ a: AdviserOption, _ cur: Currency) -> String {
-        var parts = [String(format: "Rated %.1f", a.rating)]
+        var parts = ["Rated " + a.rating.oneDecimal]
         if let r = a.reviews { parts[0] += " from \(Figures.counted(r, "review", "reviews"))" }
         if a.kind == .insurer {
             if let f = a.premiumFactor { parts.append(f < 0.98 ? "Cheaper than most" : f > 1.02 ? "Dearer than most" : "Standard prices") }

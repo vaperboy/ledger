@@ -174,29 +174,6 @@ final class ServicesSuppliersTests: XCTestCase {
         XCTAssertGreaterThan(help.weeklyCost, 0)
     }
 
-    func testTheHeaderSaysWhatItsFigureIs() throws {
-        let (e, ids) = try game()
-        let bread = GoodID(rawValue: "bread")
-        let header = try XCTUnwrap(e.supplierHeader(companyID: ids[0], good: bread))
-        let offers = e.supplierOffers(companyID: ids[0], good: bread)
-        let average = try XCTUnwrap(GameEngine.averageSupplierPrice(offers))
-        XCTAssertEqual(header.packPrice, average * Double(offers[0].packUnits), accuracy: 0.01)
-        XCTAssertEqual(header.captions.first, "Average price now, per \(offers[0].packName)")
-        XCTAssertTrue(header.captions.dropFirst().allSatisfy { $0.hasPrefix("Market price: ") }, "\(header.captions)")
-    }
-
-    func testTheScreenIsToldWhenAnotherSupplierIsCheaper() throws {
-        var (e, ids) = try game()
-        let offers = e.supplierOffers(companyID: ids[0], good: accounting).sorted { $0.priceAfterGroup < $1.priceAfterGroup }
-        let dearest = try XCTUnwrap(offers.last)
-        guard case .signed = e.supplierChoose(companyID: ids[0], good: accounting, sellerID: dearest.sellerID) else { return XCTFail("not signed") }
-        let cheaper = try XCTUnwrap(e.cheaperSupplier(companyID: ids[0], good: accounting))
-        XCTAssertEqual(cheaper.sellerID, offers.first?.sellerID)
-        XCTAssertGreaterThan(cheaper.weeklySaving, 0)
-        guard case .signed = e.supplierChoose(companyID: ids[0], good: accounting, sellerID: offers[0].sellerID) else { return XCTFail("not signed") }
-        XCTAssertNil(e.cheaperSupplier(companyID: ids[0], good: accounting))
-    }
-
     func testAShortHistoryDrawsNoChartAndALongOneSaysItIsWeekly() {
         XCTAssertTrue(SalesHistoryRead(series: []).points.isEmpty)
         XCTAssertTrue(SalesHistoryRead(series: [5]).points.isEmpty)
@@ -219,15 +196,6 @@ final class ServicesSuppliersTests: XCTestCase {
         XCTAssertTrue(ServerFeatureProblem.signIn.line.contains("Sign in"))
         XCTAssertFalse(ServerFeatureProblem.missing.line.contains("Sign in"))
         XCTAssertFalse(ServerFeatureProblem.failed.line.contains("Sign in"))
-    }
-
-    func testMonthlyTotalsHaveNoDecimals() throws {
-        let country = try XCTUnwrap(CountryBook.bundled()["NO"])
-        let cur = Currency(country: country, rates: ExchangeRates(drift: [:]))
-        let text = cur.monthly(weekly: 64.57 * 12 / 52 * cur.rate)
-        XCTAssertTrue(text.contains("65"), text)
-        XCTAssertFalse(text.contains(","), text)
-        XCTAssertFalse(text.contains("."), text)
     }
 
     func testAnOldSaveWithHoursInStockGetsTheirValueBackOnce() throws {

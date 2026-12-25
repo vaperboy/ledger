@@ -152,8 +152,11 @@ struct RoadMapPanel: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if let state = RoadStore.shared.state(key) {
                 content(state)
-            } else if RoadStore.shared.failed.contains(key.text) {
-                head("Traffic", line: "Traffic appears when the city is online.")
+            } else if let trouble = RoadStore.shared.trouble(key) {
+                head("Traffic", line: RoadText.reason(trouble))
+                Button("Try again") { Task { await RoadStore.shared.retry(key, store: store) } }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("road-retry")
             } else {
                 head("Traffic", line: "Loading the streets.")
                 MBSkeletonCard(kind: .strip)
@@ -180,6 +183,7 @@ struct RoadMapPanel: View {
         } else {
             head("No jams", line: "Every street has room right now.")
         }
+        RoadLegend()
         Button("Road works and money") { open(.roads) }
             .buttonStyle(MBSecondaryButtonStyle(size: .regular))
             .accessibilityIdentifier("road-works")

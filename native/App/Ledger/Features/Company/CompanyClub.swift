@@ -541,7 +541,7 @@ private struct ClubPages: View {
                 if c.sponsors.contains(where: { $0.slot == key }) { MBSeal(text: "Signed", feel: nil, cue: nil) }
             }
             if let s = c.sponsors.first(where: { $0.slot == key }) {
-                MBRow(title: s.name, subtitle: String(format: "%.1f years left", s.yearsLeft)) {
+                MBRow(title: s.name, subtitle: s.yearsLeft.oneDecimal + " years left") {
                     Text(cur.compact(s.weekly) + " / wk").mbText(.rowFigure, color: MB.ink)
                 }
             } else if let offers = c.offers[key], !offers.isEmpty {

@@ -202,7 +202,6 @@ public extension GameEngine {
         }
         let totals = DayPayoff.store(state)["t"].array.filter { $0["d"].int < now && $0["d"].int > now - DayPayoff.totalDays }
         report.why = why(report: report, rows: rows, totals: totals.map { (day: $0["d"].int, profit: $0["p"].double) }, home: home)
-        if let loss = lossReason(report, found: report.why, home: home) { report.why = loss }
         let choices = DayPayoff.store(state)["c"].array
         var won: [DayPayoff.Gain] = []
         for (i, c) in choices.enumerated() {
@@ -230,19 +229,6 @@ public extension GameEngine {
                 v["c"] = .array(all)
             }
         } }
-    }
-
-    private func lossReason(_ report: DayReport, found: DayWhy?, home: Currency) -> DayWhy? {
-        guard report.profit < -0.5 else { return nil }
-        if let found, let amount = found.amount, amount < 0 { return nil }
-        let costs = report.resultLines.filter { $0.amount < 0 }
-        guard let biggest = costs.min(by: { $0.amount < $1.amount }) else { return nil }
-        let cameIn = report.resultLines.filter { $0.amount > 0 }.reduce(0) { $0 + $1.amount }
-        let wentOut = -costs.reduce(0) { $0 + $1.amount }
-        let named = biggest.label.prefix(1).lowercased() + biggest.label.dropFirst()
-        let text = "A loss today: \(home.change(report.profit)), because \(home.amount(wentOut)) went out and only \(home.amount(cameIn)) came in; "
-            + "the biggest cost was \(named) at \(home.amount(-biggest.amount))."
-        return DayWhy(text: text, companyID: found?.companyID, section: found?.section)
     }
 
     private func why(report: DayReport, rows: [(co: Company, sample: DaySample, past: [DaySample], rate: Double)],

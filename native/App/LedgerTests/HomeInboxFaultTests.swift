@@ -140,7 +140,7 @@ final class HomeInboxFaultTests: XCTestCase {
     func testTheRowsAndRingsKeepTheirPlace() throws {
         XCTAssertTrue(try source("Features/Home/HomeFirstSteps.swift").contains(".frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)"))
         XCTAssertTrue(try source("Features/Goals/MissionsPage.swift").contains("centre: \"\\(info.level)\""))
-        XCTAssertTrue(try source("Design/Components/MBRow.swift").contains("minWidth: MBRowMetrics.slot"))
+        XCTAssertTrue(try source("Design/Components/MBRow.swift").contains("leadingSize.width"))
         XCTAssertTrue(try source("Design/Look/WorthCard.swift").contains("type.isAccessibilitySize"))
     }
 

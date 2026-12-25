@@ -84,9 +84,9 @@ final class DayReportLayoutTests: XCTestCase {
         let out = engine.nextDay()
         var report = engine.dayReport(from: before, fresh: out.newMessages)
         report.nextDay = nil
-        XCTAssertTrue(DayReportWords.endLines(report).isEmpty)
+        XCTAssertNil(report.nextDay.map(DayReportNext.line))
         report.nextDay = NextDayPromise(kind: .monthEnd, text: "the month ends")
-        XCTAssertEqual(DayReportWords.endLines(report), ["Next day: the month ends"])
+        XCTAssertEqual(report.nextDay.map(DayReportNext.line), "Next day: the month ends")
     }
 
     func testOneBusinessIsNotGivenTheSameFigureTwice() {

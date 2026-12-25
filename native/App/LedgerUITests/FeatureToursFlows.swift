@@ -501,12 +501,17 @@ extension FeatureToursTests {
 
     private func openBankAccount(_ acc: String) -> Bool {
         guard openPhoneApp("Bank") else { return false }
-        if has("bank-tab-Account", wait: 1) { _ = tapID("bank-tab-Account") }
+        return backToBankAccount()
+    }
+
+    private func backToBankAccount() -> Bool {
+        if has("bank-balance", wait: 2) { return true }
+        if has("bank-tab-Account", wait: 1) { _ = tapID("bank-tab-Account") } else { _ = tapBack() }
         return has("bank-balance", wait: 4)
     }
 
     private func bankTab(_ t: String) -> Bool {
-        if t == "Account" { return has("bank-balance", wait: 2) || tapID("bank-tab-Account", wait: 3) }
+        if t == "Account" { return backToBankAccount() }
         return tapID("bank-tab-" + t, wait: 3, search: true)
     }
 
@@ -642,7 +647,9 @@ extension FeatureToursTests {
         func toSetup() -> Bool {
             if has("new-company-review", wait: 1) { return true }
             guard openNewCompany(), tapWhere(wait: 4, { $0.type == .button && $0.enabled && $0.id.hasPrefix("trade-") }) else { return false }
-            return tapEnabled("new-company-start", wait: 3) && has("new-company-review", wait: 4)
+            guard tapEnabled("new-company-start", wait: 3) else { return false }
+            app.leaveFoundingMap()
+            return has("new-company-review", wait: 4)
         }
         step("new company: Group > Add > New company opens the trade table, Back returns to Group") {
             guard openNewCompany() else { return .fail("Group > Add > New company shows no trades: " + tabState()) }
@@ -691,7 +698,9 @@ extension FeatureToursTests {
         step("new company: a trade that needs premises shows the premises picture cards") {
             guard openNewCompany() else { return .fail("could not open the trade table: " + tabState()) }
             guard tapID("trade-bakery", wait: 4, search: true) else { return .fail("no bakery trade") }
-            guard tapEnabled("new-company-start", wait: 3), has("new-company-review", wait: 4) else { return .fail("bakery set-up not reached: " + tabState()) }
+            guard tapEnabled("new-company-start", wait: 3) else { return .fail("bakery set-up not reached: " + tabState()) }
+            app.leaveFoundingMap()
+            guard has("new-company-review", wait: 4) else { return .fail("bakery set-up not reached: " + tabState()) }
             pause(2.0)
             app.swipeUp(velocity: .slow)
             pause(1.5)

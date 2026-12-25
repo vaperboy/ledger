@@ -180,12 +180,15 @@ struct CityLand {
         rivers.first { !$0.canal }.map { $0.distance(warp.undo(point)) }
     }
 
+    static let openSea = 8.0
+    static let openCoast = 24.0
+
     var waters: [[CityVector]] {
         var found = rivers.map(\.outline)
         if let out = seaward {
             let reach = CityPlan.span * max(1, warp.scale) / warp.scale
             let line = stride(from: -reach, through: reach, by: 2.5).map { out * shoreline($0) + out.side * $0 }
-            found.append(line + [out * reach + out.side * reach, out * reach - out.side * reach])
+            found.append(line + [out * (reach * Self.openSea) + out.side * (reach * Self.openCoast), out * (reach * Self.openSea) - out.side * (reach * Self.openCoast)])
         }
         found += lakes.map(\.outline)
         return found.map { $0.map(warp.apply) }

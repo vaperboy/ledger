@@ -69,7 +69,7 @@ enum TradeWords {
 
     static func months(_ n: Int) -> String { n == 1 ? "1 month" : "\(n) months" }
 
-    static func quantity(_ n: Int, unit: String) -> String { unit.isEmpty ? n.formatted() : "\(n.formatted()) \(unit)" }
+    static func quantity(_ n: Int, unit: String) -> String { unit.isEmpty ? n.whole : "\(n.whole) \(unit)" }
 
     static func title(of kind: ListingKind) -> String {
         switch kind {
@@ -168,18 +168,6 @@ struct AveragePriceLine: View {
                                               source: read.estimated ? "Estimated, there are few recent sales." : "The shared market price, moved by what players buy and sell."),
                         money: money)
         }
-    }
-}
-
-struct TradeBand: View {
-    var band: MarketReferenceBand
-    var price: Double
-    @Environment(GameStore.self) private var store
-
-    var body: some View {
-        MarketBandBar(low: band.lowestPrice, high: band.highestPrice, dayLow: band.referencePrice, dayHigh: band.referencePrice, close: min(max(price, band.lowestPrice), band.highestPrice),
-                      lowText: store.unitPrice(band.lowestPrice), highText: store.unitPrice(band.highestPrice),
-                      spoken: "Price \(store.unitPrice(price)). Market price \(store.unitPrice(band.referencePrice)), allowed from \(store.unitPrice(band.lowestPrice)) to \(store.unitPrice(band.highestPrice)).")
     }
 }
 

@@ -24,51 +24,38 @@ struct TermsView: View {
     @State private var shown = false
 
     var body: some View {
-        MBScroll {
-            HStack(spacing: MB.Space.m) {
-                MBIconView(.ledgerMark, size: 28, color: MB.brass)
-                    .frame(width: 44, height: 44)
-                    .mbFixedWell(radius: 22)
-                Text("Before you start").mbText(.screenTitle, color: MB.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(spacing: 0) {
+            MBScroll {
+                HStack(spacing: MB.Space.m) {
+                    MBIconView(.ledgerMark, size: 28, color: MB.brass)
+                        .frame(width: 44, height: 44)
+                        .mbFixedWell(radius: 22)
+                    Text("Before you start").mbText(.screenTitle, color: MB.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                ForEach(Array(Terms.sections.enumerated()), id: \.offset) { (i: Int, s: (title: String, text: String)) in
-                    if i > 0 { MBHairline() }
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(s.title).mbText(.name, color: MB.ink)
-                        Text(s.text).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: MB.Space.m) {
+                    ForEach(Array(Terms.sections.enumerated()), id: \.offset) { (i: Int, s: (title: String, text: String)) in
+                        if i > 0 { MBHairline() }
+                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                            Text(s.title).mbText(.name, color: MB.ink)
+                            Text(s.text).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
-            .cardIn(shown: shown)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
+                .cardIn(shown: shown)
 
-            HStack(spacing: MB.Space.l) {
-                Link("Full terms", destination: LedgerLinks.terms).buttonStyle(MBQuietButtonStyle())
-                Link("Privacy", destination: LedgerLinks.privacy).buttonStyle(MBQuietButtonStyle())
-            }
-            .cardIn(shown: shown)
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: MB.Space.s) {
-                Text("By continuing you confirm you are 18 or older.")
-                    .mbText(.caption, color: MB.inkSoft)
-                    .multilineTextAlignment(.center)
-                Button("Accept and continue") {
-                    Terms.accept()
-                    onAccept()
+                HStack(spacing: MB.Space.l) {
+                    Link("Full terms", destination: LedgerLinks.terms).buttonStyle(MBQuietButtonStyle())
+                    Link("Privacy", destination: LedgerLinks.privacy).buttonStyle(MBQuietButtonStyle())
                 }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("terms-accept")
+                .cardIn(shown: shown)
             }
-            .padding(.horizontal, MB.Space.page)
-            .padding(.bottom, MB.Space.s)
-            .cardIn(shown: shown, delay: 0.06)
+            footer
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             if let close {
@@ -79,5 +66,25 @@ struct TermsView: View {
         .background(MBGround().ignoresSafeArea())
         .environment(\.mbAccent, MBAccent.passport)
         .task { shown = true }
+    }
+
+    private var footer: some View {
+        VStack(spacing: MB.Space.s) {
+            Text("By continuing you confirm you are 18 or older.")
+                .mbText(.caption, color: MB.inkSoft)
+                .multilineTextAlignment(.center)
+            Button("Accept and continue") {
+                Terms.accept()
+                onAccept()
+            }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .accessibilityIdentifier("terms-accept")
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, MB.Space.page)
+        .padding(.vertical, MB.Space.s)
+        .cardIn(shown: shown, delay: 0.06)
+        .background { MB.groundDeep.ignoresSafeArea(edges: .bottom) }
+        .overlay(alignment: .top) { MBHairline() }
     }
 }

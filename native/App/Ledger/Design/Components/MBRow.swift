@@ -6,6 +6,7 @@ struct MBRow<Leading: View, Trailing: View>: View {
     var chevron = false
     var isNew = false
     var subtitleMark: ClockMark? = nil
+    var leadingSize = CGSize(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
     private let leading: Leading
     private let trailing: Trailing
     @Environment(\.isEnabled) private var isEnabled
@@ -62,7 +63,7 @@ struct MBRow<Leading: View, Trailing: View>: View {
     }
 
     private var leadingSlot: some View {
-        leading.frame(minWidth: MBRowMetrics.slot, minHeight: MBRowMetrics.slot)
+        leading.frame(width: leadingSize.width, height: leadingSize.height)
     }
 
     @ViewBuilder private var chevronMark: some View {
@@ -89,6 +90,12 @@ extension MBRow {
     func subtitleClock(_ mark: ClockMark?) -> MBRow {
         var copy = self
         copy.subtitleMark = mark
+        return copy
+    }
+
+    func leadingPicture(width: CGFloat = 56, height: CGFloat = 44) -> MBRow {
+        var copy = self
+        copy.leadingSize = CGSize(width: width, height: height)
         return copy
     }
 }

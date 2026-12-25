@@ -175,7 +175,7 @@ struct HomeTopBar: View {
         } label: {
             HStack(spacing: MB.Space.xs) {
                 MBCoin(size: 20)
-                Text(session.gold.formatted()).mbText(.rowFigure, color: MB.brass).lineLimit(1).minimumScaleFactor(0.6)
+                Text(session.gold.whole).mbText(.rowFigure, color: MB.brass).lineLimit(1).minimumScaleFactor(0.6)
             }
             .frame(minHeight: MB.Space.touch)
             .contentShape(Rectangle())

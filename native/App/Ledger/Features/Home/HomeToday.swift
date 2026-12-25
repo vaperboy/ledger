@@ -130,7 +130,7 @@ struct HomeTodaySummary: Equatable, Sendable {
 
     static func goodWords(count: Int, unit: String, name: String) -> String {
         let plain: Bool = unit.isEmpty || unit == "pcs"
-        return count.formatted() + (plain ? "" : " " + unit) + " " + name.lowercased()
+        return count.whole + (plain ? "" : " " + unit) + " " + name.lowercased()
     }
 
     static func deliveryTitle(_ count: Int) -> String {

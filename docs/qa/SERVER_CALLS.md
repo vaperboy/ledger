@@ -469,6 +469,10 @@ Field names (required and optional) and, where the SQL expression shows its type
 
 Other flagged names are keys added by later text patches, nested blobs the app stored itself (home package and visit, election promises), or fields several functions share and only some send.
 
+### Nested check against real replies
+
+All 205 SQL tests were run, and the functions the app decodes were then called on the databases they leave behind. 86 returned a non-empty reply. Every field of those replies was compared with the Swift type at its own position, 648 field paths in all: no type, enum or missing-field fault. The other decoded functions returned nothing on that data and are covered by the text check only. `RealReplyShapeTests` decodes 82 of the real replies (`native/App/LedgerTests/Replies.json`); four have types a test cannot name.
+
 ## Permission
 
 `clubs_for_company` was closed in 0034 until the app used it and was missed when 0052 reopened the other club calls. 0451 grants it, with the same gate as `join_club`.

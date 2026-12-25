@@ -131,8 +131,6 @@ final class GoodsDealsStore: ObservableObject {
     @Published private(set) var board: WarehouseBoardWire?
     @Published private(set) var problem: ServerFeatureProblem?
 
-    var unavailable: Bool { problem != nil }
-
     func sync(store: GameStore, service: SupabaseOnlineService) async {
         do {
             let read: GoodsDealInbox = try await service.goodsDealInbox()
@@ -154,7 +152,7 @@ final class GoodsDealsStore: ObservableObject {
         }
     }
 
-    static func problem(_ error: Error) -> ServerFeatureProblem {
+    nonisolated static func problem(_ error: Error) -> ServerFeatureProblem {
         switch error {
         case OnlineError.notSignedIn: return .signIn
         case OnlineError.notAvailable: return .missing

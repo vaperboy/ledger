@@ -14,7 +14,7 @@ FILES = {
     "screen.library": "backdrop.screen.library.tall.jpg", "screen.tradingfloor": "backdrop.screen.tradingfloor.tall.jpg",
     "screen.dawn": "backdrop.screen.dawn.tall.jpg", "screen.sand": "backdrop.screen.sand.tall.jpg",
     "screen.harbour": "backdrop.screen.harbour.tall.jpg", "screen.yachtsunset": "backdrop.screen.yachtsunset.tall.jpg",
-    "screen.velvetvault": "backdrop.backdrop.ev.heist.velvetvault.jpg", "screen.aurorapeaks": "backdrop.backdrop.ev.alpine.aurorapeaks.jpg",
+    "screen.velvetvault": "backdrop.screen.velvetvault.tall.jpg", "screen.aurorapeaks": "backdrop.screen.aurorapeaks.tall.jpg",
     "screen.marblelobby": "backdrop.screen.marblelobby.tall.jpg",
     "screen.clayarches": "backdrop.screen.clayarches.tall.jpg",
     "screen.steelpanels": "backdrop.screen.steelpanels.tall.jpg",
@@ -31,11 +31,14 @@ FILES = {
     "screen.columnhall": "backdrop.screen.columnhall.tall.jpg",
 }
 SATURATION, VALUE = 0.80, 0.70
+GREY_CHROMA, GREY_HUE, GREY_SATURATION = 0.025, 0.58, 0.32
 
 
 def tint(path):
     im = Image.open(path).convert("RGB").resize((96, 160))
     px = np.asarray(im, dtype=float) / 255
+    if (px.max(axis=2) - px.min(axis=2)).mean() < GREY_CHROMA:
+        return GREY_HUE, GREY_SATURATION
     hsv = np.array([colorsys.rgb_to_hsv(*p) for p in px.reshape(-1, 3)])
     weight = hsv[:, 1] * hsv[:, 2]
     if weight.sum() < 1e-6:

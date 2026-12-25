@@ -384,7 +384,7 @@ struct DayReportWholeDay: View {
                 HStack(spacing: MB.Space.s) {
                     Text("Cash changed today").mbText(.caption, color: MB.inkSoft)
                     MBMoney(amount: r.cashChange, currency: homeCurrency, role: .rowFigure, kind: .change)
-                    MBIconView(.chevron, size: 14, color: MB.inkFaint).rotationEffect(.degrees(isOpen ? 90 : 0))
+                    MBIconView(.chevron, size: 14, color: MB.inkFaint).rotationEffect(.degrees(DayReportWords.chevronTurn(open: isOpen)))
                 }
                 .frame(minHeight: MB.Space.row)
                 .contentShape(Rectangle())
@@ -479,7 +479,16 @@ struct DayReportWholeDay: View {
             .frame(minHeight: MB.Space.row)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("day-report-bank")
-            if !r.cashMoves.isEmpty { cashRow }
+            if r.cashMoves.isEmpty {
+                HStack(spacing: MB.Space.s) {
+                    Text("Cash change").mbText(.caption, color: MB.inkSoft)
+                    MBMoney(amount: r.cashChange, currency: homeCurrency, role: .smallFigure, kind: .change)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("day-report-cash-change")
+            } else {
+                cashRow
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
@@ -530,7 +539,8 @@ struct DayReportWholeDay: View {
     private func detail(_ line: DayReportLine) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             ForEach(line.businesses, id: \.id) { (business: DayReportBusinessLine) in
-                businessBlock(business, figured: DayReportWords.showsBusinessFigure(line, companies: r.companies.count))
+                businessBlock(business, signed: line.id == "settled",
+                              figured: DayReportWords.showsBusinessFigure(line, companies: r.companies.count))
             }
             if let note = line.note { Text(note).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
         }
@@ -540,7 +550,7 @@ struct DayReportWholeDay: View {
         .accessibilityIdentifier("day-report-detail-\(line.id)")
     }
 
-    private func businessBlock(_ business: DayReportBusinessLine, figured: Bool) -> some View {
+    private func businessBlock(_ business: DayReportBusinessLine, signed: Bool, figured: Bool) -> some View {
         let cur: Currency = companyCurrency(business.id)
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(spacing: MB.Space.s) {
