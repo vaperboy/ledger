@@ -8,6 +8,8 @@ import Simulation
 @MainActor @Observable final class CityServicesModel {
     static let shared = CityServicesModel()
 
+    @ObservationIgnored var wanted: String?
+
     private(set) var inbox: CityServiceInbox?
     private(set) var more: CityServiceMore?
     private(set) var jobs: [CityKey: [CityServiceJob]] = [:]
