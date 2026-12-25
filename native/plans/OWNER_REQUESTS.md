@@ -787,6 +787,8 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 25 Dec 2026: first round on the 28 screenshots of build 75 done: 267 faults fixed on helper branches (not on a phone yet), 38 not fully, listed for the builders in docs/qa/OWNER_SHOTS_LEFT.md.
 - 25 Dec 2026: player clickers, round 1 on the approved designs: 63 findings seen by two readers, sorted to the thirteen builders in docs/qa/CLICKER_DESIGNS.md. The worst: Home never says goods run out, no button to order goods, two versions of the company page and of the plot page, no answer button when a manager asks for help.
 - 25 Dec 2026, owner: D116 (plot pages cream by day, dark by night, player's local time) and D117 (new characters almost perfect; polish glasses and positions).
-- 25 Dec 2026, owner: approved the eighteen further mockup sheets (458 screens, D118); given to the builders as their second stage. Day animation stays, what comes right after it follows the mockups.
+- 25 Dec 2026, owner: approved the eighteen further mockup sheets (450 screens, D118); given to the builders as their second stage. Day animation stays, what comes right after it follows the mockups.
 - 25 Dec 2026, owner: polished characters approved; make a strong first set (D119). Not in a build yet.
 - 25 Dec 2026, owner: use the mockups that already exist, older ones too, for the remaining screens (D120). Every older mockup is being compared with the game.
+- 25 Dec 2026, owner: for pages drawn twice, yesterday's mockup wins (D121); Home, Store, Map and My look answered one by one. Rework of the pages already built with today's version starts now. Not in a build yet.
+- 25 Dec 2026, owner: no duplicate screens and no second way into the same feature (D122). Whole game being checked, list in docs/qa/ONE_WAY_IN.md. Not in a build yet.

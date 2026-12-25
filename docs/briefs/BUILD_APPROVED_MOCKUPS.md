@@ -49,4 +49,27 @@ Pictures and notes: `docs/mockups/approved-2026-12-25-more/<sheet>/`. Same rules
 | motion | the shared moves on all of them, after the builders have pushed |
 
 ## Older mockups count too (D120)
-A screen of your part with no picture in the two approved-2026-12-25 folders: look in the older files of `docs/mockups` first and build that. If there is none, follow the nearest approved mockup of its kind. The newer picture wins over an older one of the same page.
+A screen of your part with no picture in the two approved-2026-12-25 folders: look in the older files of `docs/mockups` first and build that. If there is none, follow the nearest approved mockup of its kind. For a page drawn twice, see the next section.
+
+## Drawn twice: 24 Dec wins (D121)
+The owner prefers the 24 Dec pictures. Page by page, `docs/mockups/`:
+
+| Page | Build this one | Today's picture is only for |
+|---|---|---|
+| Company Today, Manage, Results, Team, One person, Customers, Licences, Growth, Franchise, Settings, Closing, Selling, trade pages | company-pages-1, -2, -3 | states not drawn there (approved-2026-12-25/company, people, approved-2026-12-25-more/company-*, staff-*) |
+| Company look | company-customize, without the Colour tab | drawn logos and states |
+| Group, board, owners, votes, dividends | group-pages-1, -2 | states not drawn there |
+| Hiring, one more store, buying goods, Homes app | hiring-stores-buying-homes.html | states not drawn there |
+| Suppliers, equipment, manager | suppliers-equipment-manager.html | states not drawn there, and the ordering rule of D115 |
+| Day report, team, reviews, stock, money trouble, levels, deals, friend, factory, building, abroad, club | thirteen-screens.html | states not drawn there |
+| Own buildings, deliveries, market prices, service jobs, people of the city, landmarks, funding | city-life/ | states not drawn there; plot pages keep D116 |
+| Homes: listing, parking, plots | homes-listing-photos, homes-parking-rooms, homes-natural-plots | states not drawn there |
+| Home | round2 sheet 1 on top, approved-2026-12-25/home below it | |
+| Store | round2 sheets 5 and 6 for the front page, approved-2026-12-25/store for the pages behind it | |
+| Map | map-first-open for the opening view, approved-2026-12-25/map for search, tags, zoomed out | |
+| Profile, My look, name card | approved-2026-12-25/my-look | |
+
+Keep every fact, fault fix and rule already built: this changes how a page looks and is laid out, not what it can do. No Colour tab, no arranging on Home, no hold buttons. Reuse the parts already built where they fit; delete a replaced view in the same commit.
+
+## One page and one way in (D122)
+Each feature has one page and one permanent way in. A message or alarm may point at that page. Before adding a button or row that opens something, search for the entry that exists. When two pages do the same job, move what only the losing one could do into the winner, then delete the loser and list it in native/plans/REMOVALS.md with its new home. The entrance table for the whole game comes in docs/qa/ONE_WAY_IN.md.
