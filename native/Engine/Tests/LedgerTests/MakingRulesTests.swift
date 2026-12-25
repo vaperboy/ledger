@@ -108,4 +108,13 @@ final class MakingRulesTests: XCTestCase {
         XCTAssertNil(after.trialWeeksLeft)
         XCTAssertEqual(after.trialBoost, SoftwareProducts.trialBoost(own: 0), accuracy: 1e-9)
     }
+
+    func testASoftwareSubscriptionPriceIsAMonthAndAYearOfWeeksCollectsTwelveOfThem() {
+        var sw: JSONValue = .object(["phase": "live", "prog": 1, "model": "sub", "price": 1200, "devs": 1, "selfH": 0, "cust": 40])
+        var trust = 0.0
+        var random = DeterministicRandom(seed: 7)
+        let week = SoftwareProducts.step(&sw, name: "Till", quality: 0.5, trust: &trust, burn: 1000, random: &random, scale: { $0 })
+        XCTAssertGreaterThan(sw["cust"].double, 0)
+        XCTAssertEqual(week.revenue * 52, sw["cust"].double * 1200 * 12, accuracy: 0.01)
+    }
 }

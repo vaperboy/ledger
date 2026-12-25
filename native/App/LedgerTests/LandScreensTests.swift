@@ -108,4 +108,22 @@ final class LandScreensTests: XCTestCase {
         XCTAssertEqual(BuildText.money(1_000, cur), cur.amount(1_000))
         XCTAssertEqual(BuildText.money(5_000_000_000, cur), cur.compact(5_000_000_000))
     }
+
+    func testTappingYourPublishedUnusedPlotOpensItInAirStay() throws {
+        let store = GameStore()
+        var e = try engine()
+        e.settleCity()
+        let read = try XCTUnwrap(e.cityMap())
+        let free = try XCTUnwrap(read.places.first { $0.status == .free && $0.place.kind == .emptyPlot && $0.offer == nil })
+        let ref = try XCTUnwrap(e.buyCityPlace(placeID: free.id, cityID: read.cityID, countryCode: read.countryCode, price: free.price).ref)
+        let mine = try XCTUnwrap(e.cityMap(cityID: read.cityID)?.place(free.id))
+        store.engine = e
+        XCTAssertNil(store.cityListingRequest(mine))
+        let use = try XCTUnwrap(e.plotUses(ref).first { $0.blocked == nil })
+        try e.letPlot(ref, use: use.use, monthlyRent: use.fairRent * 0.8).get()
+        store.engine = e
+        let listed = try XCTUnwrap(e.cityMap(cityID: read.cityID)?.place(free.id))
+        let row = try XCTUnwrap(store.publishedListing(ref))
+        XCTAssertEqual(store.cityListingRequest(listed), .airStayLetting(row.id))
+    }
 }

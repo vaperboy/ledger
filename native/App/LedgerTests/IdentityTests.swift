@@ -43,4 +43,12 @@ final class IdentityTests: XCTestCase {
         let identity = CompanyIdentity.listed(id: "a", name: "Albion", crest: nil, tradeID: "cafe", trade: "Cafe", city: "Leeds", ownerName: "Alex")
         XCTAssertEqual(identity.bannerLine, "Cafe \u{00B7} Leeds \u{00B7} owner Alex")
     }
+
+    func testEveryOutfitHasACollarBehindTheNeck() {
+        XCTAssertFalse(AvatarParts.outfits.isEmpty)
+        for outfit in AvatarParts.outfits {
+            XCTAssertNotNil(ArtIndex.url("avatar.body.\(outfit.id)"), outfit.id)
+            XCTAssertNotNil(ArtIndex.url("avatar.body.\(outfit.id).back"), outfit.id)
+        }
+    }
 }
