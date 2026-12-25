@@ -91,6 +91,7 @@ struct CityPlacePanel: View {
                 }
             }
             if place.place.residents() > 0 { residents }
+            if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "") }
             if choose != nil {
                 chooser
             } else if place.status == .free && place.place.floorM2 == 0 {

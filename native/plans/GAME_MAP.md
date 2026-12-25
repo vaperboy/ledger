@@ -57,7 +57,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | Inbox | Daily | Tabs: Inbox (overview of what waits, filters All, Needs you, Handled, kind chips) and News (World, Players, Government, Weather). News > World links to your country's economy (the country page; entry `countryPageEntry`, the map header chip will call the same). |
 | Profile | You | Tabs Profile and Records. Cards: face, name and level; account figures, level and plan; trophy shelf; Collection (owned Luxury items, also shown to other players through the profile look code); Friends and Player groups; Wardrobe, who can see my profile, Settings. |
 | Settings | You | Spending confirmations, reminders and alerts, sound and motion, tutorial replay, What's new (every update and its features), account and sign out, terms and privacy, acknowledgements. |
-| Admin | You | Hidden unless the account is an admin. Tabs: Overview, Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log. |
+| Admin | You | Hidden unless the account is an admin. Tabs: Overview, Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log, City, Town, Map, Tax, Reports. |
 
 Tabs inside apps are `PhoneTab`: Buy (Marketplace Browse, Deals, Sell, My listings) and Auctions (Marketplace), Board and Reviews (Rankings), Inbox and News (Inbox). `PhoneLink(key:)` maps the old keys "news", "competition", "auctions", "season" to these.
 
@@ -87,7 +87,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Set prices and marketing | Business > Sales: price sheet (people react, what is in a price, all prices); marketing through agencies (`A:Features/Marketing`) | `E:Simulation/PriceCrowd`, `E:Businesses/Agencies`, `E:Simulation/AgencyActions` | none | 1 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | Business > Manage > Suppliers (CompanySuppliers), pick list with Choose; `A:Features/Suppliers/Supplier*`, `A:Features/Suppliers/CompanySuppliers.swift` | `E:Businesses/Supplier*`, `E:Simulation/Supplier*` | none yet (stage 4: contract offers between players) | 1 |
 | Hiring, staff, wages | Business > Team; `A:Features/Staff/Hire*` | `E:Employees`, `E:Businesses/Hiring*` | - | 1 |
-| Shared job market per town (roles wanted by many players cost more; a place far from homes and without a tram stop costs more to staff); owner's town tools (next town, new street, tram stop, park, town tax, all logged) | Hiring pages; Admin | `E:Businesses/JobMarket.swift`, `E:Simulation/CityJobs.swift`, `A:Core/Online/CityWorkService.swift` | city_staff_posts, city_additions, 0355 | 1 |
+| Shared job market per town (roles wanted by many players cost more; a place far from homes and without a tram stop costs more to staff); owner's town tools (next town, new street, tram stop, park, town tax, all logged) | Hiring pages; Admin | `E:Businesses/JobMarket.swift`, `E:Simulation/CityJobs.swift`, `A:Core/Online/CityWorkService.swift` | city_staff_posts, city_additions, city_shop_tax, 0355 | 1 |
 | Managers | Business > Manage; `A:Features/Staff/ManagerHire` | `E:Businesses/Manager*` | - | 1 |
 | Contracts and tenders (discussions) | Business > Sales; `ContractDiscussionView`, `TenderBidSheet` | `E:Businesses/ContractTalk`, `JobContracts`, `Negotiation` | - | 1 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | From Buy land, Who builds it (new and extend), Add a location, founding with Buy, franchise start and Expand abroad; running contracts in Bank > Loans and on the plot, building, project and business; `A:Features/Contracts/Contract*` (not `CompanyContracts`), `A:Design/Components/MBSignaturePad.swift` | `E:Simulation/PaymentContract*`, `E:GameCore/State/PaymentContract.swift` | - | as the thing bought |
@@ -114,7 +114,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Stock exchange, funds, prices | Phone > Invest | `E:Investments`, `E:Businesses/Exchange*` | exchange_* | 1 |
 | Bank, loans, tax | Phone > Bank; `Bank*`, `A:Features/Reports/TaxViews.swift` | `E:Finance`, `E:Simulation/Bank*` | settlements, treasuries | 1 |
 | Insurance | Phone > Insurance; `Atlas*` | `E:Businesses/Cover`, `E:Businesses/Accidents`, `E:Businesses/Claims`, `E:Property/PropertyInsurance`, `E:Businesses/Cyber`, `E:Simulation/CoverRenewal` | - | 1 |
-| Rankings, reviews | Phone > Rankings; `RankingsApp`, `CompetitionApp` | `E:Businesses/CompanyRanking`, `Competition` | leaderboard_entries | 11 |
+| Rankings, reviews | Phone > Rankings; `RankingsApp`, `CompetitionApp`, `A:Features/Rankings/FriendRaceBoard.swift` | `E:Businesses/CompanyRanking`, `Competition` | leaderboard_entries | 11 |
 | Private offers | A player's profile (Make an offer); answers in Inbox > Private offers; `A:Features/Friends/PrivateOffers*` | `E:Simulation/PlayerCompanyDeals` | private_offers | 1 |
 | Market research | Business > Market | `E:Businesses/MarketResearch` | - | 11 |
 | Weekly plan | Inbox: the weekly focus decision (no popup) | `E:Businesses/WeeklyFocus` | - | 14 |

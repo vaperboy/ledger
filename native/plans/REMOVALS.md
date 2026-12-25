@@ -198,3 +198,5 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/Engine/Sources/Property/Resources/people.json:/stages/worker/qualityWeight`: swarm manager, 25 Dec 2026, the person card uses the same rules that decide sales. An unreleased own weight, replaced by CityFootfall and Satisfaction.word.
 - `native/App/Ledger/Features/Start/StartView.swift` Settings button and intro line for a brand-new player: owner, 25 Dec 2026, sheet "guest-start" approved as drawn. Settings stays in the game and on the start menu of a player who has a game.
 - `native/App/Ledger/Features/Account/SignInButtons.swift` sheet to pick between two games: owner, 25 Dec 2026, replaced by the full page ChooseGamePage.
+- `supabase/migrations/0356_admin_reports.sql`: b-small, 25 Dec 2026, my own second copy of the reports page, only ever on claude/w-b-small. Replaced by 0391_moderation.sql already on mac-map.
+- `supabase/tests/admin_reports.sql`: b-small, 25 Dec 2026, the test of that second copy.

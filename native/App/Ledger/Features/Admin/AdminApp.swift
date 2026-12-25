@@ -3,8 +3,18 @@ import Simulation
 
 struct AdminApp: View {
     enum Section: String, CaseIterable, Identifiable {
-        case overview = "Overview", usage = "Usage", reports = "Reports", launch = "Launch", prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", feedback = "Feedback", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", computers = "Computers", world = "World", roads = "Roads", log = "Log"
+        case overview = "Overview", usage = "Usage", reports = "Reports", launch = "Launch", prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", feedback = "Feedback", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", computers = "Computers", world = "World", roads = "Roads", log = "Log", city = "City", town = "Town", map = "Map", tax = "Tax"
         var id: String { rawValue }
+
+        var heading: String {
+            switch self {
+            case .town: return "Next town"
+            case .map: return "City map"
+            case .tax: return "Small shop tax"
+            case .log: return "Action log"
+            default: return rawValue
+            }
+        }
     }
 
     @Environment(\.mbMotion) private var motion
@@ -12,6 +22,7 @@ struct AdminApp: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @State private var model = AdminModel()
+    @State private var cityModel = AdminCityModel()
     @State private var feedbackModel: AdminFeedbackModel?
     private let feedbackAccess = FeedbackAccess.shared
     @DayKept("admin") private var section: Section = .overview
@@ -33,6 +44,11 @@ struct AdminApp: View {
             if StoreSession.shared.isAdmin || TestHooks.shared.feedbackPreview { await feedbackAccess.refresh(using: online.service) }
         }
         .task { if StoreSession.shared.isAdmin { await model.load() } }
+        .task(id: section) {
+            guard StoreSession.shared.isAdmin else { return }
+            await cityModel.load(country: store.engine?.state.homeCountryCode ?? "")
+            if section == .log { await model.load() }
+        }
         .task { take(store.appRequest) }
         .onChange(of: store.appRequest) { _, r in take(r) }
         .accessibilityElement(children: .contain)
@@ -78,7 +94,10 @@ struct AdminApp: View {
         }
         .scrollIndicators(.hidden).noSidewaysDrag()
         .scrollDismissesKeyboard(.interactively)
-        .refreshable { await model.load() }
+        .refreshable {
+            await model.load()
+            await cityModel.load(country: store.engine?.state.homeCountryCode ?? "")
+        }
     }
 
     private var rail: [[Section]] {
@@ -99,7 +118,7 @@ struct AdminApp: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(spacing: MB.Space.s) {
-                Text(StoreSession.shared.isAdmin ? section.rawValue : PhoneApp.admin.title)
+                Text(StoreSession.shared.isAdmin ? section.heading : PhoneApp.admin.title)
                     .mbText(.screenTitle)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -110,7 +129,7 @@ struct AdminApp: View {
             .mbHeaderRow(inset: 0)
             if StoreSession.shared.isAdmin {
                 if let maintenance = model.launch?.maintenance { serverState(maintenance) }
-                Text(section.detail).mbText(.caption).fixedSize(horizontal: false, vertical: true)
+                Text(cityModel.subtitle(section) ?? section.detail).mbText(.caption).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.trailing, MB.Space.page)
@@ -164,6 +183,10 @@ struct AdminApp: View {
         case .roads: AdminRoadsSection(pending: $pending)
         case .log: AdminLogSection(model: model)
         case .usage: AdminUsageSection(model: model)
+        case .city: AdminCitySection(model: cityModel)
+        case .town: AdminTownSection(model: cityModel, pending: $pending)
+        case .map: AdminCityMapSection(model: cityModel, pending: $pending)
+        case .tax: AdminShopTaxSection(model: cityModel, pending: $pending)
         case .reports: AdminReportsSection(model: model, pending: $pending)
         }
     }
@@ -191,7 +214,7 @@ struct AdminRail: View {
     let badges: [AdminApp.Section: Int]
     let open: (AdminApp.Section) -> Void
 
-    private static let width: CGFloat = 56
+    private static let width: CGFloat = 60
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.mbAccent) private var accent
@@ -224,7 +247,13 @@ struct AdminRail: View {
             MBSound.play(.select)
             open(s)
         } label: {
-            MBIconView(s.icon, size: MB.Icon.l, color: on ? MB.brassInk : MB.inkSoft)
+            VStack(spacing: MB.Space.xxs) {
+                MBIconView(s.icon, size: MB.Icon.l, color: on ? MB.brassInk : MB.inkSoft)
+                Text(s.rawValue).mbText(.caption, color: on ? MB.brassInk : MB.inkSoft)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, MB.Space.xxs)
+            }
                 .frame(width: Self.width, height: Self.width)
                 .background {
                     if on {

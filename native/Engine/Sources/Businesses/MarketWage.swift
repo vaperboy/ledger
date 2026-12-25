@@ -20,7 +20,7 @@ extension Wages {
             let r2 = roundTo(v * f, step: 100)
             v = Currency.nicePrice(r2 / currency.rate) * currency.rate
         }
-        let pressure = co.map { JobMarket.factor(role: role, company: $0, state: s) } ?? 1
+        let pressure = co.map { JobMarket.demand(role: role, company: $0, state: s) } ?? 1
         return pressure > 1 ? roundTo(v * pressure, step: 100) : v
     }
 }

@@ -99,7 +99,6 @@ final class CityTownCache: @unchecked Sendable {
 
 extension GameState {
     mutating func refreshCityFootfall(companies: [Int], data: GameData, engine: GameEngine) {
-        refreshStaffTravel(companies: companies, engine: engine)
         var wanted: [(index: Int, place: String, walkIn: Bool)] = []
         for i in companies {
             let company = self.companies[i]

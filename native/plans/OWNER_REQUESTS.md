@@ -781,8 +781,13 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 
 ## 24 Dec: the map is finished only when all of it is there
 - Owner: "I don't wanna see half ass everything done properly and checked with the mockups and correctly connected to engines." No early cut. Not in a build yet: the city map (layers, price tags, place pages, records page, town rules on building) is on branch ui-mapdraw and has not been compiled on a Mac.
+
+## Shared job market and town tools (branch b-small, not in a build, app not compiled)
+- 23 Dec, owner: one shared job market per town. Built: server demand per role and town, at most 20% dearer, one player alone cannot raise it (migration 0355, not applied to the live server); travel to work adds at most 6%.
+- 23 Dec, owner: city development is the owner's until politics in 2.0. Built: admin-only server calls, all in the audit log.
 - 25 Dec 2026: city people screens written on b-people (not compiled, not seen on a Mac, mockup sheet "people" not yet approved): tap a passer-by or "Who lives here" on a map place for a person card, Regulars on a company's Customers page, home and pay consequence and staff flats on a worker in Team, tenant choice on Rent out a home.
 - 25 Dec 2026, late game (branch b-lategame, not compiled, in no build): Map > Landmarks with supplying real goods, upkeep and the funders' wall; landmarks drawn on the city map; airport and stadium bring more customers; phone alerts for sponsorship, stands, opened landmarks and museum visits. Events, museum, sponsoring, Most helpful and group running cost pages wait for approved mockups.
+- 25 Dec 2026, owner approved the late game mockups m3; laid out on branch b-lategame (not compiled, in no build): landmarks, supply, events, sponsoring, museum, Most helpful, group running cost, new player card. Left out for want of a rule: friend loans, museum tickets, "1 in 5 visitors become customers", rank movement arrows.
 
 ## 25 Dec: guest mode (branch w-b-guest, not compiled, in no build)
 - Owner: "Add a guest mode now". A new player plays the tutorial and the first company without signing in; the first shared thing (map purchase, other players' market, auctions, rankings, friends, chat, exchange, funding, gold, gold packs, Season Pass) opens the account page. Plans do not: see the last line.
@@ -837,3 +842,8 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Change use: an empty building you own becomes another kind after a permit and works; the server takes the money.
 ## Giving back figures (branch b-small-join)
 - "Given so far" (gifts, renewals and foundation grants from now on) and "Easier to hire" (new applicants ask up to 6% less in a town that knows your name) on Giving back (mockup 64). Test GivingStandingTests. Not yet in a build.
+- 25 Dec 2026: Rankings has a Helpful tab beside Profit per week and Richest (branch b-lategame, merged with fair-time).
+- Rankings as drawn: "Best profit" / "Richest" pill, caption above the rows, friend race block on Friends (place, days left, gap to the next friend, prize rules).
+## 25 Dec: Next day ends in a card that cannot be cleared (branch claude/mac-map, in no build)
+- Owner bug: an endless loop after Next day. Reproduced on a lawsuit alarm: the confirm box for "Settle" opened behind the card, so nothing happened. `main` has the same layer order.
+- Fixed: the alarm card draws its own confirm box. `AlarmConfirmTests` failed before the fix and passes after it. Not yet confirmed that this is the only way the owner saw the loop.
