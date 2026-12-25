@@ -308,7 +308,7 @@ struct BankCardFace: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             if showsWords { words }
-            if !holder.isEmpty && width >= 100 { holderName }
+            if !holder.isEmpty && width >= 88 { holderName }
         }
         .frame(width: width, height: height)
         .clipShape(shape)
