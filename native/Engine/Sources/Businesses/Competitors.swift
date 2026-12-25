@@ -94,7 +94,7 @@ public enum Competitors {
     }
 
     public static func ensure(_ s: inout GameState, _ m: inout JSONValue, key: String, company co: Company, trade bd: Trade, data: GameData) {
-        guard m[membersKey].isNull else { return }
+        guard m[membersKey].isNull, !RealPlayers.isShared(s) else { return }
         let country = data.countries.resolve(co.countryCode, orHome: s.homeCountryCode)
         let order = orderedProfiles(s, key: key, countryCode: country.code)
         let want = min(order.count, max(1, Int(saturating: jsRound(m["n"].isNull ? 1 : m["n"].double))))
@@ -175,6 +175,7 @@ public enum Competitors {
 
     @discardableResult
     public static func addComputer(_ s: inout GameState, _ m: inout JSONValue, key: String, company co: Company, trade bd: Trade, data: GameData) -> JSONValue? {
+        guard !RealPlayers.isShared(s) else { return nil }
         let country = data.countries.resolve(co.countryCode, orHome: s.homeCountryCode)
         let inMarket = present(m)
         guard let profile = orderedProfiles(s, key: key, countryCode: country.code).first(where: { !inMarket.contains($0.id) }) else { return nil }
@@ -196,6 +197,7 @@ public enum Competitors {
     }
 
     public static func cheapEntrant(_ s: inout GameState, _ m: JSONValue, key: String, company co: Company, trade bd: Trade, data: GameData) -> JSONValue? {
+        guard !RealPlayers.isShared(s) else { return nil }
         let country = data.countries.resolve(co.countryCode, orHome: s.homeCountryCode)
         let inMarket = present(m)
         guard let profile = orderedProfiles(s, key: key, countryCode: country.code).reversed().first(where: { !inMarket.contains($0.id) }) else { return nil }
@@ -204,7 +206,7 @@ public enum Competitors {
 
     public static func leave(_ s: inout GameState, _ m: inout JSONValue, company co: Company, data: GameData) {
         var list = m[membersKey].array
-        guard list.count > 1, let j = list.indices.filter({ !list[$0]["re"].bool }).min(by: { (list[$0]["fo"].double, $0) < (list[$1]["fo"].double, $1) }) else { return }
+        guard !RealPlayers.isShared(s), list.count > 1, let j = list.indices.filter({ !list[$0]["re"].bool }).min(by: { (list[$0]["fo"].double, $0) < (list[$1]["fo"].double, $1) }) else { return }
         let gone = list.remove(at: j)
         m[membersKey] = .array(list)
         refresh(&m)
@@ -213,6 +215,7 @@ public enum Competitors {
 
     public static func syncReal(_ s: inout GameState, _ m: inout JSONValue, key: String, company co: Company, trade bd: Trade, data: GameData) {
         let real = RealPlayers.matching(s, key: key, trade: bd, countryCode: co.countryCode, data: data).filter { rc in !s.companies.contains { $0.name == rc.name } }
+        if RealPlayers.isShared(s) { return readShared(&s, &m, key: key, real: real) }
         let names = Set(real.map { $0.name })
         let held = m[membersKey].array
         var list = held.filter { !$0["re"].bool || names.contains($0["nm"].string) }
@@ -229,6 +232,24 @@ public enum Competitors {
         guard list != held else { return }
         m[membersKey] = .array(list)
         while m[membersKey].array.count < held.count, addComputer(&s, &m, key: key, company: co, trade: bd, data: data) != nil {}
+        refresh(&m)
+    }
+
+    public static let sharedLimit = 30
+
+    static func sharedMember(_ rc: RealCompany, size: Double) -> JSONValue {
+        .object(["pid": .string("real:" + (rc.id.isEmpty ? rc.owner : rc.id)), "nm": .string(rc.name), "ow": .string(rc.owner), "sz": .number(size), "st": .number(clamp(0.3 + size * 0.25, 0.1, 1.5)),
+                 "ag": 0.5, "pf": 1, "an": 1, "fo": 1, "w0": 0, "re": true])
+    }
+
+    static func readShared(_ s: inout GameState, _ m: inout JSONValue, key: String, real: [RealCompany]) {
+        let list = real.sorted { ($0.id, $0.name) < ($1.id, $1.name) }.prefix(sharedLimit).map { sharedMember($0, size: $0.size) }
+        m[membersKey] = .array(list)
+        m[unnamedKey] = 0
+        m["dis"] = .null
+        m["n"] = .number(Double(list.count))
+        m["pi"] = 1
+        if list.isEmpty { m["str"] = 0.55; m["aggr"] = 0.5 }
         refresh(&m)
     }
 

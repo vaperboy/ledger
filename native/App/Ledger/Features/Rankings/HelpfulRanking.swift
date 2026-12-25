@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import LateGame
 import OnlineLogic
+import Simulation
 
 struct HelpfulBoard: View {
     @Environment(OnlineSession.self) private var online
@@ -43,8 +44,8 @@ struct HelpfulBoard: View {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 Text("\(mine.place)").mbFace(72, 800, MB.ink, .figure)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    if let moved = Self.moved(mine.was, mine.place) { Text(moved).mbText(.momentTitle) }
                     Text("You helped \(mine.helped) new \(mine.helped == 1 ? "player" : "players")").mbText(.name)
+                    if let moved = FriendRace.movedThisMonth(mine.moved) { Text(moved).mbText(.caption, color: MB.inkSoft) }
                 }
             }
             if let above {
@@ -56,17 +57,6 @@ struct HelpfulBoard: View {
         .accessibilityElement(children: .combine)
     }
 
-    static func moved(_ was: Int?, _ place: Int) -> String? {
-        guard let was, was != place else { return nil }
-        let by: Int = abs(was - place)
-        return "\(was > place ? "Up" : "Down") \(by) \(by == 1 ? "place" : "places") this month"
-    }
-
-    static func arrow(_ was: Int?, _ place: Int) -> String {
-        guard let was, was != place else { return "\u{2013}" }
-        return (was > place ? "\u{25B2}" : "\u{25BC}") + "\(abs(was - place))"
-    }
-
     private func row(_ r: HelpfulRow) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: MB.Space.s) {
@@ -76,8 +66,15 @@ struct HelpfulBoard: View {
                     Text("Helped \(r.helped) new \(r.helped == 1 ? "player" : "players")").mbText(.caption, color: r.mine ? MB.ground : MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
+                if let moved = r.moved, moved != 0 {
+                    HStack(spacing: MB.Space.xxs) {
+                        MBIconView(moved > 0 ? .chartUp : .chartDown, size: 14, color: r.mine ? MB.ground : MB.ink)
+                        Text("\(abs(moved))").mbText(.caption, color: r.mine ? MB.ground : MB.ink)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(FriendRace.movedThisMonth(moved) ?? "")
+                }
                 Text("\(r.points)").mbText(.dashFigure, color: r.mine ? MB.ground : MB.ink)
-                Text(Self.arrow(r.was, r.place)).mbText(.rowFigure, color: r.mine ? MB.ground : MB.ink).frame(minWidth: 30, alignment: .trailing)
             }
             .padding(.vertical, MB.Space.s)
             .padding(.horizontal, MB.Space.s)

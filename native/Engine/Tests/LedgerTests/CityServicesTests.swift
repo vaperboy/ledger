@@ -1,4 +1,5 @@
 import XCTest
+import Simulation
 import Businesses
 @testable import Property
 

@@ -55,6 +55,7 @@ public struct GameState: Codable, Equatable, Sendable {
         public var unserved = 0.0
         public var leaving = 0.0
         public var stockLost = 0.0
+        public var trace: DayTrace?
         public init() {}
     }
 

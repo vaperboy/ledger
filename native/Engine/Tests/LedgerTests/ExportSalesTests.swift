@@ -3,6 +3,7 @@ import GameCore
 import Countries
 import PlayerMarket
 import Production
+import Finance
 @testable import Businesses
 @testable import Simulation
 
@@ -127,5 +128,49 @@ final class ExportSalesTests: XCTestCase {
         e.requestLeftoverExports(id: "four")
         XCTAssertNil(e.pendingExport)
         XCTAssertNil(e.bestExport(grain))
+    }
+
+    private func shippedAnswer(_ request: ExportRequest, units: Double, amount: Double, arrivesAt: Double) -> JSONValue {
+        let rows: [JSONValue] = request.lines.map {
+            .object(["good": .string($0.good.rawValue), "from": .string($0.from), "to": .string($0.to), "units": .number(units), "amount": .number(amount),
+                     "shipment": .string(request.id + ":1"), "days": .number(5), "arrivesAt": .number(arrivesAt)])
+        }
+        return .object(["request": .string(request.id), "currency": .string("NOK"), "lines": .array(rows)])
+    }
+
+    private func arrival(_ ref: String, amount: Double) -> OnlineSettlement {
+        OnlineSettlement(id: "settled-" + ref, amount: 0, currency: "NOK", kind: "export_sale", label: "Payment for goods sold abroad",
+                         meta: .object(["shipment": .string(ref)]), accountAmount: amount)
+    }
+
+    func testExportMoneyArrivesWithTheGoodsAndTheBooksStayBalanced() throws {
+        var (e, farm) = try farmWithGrain()
+        quotes(&e)
+        e.requestExport(id: "sea", good: grain, quantity: 300, building: farm, aboveHomePrice: true)
+        let request = try XCTUnwrap(e.pendingExport)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
+        let cash = e.state.cash
+        let worth = Valuation.netWorth(e.state, trades: e.data.catalog).total
+        let booked = OnlineSettlements.walletBooked(e.state)
+        let now = 1_000_000.0
+        XCTAssertEqual(e.bookExports(shippedAnswer(request, units: 300, amount: 5_000, arrivesAt: now + 5 * 86_400)).units, 300, accuracy: 0.001)
+        XCTAssertEqual(e.state.cash, cash, accuracy: 0.001, "nothing is paid while the goods travel")
+        XCTAssertEqual(OnlineSettlements.walletBooked(e.state), booked)
+        XCTAssertEqual(e.state.stock(of: grain, in: farm), 600, accuracy: 0.001)
+        XCTAssertEqual(Valuation.netWorth(e.state, trades: e.data.catalog).total, worth, accuracy: 1, "goods on the way are still yours at cost")
+        let sent = try XCTUnwrap(e.exportsOnTheWay.first)
+        XCTAssertEqual(sent.daysLeft(now: now), 5)
+        XCTAssertEqual(sent.daysLeft(now: now + 4.5 * 86_400), 1)
+        XCTAssertEqual(sent.daysLeft(now: now + 6 * 86_400), 0)
+        XCTAssertEqual(sent.expected, 5_000, accuracy: 0.001)
+
+        e.bookOnlineSettlements([arrival(sent.id, amount: 5_000)])
+        XCTAssertEqual(e.state.cash, cash + 5_000, accuracy: 0.01)
+        let homeRate = try XCTUnwrap(e.data.countries[e.state.homeCountryCode]).fx
+        XCTAssertEqual(OnlineSettlements.walletBooked(e.state), booked + 5_000 / homeRate, accuracy: 0.01)
+        XCTAssertTrue(e.exportsOnTheWay.isEmpty)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
+        e.bookOnlineSettlements([arrival(sent.id, amount: 5_000)])
+        XCTAssertEqual(e.state.cash, cash + 5_000, accuracy: 0.01, "the same settlement is booked once")
     }
 }

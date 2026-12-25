@@ -91,6 +91,7 @@ struct AuctionsSnapshot: Sendable {
 protocol AuctionService: Sendable {
     func refresh(cash: Int, priceLevel: Double) async -> AuctionsSnapshot
     func placeBid(auctionID: String, amount: Int, cash: Int, key: String) async throws -> AuctionsSnapshot
+    func setLimit(auctionID: String, limit: Int, cash: Int, key: String) async throws -> AuctionsSnapshot
     func buyNow(auctionID: String, cash: Int, key: String) async throws -> AuctionsSnapshot
     func list(itemID: String, startPrice: Int, reserve: Int?, buyNow: Int?, duration: AuctionDuration, key: String) async throws -> AuctionsSnapshot
     func cancel(auctionID: String, key: String) async throws -> AuctionsSnapshot
@@ -108,21 +109,35 @@ enum StoreBackend {
 }
 
 enum StoreGate {
-    nonisolated(unsafe) static var storefront: String?
-    private static let alpha2: [String: String] = ["BEL": "BE", "NLD": "NL"]
+    private static let storefrontKey = "store.storefront"
+    private static let rulesKey = "store.storefrontRules"
+
+    static var storefront: String? {
+        get { UserDefaults.standard.string(forKey: storefrontKey) }
+        set { UserDefaults.standard.set(newValue, forKey: storefrontKey) }
+    }
+
+    static var rules: [StorefrontRule] {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: rulesKey), let held = try? JSONDecoder().decode([StorefrontRule].self, from: data) else { return StorefrontRules.bundled }
+            return held
+        }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: rulesKey) }
+    }
 
     static func refreshStorefront() async {
-        guard let code = await Storefront.current?.countryCode else { return }
-        storefront = alpha2[code.uppercased()] ?? code.uppercased()
+        if let code = await Storefront.current?.countryCode { storefront = code.uppercased() }
+        guard let online = OnlineBackend.shared as? SupabaseOnlineService else { return }
+        if let held = try? await online.storefrontRules() { rules = held }
+        if let storefront { try? await online.setStorefront(storefront) }
     }
 
     static func access(countryCode: String?) -> StoreAccess.Access {
-        let closed: StoreAccess.Access = .open(paidBoxes: false)
-        for code in [storefront, Locale.current.region?.identifier] where StoreAccess.access(adultConfirmed: true, countryCode: code) == closed {
-            return closed
-        }
-        return StoreAccess.access(adultConfirmed: true, countryCode: countryCode)
+        guard let storefront else { return StoreAccess.access(adultConfirmed: true, countryCode: countryCode) }
+        return .open(paidBoxes: StorefrontRules.rule(storefront, in: rules).paidBoxes)
     }
 
     static var paidBoxesAllowed: Bool { access(countryCode: nil) == .open(paidBoxes: true) }
+
+    static var lookTradeAllowed: Bool { StorefrontRules.rule(storefront, in: rules).lookTrade }
 }

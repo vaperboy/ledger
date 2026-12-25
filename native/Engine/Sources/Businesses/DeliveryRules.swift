@@ -52,10 +52,15 @@ public enum DeliveryRules {
     }
 
     public static func importParts(_ good: GoodID, price: Double) -> (goods: Double, freight: Double, customs: Double) {
+        let table = TradeRoutes.table
         let volume = GoodsMarket.good(good)?.volume ?? 0
-        let priceClass = GoodsMarket.good(good).flatMap { GoodsMarket.rules.kinds[$0.kind.rawValue] } ?? ""
-        let freight = CentRounding.cents(min(TradeRoutes.table.freight(volume: volume, price: price, distance: "regional"), price / 2))
-        let customs = CentRounding.cents(min(TradeRoutes.table.customs(priceClass: priceClass, price: price, distance: "regional"), price - freight))
+        let priceClass = GoodsMarket.kindClass(of: good)
+        let distance = GoodsMarket.importDistance
+        let carried = table.freight(volume: volume, price: 0, distance: distance)
+        let perUnitOfPrice = 1 + table.freight(volume: 0, price: 1, distance: distance) + table.customs(priceClass: priceClass, price: 1, distance: distance)
+        let base = max(0, price - carried) / perUnitOfPrice
+        let freight = CentRounding.cents(min(table.freight(volume: volume, price: base, distance: distance), price))
+        let customs = CentRounding.cents(min(table.customs(priceClass: priceClass, price: base, distance: distance), price - freight))
         return (CentRounding.cents(price - freight - customs), freight, customs)
     }
 

@@ -82,22 +82,8 @@ struct PlayerProfileView: View {
     }
 
     private func send(_ target: ReportTarget, _ reason: ReportReason, _ note: String) {
-        let service: any OnlineService = online.service
-        let id: String = target.id
-        let spec = WriteSpec(op: "report_player", args: ["p_target": .string(id), "p_reason": .string(reason.rawValue)], label: "Report",
-                             scope: "report:\(id)", overlay: nil, expect: nil,
-                             call: { () async throws -> JSONValue in
-                                 try await service.report(id, reason: reason, note: note)
-                                 return .null
-                             })
         Task {
-            switch await OnlineActions.shared.perform(spec) {
-            case .done:
-                store.tell("", "Report sent. Thank you.", tone: "good")
-                reportSent = true
-            case .rolledBack, .pending:
-                store.show("The report was not sent. Try again.", tone: "warn")
-            }
+            if await AuthorReports.send(.player(target.id, target.name), reason: reason, note: note, service: online.service, store: store) { reportSent = true }
         }
     }
 
@@ -185,6 +171,12 @@ struct PlayerProfileView: View {
         ProfileCollectionRow(itemIDs: data.collection)
         ProfileShelfStrip(defIDs: data.shelf, trophies: data.trophyCount)
         FunderProfileSection(playerID: playerID)
+        if let about = p.about {
+            Text(about).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center).frame(maxWidth: .infinity).accessibilityIdentifier("profile-about")
+        }
+        if let places = p.placesHeld, places > 0 {
+            Text(Figures.counted(places, "place held", "places held")).mbText(.caption, color: MB.inkFaint).frame(maxWidth: .infinity).accessibilityIdentifier("profile-places")
+        }
         if let list = p.companies, !list.isEmpty {
             OnlineGroup(title: "Companies and how they are doing") {
                 OnlineCompanyList(companies: Array(list.prefix(3)), looks: extras?.looks ?? [])
@@ -432,6 +424,8 @@ struct ReportTarget: Identifiable { var id: String; var name: String }
 struct ReportSheet: View {
     var target: ReportTarget
     var onSend: (ReportTarget, ReportReason, String) -> Void
+    var title: String = "Report player"
+    var onBlock: (() -> Void)? = nil
     @Environment(\.popupClose) private var popupClose
     @State private var reason: ReportReason?
     @State private var note = ""
@@ -446,13 +440,18 @@ struct ReportSheet: View {
             MBField(text: $note, placeholder: "Add detail (optional)")
             Text("If you send this, the report goes to the moderators with your name on it. \(target.name) is not told who reported them.").mbText(.caption, color: MB.inkSoft)
         }
-        .mbSheetTitle("Report player")
+        .mbSheetTitle(title)
         .mbSheetFooter {
             VStack(spacing: MB.Space.s) {
                 Button("Send report") {
                     if let r = reason { onSend(target, r, note); popupClose?() }
                 }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular)).disabled(reason == nil)
+                if let onBlock {
+                    Button("Block \(target.name)") { popupClose?(); onBlock() }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .accessibilityIdentifier("author-block")
+                }
                 Button("Cancel") { popupClose?() }.buttonStyle(MBQuietButtonStyle(role: .cancel))
             }
         }

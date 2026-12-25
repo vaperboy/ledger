@@ -27,7 +27,10 @@ public enum Stores {
         var space: Double
         var staffed: Double
         var equipped: Double
+        var ready = Stores.readySteps
     }
+
+    public static let readySteps = 3
 
     struct Plan {
         var stores: [Store] = []
@@ -112,6 +115,12 @@ public enum Stores {
             let space = bd.premisesM2 > 0 ? min(largestSize, m2 / bd.premisesM2) : size
             var store = Store(record: record, status: .trading, size: size, space: space, staffed: size, equipped: size)
             let left = readyWeek(record) - w.state.week
+            let lead = needsStaff ? staffNeed(bd, size: size).first : nil
+            let hasTeam: Bool = lead.map { need in
+                need.count == 0 || !(spareStaff[need.role] ?? []).isEmpty || everyone.contains { $0.role == need.role && $0.value(storeKey).int == record.ref.id }
+            } ?? true
+            let hasKit: Bool = countedEquipment(bd).allSatisfy { !$0.isRequired || equipmentNeed($0, size: size) == 0 || (spareEquipment[$0.id] ?? 0) > 0 }
+            store.ready = (isMove(record) || left > 0 ? 0 : 1) + (hasTeam ? 1 : 0) + (hasKit ? 1 : 0)
             if isMove(record) || left > 0 {
                 store.status = .fittingOut(weeksLeft: max(0, left))
                 out.stores.append(store)
@@ -168,6 +177,11 @@ public enum Stores {
             out.stores.append(store)
         }
         return out
+    }
+
+    public static func readiness(_ s: GameState, businessID: Int, data: GameData) -> [(building: AssetRef, ready: Int)] {
+        guard let co = s.company(businessID), let bd = data.catalog[co.type] else { return [] }
+        return plan(co, bd, World(state: s, data: data)).stores.map { (building: $0.record.ref, ready: $0.ready) }
     }
 
     public static func status(_ s: GameState, businessID: Int, building: AssetRef, data: GameData) -> Status {

@@ -14,6 +14,7 @@ struct MBChatMessage: Identifiable, Equatable, Codable {
     var vote: MBChatVote? = nil
     var day: Int = 0
     var delivery: Delivery = .local
+    var receipt: String? = nil
 }
 
 struct MBChatOffer: Equatable, Codable {

@@ -107,6 +107,7 @@ struct CompanySales: View {
             productsArea(s, cur)
             shortcutRow("Marketing", detail: s.marketing > 0 ? cur.compact(s.marketing) + " a week" : "No campaigns", icon: .bell,
                         trailing: s.marketing > 0 ? "" : "Start one", id: "sales-marketing") { store.openCompany(company.id, section: .marketing) }
+            if let discount = engine.discountRead(companyID: company.id) { CompanyDiscountCard(companyID: company.id, read: discount) }
             if s.supportsAddons && company.type != CarDealer.tradeID {
                 shortcutRow("Sale extras", detail: "", icon: .shield, trailing: "", id: "sales-addons") { store.push(.dealerAddons(company.id)) }
             }

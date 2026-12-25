@@ -18,6 +18,8 @@ public extension GameEngine {
 
     var canOpenLocations: Bool { levelOpen(.chain) }
 
+    func placeFigures(companyID: Int) -> [Int: PlaceFigures] { PlaceFigures.all(state, companyID: companyID, data: data) }
+
     func settlingLocations(companyID: Int) -> [(building: AssetRef, known: Double)] { Stores.settling(state, businessID: companyID) }
 
     @discardableResult

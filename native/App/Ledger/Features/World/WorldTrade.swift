@@ -37,6 +37,7 @@ struct WorldTradeSummary: ScreenSummary {
         var value: Double
     }
 
+    var buys: [Deal]
     var deals: [Deal]
     var quoted: Bool
     var short: [Short]
@@ -48,8 +49,13 @@ struct WorldTradeSummary: ScreenSummary {
         let home: Country = e.homeCountry
         let rows: [GoodsRowRead] = e.goodsRows(countryCode: home.code)
         var deals: [Deal] = []
+        var buys: [Deal] = []
         var quoted: Bool = false
         for row in rows {
+            if let offer = e.importOffers(row.good, to: home.code).first, let country = e.data.countries[offer.from], row.price - offer.landed > 0 {
+                buys.append(Deal(id: row.id, title: "Buy \(row.name.lowercased()) in \(country.name)", gain: row.price - offer.landed, home: row.price, there: offer.price,
+                                 freight: offer.freight, customs: offer.duty, net: offer.landed, days: offer.days))
+            }
             guard let best = e.exportQuotes(row.good, from: home.code).first, let country = e.data.countries[best.to] else { continue }
             quoted = true
             let gain: Double = best.net - row.price
@@ -58,6 +64,7 @@ struct WorldTradeSummary: ScreenSummary {
                               freight: best.freight, customs: best.duty, net: best.net, days: best.days))
         }
         deals.sort { (a: Deal, b: Deal) -> Bool in a.gain / max(1, a.home) > b.gain / max(1, b.home) }
+        buys.sort { (a: Deal, b: Deal) -> Bool in a.gain / max(1, a.home) > b.gain / max(1, b.home) }
         let short: [Short] = rows.filter { (r: GoodsRowRead) -> Bool in r.level == .scarce }
             .sorted { (a: GoodsRowRead, b: GoodsRowRead) -> Bool in a.wanted - a.made > b.wanted - b.made }
             .prefix(6)
@@ -80,7 +87,7 @@ struct WorldTradeSummary: ScreenSummary {
             let units: Int = one / max(0.000001, exchange.rate(home)) < 0.1 ? 100 : 1
             rates.append(Rate(id: country.currencyCode, units: units, value: one * Double(units)))
         }
-        return WorldTradeSummary(deals: Array(deals.prefix(6)), quoted: quoted, short: Array(short), duties: duties, rates: rates, homeName: home.name)
+        return WorldTradeSummary(buys: Array(buys.prefix(3)), deals: Array(deals.prefix(6)), quoted: quoted, short: Array(short), duties: duties, rates: rates, homeName: home.name)
     }
 }
 
@@ -90,19 +97,20 @@ struct WorldTradePage: View {
     var body: some View {
         if let s = store.summary("world.trade", { WorldTradeSummary.make($0) }) {
             MBScroll {
-                Text("Best deals for selling abroad from \(s.homeName) today, after freight and customs.")
+                Text("Best deals between \(s.homeName) and other countries today, after freight and customs.")
                     .mbText(.body, color: MB.inkSoft)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
-                if s.deals.isEmpty {
+                if s.deals.isEmpty && s.buys.isEmpty {
                     Text(s.quoted ? "No country pays more than at home today." : "Prices abroad show when you are online.")
                         .mbText(.body, color: MB.inkSoft)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .mbCard()
                         .accessibilityIdentifier("world-trade-empty")
                 }
-                ForEach(s.deals) { (d: WorldTradeSummary.Deal) in deal(d) }
-                if !s.deals.isEmpty {
+                ForEach(s.buys) { (d: WorldTradeSummary.Deal) in deal(d, buying: true) }
+                ForEach(s.deals) { (d: WorldTradeSummary.Deal) in deal(d, buying: false) }
+                if !s.deals.isEmpty || !s.buys.isEmpty {
                     Text("Prices move while goods travel. A big order moves them more.")
                         .mbText(.caption, color: MB.inkSoft)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -116,23 +124,23 @@ struct WorldTradePage: View {
         }
     }
 
-    private func deal(_ d: WorldTradeSummary.Deal) -> some View {
+    private func deal(_ d: WorldTradeSummary.Deal, buying: Bool) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 Text(d.title).mbText(.bodyStrong, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: MB.Space.s)
-                Text("Earn \(store.unitPrice(d.gain)) more each").mbText(.bodyStrong, color: MB.gain)
+                Text("\(buying ? "Save" : "Earn") \(store.unitPrice(d.gain)) \(buying ? "each" : "more each")").mbText(.bodyStrong, color: MB.gain)
             }
             Text("\(store.unitPrice(d.home)) at home, arrives in \(d.days) days").mbText(.caption, color: MB.inkSoft)
             line("Price there", store.unitPrice(d.there))
-            line("Freight", "\u{2212}" + store.unitPrice(d.freight))
-            line("Customs", "\u{2212}" + store.unitPrice(d.customs))
-            line("You get", store.unitPrice(d.net))
+            line("Freight", (buying ? "" : "\u{2212}") + store.unitPrice(d.freight))
+            line("Customs", (buying ? "" : "\u{2212}") + store.unitPrice(d.customs))
+            line(buying ? "You pay" : "You get", store.unitPrice(d.net))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("world-deal-\(d.id)")
+        .accessibilityIdentifier((buying ? "world-buy-" : "world-deal-") + d.id)
     }
 
     private func line(_ label: String, _ value: String) -> some View {

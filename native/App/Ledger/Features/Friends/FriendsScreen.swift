@@ -52,6 +52,7 @@ struct FriendsScreen: View {
         .overlay { flightLayer }
         .task(id: online.isSignedIn) { await reload() }
         .task(id: online.accountID) { await watchLive() }
+        .task(id: online.accountID) { if let me = online.accountID { ChatUnreadCounts.shared.start(accountID: me) } }
         .task(id: query) { await search() }
         .onAppear { FriendPresenceWatch.shared.begin() }
         .onDisappear { FriendPresenceWatch.shared.end() }
@@ -217,9 +218,20 @@ struct FriendsScreen: View {
                 }
             Button("Message") { openChat(p) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                .overlay(alignment: .topTrailing) { unreadBadge(p) }
+                .accessibilityValue(unread(p) > 0 ? "\(unread(p)) unread" : "")
                 .accessibilityIdentifier("friends-message-\(p.id)")
         }
         .transition(.opacity)
+    }
+
+    private func unread(_ p: PlayerProfile) -> Int {
+        online.accountID.map { (me: String) -> Int in ChatUnreadCounts.shared.count(.friend(me, p.id)) } ?? 0
+    }
+
+    @ViewBuilder private func unreadBadge(_ p: PlayerProfile) -> some View {
+        let n: Int = unread(p)
+        if n > 0 { MBBadge(count: n).offset(x: MB.Space.xs, y: -MB.Space.xs).allowsHitTesting(false) }
     }
 
     private func friendStatus(_ p: PlayerProfile, now: Date) -> String {
@@ -237,8 +249,8 @@ struct FriendsScreen: View {
     }
 
     private func chatScreen(_ f: PlayerProfile) -> some View {
-        let talk: MBTalk = MBTalkRouter.friendTalk(f, thread: thread?.messages ?? [])
-        let live: MBTalk? = thread.map { (t: ServerChatThread) -> MBTalk in MBTalkRouter.friendTalk(f, thread: t.messages) }
+        let talk: MBTalk = MBTalkRouter.friendTalk(f, thread: thread?.shown ?? [])
+        let live: MBTalk? = thread.map { (t: ServerChatThread) -> MBTalk in MBTalkRouter.friendTalk(f, thread: t.shown) }
         return TalkScreen(talk: talk, branch: TalkBranch(answer: { (o: MBChatOption) -> MBTalkStep? in answer(o, friend: f) },
                                                          sendText: { (text: String) in Task { await thread?.send(text) } },
                                                          report: { safety = f }), live: live)

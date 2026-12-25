@@ -57,7 +57,7 @@ struct MuseumScene: View {
                         MBIconView(.plus, size: MB.Icon.l, color: LateGameTones.gold)
                         Text("Empty spot").mbText(.caption, color: LateGameTones.gold)
                     }
-                    .frame(width: 130, height: 100)
+                    .frame(minWidth: 130, minHeight: 100)
                     .overlay { RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(LateGameTones.gold, style: StrokeStyle(lineWidth: 2, dash: [6, 4])) }
                     .accessibilityHidden(true)
                 }
@@ -157,6 +157,13 @@ struct MuseumPage: View {
                         } + (loans?.received ?? []).map { (l: MuseumLoan) -> MuseumItem in
                             MuseumItem(id: l.id, title: l.title, source: MuseumArt.thing(kind: l.kind, artItemID: l.artItemID), framed: l.kind == "art")
                         })
+                    }
+                    ForEach(loans?.received ?? []) { (l: MuseumLoan) in
+                        HStack(spacing: MB.Space.s) {
+                            Text(l.title + (l.name.map { ", lent by " + $0 } ?? "")).mbText(.caption, color: MB.inkSoft)
+                            Spacer(minLength: 0)
+                            AuthorSafetyButton(author: ContentAuthor(kind: .loan, ref: l.id, name: l.name ?? "this player"), compact: true)
+                        }
                     }
                 case .garage:
                     if read.cars.isEmpty {
@@ -455,6 +462,7 @@ struct MuseumVisitPage: View {
         }
         ForEach(m.loans ?? []) { (l: MuseumLoan) in
             MuseumLoanCard(title: l.title, line: "On loan from \(l.name ?? "a player") until \(MuseumLoanWords.day(l.until))")
+            AuthorSafetyButton(author: ContentAuthor(kind: .loan, ref: l.id, name: l.name ?? "this player"))
         }
     }
 

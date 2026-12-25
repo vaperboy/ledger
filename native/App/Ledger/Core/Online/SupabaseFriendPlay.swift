@@ -9,12 +9,21 @@ private struct RaceRow: Decodable {
     var id: String
     var name: String
     var growth: Double
+    var weeks: Int?
 }
 
 extension SupabaseOnlineService {
     func raceEntries(week: Int, day: Int, friends: [PlayerProfile]) async throws -> [RaceEntry] {
         let rows: [RaceRow] = try decode([RaceRow].self, try await rpcData("read_race", ["p_week": week]))
-        return rows.map { (r: RaceRow) -> RaceEntry in RaceEntry(id: r.id, name: r.name, growth: r.growth) }
+        return rows.map { (r: RaceRow) -> RaceEntry in RaceEntry(id: r.id, name: r.name, growth: r.growth, weeks: r.weeks) }
+    }
+
+    func waitingFriends() async throws -> [WaitingFriend] {
+        try decode([WaitingFriend].self, try await rpcData("friends_not_counted", read: true))
+    }
+
+    func raceStake(week: Int) async throws -> RaceStake {
+        try decode(RaceStake.self, try await rpcData("read_race_stake", ["p_week": week], read: true))
     }
 
     func groupContributions(week: Int, day: Int, friends: [PlayerProfile]) async throws -> [Double] {

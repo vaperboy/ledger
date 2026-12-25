@@ -58,6 +58,14 @@ public enum EventQueueRunner {
         return due.message.options.indices.first { (i: Int) -> Bool in !EventEngine.losesAWorker(due.message.options[i]) } ?? index
     }
 
+    public static func delegatedOption(_ s: inout GameState, due: DueEvent, quality: Double, data: GameData, context fc: FinanceContext) -> Int? {
+        let options = due.message.options
+        guard options.contains(where: { !$0["fx"].object.isEmpty }), let co = s.company(due.message.companyID), co.status.isLive else { return nil }
+        let country = fc.country(of: co, s)
+        let ctx = EventEngine.context(for: co, state: s, data: data, country: country)
+        return EventEngine.choose(co, options: options, ctx: ctx, quality: quality, random: &s.random, keepLastWorker: EventEngine.isLastWorker(s, co))
+    }
+
     public static func runHandler(_ name: String, _ s: inout GameState, due: DueEvent, data: GameData, context fc: FinanceContext) {
         switch name {
         case "shareholders": Shareholders.expired(&s, message: due.message, data: data, context: fc)

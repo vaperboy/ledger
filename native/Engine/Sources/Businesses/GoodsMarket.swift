@@ -23,7 +23,6 @@ public struct GoodsMarketRules: Codable, Equatable, Sendable {
     public var approach: Double
     public var smoothingDays: Double
     public var householdSpendingPerMillion: Double
-    public var importMarkupLow: Double
     public var importMarkupHigh: Double
     public var expressMarkup: Double
     public var deliveryDays: Int
@@ -260,17 +259,18 @@ public enum GoodsMarket {
         s.rest[key]?[id(good, countryCode)][Field.serverPrice].number != nil
     }
 
+    public static let importDistance = "regional"
+
+    public static func kindClass(of good: GoodID) -> String { Self.good(good).flatMap { rules.kinds[$0.kind.rawValue] } ?? "" }
+
+    public static func landedPrice(_ good: GoodID, _ price: Double) -> Double {
+        guard price > 0, priceClass(of: good) != nil else { return price }
+        let table = TradeRoutes.table
+        return price + table.freight(volume: Self.good(good)?.volume ?? 0, price: price, distance: importDistance) + table.customs(priceClass: kindClass(of: good), price: price, distance: importDistance)
+    }
+
     public static func importPrice(record: JSONValue, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {
-        return price(record: record, good, countryCode: countryCode, listPrice: listPrice) * importMarkup(record: record, good, countryCode: countryCode)
-    }
-
-    public static func importMarkup(record: JSONValue, _ good: GoodID, countryCode: String) -> Double {
-        let share = record[id(good, countryCode)][Field.serverImportShare].number ?? importShare(record: record, good, countryCode: countryCode)
-        return rules.importMarkupLow + (rules.importMarkupHigh - rules.importMarkupLow) * share
-    }
-
-    public static func standingOrderPrice(_ s: GameState, _ good: GoodID, countryCode: String, importPrice: Double) -> Double {
-        importPrice / importMarkup(record: s.rest[key] ?? .null, good, countryCode: countryCode) * rules.importMarkupHigh
+        landedPrice(good, price(record: record, good, countryCode: countryCode, listPrice: listPrice))
     }
 
     public static func importPrice(_ s: GameState, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {
@@ -278,7 +278,7 @@ public enum GoodsMarket {
     }
 
     public static func localPrice(_ s: GameState, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {
-        price(s, good, countryCode: countryCode, listPrice: listPrice) * rules.local.markup
+        landedPrice(good, price(s, good, countryCode: countryCode, listPrice: listPrice)) * rules.local.markup
     }
 
     public static let autoSellKey = "asl"

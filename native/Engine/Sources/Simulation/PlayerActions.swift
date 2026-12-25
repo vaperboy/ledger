@@ -15,6 +15,10 @@ public extension GameEngine {
         update { s, _, _ in OwnerAttention.stamp(&s, companyID: companyID) }
     }
 
+    mutating func notePayoff(_ kind: PayoffChoice, companyID: Int, wage: Double = 0, cost: Double = 0, days: Int = 0) {
+        update { s, _, _ in DayPayoff.record(&s, kind, companyID: companyID, wage: wage, cost: cost, days: days) }
+    }
+
     mutating func startCompany(tradeID: String, cityID: String, size: Double? = nil, name: String? = nil, countryCode: String? = nil,
                                quickSetup: Bool = true, allowRetired: Bool = false) -> Result<Int, CompanySetup.StartError> {
         var result: Result<Int, CompanySetup.StartError> = .failure(.notAllowedHere)

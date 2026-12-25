@@ -240,6 +240,7 @@ final class CityMapScene: Sendable {
     var traffic: [CityMapTrafficLine] = []
     var bare = false
     var tags: [CityMapTag] = []
+    var overview: CGImage?
 
     init(places: [CityPlaceRead], filtering: Bool, matches: (CityPlaceRead) -> Bool, price: (CityPlaceRead) -> String,
          light: CityMapLight, serial: Int, art: (CityPlaceRead, ArtSlot) -> ArtShape? = { _, _ in nil },

@@ -31,6 +31,7 @@ struct PlacesSummary: ScreenSummary {
         let trade: String = e.state.company(companyID)?.type ?? ""
         let fallbackKind: String? = e.tradeInfo(companyID: companyID)?.premisesKind
         let records = e.state.locationRecords(ofBusiness: companyID)
+        let own: [Int: PlaceFigures] = e.placeFigures(companyID: companyID)
         let manyCities: Bool = Set(lines.map { (l: BusinessLocations.Line) -> String in l.cityName }).count > 1
         let rows: [PlaceRow] = lines.enumerated().map { (pair: (offset: Int, element: BusinessLocations.Line)) -> PlaceRow in
             let l: BusinessLocations.Line = pair.element
@@ -38,16 +39,24 @@ struct PlacesSummary: ScreenSummary {
             var parts: [String] = []
             if l.isFlagship && lines.count > 1 { parts.append("Main") }
             if manyCities && !l.cityName.isEmpty { parts.append(l.cityName) }
+            let mine: PlaceFigures? = own[l.id]
             parts.append((l.owned ? "Owned" : "Rented") + ", \(Int(l.squareMetres.rounded())) m\u{00B2}")
+            if let seats = mine?.seats { parts.append("\(seats) seats") }
+            if !l.owned && mine?.profit != nil { parts.append("rent " + currency.compact(l.monthlyRent)) }
             var figure: String = l.owned ? "Owned" : currency.compact(l.monthlyRent)
             var note: String = l.owned ? "" : "a month"
+            if let profit = mine?.profit {
+                figure = (profit < 0 ? "-" : "+") + currency.compact(abs(profit))
+                note = "a month"
+            }
             var closed = false
             switch l.status {
             case .trading: break
             case .fittingOut(let weeks):
                 parts.append("Not open")
-                figure = "\(weeks)"
-                note = weeks == 1 ? "week to open" : "weeks to open"
+                parts.append(weeks == 1 ? "1 week to open" : "\(weeks) weeks to open")
+                figure = "\(mine?.ready ?? 0) of \(mine?.steps ?? Stores.readySteps)"
+                note = "ready"
             case .noStaff(let role):
                 parts.append("Needs a spare \(role.lowercased())")
                 (figure, note, closed) = ("Closed", "", true)

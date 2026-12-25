@@ -17,5 +17,5 @@ Ids come from `native/Engine/Sources/Simulation/PurchaseCatalog.swift`; prices a
 | 11 | com.ledger.plus.yearly | Auto-renewable, 1 week free | 24.99 | Magnate Plus, yearly | no |
 | 12 | com.ledger.pro.yearly | Auto-renewable | 39.99 | Magnate Pro, yearly | no |
 
-- Subscription groups in the test file: `plus` (10, 11) and `pro` (12). Plus and Pro in separate groups let one player hold both; the app hides the Pro subscription from Plus members. See risks.md.
+- Subscription groups in the test file: `plus` (10, 11) and `pro` (12). Plus and Pro in separate groups let one player hold both; the app hides the Pro subscription from Plus members. Put all three in one group in App Store Connect ([checklist.md](checklist.md)).
 - Each purchase needs a name, a description and one review screenshot, and all must be attached to the first version.

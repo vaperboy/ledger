@@ -135,6 +135,8 @@ struct MarketBargainsPage: View {
     @State private var loaded = false
     @State private var problem: String?
     @State private var pending: PendingAction?
+    @State private var picked: CityBargainRead.Item?
+    @State private var units = 1.0
 
     private struct Seller: Identifiable {
         var id: String
@@ -226,6 +228,7 @@ struct MarketBargainsPage: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s), GridItem(.flexible())], alignment: .leading, spacing: MB.Space.s) {
                 ForEach(seller.items) { (item: CityBargainRead.Item) in tile(item) }
             }
+            if let picked, seller.items.contains(where: { $0.id == picked.id }) { part(picked) }
         }
     }
 
@@ -258,19 +261,46 @@ struct MarketBargainsPage: View {
         .accessibilityIdentifier("bargain-\(item.id)")
     }
 
+    private func part(_ item: CityBargainRead.Item) -> some View {
+        let count: Int = min(item.quantity, max(1, Int(units)))
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(name(item)).mbFace(14, 800, MB.ink)
+            HStack {
+                Text("\(count) of \(item.quantity)").mbFace(13, 600, MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                MBStepper(value: $units, range: 1...Double(item.quantity), label: "How many to buy")
+                    .accessibilityIdentifier("bargain-quantity")
+            }
+            Button("Buy \(count) for \(money(item.unitPrice * Double(count)))") { confirm(item, count: count) }
+                .buttonStyle(MBPrimaryButtonStyle())
+                .accessibilityIdentifier("bargain-buy-part")
+        }
+        .padding(MB.Space.l)
+        .mbCard(lift: .flat)
+    }
+
     private func ask(_ item: CityBargainRead.Item) {
-        let total: Double = item.unitPrice * Double(item.quantity)
-        pending = PendingAction(title: "Buy for " + money(total), message: "\(name(item)). You pay the server now.", button: "Buy", alwaysAsk: true) {
-            buy(item)
+        guard item.quantity == 1 else {
+            picked = item
+            units = Double(item.quantity)
+            return
+        }
+        confirm(item, count: 1)
+    }
+
+    private func confirm(_ item: CityBargainRead.Item, count: Int) {
+        pending = PendingAction(title: "Buy for " + money(item.unitPrice * Double(count)), message: "\(name(item)). You pay the server now.", button: "Buy", alwaysAsk: true) {
+            buy(item, count: count)
         }
     }
 
-    private func buy(_ item: CityBargainRead.Item) {
+    private func buy(_ item: CityBargainRead.Item, count: Int) {
         guard let online else { return }
         let requestID: String = RequestKey.make()
         Task {
             do {
-                _ = try await online.service.cityBargainBuy(listingID: item.id, quantity: item.quantity, requestID: requestID)
+                _ = try await online.service.cityBargainBuy(listingID: item.id, quantity: count, requestID: requestID)
+                picked = nil
                 await online.bookSettlements(store: store)
                 problem = nil
                 MBHaptics.play(.outcomeGood)

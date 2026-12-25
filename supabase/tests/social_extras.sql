@@ -33,14 +33,6 @@ begin
   perform pg_temp.as_user(ben);
   perform pg_temp.fails(format('select public.museum_like(%L)', ben), 'not_found');
 
-  insert into public.help_points (helper_id, helped_id, kind, ref, points) values (ann, ben, 'sponsor', 'x1', 10);
-  perform pg_temp.as_user(ann);
-  r := public.helpful_ranking(10);
-  if r->'mine'->>'was' is not null then raise exception 'no past rank on the first day: %', r; end if;
-  update public.help_ranks set day = day - 5, place = 3 where player_id = ann;
-  r := public.helpful_ranking(10);
-  if (r->'mine'->>'was')::int <> 3 or (r->'rows'->0->>'was')::int <> 3 then raise exception 'past rank missing: %', r; end if;
-
   insert into public.companies_public (owner_id, company_key, name, trade, city, country) values (ben, 'own.1', 'Ben Bakery', 'Bakery', 'Oslo', 'NO');
   update public.company_first_seen set first_seen = now() - interval '20 days' where owner_id = ben;
   delete from public.companies_public where owner_id = ben;

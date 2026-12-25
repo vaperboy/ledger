@@ -49,7 +49,7 @@ final class Entitlements {
         }
     }
 
-    private var now: Date { max(Date(), clockSeen) }
+    var now: Date { max(Date(), clockSeen) }
 
     private func noteClock() {
         clockSeen = now

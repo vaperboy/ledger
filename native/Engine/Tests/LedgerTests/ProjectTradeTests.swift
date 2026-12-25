@@ -71,6 +71,39 @@ final class ProjectTradeTests: XCTestCase {
         return (r, e, id)
     }
 
+    func testSellingOneUnitNowTakesTenPercentLessOnceAWeek() throws {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3)
+        var id = 0
+        e.update { s, data, ctx in
+            Ledger.move(&s, 2_000_000_000, why: "Test funds")
+            guard case .success(let i) = CompanySetup.create(&s, tradeID: "realdev", cityID: s.player.cityID, data: data, context: ctx) else { return }
+            id = i
+            Payments.injectCash(&s, companyID: i, amount: 100_000_000)
+            _ = CompanySetup.quickSetup(&s, companyID: i, data: data)
+        }
+        for _ in 0..<200 where e.state.company(id)?.status != .open { e.nextDay() }
+        XCTAssertEqual(e.startDevelopment(companyID: id, size: 1, financed: false), .started)
+        let project = try XCTUnwrap(ProjectDeveloper.projects(try XCTUnwrap(e.state.company(id))).first)
+        XCTAssertNil(e.developmentQuickPrice(companyID: id, projectID: project.id))
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            var model = s.companies[i].value(CompanyKey.tradeModel)
+            model["proj"] = .array(model["proj"].array.map { one in
+                var p = one.object
+                p["st"] = .string("sell")
+                return .object(p)
+            })
+            s.companies[i].set(CompanyKey.tradeModel, model)
+        }
+        let price = try XCTUnwrap(e.developmentQuickPrice(companyID: id, projectID: project.id))
+        XCTAssertEqual(price, jsRound(project.unitPrice * e.state.economy.housing * 0.9), accuracy: 1)
+        let cash = e.state.cash
+        XCTAssertEqual(e.sellDevelopmentUnit(companyID: id, projectID: project.id), price)
+        XCTAssertEqual(e.state.cash, cash + price, accuracy: 2)
+        XCTAssertEqual(ProjectDeveloper.projects(try XCTUnwrap(e.state.company(id))).first?.sold, 1)
+        XCTAssertNil(e.sellDevelopmentUnit(companyID: id, projectID: project.id))
+    }
+
     func testEveryProjectTradeRunsAndKeepsTheBooks() throws {
         for t in Self.trades {
             let (r, e, id) = try Self.play(t, seed: 21, years: 1)

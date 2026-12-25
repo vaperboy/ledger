@@ -143,7 +143,31 @@ struct PlanOptions: View {
     private typealias Plan = StorePlan
     private var founderOnSale: Bool { PlanPerks.founderOnSale(season: season.pass.seasonNumber) }
 
-    var body: some View { options(plan) }
+    var body: some View {
+        if let overlap { overlapNote(overlap) }
+        options(plan)
+    }
+
+    private var overlap: PlanOverlap? {
+        switch plan {
+        case .plus: return PlanOverlap.buyingPlus(ent.effective, now: ent.now)
+        case .pro: return PlanOverlap.buyingPro(ent.effective, now: ent.now)
+        case .founder: return nil
+        }
+    }
+
+    private func overlapNote(_ overlap: PlanOverlap) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(overlap.note).mbText(.caption, color: MB.brass).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("plans-overlap")
+            if overlap.canManage {
+                Button("Manage subscriptions") { Task { await ent.manageSubscription() } }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .accessibilityIdentifier("plans-overlap-manage")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
     static func perks(_ p: StorePlan) -> [String] {
         switch p {

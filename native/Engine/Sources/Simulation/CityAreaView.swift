@@ -25,6 +25,7 @@ public struct CityAreaView: Sendable {
     let typicalFootfall: Int
     let typicalPricePerM2: Int
     private let sources: [String]
+    private let spots: [String: Int]
 
     public init(read: CityMapRead, map: CityNeighbourhood? = nil, built: [String: CityBuiltExtra] = [:], rise: [String: Int] = [:], plaqueStreet: String? = nil, week: Int = 0) {
         self.read = read
@@ -42,7 +43,10 @@ public struct CityAreaView: Sendable {
         typicalPricePerM2 = middle(read.places.map { Self.pricePerM2($0) })
         let loud = Set(AreaTuning.bundled.environment.noise.keys).union(AreaTuning.bundled.environment.smoke.keys)
         sources = read.places.filter { found in Self.category(found, built[found.id]).map { loud.contains($0) } == true }.map(\.id)
+        spots = Dictionary(read.places.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
     }
+
+    private func held(_ id: String) -> CityPlaceRead? { spots[id].map { read.places[$0] } }
 
     static func pricePerM2(_ found: CityPlaceRead) -> Int { found.landValue / max(1, found.place.landM2) }
 
@@ -98,7 +102,7 @@ public struct CityAreaView: Sendable {
 
     public func air(_ id: String) -> AreaAir {
         let loud: [AreaNeighbour] = sources.compactMap { (source: String) -> AreaNeighbour? in
-            guard source != id, let other = read.place(source), let distance = map.distance(id, source), distance <= AreaTuning.bundled.environment.reach else { return nil }
+            guard source != id, let distance = map.distance(id, source), distance <= AreaTuning.bundled.environment.reach, let other = held(source) else { return nil }
             return neighbour(other, distance: distance)
         }
         return AreaEnvironment.air(loud + parks(near: id))
@@ -110,7 +114,7 @@ public struct CityAreaView: Sendable {
     }
 
     public func site(_ id: String) -> AreaSite? {
-        guard let found = read.place(id) else { return nil }
+        guard let found = held(id) else { return nil }
         let place = found.place
         return AreaSite(key: CityHash.text(id), blockKey: CityHash.text("\(place.area.rawValue).\(place.block)"), area: place.area.rawValue,
                         category: Self.category(found, built[id]), landM2: place.landM2, waterDistance: ground(.water, from: id),
@@ -123,7 +127,7 @@ public struct CityAreaView: Sendable {
     }
 
     public func traffic(_ id: String) -> AreaTrafficReading {
-        guard let spot = centre(id), let place = read.place(id)?.place else { return AreaTrafficReading() }
+        guard let spot = centre(id), let place = held(id)?.place else { return AreaTrafficReading() }
         return AreaTraffic.reading(blockKey: CityHash.text("\(place.area.rawValue).\(place.block)"),
                                    bridgeDistance: map.plan.crossings.map { away(spot, $0) }.min(),
                                    railDistance: map.plan.rails.flatMap { $0 }.map { away(spot, $0) }.min(),
@@ -131,7 +135,7 @@ public struct CityAreaView: Sendable {
     }
 
     func shops(onStreetOf id: String) -> [AreaShop] {
-        guard let here = read.place(id) else { return [] }
+        guard let here = held(id) else { return [] }
         let street = Self.street(here.place.address)
         return read.places.compactMap { (found: CityPlaceRead) -> AreaShop? in
             guard let trade = found.holder?.trade, Self.street(found.place.address) == street else { return nil }
@@ -141,12 +145,12 @@ public struct CityAreaView: Sendable {
     }
 
     public func streetName(_ id: String) -> String? {
-        guard let here = read.place(id), let theme = AreaStreets.theme(shops(onStreetOf: id)) else { return nil }
+        guard let here = held(id), let theme = AreaStreets.theme(shops(onStreetOf: id)) else { return nil }
         return "\(theme.name) on \(Self.street(here.place.address))"
     }
 
     public func riseLevel(_ id: String) -> Int {
-        read.place(id).map { rise[Self.street($0.place.address)] ?? 0 } ?? 0
+        held(id).map { rise[Self.street($0.place.address)] ?? 0 } ?? 0
     }
 
     public func riseInput(street: String, renovated: Int) -> AreaRiseInput? {
@@ -171,18 +175,18 @@ public struct CityAreaView: Sendable {
     }
 
     public func valuePercent(_ id: String) -> Int {
-        guard let found = read.place(id) else { return 100 }
+        guard let found = held(id) else { return 100 }
         let category = Self.category(found, built[id]) ?? ""
         return min(125, max(70, AreaEnvironment.valuePercent(category, air: air(id)) * AreaRise.valuePercent(level: riseLevel(id)) / 100))
     }
 
     public func loanPercent(_ id: String) -> Int {
-        let footfall = typicalFootfall > 0 ? (read.place(id)?.place.footfall ?? typicalFootfall) * 100 / typicalFootfall : 100
+        let footfall = typicalFootfall > 0 ? (held(id)?.place.footfall ?? typicalFootfall) * 100 / typicalFootfall : 100
         return AreaRisk.loanValuePercent(risk(id), footfallPercent: min(200, footfall), homeValuePercent: valuePercent(id))
     }
 
     public func reasons(_ id: String) -> [AreaReason] {
-        guard let found = read.place(id) else { return [] }
+        guard let found = held(id) else { return [] }
         let footfall = typicalFootfall > 0 ? found.place.footfall * 100 / typicalFootfall : 100
         let price = typicalPricePerM2 > 0 ? Self.pricePerM2(found) * 100 / typicalPricePerM2 : 100
         let street = Self.street(found.place.address)
@@ -192,7 +196,7 @@ public struct CityAreaView: Sendable {
     }
 
     public func rating(_ layer: AreaLayer, _ id: String, money: Double) -> AreaRating {
-        guard let found = read.place(id) else { return .neutral }
+        guard let found = held(id) else { return .neutral }
         let holder: String? = found.status == .free ? nil : found.status == .mine ? "me" : "other"
         let place = AreaMapPlace(footfall: found.place.footfall, typicalFootfall: typicalFootfall, price: found.price,
                                  pricePerM2: Self.pricePerM2(found), typicalPricePerM2: typicalPricePerM2,

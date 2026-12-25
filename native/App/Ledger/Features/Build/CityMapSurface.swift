@@ -50,6 +50,7 @@ struct CityMapSurface: UIViewRepresentable {
     var vans: [CityVan] = []
     var marks: [String: CityVanMark] = [:]
     var ring: Double? = nil
+    var keeps: CityKey? = nil
     var pick: (String?) -> Void
 
     func makeCoordinator() -> CityMapCoordinator { CityMapCoordinator() }
@@ -65,6 +66,7 @@ struct CityMapSurface: UIViewRepresentable {
     func updateUIView(_ view: CityMapScrollView, context: Context) {
         context.coordinator.pick = pick
         view.ring = ring
+        view.keeps = keeps
         view.show(scene, selection: selection, aim: aim)
         view.pin(pins)
         view.drive(vans, marks: marks)
@@ -78,6 +80,12 @@ struct CityMapSurface: UIViewRepresentable {
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { view?.canvas }
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) { view?.settleMarker() }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) { if !decelerate { view?.keepViewSoon() } }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { view?.keepViewSoon() }
+
+    func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) { self.view?.keepViewSoon() }
 
     @objc func tapped(_ gesture: UITapGestureRecognizer) {
         guard let view, let scene = view.scene else { return }
@@ -95,6 +103,9 @@ final class CityMapScrollView: UIScrollView {
     let canvas = UIView()
     private var tiles = CityMapTiles()
     private var under: CityMapTiles?
+    private let sketch = CALayer()
+    var keeps: CityKey?
+    private var keeping: Task<Void, Never>?
     private let marker = CAShapeLayer()
     private let reach = CAShapeLayer()
     var ring: Double?
@@ -125,6 +136,8 @@ final class CityMapScrollView: UIScrollView {
         marker.lineJoin = .round
         reach.fillColor = CityMapTones.colour(CityMapTones.glassLit, alpha: 0.14)
         reach.strokeColor = CityMapTones.colour(CityMapTones.lineYellow)
+        sketch.contentsGravity = .resize
+        canvas.layer.addSublayer(sketch)
         canvas.layer.addSublayer(tiles)
         canvas.layer.addSublayer(reach)
         canvas.layer.addSublayer(rim)
@@ -211,6 +224,12 @@ final class CityMapScrollView: UIScrollView {
                 pendingAim = aim
                 tiles.setNeedsDisplay()
             }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            sketch.frame = CGRect(origin: .zero, size: next.size)
+            if let overview = next.overview { sketch.contents = overview }
+            CATransaction.commit()
+            keepViewSoon()
         }
         selection = chosen
         if aim.serial != aimed { pendingAim = aim }
@@ -233,6 +252,21 @@ final class CityMapScrollView: UIScrollView {
         let offset = CGPoint(x: target.x * zoomScale - bounds.width / 2, y: target.y * zoomScale - bounds.height * 0.42)
         let limit = CGPoint(x: max(0, contentSize.width - bounds.width), y: max(0, contentSize.height - bounds.height))
         setContentOffset(CGPoint(x: min(max(offset.x, 0), limit.x), y: min(max(offset.y, 0), limit.y)), animated: false)
+    }
+
+    func keepViewSoon() {
+        keeping?.cancel()
+        keeping = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled, let self, let key = self.keeps, let scene = self.scene, !scene.bare,
+                  self.bounds.width > 0, self.bounds.height > 0, self.zoomScale > 0 else { return }
+            let zoom: CGFloat = self.zoomScale
+            let rect = CGRect(x: self.contentOffset.x / zoom, y: self.contentOffset.y / zoom, width: self.bounds.width / zoom, height: self.bounds.height / zoom)
+            let density: CGFloat = max(self.traitCollection.displayScale, 1)
+            Task.detached(priority: .utility) {
+                if let image = CityMapOverview.picture(of: scene, rect: rect, zoom: zoom, density: density) { CityMapLastView.save(image, key: key) }
+            }
+        }
     }
 
     func pin(_ pins: [CityJobPin]) {

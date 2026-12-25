@@ -25,6 +25,7 @@ protocol FundingService: Sendable {
     func fundingOwner(place: String) async throws -> CityFunderBadge?
     func companyCard(place: String) async throws -> CityCompanyCard?
     func fundingFriendStates(ref: String) async throws -> [CityFriendState]
+    func fundingFriendTowns() async throws -> [String: String]
     func fundingTell(ref: String, friend: String) async throws
     func fundingStart(place: String, kind: String, floors: Int, audience: String) async throws
     func fundingCancel(venture: String) async throws
@@ -39,6 +40,7 @@ extension FundingService {
     func fundingOwner(place: String) async throws -> CityFunderBadge? { throw OnlineError.offline }
     func companyCard(place: String) async throws -> CityCompanyCard? { throw OnlineError.offline }
     func fundingFriendStates(ref: String) async throws -> [CityFriendState] { throw OnlineError.offline }
+    func fundingFriendTowns() async throws -> [String: String] { throw OnlineError.offline }
     func fundingTell(ref: String, friend: String) async throws { throw OnlineError.offline }
     func fundingStart(place: String, kind: String, floors: Int, audience: String) async throws { throw OnlineError.offline }
     func fundingCancel(venture: String) async throws { throw OnlineError.offline }
@@ -75,6 +77,10 @@ extension SupabaseOnlineService {
 
     func fundingOwner(place: String) async throws -> CityFunderBadge? {
         try decode(CityFunderBadge?.self, try await rpcData("funding_owner", ["p_place": place], read: true))
+    }
+
+    func fundingFriendTowns() async throws -> [String: String] {
+        try decode([String: String].self, try await rpcData("funding_friend_towns", read: true))
     }
 
     func companyCard(place: String) async throws -> CityCompanyCard? {

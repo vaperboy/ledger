@@ -224,6 +224,7 @@ public extension GameEngine {
         defer {
             if outcome == .hired, let id = companyID {
                 markOwnerAction(id)
+                if case .worker = post { notePayoff(.hire, companyID: id, wage: monthlyWage) }
                 if terms.staffFlat != nil, let index = state.companyIndex(id) {
                     let seen = self
                     update { s, d, _ in s.refreshCityFootfall(companies: [index], data: d, engine: seen) }

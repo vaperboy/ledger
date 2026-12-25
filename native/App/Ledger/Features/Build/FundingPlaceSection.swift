@@ -83,6 +83,7 @@ struct OtherCompanyCard: View {
                     .mbText(.caption, color: MB.inkSoft).lineLimit(2)
             }
             if let badge { FunderCompanyBlock(badge: badge) }
+            AuthorSafetyButton(author: .player(card.ownerID, card.owner ?? "this player", about: card.name))
             HStack(alignment: .top, spacing: MB.Space.m) {
                 if let rating = card.rating, let count = card.ratings, count > 0 {
                     CityServiceFigure(value: "\(rating.formatted(.number.precision(.fractionLength(1)))) of 5", label: count == 1 ? "1 review" : "\(count) reviews")
@@ -127,6 +128,7 @@ struct FundingStartScreen: View {
     @State private var friendsOnly = true
     @State private var sending = false
     @State private var started: String?
+    @State private var quote: CityVentureQuote?
 
     private static let kinds: [(String, String)] = [
         ("house", "House"), ("apartments", "Flats"), ("mansion", "Mansion"), ("shop", "Shopping centre"), ("restaurant", "Restaurant"),
@@ -181,6 +183,20 @@ struct FundingStartScreen: View {
         HStack(spacing: MB.Space.s) {
             FundingButton(label: "Friends only", filled: friendsOnly, id: "funding-friends") { friendsOnly = true }
             FundingButton(label: "Everyone", filled: !friendsOnly, id: "funding-everyone") { friendsOnly = false }
+        }
+        VStack(spacing: 0) {
+            if let quote {
+                FundingRow(title: "The city\u{2019}s price", detail: "Building work", value: store.amount(Double(quote.cost))) { FundingIcon(icon: .tag) }
+                FundingRow(title: "To be raised", detail: "From the people who lend", value: store.amount(Double(quote.loan)), ruled: false) { FundingIcon(icon: .team) }
+            } else {
+                BuildNote(text: "Asking the city for its price.")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("funding-quote")
+        .task(id: "\(kind).\(floors)") {
+            quote = nil
+            quote = try? await OnlineBackend.shared.ventureQuote(place: placeID, kind: kind, floors: floors, builder: false)
         }
         FundingButton(label: "Start collecting", id: "funding-start") { start() }
             .disabled(sending)

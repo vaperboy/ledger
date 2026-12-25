@@ -36,6 +36,7 @@ public extension GameEngine {
             if let co = s.company(companyID), !SalesItems.helper(s, co).isOwner { SalesItems.setPricesTakenBack(&s, companyID: companyID, true) }
         }
         if !result.isRefused { tutorialAdvance(from: .setPrice) }
+        if result.didChange { notePayoff(.price, companyID: companyID) }
         return result
     }
 
@@ -60,7 +61,7 @@ public extension GameEngine {
     @discardableResult
     mutating func setItemDiscount(companyID: Int, itemID: String, percent: Double, weeks: Int) -> SettingResult {
         let data = self.data
-        return applySetting(refuse: { s in
+        let result = applySetting(refuse: { s in
             if let why = SalesItems.refusal(s, companyID: companyID, itemID: itemID, data: data) { return why }
             guard percent.isFinite, percent >= 0 else { return "A discount cannot be negative." }
             if percent > 0 {
@@ -74,13 +75,15 @@ public extension GameEngine {
             SalesItems.setDiscount(&s, companyID: companyID, itemID: itemID, percent: percent, weeks: weeks, data: d)
             if percent > 0, let i = s.companyIndex(companyID) { s.companies[i].set("chose", 1) }
         }
+        if result.didChange { notePayoff(.price, companyID: companyID) }
+        return result
     }
 
     @discardableResult
     mutating func addSalesItem(companyID: Int, name: String, isService: Bool) -> SettingResult {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let data = self.data
-        return applySetting(refuse: { s in
+        let result = applySetting(refuse: { s in
             if let why = SalesItems.refusal(s, companyID: companyID, itemID: nil, data: data) { return why }
             guard !clean.isEmpty, clean.count <= 40 else { return "Give it a name of up to 40 letters." }
             guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return nil }
@@ -92,6 +95,8 @@ public extension GameEngine {
         }, probe: { $0.companySnapshot(companyID) }) { s, d, _ in
             SalesItems.add(&s, companyID: companyID, name: clean, isService: isService, data: d)
         }
+        if result.didChange { notePayoff(.item, companyID: companyID) }
+        return result
     }
 
     @discardableResult
