@@ -34,7 +34,7 @@ declare
   ann uuid := pg_temp.mk('Ann Owner'); ben uuid := pg_temp.mk('Ben Buyer'); cat uuid := pg_temp.mk('Cat Buyer'); lid uuid; one uuid; two uuid;
 begin
   insert into public.company_listings (owner_id, company_key, company_id, company_name, trade, country, currency, value, ask, snapshot, expires_at, share, ownership)
-    values (ann, 'own.C1', 1, 'Shit Cafe', 'cafe', 'NO', 'NOK', 100000, 100000, '{}', now() + interval '7 days', 1, 1) returning id into lid;
+    values (ann, 'own.C1', 1, 'www.spam.example', 'cafe', 'NO', 'NOK', 100000, 100000, '{}', now() + interval '7 days', 1, 1) returning id into lid;
   perform pg_temp.as_user(ben);
   insert into public.company_offers (listing_id, buyer_id, price, status, tax_paid, hold) values (lid, ben, 90000, 'pending', 0, 0) returning id into one;
   if pg_temp.got(ann) <> array['New bid for your business | Open Marketplace to answer it. | mylistings'] or pg_temp.got(ben) <> '{}' then
