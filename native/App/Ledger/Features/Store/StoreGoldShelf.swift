@@ -3,6 +3,19 @@ import Countries
 import StoreKit
 import Simulation
 
+extension PurchaseManager {
+    func priceText(_ item: PurchaseItem) -> String {
+        price(item) ?? (catalogLoaded ? "Unavailable" : "\u{2026}")
+    }
+
+    func extraGold(_ pack: GoldPack) -> Int? {
+        guard let base = GoldStore.packs.min(by: { $0.gold < $1.gold }), base.id != pack.id,
+              let price = products[PurchaseCatalog.productID(.goldPack(pack.id))]?.price,
+              let basePrice = products[PurchaseCatalog.productID(.goldPack(base.id))]?.price else { return nil }
+        return GoldCompare.extraPercent(gold: pack.gold, price: price, baseGold: base.gold, basePrice: basePrice)
+    }
+}
+
 struct StoreGoldShelf: View {
     @Environment(PurchaseManager.self) private var purchases
     @Environment(\.popupClose) private var popupClose
@@ -31,23 +44,9 @@ struct StoreGoldShelf: View {
         }
     }
 
-    private func priceText(_ pack: GoldPack) -> String {
-        purchases.price(.goldPack(pack.id)) ?? (purchases.catalogLoaded ? "Unavailable" : "\u{2026}")
-    }
-
     private func buy(_ pack: GoldPack) {
         MBHaptics.play(.tick)
         purchases.request(.goldPack(pack.id), leaving: popupClose)
-    }
-
-    private func money(_ pack: GoldPack) -> Decimal? {
-        purchases.products[PurchaseCatalog.productID(.goldPack(pack.id))]?.price
-    }
-
-    private func extraPercent(_ pack: GoldPack) -> Int? {
-        guard let base = GoldStore.packs.min(by: { $0.gold < $1.gold }), base.id != pack.id,
-              let price = money(pack), let basePrice = money(base) else { return nil }
-        return GoldCompare.extraPercent(gold: pack.gold, price: price, baseGold: base.gold, basePrice: basePrice)
     }
 
     private func blocked(_ pack: GoldPack) -> Bool {
@@ -57,7 +56,7 @@ struct StoreGoldShelf: View {
     private func tile(_ pack: GoldPack, first: Bool) -> some View {
         let total: String = StoreText.gold(GoldStore.totalGold(pack, firstPurchase: first))
         let doubled: String = first ? "\(pack.gold.whole) + \(GoldStore.firstPurchaseBonus(pack).whole) first time" : ""
-        let extra: Int? = extraPercent(pack)
+        let extra: Int? = purchases.extraGold(pack)
         return Button { buy(pack) } label: {
             VStack(spacing: MB.Space.xs) {
                 GoldPackPicture(pack: pack, size: 66)
@@ -65,7 +64,7 @@ struct StoreGoldShelf: View {
                 if !doubled.isEmpty { Text(doubled).storeText(.note, MBStoreTone.gold).lineLimit(2).minimumScaleFactor(0.7) }
                 if let extra { Text(Figures.percentPoints(Double(extra), decimals: 0) + " more gold").storeText(.note, MBStoreTone.soft).lineLimit(2).minimumScaleFactor(0.7) }
                 Spacer(minLength: 0)
-                Text(priceText(pack)).storeText(.name, MBStoreTone.goldInk)
+                Text(purchases.priceText(.goldPack(pack.id))).storeText(.name, MBStoreTone.goldInk)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .padding(.horizontal, MB.Space.xxs)
                     .frame(maxWidth: .infinity, minHeight: 32)
@@ -79,7 +78,7 @@ struct StoreGoldShelf: View {
         }
         .buttonStyle(MBPressStyle())
         .disabled(blocked(pack))
-        .accessibilityLabel([total, priceText(pack), doubled, extra.map { GoldCompare.line($0) } ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityLabel([total, purchases.priceText(.goldPack(pack.id)), doubled, extra.map { GoldCompare.line($0) } ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityIdentifier("pack-" + pack.id)
     }
 }

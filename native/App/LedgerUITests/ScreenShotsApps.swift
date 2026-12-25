@@ -69,10 +69,10 @@ extension ScreenShotsTests {
             appOpen = goTab("Store")
             return ok(appOpen, "no Store tab")
         }
-        for door in ["looks", "boxes", "gold", "plans"] {
+        for door in ["cards", "looks", "offers", "boxes", "gold", "plans"] {
             screen("store-shelf-" + door) {
                 guard storeTop() else { return "no Store tab" }
-                return ok(tapID("store-door-" + door, wait: 3), "no door for " + door)
+                return ok(tapID("store-door-" + door, wait: 3, search: true), "no door for " + door)
             }
         }
         act { _ = storeTop() }
@@ -83,12 +83,12 @@ extension ScreenShotsTests {
             return ok(tapMid("box-info"), "no odds row")
         }
         screen("store-buy-confirm") {
-            guard storeTop(), tapID("store-door-looks", wait: 3) else { return "no Looks door" }
+            guard storeTop(), tapID("store-door-looks", wait: 3, search: true) else { return "no Looks door" }
             guard seek(drags: 14, { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id.hasPrefix("skin-") }) else { return "no look to open" }
             return ok(tapMid("look-buy"), "no gold look left to buy")
         }
         popup("store-plan-options") {
-            guard storeTop(), tapID("store-door-plans", wait: 3) else { return "no Plans door" }
+            guard storeTop(), tapID("store-door-plans", wait: 3, search: true) else { return "no Plans door" }
             return ok(tapMid("plan-plus"), "no Plus plan tile")
         }
     }

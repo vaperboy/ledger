@@ -3,7 +3,7 @@ import Simulation
 import GameCore
 
 enum StorePage: String, Hashable {
-    case looks, offers, boxes, freeGold, swap, plans, pass, rules, more, friends
+    case looks, cards, offers, boxes, freeGold, swap, plans, pass, rules, more, friends
 }
 
 struct StorePageFrame<Content: View>: View {
@@ -59,6 +59,7 @@ struct StoreSubPage: View {
     var body: some View {
         switch page {
         case .looks: StoreLooksPage()
+        case .cards: StoreLooksPage(part: .cards)
         case .offers: StoreLooksPage(part: .offers)
         case .boxes: StoreBoxesPage()
         case .freeGold: StoreFreeGoldPage()
@@ -158,7 +159,6 @@ struct StoreBoxesPage: View {
             if !stock.isEmpty {
                 StoreReadyBoxes(stock: stock, openAll: { shop.openAll(paidAllowed: paidAllowed) }, see: see)
             }
-            event
             MBSegmented(selection: $part, items: Part.allCases, title: { (p: Part) -> String in p.rawValue }, style: .tabs, label: "Kind of box", identifier: { (p: Part) -> String in "store-boxes-" + p.rawValue })
             switch part {
             case .boxes:
@@ -182,13 +182,6 @@ struct StoreBoxesPage: View {
             }
         }
         .storeShop(shop)
-    }
-
-    @ViewBuilder private var event: some View {
-        if let set = EventBoxes.currentSet(), let first = session.eventBoxes.min(by: { $0.kind.price < $1.kind.price }),
-           let lead = session.eventBoxes.max(by: { $0.kind.price < $1.kind.price }) {
-            StoreEventCard(event: set, from: first.kind, chest: lead.kind) { see(first.kind) }
-        }
     }
 
     private func see(_ kind: BoxKind) {
@@ -276,7 +269,7 @@ struct StorePlansPage: View {
     }
 
     private var passRow: some View {
-        let price: String = premium ? "Owned" : purchases.price(.seasonBundle) ?? (purchases.catalogLoaded ? "Unavailable" : "\u{2026}")
+        let price: String = premium ? "Owned" : purchases.priceText(.seasonBundle)
         return StorePlanRow(art: "offer.battlepass", title: "Season Pass", fact: "Every reward this season", price: price, per: premium ? "" : "once", identifier: "store-pass-row") {
             store.push(.storePage(.pass))
         }
@@ -295,67 +288,6 @@ struct StoreSeasonPassPage: View {
                            openPass: { store.openGoals(tab: .pass) })
             StoreLegalFooter()
         }
-    }
-}
-
-struct StoreEventCard: View {
-    var event: EventSet
-    var from: BoxKind
-    var chest: BoxKind
-    var action: () -> Void
-
-    private var hall: SeasonReward? {
-        event.items.compactMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) }
-            .first { (c: GoldCosmetic) -> Bool in c.item.kind == .backdrop }?.item
-    }
-
-    private var time: String {
-        let left: Int = max(0, EventBoxes.nextChangeDay() - EventBoxes.utcDay())
-        return left <= 1 ? "Less than \(RealTimeWords.days(1)) left" : RealTimeWords.daysLeft(left)
-    }
-
-    var body: some View {
-        Button { MBHaptics.play(.tick); action() } label: {
-            HStack(spacing: MB.Space.s) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(event.title).storeText(.section)
-                    Text("\(event.items.count) prizes only here").storeText(.note, MBStoreTone.soft)
-                    HStack(spacing: MB.Space.xs) {
-                        MBIconView(.clock, size: 12, color: MBStoreTone.soft)
-                        Text(time).storeText(.note, MBStoreTone.soft)
-                    }
-                    Text("From " + StoreText.gold(from.price)).storeText(.name, MBStoreTone.goldInk)
-                        .padding(.horizontal, MB.Space.m)
-                        .frame(minHeight: 34)
-                        .background(Capsule().fill(MBStoreTone.gold))
-                        .padding(.top, MB.Space.xs)
-                }
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                BoxPicture(kind: chest, size: 96)
-            }
-            .padding(MB.Space.m)
-            .frame(maxWidth: .infinity)
-            .background {
-                ZStack {
-                    if let hall {
-                        GeometryReader { (g: GeometryProxy) in
-                            StorePrizeArt(reward: hall, width: g.size.width, height: g.size.height)
-                                .frame(width: g.size.width, height: g.size.height)
-                                .clipped()
-                        }
-                    }
-                    LinearGradient(colors: [MBStoreTone.navy.opacity(0.95), MBStoreTone.navy.opacity(0.25)], startPoint: .leading, endPoint: .trailing)
-                }
-            }
-            .storeTile(radius: MBStoreTone.tileRadius)
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(event.title + ", \(event.items.count) prizes only here, " + time + ", from " + StoreText.gold(from.price))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("store-event-row")
     }
 }
 

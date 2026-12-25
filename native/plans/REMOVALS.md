@@ -405,3 +405,4 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testEveryLookPartKeepsItsIdentifierAndPageTitle`: D114 and D115. Now testCompanyLookHasThreePartsAndNoColourPart.
 - `test testEditorPreviewStaysSmallEnoughForTheRows`: D115, the fixed preview editor is replaced by scrolling pages.
 - `test testTheWardrobeHoldsTheChosenCompanyAndTabs`: D115 rebuild. Now testTheWardrobeAsksForThePageThatHoldsTheThing.
+- 25 Dec 2026, owner (D122, "Also make sure there aren't duplicates screen and two ways into same features in other entrances"), Store: the event card on the Boxes page (`StoreEventCard`) is now the event scene on the Store's front, "More free gold" on the Gold page is now "Free gold" at the top of the Store, and the wardrobe door at the bottom of Store, More is the row "Clothes and hair are in My look" on the Looks page.

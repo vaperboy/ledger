@@ -6,15 +6,15 @@ Branch `claude/w-m-store`, joined with claude/next-build on 25 Dec. The app has 
 
 | Screen | State |
 |---|---|
-| Front, event day | Built. Hall painting, chest in front of the player, event pill, one button, four doors (text left, picture right), More |
-| Front, quiet day | Built. Three chests with prices. Nothing waiting: "No event today", "See every prize" beside the line, chance bar, "Open for N gold". Boxes waiting: chance bar and "Rare or better" under each chest, "Open N boxes" |
-| Boxes | Built. Gold bar with "Open all", event hall card, list rows with price, "Next event" |
+| Front, event day | Rebuilt after round2-home-group-profile-company-store-5 and -6 (D121). Event hall with turning rays and snow (Winter Gala and the alpine event only), the player in the event's best outfit, four floating prizes of the event, the chosen chest, number of prizes and real days left, three sizes with prices, chances, one open button, boxes row. Below: cards, home backgrounds, today only, gold, season pass, More |
+| Front, quiet day | Approved pictures 6a and 6b. The player with gold rays behind three chests with prices. Nothing waiting: "No event today", "See every prize" beside the line, chance bar, "Open for N gold". Boxes waiting: chance bar and "Rare or better" under each chest, "Open N boxes" |
+| Boxes | Built. Gold bar with "Open all", list rows with price, "Next event" |
 | Looks | Built. "You wear ..." or "You use ...", owned first, coloured foot on backdrop tiles |
 | One backdrop or bank card | Built (`StoreLookPage`): yours, for sale, only won. "See it on" opens the old try-on. "More looks" goes back |
 | Plans and pass | Built. Ticket art, reward headline, bar, "Collect it", rewards row, four price rows. Season Pass row opens the old pass shelf with its terms |
 | Plus page | Built. Trial headline, period switch, checklist, one button, terms and privacy |
 | Box and gala page | Built in part. Gala headline and end time, four prizes with "All N", gold pill with plus, one rules row. Order of chest and tiers as before |
-| More | Built. Chance table with chevrons and dividers, "All the rules", restore, terms, privacy, renew, feedback row. Homes and wardrobe doors sit at the bottom |
+| More | Built. Chance table with chevrons and dividers, "All the rules", restore, terms, privacy, renew, feedback row. Homes, looks from other players and cars sit at the bottom |
 | All the rules | Built (`StoreRulesPage`) |
 | Free gold | Built. Five ways, yellow ad bar, Supporter box |
 | Gold | Built. Ad line, "more gold" comparison on the packs |
@@ -22,6 +22,32 @@ Branch `claude/w-m-store`, joined with claude/next-build on 25 Dec. The app has 
 | Not enough gold | Built in part. Picture and price sentence from a box, "Get free gold" row, still a sheet |
 | Won, several boxes | Built in part. One prize at a time with "Prize N of M", "Next prize", "Skip to the end", then the old full result |
 | Logo, banner, name pages in the `store` mockup folder | Not this part. They belong to the look builder and are not on this branch |
+
+## One way in from the front
+
+| On the front | Opens |
+|---|---|
+| Event picture | The event's box page |
+| Boxes row | Boxes |
+| Cards | Looks, bank cards |
+| Home backgrounds | Looks, backgrounds |
+| Today only | Looks, offers |
+| Gold band | Gold |
+| Season pass band | Plans and pass |
+| Free gold | Free gold |
+| More | Chances, rules, restore, help |
+
+The front sells nothing itself except opening a box. The gold figure at the top is a figure, not a button. Three second ways were taken out: the event card on Boxes, "More free gold" on the Gold page and the wardrobe door in More (the Looks page links to My look).
+
+Overlap that remains: the three quiet-day chests open the same box pages as the Boxes list, as drawn in 6a and 6b. The tabs on the Looks page reach the other two parts of Looks. The bottom of More still links to homes, the players' market and cars, which also have their own apps.
+
+## Motion on the front
+
+Rays and snow are pictures drawn once and moved by the system. They stop when scrolled away, on another tab, under a covering page, during the day change and in the background, and stand still with Reduce Motion. Speed on a phone is not measured.
+
+## Tests for the front
+
+StoreFrontTests (prizes, days left, snow, gold sizes, looks, boxes row, pass mark, one way in) and PageWidthTests (every section at five widths, also with the largest text). Written, not run: they need the Mac.
 
 ## Second stage, not built
 
@@ -48,6 +74,8 @@ Branch `claude/w-m-store`, joined with claude/next-build on 25 Dec. The app has 
 
 ## Differs from the pictures
 
+- The front: the heading over the backgrounds is "Home backgrounds" (fault 151), not "Your Home could be here". The gold and pass bands end with a line that says what is behind them. The boxes row stays when no box is waiting and says "All boxes and card packs". First purchases show the doubled gold (D111).
+
 - The second plan is named "Plus for life" (D111), the picture says "Magnate Pro".
 - The Plus page lists the real perks, seven lines, not the five drawn.
 - Free gold rows have no pictures. Mission limit figures are not shown, the app does not know them.
@@ -58,7 +86,7 @@ Branch `claude/w-m-store`, joined with claude/next-build on 25 Dec. The app has 
 
 ## Where a compile error is most likely
 
-StorePages.swift, StoreLookPage.swift, StoreHero.swift, ProPlans.swift, BoxStage.swift (one prize at a time), BoxView.swift.
+StoreFront.swift, StoreHero.swift, StorePages.swift, StoreLookPage.swift, MBStoreKit.swift, ProPlans.swift, BoxStage.swift (one prize at a time), BoxView.swift.
 
 ## Not checked
 
