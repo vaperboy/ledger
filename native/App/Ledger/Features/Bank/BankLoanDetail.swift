@@ -16,6 +16,7 @@ struct LoanDetailSummary: ScreenSummary {
     let principal: Double
     let repaid: Double
     let rateText: String
+    let yearlyRate: Double
     let termMonths: Int
     let monthsLeft: Int
     let instalment: Double
@@ -31,12 +32,21 @@ struct LoanDetailSummary: ScreenSummary {
     let securedKind: AssetKind?
     let currency: Currency
     let accountBalance: Double
+    let thisMonth: String
 
     var title: String { LoanWords.title(name: name, bought: boughtName) }
 
     var sentence: String? { LoanWords.sentence(kind: kind, name: name, bought: boughtName, usedAt: usedAt, secured: securedKind) }
 
     var isShortForInstalment: Bool { accountBalance < instalment.rounded() }
+
+    var paidBackAfterInstalment: Double { principal > 0 ? max(0, min(1, 1 - (balance - toLoan) / principal)) : 0 }
+
+    func instalment(afterPaying amount: Double) -> Double? {
+        let left: Double = balance - amount
+        guard kind != "start", amount > 0, left >= 1, monthsLeft > 0 else { return nil }
+        return max(Loans.annuity(principal: left, yearlyRate: yearlyRate, months: Double(monthsLeft)), left * yearlyRate / 12 * 1.02)
+    }
 
     private struct Box: ScreenSummary {
         let value: LoanDetailSummary?
@@ -52,10 +62,11 @@ struct LoanDetailSummary: ScreenSummary {
             name: rec.name, kind: rec.kind, balance: rec.balance, principal: rec.principal,
             repaid: rec.principal > 0 ? max(0, min(1, 1 - rec.balance / rec.principal)) : 0,
             rateText: Figures.percent(rec.yearlyRate, decimals: 1) + " a year",
-            termMonths: rec.termMonths, monthsLeft: rec.monthsLeft,
+            yearlyRate: rec.yearlyRate, termMonths: rec.termMonths, monthsLeft: rec.monthsLeft,
             instalment: rec.instalment, toLoan: rec.toLoan, toInterest: rec.toInterest, thisMonthSettled: rec.thisMonthSettled,
             nextInstalmentText: rec.nextInstalmentText, lender: rec.lender, borrowerName: rec.borrowerName, arrangementFee: rec.arrangementFee,
-            boughtName: rec.boughtName, usedAt: rec.usedAt, securedKind: rec.security?.kind, currency: e.homeCurrency, accountBalance: e.state.cash)
+            boughtName: rec.boughtName, usedAt: rec.usedAt, securedKind: rec.security?.kind, currency: e.homeCurrency, accountBalance: e.state.cash,
+            thisMonth: GameCalendar.monthNames[GameCalendar.date(week: e.state.week, dayOffset: e.state.day).month])
     }
 }
 
@@ -94,6 +105,7 @@ enum LoanWords {
 
 struct LoanRing: View {
     var value: Double
+    var next: Double = 0
     var bought: String?
 
     private var picture: ArtSource? {
@@ -108,6 +120,10 @@ struct LoanRing: View {
             }
             .clipShape(Circle())
             Circle().stroke(MB.hair, lineWidth: 8).frame(width: 128, height: 128)
+            Circle().trim(from: 0, to: max(0, min(1, next)))
+                .stroke(MB.gain, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .frame(width: 128, height: 128)
             Circle().trim(from: 0, to: max(0, min(1, value)))
                 .stroke(MB.brassHi, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 .rotationEffect(.degrees(-90))
@@ -217,26 +233,28 @@ struct LoanDetailSheet: View {
         VStack(spacing: MB.Space.s) {
             switch step {
             case .overview, .paid:
-                Text("You still owe").mbText(.caption, color: MB.inkSoft)
-                BankBigFigure(amount: s.balance, currency: s.currency)
-                Text(s.principal > s.balance + 0.5 ? "of the \(s.currency.amount(s.principal)) you borrowed" : "all the money you borrowed")
-                    .mbText(.caption, color: MB.inkSoft)
-                    .multilineTextAlignment(.center)
                 if opened == nil {
+                    Text("You still owe").mbText(.caption, color: MB.inkSoft)
+                    BankBigFigure(amount: s.balance, currency: s.currency)
+                    Text(s.principal > s.balance + 0.5 ? "of the \(s.currency.amount(s.principal)) you borrowed" : "all the money you borrowed")
+                        .mbText(.caption, color: MB.inkSoft)
+                        .multilineTextAlignment(.center)
                     LoanRing(value: s.repaid, bought: s.boughtName)
                     MBStatusPill(text: Figures.percent(s.repaid, decimals: 0) + " paid back", state: .live)
                 }
             case .instalment:
-                let after: Double = s.principal > 0 ? max(0, min(1, 1 - (s.balance - s.toLoan) / s.principal)) : 0
-                LoanRing(value: after, bought: s.boughtName)
-                MBStatusPill(text: Figures.percent(after, decimals: 0) + " after this", state: .live)
+                let short: Bool = s.isShortForInstalment
+                LoanRing(value: s.repaid, next: short ? 0 : s.paidBackAfterInstalment, bought: s.boughtName)
+                MBStatusPill(text: Figures.percent(short ? s.repaid : s.paidBackAfterInstalment, decimals: 0) + (short ? " paid back" : " after this"), state: .live)
             case .payPart:
                 let after: Double = s.principal > 0 ? max(0, min(1, 1 - (s.balance - min(chosen, s.balance)) / s.principal)) : 0
-                LoanRing(value: after, bought: s.boughtName)
-                MBStatusPill(text: Figures.percent(after, decimals: 0) + (chosen > 0 ? " after this" : " paid back"), state: .live)
+                let able: Bool = chosen > 0 && s.accountBalance >= pays(s)
+                LoanRing(value: s.repaid, next: able ? after : 0, bought: s.boughtName)
+                MBStatusPill(text: Figures.percent(able ? after : s.repaid, decimals: 0) + (able ? " after this" : " paid back"), state: .live)
             case .payOff:
-                LoanRing(value: 1, bought: s.boughtName)
-                MBStatusPill(text: "Pay it all and the loan is gone", state: .live)
+                let able: Bool = s.accountBalance >= total(s)
+                LoanRing(value: s.repaid, next: able ? 1 : 0, bought: s.boughtName)
+                MBStatusPill(text: able ? "100% after this" : Figures.percent(s.repaid, decimals: 0) + " paid back", state: .live)
             }
         }
         .frame(maxWidth: .infinity)
@@ -258,10 +276,10 @@ struct LoanDetailSheet: View {
                 Text(sentence).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             VStack(spacing: 0) {
-                disclosure("Details", s.rateText, part: .details, identifier: "loan-details")
+                disclosure("Details", "Interest " + s.rateText + ", fee, who lent it", part: .details, identifier: "loan-details")
                 if opened == .details { details(s) }
                 MBHairline()
-                disclosure("Payment plan", s.monthsLeft.countText("payment"), part: .plan, identifier: "loan-schedule")
+                disclosure("Payment plan", rows.last.map { (r: LoanScheduleRow) -> String in "\(s.monthsLeft.countText("payment")), the last on \(r.dateText)" } ?? s.monthsLeft.countText("payment"), part: .plan, identifier: "loan-schedule")
                 if opened == .plan { plan(s) }
             }
         }
@@ -271,9 +289,8 @@ struct LoanDetailSheet: View {
         Button {
             withAnimation(MBMotion.enter) { opened = opened == part ? nil : part }
         } label: {
-            MBRow(title: title) {
+            MBRow(title: title, subtitle: opened == part ? nil : value) {
                 HStack(spacing: MB.Space.s) {
-                    if opened != part { Text(value).mbText(.caption, color: MB.inkSoft) }
                     MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
                         .rotationEffect(.degrees(opened == part ? 90 : 0))
                 }
@@ -288,7 +305,10 @@ struct LoanDetailSheet: View {
         VStack(spacing: 0) {
             fact("Interest", s.rateText)
             fact("Time to pay it back", "\(s.termMonths.countText("month")), \(s.monthsLeft) left")
-            fact("Each month", s.currency.amount(s.instalment))
+            MBRow(title: "Each month", subtitle: s.thisMonthSettled ? nil : "\(s.thisMonth) is not paid yet") {
+                Text(s.currency.amount(s.instalment)).mbText(.rowFigure, color: MB.ink)
+            }
+            .frame(minHeight: BankMetrics.rowHeight)
             fact("Next payment", s.nextInstalmentText)
             fact("Money lent by", s.lender)
             fact("Borrowed by", s.borrowerName)
@@ -301,28 +321,28 @@ struct LoanDetailSheet: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if let last = rows.last {
                 Text("\(rows.count.countText("payment")), the last on \(last.dateText)").mbText(.caption, color: MB.inkSoft)
-                HStack {
-                    Text("Date").mbText(.caption, color: MB.inkSoft)
-                    Spacer(minLength: MB.Space.s)
-                    Text("You pay, left after").mbText(.caption, color: MB.inkSoft)
-                }
-                LazyVStack(spacing: 0) {
-                    ForEach(rows) { (r: LoanScheduleRow) in
-                        MBRow(title: r.dateText, subtitle: LoanWords.number(r.number, term: s.termMonths, monthsLeft: s.monthsLeft)) {
-                            VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                                MBMoney(amount: r.payment, currency: s.currency, role: .rowFigure, kind: .cost)
-                                Text(s.currency.amount(r.balance)).mbText(.caption, color: MB.inkSoft)
-                            }
-                        }
-                    }
-                }
                 Text("Interest is part of every payment. If the bank's interest changes, the amounts change too.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
+                planLine("Date", "You pay", "Left after", color: MB.inkSoft, role: .caption)
+                LazyVStack(spacing: MB.Space.s) {
+                    ForEach(rows) { (r: LoanScheduleRow) in
+                        planLine(r.dateText, s.currency.amount(r.payment), s.currency.amount(r.balance), color: MB.ink, role: .body)
+                    }
+                }
             } else {
                 MBEmptyState.nothingYet(title: "Nothing is left to schedule.", action: nil)
             }
         }
+    }
+
+    private func planLine(_ date: String, _ pay: String, _ left: String, color: Color, role: MBTextRole) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+            Text(date).mbText(role, color: color).frame(maxWidth: .infinity, alignment: .leading)
+            Text(pay).mbText(role, color: color).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .trailing)
+            Text(left).mbText(role, color: color).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func footer(_ s: LoanDetailSummary) -> some View {
@@ -365,7 +385,7 @@ struct LoanDetailSheet: View {
     private func instalmentStep(_ s: LoanDetailSummary) -> some View {
         let short: Bool = s.isShortForInstalment
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            Text(short ? "You are \(s.currency.amount(s.instalment - s.accountBalance)) short" : "Pay this month's \(s.currency.amount(s.instalment)) today?")
+            Text(short ? "You are \(s.currency.amount(s.instalment - s.accountBalance)) short" : "Pay \(s.thisMonth)'s \(s.currency.amount(s.instalment)) today?")
                 .mbText(.cardTitle, color: MB.ink)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {
@@ -431,11 +451,17 @@ struct LoanDetailSheet: View {
                 MBField(text: $typed, prefix: s.currency.country.currencySymbol, message: nil, isAmount: true)
                     .accessibilityIdentifier("loan-part-amount")
                     .onChange(of: typed) { _, new in
-                        if new != s.currency.fieldText(chosen) {
+                        if new != s.currency.fieldText(pays(s)) {
                             chosen = s.currency.typed(new, upTo: s.balance) ?? 0
                             picked = ""
                         }
                     }
+            }
+            if let next = s.instalment(afterPaying: chosen) {
+                Text("After this you pay about \(s.currency.amount(next)) a month, not \(s.currency.amount(s.instalment)).")
+                    .mbText(.body, color: MB.gain)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("loan-part-monthly")
             }
             VStack(spacing: 0) {
                 fact("Left after", s.currency.amount(after))
@@ -457,7 +483,7 @@ struct LoanDetailSheet: View {
         MBChip(title: title, isSelected: picked == id) {
             guard let s = shown else { return }
             chosen = amount
-            typed = s.currency.fieldText(amount)
+            typed = s.currency.fieldText(pays(s))
             picked = id
         }
         .accessibilityIdentifier("loan-part-" + id)
@@ -484,6 +510,7 @@ struct LoanDetailSheet: View {
             Button("Choose an amount") {}
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(true)
+            note("You pay less interest when the loan is smaller.")
         }
     }
 
@@ -514,14 +541,15 @@ struct LoanDetailSheet: View {
         let all: Double = total(s)
         let short: Bool = s.accountBalance < all
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            if short {
-                Text("You are \(s.currency.amount(all - s.accountBalance)) short").mbText(.cardTitle, color: MB.ink)
-            }
+            Text(short ? "You are \(s.currency.amount(all - s.accountBalance)) short" : "Pay it all and the loan is gone")
+                .mbText(.cardTitle, color: MB.ink)
+                .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {
                 fact("Left of the loan", s.currency.amount(s.balance))
                 fact("Interest since the last month end", s.currency.amount(max(0, all - s.balance)))
-                MBHairline()
-                fact("You pay today", s.currency.amount(all))
+                Rectangle().fill(MB.hairStrong).frame(height: 2)
+                MBRow(title: "You pay today") { Text(s.currency.amount(all)).mbText(.pageTitle, color: MB.ink) }
+                    .frame(minHeight: BankMetrics.rowHeight)
                 fact("In your account", s.currency.amount(s.accountBalance), color: short ? MB.loss : MB.ink)
             }
             if !short && saving(s) >= 1 {
@@ -563,24 +591,27 @@ struct LoanDetailSheet: View {
 
     private func paidPage(_ s: LoanDetailSummary) -> some View {
         BankPage(active: true) {
+            ZStack(alignment: .bottomTrailing) {
+                LoanRing(value: 1, bought: s.boughtName)
+                    .scaleEffect(1.2)
+                    .padding(MB.Space.l)
+                MBSeal(text: "Paid").mbSealLand(sealed)
+            }
+            .frame(maxWidth: .infinity)
+        } sheet: {
             VStack(spacing: MB.Space.m) {
-                ZStack(alignment: .bottom) {
-                    LoanRing(value: 1, bought: s.boughtName)
-                    MBSeal(text: "Paid").mbSealLand(sealed)
-                }
                 Text("This loan is paid off").mbText(.cardTitle, color: MB.ink)
                 Text(s.boughtName.map { "The \($0.lowercased()) is all yours now." } ?? "You gave the bank back all \(s.currency.amount(s.principal)).")
                     .mbText(.body, color: MB.inkSoft)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                MBFigureGrid(items: [
+                    MBFigureItem(label: "left to pay", value: s.currency.amount(0)),
+                    MBFigureItem(label: "the last payment", value: GameCalendar.dateString(week: store.engine?.state.week ?? 0)),
+                    MBFigureItem(label: "early", value: monthsEarly.countText("month"))
+                ])
             }
             .frame(maxWidth: .infinity)
-        } sheet: {
-            MBFigureGrid(items: [
-                MBFigureItem(label: "left to pay", value: s.currency.amount(0)),
-                MBFigureItem(label: "the last payment", value: GameCalendar.dateString(week: store.engine?.state.week ?? 0)),
-                MBFigureItem(label: "early", value: monthsEarly.countText("month"))
-            ])
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Button("Done") { close() }

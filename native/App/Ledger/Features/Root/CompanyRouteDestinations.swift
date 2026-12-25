@@ -176,7 +176,7 @@ private struct AppRoutePage: View {
         case .app(let app): PhoneAppScreen(app: app)
         case .appTab(let tab): PhoneAppScreen(app: tab.app, tab: tab)
         case .entity(let id, let section): GroupEntityScreen(entityID: id, section: section)
-        case .entityOwners(let id): GroupEntityOwnersScreen(entityID: id)
+        case .entityOwners(let id): GroupEntityScreen(entityID: id, section: .owners)
         case .groupPage(let page): GroupPageScreen(page: page)
         #if DEBUG
         case .galleryEmpire(let id): GalleryEmpireStage(sampleID: id)

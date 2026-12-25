@@ -9,14 +9,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 84 (tabs 5, phone apps 11, systems 64, screens 4).
 - Features with no files: 2.
-- Files read: app 1051, engine 1068, tours 87, migrations 319, server functions 12, SQL tests 220.
+- Files read: app 1052, engine 1068, tours 87, migrations 319, server functions 12, SQL tests 220.
 - Shared infrastructure files (design system, core, test kits; not a feature): 364.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
 | Map | tab | 98 | 24 | 52 | 6 |
-| Group | tab | 20 | 0 | 0 | 3 |
+| Group | tab | 21 | 0 | 0 | 3 |
 | Home | tab | 46 | 0 | 2 | 23 |
 | Phone | tab | 6 | 0 | 0 | 1 |
 | Store | tab | 54 | 0 | 12 | 9 |
@@ -84,7 +84,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Wardrobe, avatar, backgrounds, bank card | system | 17 | 1 | 9 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 3 | 1 |
 | Friends, player groups | system | 24 | 12 | 12 | 2 |
-| Selling a company | system | 2 | 1 | 7 | 2 |
+| Selling a company | system | 2 | 1 | 7 | 0 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 1 | 5 | 0 |
 | Cloud backups, the one saved game | system | 1 | 10 | 5 | 0 |
@@ -118,7 +118,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Group (tab)
 - Screens and app logic:
-  - `A:Features/Group/`: GroupAddMenu, GroupBlocks, GroupBoardroom, GroupBoards, GroupChain, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupGoals, GroupHeadOffice, GroupHome, GroupName, GroupPeoplePage, GroupRunningCost, GroupStructureTab, GroupTabs, GroupTreemap, GroupView
+  - `A:Features/Group/`: GroupAddMenu, GroupBlocks, GroupBoardStates, GroupBoardroom, GroupBoards, GroupChain, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupGoals, GroupHeadOffice, GroupHome, GroupName, GroupPeoplePage, GroupRunningCost, GroupStructureTab, GroupTabs, GroupTreemap, GroupView
 - Tours: FeatureToursLayout, FeatureToursTests, NavGroupHomeUITests
 
 ### Home (tab)
@@ -287,7 +287,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavCompany, FeatureToursTests, TutorialTour, FilmTests7CF, NavigationBackUITests, ScreenShotsEmpty (+1 more)
+- Tours: FeatureToursCompany, FeatureToursLayout, ScreenShotsTests, FeatureToursTests, FeatureToursUx, FeatureToursNavCompany, TutorialTour, FilmTests7CF, NavigationBackUITests, ScreenShotsEmpty (+1 more)
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
@@ -313,7 +313,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavCompany, FeatureToursTests, TutorialTour, FilmTests7CF, NavigationBackUITests, ScreenShotsEmpty (+1 more)
+- Tours: FeatureToursCompany, FeatureToursLayout, ScreenShotsTests, FeatureToursTests, FeatureToursUx, FeatureToursNavCompany, TutorialTour, FilmTests7CF, NavigationBackUITests, ScreenShotsEmpty (+1 more)
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
@@ -339,7 +339,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavCompany, FeatureToursTests, TutorialTour, FilmTests7CF, NavigationBackUITests, ScreenShotsEmpty (+1 more)
+- Tours: FeatureToursCompany, FeatureToursLayout, ScreenShotsTests, FeatureToursTests, FeatureToursUx, FeatureToursNavCompany, TutorialTour, FilmTests7CF, NavigationBackUITests, ScreenShotsEmpty (+1 more)
 
 ### Set prices and marketing (system)
 - Screens and app logic:
@@ -730,7 +730,6 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/`: CompanyPackage
 - Server migrations: 0064_player_company_sales, 0071_company_offers_from_bots, 0176_player_business_sales_in_marketplace, 0240_company_bids, 0370_company_team_stays, 0433_company_hidden_debt, 0434_company_sale_stock
 - Server SQL tests: company_hidden_debt, company_sale_stock
-- Tours: FeatureToursLayout, FeatureToursTests
 
 ### Deal chat (system)
 - Screens and app logic:

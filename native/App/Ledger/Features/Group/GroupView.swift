@@ -98,24 +98,6 @@ struct GroupPageScreen: View {
     }
 }
 
-struct GroupEntityOwnersScreen: View {
-    @Environment(GameStore.self) var store
-    var entityID: String
-
-    private var entity: GroupEntity? {
-        guard let e = store.engine else { return nil }
-        return (GroupEntities.cached(store) ?? GroupEntities.build(e)).first(where: { (g: GroupEntity) -> Bool in g.id == entityID })
-    }
-
-    var body: some View {
-        LookPage(title: "Owners and sales", detail: entity?.name ?? "") {
-            if let e = store.engine, let entity {
-                GroupEntityOwnersContent(engine: e, entity: entity)
-            }
-        }
-    }
-}
-
 struct GroupEntityScreen: View {
     @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var dismiss
