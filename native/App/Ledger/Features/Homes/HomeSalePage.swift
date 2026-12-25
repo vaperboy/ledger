@@ -205,7 +205,12 @@ struct HomeSaleSection: View {
     }
 
     private func load() async {
-        sale = try? await online.service.sale(kind, listingID)
+        do {
+            sale = try await online.service.sale(kind, listingID)
+        } catch OnlineError.notFound {
+        } catch {
+            problem = (error as? OnlineError)?.errorDescription
+        }
         if amount == 0 { amount = sale?.asking ?? 0 }
     }
 }
