@@ -27,7 +27,8 @@ extension GameState {
         if request.kind == .goods, let good = request.good, !isFiller {
             var listed = 0
             let listings = world.market.listings
-            if countsListedGoods { for index in listings.indices where listings[index].seller == seller && listings[index].good == good && listings[index].kind == .goods && listings[index].countryCode == request.countryCode && listings[index].isLive(on: today) {
+            let setAside = seller == playerOwner ? Set(listedGoodsHolds.map(\.listingID)) : []
+            if countsListedGoods { for index in listings.indices where listings[index].seller == seller && listings[index].good == good && listings[index].kind == .goods && listings[index].countryCode == request.countryCode && listings[index].isLive(on: today) && !setAside.contains(listings[index].id) {
                 listed += listings[index].quantity
             } }
             if marketStock(of: seller, good: good, countryCode: request.countryCode) - listed < request.quantity { return .notEnoughStock }
@@ -65,6 +66,7 @@ extension GameState {
             if let soldCompanyID { world.businessListings[id] = soldCompanyID }
             if request.kind == .goods, let good = request.good, request.seller == playerOwner {
                 GoodsMarket.offered(&self, good, request.countryCode, units: Double(request.quantity))
+                holdListedGoods(listingID: id, good: good, countryCode: request.countryCode, quantity: Double(request.quantity))
             }
             return .success(id)
         }
@@ -97,6 +99,7 @@ extension GameState {
     mutating func marketWithdraw(listingID: Int, by party: OwnerRef, world: inout MarketWorld) -> Result<Void, MarketError> {
         if let error = ListingActions.withdrawInPlace(&world.market, listingID: listingID, by: party) { return .failure(error) }
         world.businessListings[listingID] = nil
+        if party == playerOwner { releaseLocalListing(listingID) }
         return .success(())
     }
 
@@ -122,6 +125,13 @@ extension GameState {
         guard let listing = world.market.listing(listingID) else { return .failure(.listingNotFound) }
         if listing.seller == MarketFiller.owner, listing.kind == .goods, let good = listing.good, GoodsMarket.priceClass(of: good) != nil {
             return buyImport(listing, good: good, buyer: buyer, quantity: quantity ?? listing.quantity, countryCode: buyerCountryCode, world: &world)
+        }
+        let ownGoods = listing.kind == .goods && listing.seller == playerOwner && heldUnits(listingID: listingID) > 0
+        if ownGoods { releaseLocalListing(listingID) }
+        defer {
+            if ownGoods, let left = world.market.listing(listingID), let good = left.good {
+                holdListedGoods(listingID: listingID, good: good, countryCode: left.countryCode, quantity: Double(left.quantity))
+            }
         }
         guard sellerStillHolds(listing) else {
             world.market.listings.removeAll { $0.id == listingID }

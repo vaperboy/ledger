@@ -47,6 +47,7 @@ public extension GameEngine {
         let owner = state.playerOwner
         var rows: [AccountHolding] = []
         for kind in Self.holdingOrder {
+            if kind == .stockLot { rows += listedGoodsAccountRows() }
             for record in state.holdings.held(by: owner, kind: kind).sorted(by: { $0.ref.id < $1.ref.id }) {
                 guard rows.count < AccountSnapshot.holdingLimit, record.ref.id >= 0 else { continue }
                 let value = Self.bounded(max(0, record.detail[BuildingDetail.value]?.double ?? record.detail[MarketStockDetail.value]?.double ?? record.detail["val"]?.double ?? 0))
@@ -64,5 +65,14 @@ public extension GameEngine {
             rows.append(companyRecord(company.id))
         }
         return rows
+    }
+
+    private func listedGoodsAccountRows() -> [AccountHolding] {
+        state.listedGoodsHolds.compactMap { hold in
+            let quantity = Int(min(1e9, max(0, hold.quantity.rounded())))
+            guard quantity > 0, let first = hold.lots.first, Self.isServerGoodName(hold.good) else { return nil }
+            let value = hold.lots.reduce(0) { $0 + ($1.detail[MarketStockDetail.value]?.double ?? 0) }
+            return AccountHolding(kind: AssetKind.stockLot.rawValue, id: first.id, good: hold.good, quantity: quantity, value: Self.bounded(max(0, value)))
+        }
     }
 }

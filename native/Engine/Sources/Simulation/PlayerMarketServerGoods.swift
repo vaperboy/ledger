@@ -84,6 +84,7 @@ public extension GameEngine {
             var mirror = s.serverGoodsMirror
             mirror.localIDs[serverID] = localID
             s.serverGoodsMirror = mirror
+            s.attachListedGoods(listingID: localID, serverID: serverID)
         }
     }
 
@@ -260,7 +261,10 @@ public enum PlayerMarketSettlements {
             }
             return true
         }
-        if item.kind == "pm_listing_expired" { s.dropMirroredPlaceListing(item.meta["listingID"].string) }
+        if item.kind == "pm_listing_expired" {
+            s.dropMirroredPlaceListing(item.meta["listingID"].string)
+            s.releaseListedGoods { $0.serverID == item.meta["listingID"].string }
+        }
         guard item.kind == saleKind else { return true }
         if let kind = ListingKind(rawValue: item.meta["kind"].string), kind == .plot || kind == .buildingForSale || kind == .equipmentOrVehicle {
             for row in item.meta["assets"].array {
@@ -281,6 +285,8 @@ public enum PlayerMarketSettlements {
         if !good.isEmpty, quantity > 0 {
             let country = item.meta["countryCode"].string
             let code = country.isEmpty ? s.homeCountryCode : country
+            let listingID = item.meta["listingID"].string
+            s.releaseListedGoods(upTo: Double(quantity)) { $0.serverID == listingID }
             _ = s.takeMarketGoods(owner: s.playerOwner, good: GoodID(rawValue: good), quantity: Double(quantity), countryCode: code)
         }
         if amount.isFinite, amount != 0 { Ledger.move(&s, amount, why: item.label.isEmpty ? "Marketplace sale" : item.label) }

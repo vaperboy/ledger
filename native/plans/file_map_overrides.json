@@ -497,7 +497,8 @@
     "0189_wallet_amounts_are_game_money.sql",
     "0205_market_item_prices.sql",
     "0404_market_buyer_pays.sql",
-    "0406_market_listing_privacy.sql"
+    "0406_market_listing_privacy.sql",
+    "0530_listed_goods_are_held_back.sql"
    ],
    "sqltests": [
     "supply_*.sql",
@@ -510,7 +511,8 @@
     "market_item_prices.sql",
     "market_averages.sql",
     "cheat_market_*.sql",
-    "cheat_follow_machine_model.sql"
+    "cheat_follow_machine_model.sql",
+    "listed_goods_held_back.sql"
    ],
    "tours": [
     "FeatureToursMarket.swift"

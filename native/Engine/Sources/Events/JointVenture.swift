@@ -111,6 +111,29 @@ public enum JointVenture {
         public var buybacks: [Buyback]? = nil
         public var remoteID: String? = nil
         public var remotePaidWeek: Int? = nil
+        public var unsentDividends: Double? = nil
+        public var sendingDividend: DividendBatch? = nil
+        public var dividendSends: Int? = nil
+    }
+
+    public struct DividendBatch: Codable, Equatable, Sendable {
+        public var amount: Double
+        public var ref: String
+    }
+
+    public static let partnerPayRule = "Partners are paid at most once every 12 real days."
+
+    static func olderUnsent(_ co: Company, _ st: State) -> Double {
+        if let total = st.unsentDividends { return total }
+        let last = co.value("dq27")
+        guard let sent = st.remotePaidWeek, !last.isNull, last["w"].int > sent else { return 0 }
+        return max(0, last["paid"].double)
+    }
+
+    static func owePartners(_ s: inout GameState, _ i: Int, amount: Double) {
+        guard amount > 0, var st = state(s.companies[i]), isRemote(st) else { return }
+        st.unsentDividends = olderUnsent(s.companies[i], st) + amount
+        save(&s, i, st)
     }
 
     public static func state(_ co: Company) -> State? {
