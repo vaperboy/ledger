@@ -52,6 +52,7 @@ public struct HomeVisit: Codable, Equatable, Sendable {
     public var plaques: [String]
     public var garageLook: String? = nil
     public var museum: Bool? = nil
+    public var placeID: String? = nil
 }
 
 public extension HomeVisit {
@@ -193,7 +194,7 @@ public extension GameEngine {
         let exhibited = museumHome == key && museumIsOpen
         return HomeVisit(homeKey: key, title: home.title, className: home.className, tier: home.tier, countryCode: home.countryCode, cityName: home.cityName, rooms: rooms,
                          cars: cars, things: exhibited ? things + museumTrophyThings() : things, plaques: state.homesRecord.plaques, garageLook: state.homesRecord.homes[key]?.garageLook,
-                         museum: exhibited ? true : nil)
+                         museum: exhibited ? true : nil, placeID: home.buildingRef.flatMap { state.cityPlaceID(of: $0) })
     }
 
     @discardableResult
