@@ -762,7 +762,7 @@ struct MarketSellView: View {
     }
 
     private func inventoryRow(_ e: GameEngine, _ i: InventoryItem) -> some View {
-        let photo: ArtSource? = MarketPhoto.player(kind: i.kind, family: i.family, ref: i.ref, seed: i.id)
+        let photo: ArtSource? = MarketPhoto.player(kind: i.kind, family: i.family, ref: i.ref, seed: i.id, title: i.title)
         return Button {
             MBHaptics.play(.tick)
             onOpenItem(i.id)
@@ -774,6 +774,7 @@ struct MarketSellView: View {
             }, trailing: {
                 MBMoney(amount: i.value, currency: e.homeCurrency, role: .rowFigure, kind: .amount)
             })
+            .leadingPicture()
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("mk-inv-\(i.id)")
@@ -791,6 +792,7 @@ struct MarketSellView: View {
             }, trailing: {
                 MBMoney(amount: p.value, currency: e.homeCurrency, role: .rowFigure, kind: .amount)
             })
+            .leadingPicture(width: 44)
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("mk-vault-\(p.id)")
@@ -826,7 +828,7 @@ struct InventoryItemPage: View {
     var body: some View {
         if let e = store.engine, let i = e.inventoryItem(itemID) {
             MBScroll {
-                MarketHero(source: MarketPhoto.player(kind: i.kind, family: i.family, ref: i.ref, seed: i.id), fallbackIcon: .cart)
+                MarketHero(source: MarketPhoto.player(kind: i.kind, family: i.family, ref: i.ref, seed: i.id, title: i.title), fallbackIcon: .cart)
                     .overlay(alignment: .bottomTrailing) {
                         if i.inRepair { MBStatusPill(text: "At the garage", state: .tight, overPicture: true).padding(MB.Space.m) }
                     }
