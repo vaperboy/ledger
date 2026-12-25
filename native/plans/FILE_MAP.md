@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 66 (tabs 5, phone apps 11, systems 47, screens 3).
 - Features with no files: 2.
-- Files read: app 878, engine 983, tours 77, migrations 206, server functions 12, SQL tests 119.
+- Files read: app 879, engine 983, tours 77, migrations 206, server functions 12, SQL tests 119.
 - Shared infrastructure files (design system, core, test kits; not a feature): 336.
 - Orphans (match no feature and no shared group): 14.
 
@@ -53,7 +53,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Pitch and ventures (replaces Startups) | system | 6 | 40 | 6 | 1 |
 | Stock exchange, funds, prices | system | 1 | 4 | 5 | 0 |
 | Bank, loans, tax | system | 10 | 19 | 3 | 3 |
-| Rankings, reviews | system | 0 | 2 | 3 | 0 |
+| Rankings, reviews | system | 1 | 2 | 3 | 0 |
 | Private offers | system | 2 | 1 | 2 | 0 |
 | Market research | system | 0 | 1 | 0 | 0 |
 | Weekly plan | system | 0 | 1 | 0 | 0 |
@@ -422,6 +422,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Tours: FeatureToursHomeBank, FeatureToursFlows, FilmTests
 
 ### Rankings, reviews (system)
+- Screens and app logic:
+  - `A:Features/Rankings/`: FriendRaceBoard
 - Engine rules:
   - `E:Businesses/`: CompanyRanking, Competition
 - Server migrations: 0014_profile_boards_offices_rules, 0034_security_fixes, 0332_fair_boards
