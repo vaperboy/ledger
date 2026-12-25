@@ -72,19 +72,30 @@ final class AdCoordinator {
         return shown
     }
 
+    var doubleIsFree: Bool { entitlements.effective.hasPlusPerks(now: Date()) }
+
+    private var realWeek: Int { FriendRace.week(ofDay: GameStore.calendarDay()) }
+
     func doubleOffer(_ game: GameStore) -> Double? {
-        guard available, !isShowing, let e = game.engine else { return nil }
+        guard !isShowing, let e = game.engine else { return nil }
         let s: GameState = e.state
         let grant: Double = AdRewards.grantCash(s, doubledThrough: ledger.doubledGrantWeek)
-        guard AdPolicy.canOfferRewardedDouble(week: s.week, grantCashThisWeek: grant, entitlements: entitlements.effective, now: Date(),
-                                              decisionOpen: game.engine?.hasOpenSeriousEvent == true, ledger) else { return nil }
+        let decisionOpen: Bool = game.engine?.hasOpenSeriousEvent == true
+        let allowed: Bool = doubleIsFree
+            ? AdPolicy.canUsePlanDouble(realWeek: realWeek, grantCashThisWeek: grant, entitlements: entitlements.effective, now: Date(), decisionOpen: decisionOpen, ledger)
+            : available && AdPolicy.canOfferRewardedDouble(week: s.week, grantCashThisWeek: grant, entitlements: entitlements.effective, now: Date(),
+                                                           decisionOpen: decisionOpen, ledger)
+        guard allowed else { return nil }
         let extra: Double = AdRewards.doubleExtra(s, currency: e.homeCurrency, doubledThrough: ledger.doubledGrantWeek)
         return extra > 0 ? extra : nil
     }
 
     @discardableResult
     func watchForDouble(_ game: GameStore) async -> Double {
-        guard doubleOffer(game) != nil, await rewardedFinished(), let e = game.engine else { return 0 }
+        guard doubleOffer(game) != nil else { return 0 }
+        let free: Bool = doubleIsFree
+        if !free, !(await rewardedFinished()) { return 0 }
+        guard let e = game.engine else { return 0 }
         let week: Int = e.state.week
         let cur = e.homeCurrency
         let through: Int? = ledger.doubledGrantWeek
@@ -93,7 +104,11 @@ final class AdCoordinator {
             eng.update { s, _, _ in amount = AdRewards.payDouble(&s, currency: cur, doubledThrough: through) }
             return amount
         } ?? 0
-        if paid > 0 { AdPolicy.recordDouble(week: week, now: Date(), &ledger); ledger.doubledGrantWeek = week; store() }
+        if paid > 0 {
+            if free { AdPolicy.recordPlanDouble(realWeek: realWeek, &ledger) } else { AdPolicy.recordDouble(week: week, now: Date(), &ledger) }
+            ledger.doubledGrantWeek = week
+            store()
+        }
         return paid
     }
 

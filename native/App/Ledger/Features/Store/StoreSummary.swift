@@ -53,7 +53,7 @@ struct StoreSummary: ScreenSummary {
         _ = purchases.catalogLoaded
         var out = StoreSummary()
         out.paidBoxesAllowed = paidBoxesAllowed
-        out.firstPurchaseOpen = !session.state.firstPurchaseDone
+        out.firstPurchaseOpen = GoldStore.packs.contains { (p: GoldPack) -> Bool in session.state.isFirst(p) }
         out.stock = BoxKind.allCases.filter { session.state.count($0) > 0 && (!$0.isPaid || paidBoxesAllowed) }
         out.boxes = BoxKind.standard.filter { $0.isPaid }
         out.cardPacks = BoxKind.cardPacks

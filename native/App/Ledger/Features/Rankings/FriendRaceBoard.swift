@@ -96,7 +96,7 @@ struct FriendRaceBoard: View {
                     .accessibilityIdentifier("board-race-rules")
             }
             if rules {
-                Text("Friends race on net worth growth per game week played this week. First place wins \(FriendRace.rewardGold[0]) gold, second \(FriendRace.rewardGold[1]) and third \(FriendRace.rewardGold[2]). A new race starts every week.")
+                Text("Friends race on net worth growth per game week played this week, leaving out money bought with gold. First place wins \(FriendRace.rewardGold[0]) gold, second \(FriendRace.rewardGold[1]) and third \(FriendRace.rewardGold[2]). A new race starts every week.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }

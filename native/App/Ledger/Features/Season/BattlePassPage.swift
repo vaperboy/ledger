@@ -22,8 +22,8 @@ struct BattlePassPage: View {
     @State private var claiming = false
     @State private var showOdds = false
 
-    private var premium: Bool { model.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder) }
-    private var premiumWaiting: Bool { model.premiumWaiting(plus: ent.isPlus, founder: ent.isFounder) }
+    private var premium: Bool { model.premiumClaimable(plus: ent.hasPlusPerks, founder: ent.isFounder) }
+    private var premiumWaiting: Bool { model.premiumWaiting(plus: ent.hasPlusPerks, founder: ent.isFounder) }
     private var buildKey: SeasonBuildKey { SeasonBuildKey(pass: model.pass, premium: premium, settled: model.settledNote) }
 
     private var tint: Color { palette.ink(MB.brass, accent) }

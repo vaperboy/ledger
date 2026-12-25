@@ -37,8 +37,8 @@ struct PremiumPassPage: View {
     @Environment(PurchaseManager.self) private var purchases
     @ObservedObject private var model = SeasonModel.shared
 
-    private var premium: Bool { model.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder) }
-    private var waiting: Bool { model.premiumWaiting(plus: ent.isPlus, founder: ent.isFounder) }
+    private var premium: Bool { model.premiumClaimable(plus: ent.hasPlusPerks, founder: ent.isFounder) }
+    private var waiting: Bool { model.premiumWaiting(plus: ent.hasPlusPerks, founder: ent.isFounder) }
 
     var body: some View {
         let s: SeasonSummary = SeasonSummary.make(pass: model.pass, premium: premium, today: model.today, settled: nil)
@@ -132,9 +132,9 @@ struct PremiumPassPage: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-        shelf("With \(GoldStore.seasonLevels.tiers) tiers at once", PassPiece.withTiers(s, count: GoldStore.seasonLevels.tiers))
+        shelf(GoldStore.seasonLevels.name, PassPiece.withTiers(s, count: GoldStore.seasonLevels.tiers))
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            buy(.seasonLevels, label: "Pass and \(GoldStore.seasonLevels.tiers) tiers at once", primary: false, identifier: "season-buy-levels")
+            buy(.seasonLevels, label: GoldStore.seasonLevels.name, primary: false, identifier: "season-buy-levels")
             terms(GoldStore.seasonLevels)
             Button("Other ways in the Store", action: openStoreOffer)
                 .buttonStyle(MBQuietButtonStyle(textOnly: true))
