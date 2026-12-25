@@ -72,6 +72,7 @@ insert into reset_kept values
   ('private.store_seasons'),
   ('private.store_services'),
   ('private.store_testers'),
+  ('private.review_window'), ('private.test_grants'),
   ('public.ad_claims'),
   ('public.admin_audit'),
   ('public.admin_code_attempts'),
