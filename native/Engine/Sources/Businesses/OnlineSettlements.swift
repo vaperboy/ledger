@@ -49,6 +49,10 @@ public enum OnlineSettlements {
         s.rest[StateKey.onlineSettlements] = online
     }
 
+    public static let bookedWhenPaidByServer: Set<String> = [
+        "market_sale", "pm_sale", "venture_stake", "venture_capital_call", "venture_dividend", "venture_exit", "venture_dissolved",
+    ]
+
     public static func noteWalletMovement(_ s: inout GameState, _ item: OnlineSettlement, data: GameData) {
         guard item.accountAmount.isFinite, item.accountAmount != 0 else { return }
         let home: String = data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode).currencyCode
@@ -96,9 +100,16 @@ public enum OnlineSettlements {
         return Currency(country: country, rates: ExchangeRates(drift: s.exchangeRates.values)).rate
     }
 
+    public static func gameRate(_ currency: String, _ s: GameState, _ data: GameData) -> Double {
+        let home: String = data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode).currencyCode
+        return currency == home ? 1 : rate(currency, s, data)
+    }
+
     private static func bookOne(_ s: inout GameState, _ item: OnlineSettlement, data: GameData, handler: Handler?) {
-        let fx: Double = rate(item.currency, s, data)
-        let amount: Double = item.amount * fx
+        let paidByServer: Bool = item.amount == 0 && item.accountAmount != 0 && bookedWhenPaidByServer.contains(item.kind)
+        let amount: Double = (paidByServer ? item.accountAmount : item.amount) * gameRate(item.currency, s, data)
+        let cash: Double = s.cash
+        defer { if paidByServer, s.cash != cash { noteWalletMovement(&s, item, data: data) } }
         if let handler, handler(&s, item, amount) { return }
         let company: Int? = companyID(fromKey: item.companyKey).flatMap { (id: Int) -> Int? in s.company(id)?.status == .open ? id : nil }
         if item.kind.hasPrefix("market_") {
