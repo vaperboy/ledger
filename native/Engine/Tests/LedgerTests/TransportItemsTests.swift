@@ -6,7 +6,7 @@ import Finance
 import Simulation
 
 final class TransportItemsTests: XCTestCase {
-    static let all = ["taxi", "courier", "trucking", "shipping", "airline", "wh3pl"]
+    static let all = ["taxi", "courier", "trucking", "shipping", "airline", "wh3pl", "recycling"]
 
     struct Run { var e: GameEngine; var id: Int; var invested: Double }
 
