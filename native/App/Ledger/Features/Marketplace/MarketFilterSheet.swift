@@ -130,7 +130,6 @@ struct MarketCountryPage: View {
                     }
                 }
             }
-            .padding(MB.Space.page)
         }
     }
 

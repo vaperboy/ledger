@@ -42,22 +42,6 @@ enum ListingFormat {
         condition(l.item["seen"].isNull ? l.item["cond"].double : l.item["seen"].double)
     }
 
-    static func detail(_ l: PlayerListing) -> String {
-        var parts: [String] = []
-        let age: Int = l.item["age"].int
-        if age > 0 { parts.append(age == 1 ? "1 yr old" : "\(age) yrs old") }
-        let km: Int = l.item["km"].int
-        if km > 0 { parts.append("\(km.whole) km") }
-        return parts.isEmpty ? l.kind.capitalized : parts.joined(separator: " \u{00B7} ")
-    }
-
-    static func posted(_ at: Double) -> String {
-        let mins: Int = max(0, Int((Date().timeIntervalSince1970 - at) / 60))
-        if mins < 60 { return "just now" }
-        if mins < 60 * 24 { return "\(mins / 60) h ago" }
-        return "\(mins / (60 * 24)) d ago"
-    }
-
     static func photoKey(_ family: String, _ seed: String) -> String {
         ArtAsset.cellFallback(family, group: "", seed: seed)
     }
@@ -377,11 +361,6 @@ final class PlayerMarketModel: ObservableObject {
 }
 
 extension GameStore {
-    func marketShort(_ v: Double, code: String) -> String {
-        guard let e = engine, let cur = MBReceiptMoney.currency(code, self) else { return "" }
-        return cur.compact(e.internalAmount(v, currency: code))
-    }
-
     func marketDate() -> String {
         engine.map { (e: GameEngine) -> String in BrandMoney.dateText(week: e.state.week, day: 0) } ?? ""
     }

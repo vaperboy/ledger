@@ -206,7 +206,7 @@ struct PlayerListingPage: View {
     private var sellerRow: some View {
         var parts: [String] = ["Selling this."]
         let status: String = listing.sellerOnline ? "online now" : ListingFormat.lastSeen(listing.sellerLastSeen, online: false)
-        parts.append(listing.sellerLevel.map { "Level \($0), " + status.prefix(1).lowercased() + status.dropFirst() } ?? String(status))
+        parts.append(listing.sellerLevel.map { "Level \($0), " + String(status.prefix(1)).lowercased() + String(status.dropFirst()) } ?? status)
         let face = PlayerFaceName(id: listing.sellerID, name: listing.sellerName, colour: listing.avatarColour)
         return Button {
             MBHaptics.play(.tick)

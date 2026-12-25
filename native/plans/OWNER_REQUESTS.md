@@ -2,6 +2,9 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: D118 sheets phone-trade-selling and phone-trade-player-deals
+Built on a helper branch from claude/w-m-supplies (app not compiled, app tests and tours not run, no server change, in no build). What is built and what differs: docs/built/supplies-marketplace.md.
+
 ## 25 Dec: My look and Company look as approved (D114, D115)
 On claude/w-m-looks (engine tests on Linux; app not compiled, app tests and tours not run, in no build). Details: docs/built/looks.md.
 - Drawn logos only, any company may wear any unlocked or bought one; the Colour tab and the colour dots are gone, colours come from the banner.

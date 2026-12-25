@@ -174,11 +174,12 @@ struct MBHeaderTools: View {
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @Environment(\.mbQuietHeader) private var quiet
     private let access = FeedbackAccess.shared
+    @Environment(\.mbHeaderExtra) private var extra
 
     var body: some View {
         if quiet {
             EmptyView()
-        } else if let help {
+        } else if let help = help ?? (extra == nil ? nil : MBHeaderHelp.feedback) {
             MBHeaderMenuButton(help: help, onFeedback: send)
         } else if !below {
             FeedbackHeaderButton(place: place, model: $feedback)

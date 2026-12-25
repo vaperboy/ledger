@@ -69,7 +69,6 @@ struct TradeSellPicker: View {
                     }
                 }
             }
-            .padding(.horizontal, MB.Space.page)
         }
     }
 

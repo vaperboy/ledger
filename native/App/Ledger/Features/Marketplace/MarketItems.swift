@@ -121,10 +121,6 @@ enum MarketBrowse {
         usual > 0 && price < usual ? Int(((1 - price / usual) * 100).rounded()) : 0
     }
 
-    static func deals(_ items: [MarketItem], limit: Int) -> [MarketItem] {
-        Array(items.filter { (i: MarketItem) -> Bool in i.off > 0 }.sorted { (a: MarketItem, b: MarketItem) -> Bool in a.off != b.off ? a.off > b.off : a.title < b.title }.prefix(limit))
-    }
-
     static func standing(price: Double, usual: Double) -> String {
         guard usual > 0 else { return "Seller's price" }
         if price > usual * 1.1 { return "High" }

@@ -55,11 +55,11 @@ struct MarketDealsView: View {
             } else {
                 MarketPageTitle(title: DealWords.headline((incoming + outgoing).filter(DealWords.needsAnswer).count))
                 if !incoming.isEmpty {
-                    Text("Wants to buy from you").marketType(14, 700, MB.inkSoft)
+                    Text("Wants to buy from you").marketType(14, 700, MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(incoming) { (d: MarketDeal) in entry(d) }
                 }
                 if !outgoing.isEmpty {
-                    Text("Your requests").marketType(14, 700, MB.inkSoft)
+                    Text("Your requests").marketType(14, 700, MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(outgoing) { (d: MarketDeal) in entry(d) }
                 }
             }
