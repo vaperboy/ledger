@@ -62,24 +62,84 @@ struct GoalLeadWell: View {
 struct GoalPaidRow: View {
     let claim: RewardClaim
     @Environment(GameStore.self) var store
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @State private var burst = false
 
     var body: some View {
         HStack(spacing: MB.Space.m) {
-            MBIconView(.check, size: 16, color: MB.gain)
-            Text("Paid").mbText(.name, color: MB.gain)
-            if claim.xp > 0 { MBCountText(value: Double(claim.xp), format: { (v: Double) -> String in "+\(Int(v.rounded())) XP" }).mbText(.smallFigure, color: MB.ink) }
-            if claim.gold > 0 { MBCountText(value: Double(claim.gold), format: { (v: Double) -> String in "+\(Int(v.rounded())) gold" }).mbText(.smallFigure, color: MB.brass) }
-            if claim.xp == 0, claim.gold == 0 { Text(claim.title).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
-            Spacer(minLength: MB.Space.s)
-            if let item = claim.item {
-                Button("Use now") { store.showReward(item) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+            ZStack {
+                if !reduceMotion {
+                    Circle().strokeBorder(MBInk(MB.brassHi), lineWidth: MB.Stroke.rim)
+                        .scaleEffect(burst ? 1.45 : 0.5)
+                        .opacity(burst ? 0 : 1)
+                }
+                RewardPicture(item: claim.item ?? .missionPrize(xp: claim.xp, gold: claim.gold), size: 56)
+                    .scaleEffect(burst || reduceMotion ? 1 : 0.3)
             }
+            .frame(width: 76, height: 76)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                HStack(spacing: MB.Space.s) {
+                    MBIconView(.check, size: 16, color: MB.gain)
+                    Text("Paid").mbText(.name, color: MB.gain)
+                }
+                HStack(spacing: MB.Space.m) {
+                    if claim.xp > 0 { MBCountText(value: Double(claim.xp), format: { (v: Double) -> String in "+\(Int(v.rounded())) XP" }).mbText(.cardFigure, color: MB.ink) }
+                    if claim.gold > 0 { MBCountText(value: Double(claim.gold), format: { (v: Double) -> String in "+\(Int(v.rounded())) gold" }).mbText(.cardFigure, color: MB.brass) }
+                }
+                if claim.xp == 0, claim.gold == 0 { Text(claim.title).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                if let item = claim.item {
+                    Button("Use now") { store.showReward(item) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                }
+            }
+            Spacer(minLength: 0)
         }
-        .padding(.vertical, MB.Space.m)
-        .frame(maxWidth: .infinity, minHeight: MB.Space.row, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
         .mbSuccessPulse(claim.id)
         .accessibilityElement(children: .combine)
+        .onAppear { withAnimation(MBMotion.reward) { burst = true } }
+    }
+}
+
+struct GoalCard<Centre: View, Rewards: View, Action: View>: View {
+    let title: String
+    var titleDim: Bool = false
+    var detail: String = ""
+    var fraction: Double = 0
+    var done: Bool = false
+    var ready: Bool = false
+    @ViewBuilder var centre: () -> Centre
+    @ViewBuilder var rewards: () -> Rewards
+    @ViewBuilder var action: () -> Action
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        let layout: AnyLayout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.m))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: MB.Space.l))
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            layout {
+                GoalRing(fraction: fraction, done: done, centre: centre)
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text(title).mbText(.name, color: titleDim ? MB.inkSoft : MB.ink).fixedSize(horizontal: false, vertical: true)
+                    if !detail.isEmpty {
+                        Text(detail).mbText(.caption, color: MB.inkSoft).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+                    }
+                    rewards()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            action()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .overlay {
+            RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+                .strokeBorder(MBInk(MB.brassHi), lineWidth: MB.Stroke.rim)
+                .opacity(ready ? 1 : 0)
+                .allowsHitTesting(false)
+        }
     }
 }
 
@@ -95,21 +155,6 @@ extension View {
                 Color.clear.preference(key: GoalFrames.self, value: [id: g.frame(in: .global)])
             }
         }
-    }
-}
-
-struct GoalCardList<Row: View>: View {
-    let ids: [String]
-    @ViewBuilder var row: (String) -> Row
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(ids.enumerated()), id: \.element) { (i: Int, id: String) in
-                if i > 0 { MBHairline() }
-                row(id)
-            }
-        }
-        .frame(maxWidth: .infinity)
     }
 }
 
@@ -131,8 +176,9 @@ struct MissionRow: View {
     }
 
     private var row: some View {
-        GoalRowFrame(title: summary.title, titleDim: summary.done && !summary.ready, detail: progressWords, fraction: summary.done ? nil : summary.fraction) {
-            GoalLeadWell(icon: summary.done ? .check : .flag, color: summary.done ? MB.gain : MB.brass)
+        GoalCard(title: summary.title, titleDim: summary.done && !summary.ready, detail: progressWords,
+                 fraction: summary.fraction, done: summary.done, ready: summary.ready) {
+            RewardPicture(item: .missionPrize(xp: summary.xp, gold: summary.gold), size: 46)
         } rewards: {
             HStack(spacing: MB.Space.m) {
                 RewardChip(item: .xp(summary.xp), text: "+\(summary.xp) XP", size: 22, opensPreview: false)
@@ -142,7 +188,7 @@ struct MissionRow: View {
         } action: {
             if summary.ready {
                 Button("Claim") { claim() }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .compact))
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityLabel("Claim " + summary.title)
                     .accessibilityIdentifier("claim-mission-" + summary.id)
             }
@@ -186,13 +232,14 @@ struct LadderGoalRow: View {
     }
 
     private var row: some View {
-        GoalRowFrame(title: line.title, titleDim: line.done && line.claim == nil, detail: line.detail) {
-            if line.done && line.claim == nil {
-                GoalLeadWell(icon: .check, color: MB.gain)
+        let finished: Bool = line.done && line.claim == nil
+        return GoalCard(title: line.title, titleDim: finished, detail: line.detail, done: line.done, ready: line.claim != nil) {
+            if finished {
+                MBIconView(.check, size: 26, color: MB.gain)
             } else if line.reward.isEmpty {
-                GoalLeadWell(icon: .flag, color: line.current ? MB.brass : MB.inkFaint)
+                MBIconView(.flag, size: 26, color: line.current ? MB.brass : MB.inkFaint)
             } else {
-                RewardThumb(item: Unlockable.goalReward(line.reward), size: 36, opensPreview: false, dimmed: false)
+                RewardPicture(item: Unlockable.goalReward(line.reward), size: 46)
             }
         } rewards: {
             if !line.reward.isEmpty {
@@ -202,11 +249,14 @@ struct LadderGoalRow: View {
         } action: {
             if let c = line.claim {
                 Button("Claim") { claim(c) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .compact))
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityLabel("Claim " + line.title)
                     .accessibilityIdentifier("claim-" + c.id)
             } else if opens {
-                MBIconView(.chevron, size: 14, color: MB.inkFaint)
+                HStack {
+                    Spacer(minLength: 0)
+                    MBIconView(.chevron, size: 14, color: MB.inkFaint)
+                }
             }
         }
         .contentShape(Rectangle())
