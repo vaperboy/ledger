@@ -7,6 +7,15 @@ enum TradeArt {
         "shipping": "ship_s", "salmon": "fishing_gear", "farm": "farm_tractor",
     ]
 
+    private static let ownPictureTrades: Set<String> = [
+        "wholesale", "fuelstation", "laundry", "pharmacy", "optician", "vet", "nursery", "carehome", "florist", "butcher", "bookshop",
+        "jeweller", "bikeshop", "phonerepair", "pub", "icecream", "cinema", "theatre", "recycling", "moving", "solar", "printer",
+    ]
+
+    static func ownPicture(tradeID: String) -> String? {
+        ownPictureTrades.contains(tradeID) ? "trade." + tradeID : nil
+    }
+
     private static let ruleOverrides: [String: (kind: String, squareMetres: Double?)] = [
         "indoorski": ("slope", nil), "resrent": ("home", 600), "comrent": ("office", 600),
         "parking": ("yard", 300), "club": ("gym", 600),
@@ -14,7 +23,7 @@ enum TradeArt {
 
     static func hero(tradeID: String, premisesKind: String?, squareMetres: Double, companyID: Int) -> MBArtKey {
         if let cell = cellOverrides[tradeID] { return .cell(sheet: "items", cell: cell) }
-        if tradeID == "theatre" { return .file("trade.theatre") }
+        if let own = ownPicture(tradeID: tradeID) { return .file(own) }
         if let rule = ruleOverrides[tradeID] {
             return premises(kind: rule.kind, squareMetres: rule.squareMetres ?? squareMetres, variant: companyID % 3)
         }
