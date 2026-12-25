@@ -980,3 +980,37 @@ Branch claude/w-o-nav-store (parse check and guards only; app not compiled, test
 - "Show me" on a reward card in a box opening closes the card and the box, then opens the place.
 - An ad that does not load or finish now says so, and one that did not load no longer counts as a decline.
 - The wardrobe keeps the chosen business and sub-tabs while you look at another part.
+
+## 25 Dec: the owner's screenshots of build 75, package company-pages
+On claude/w-o-company-pages (not on main, app not compiled, in no build). App tests: CompanyPagesBuild75Tests. Engine tests: SalesItemsTests.
+- 93: the signing page is gone; the papers are one "Papers" row on the setup list and one tap applies for all of them.
+- 94: licence rows apply straight from their price button, as in the approved picture.
+- 95: the chip says "Get" or the fee; "Fill in" and "Sign and send" are gone.
+- 96: "Answer expected" and "The authority" lines gone with the page.
+- 97: police certificate note rewritten for children and people in care.
+- 98: the sign popup circle uses the backdrop palette's well.
+- 99: no empty full-height signing page.
+- 100: the sign popup's two facts are one row stack with hairlines.
+- 158: the price page always shows the price, the people, the slider and the figures, also when a manager sets the price.
+- 159: the picture of what is sold is large at the top.
+- 160: "Use this price" shows only for a changed price (or in the set-price tutorial step).
+- 162: "Cost each" replaced by what is kept or lost on each sale after staff and rent.
+- 163: "Why it loses money" also shows when staff and rent make the loss, naming the biggest cost.
+- 164: one price; the breakdown link is "Where the money goes".
+- 165: picture, price, people, slider and figures fill the page.
+- 166: two quiet links in one row; chart, promotion and Stop selling sit under More.
+- 167: "Your manager ... sets this price. Move it to set it yourself." and no Change button.
+- 168: real service names for the service trades; default items in old saves are renamed.
+- 169: Back and swipe from Team or Sales return to Manage when nothing else opened them.
+- 170: the bar names the page (Team, Sales, Customers); the Team/Sales switch is gone.
+- 171: no empty chart before two weeks of history.
+- 172: the chart is labelled as weekly history.
+- 173: plain words for how known the name is; best seller only with two or more on sale.
+- 174: bought-in hours never "run out"; goods read "Name: 6 days left".
+- 175: bought-in hours are not in the Supplies list.
+- 176: tutoring items are one-to-one lesson, group class and exam course, with their pictures.
+- 177: "about 1 a week" under one a day; the word "Service" is dropped from the row.
+- 178: the company bar has back and the brush; Settings and Switch company are tiles in Manage.
+- 179: Team and Sales sit on the plain company ground.
+- 180: the add button uses the same slot and colour as the other rows.
+- From design-shared: a day offer's buttons are "Pay <cost>" and "No thanks". From phone-apps: "Shop / retail unit" is now "Shop".

@@ -297,7 +297,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavCompany, FeatureToursTests, TutorialTour, FeatureToursNavHome, FilmTests7CF, NavigationBackUITests (+2 more)
+- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavCompany, TutorialTour, FeatureToursTests, FeatureToursNavHome, FilmTests7CF, NavigationBackUITests (+2 more)
 
 ### Set prices and marketing (system)
 - Screens and app logic:
