@@ -36,7 +36,7 @@ enum AdminGroup: String, CaseIterable, Identifiable {
 
     var sections: [AdminApp.Section] {
         switch self {
-        case .players: return [.usage, .grant, .feedback]
+        case .players: return [.reports, .usage, .grant, .feedback]
         case .store: return [.prices, .limits, .gifts, .events]
         case .world: return [.world, .computers, .rules, .queue]
         case .system: return [.launch, .tools, .log]

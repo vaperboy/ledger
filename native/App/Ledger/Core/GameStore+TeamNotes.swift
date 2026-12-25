@@ -6,7 +6,7 @@ import Simulation
 
 enum TeamNoteQueue {
     static let key = "ledger.teamNotes.pending"
-    static let sender = "Ledger team"
+    static let sender = "Magnate team"
 
     static func pending(_ defaults: UserDefaults = .standard) -> [String] { defaults.stringArray(forKey: key) ?? [] }
 

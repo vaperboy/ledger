@@ -332,9 +332,12 @@ struct CompanyBuildingLookPage: View {
         let lights: Bool = autoLights ?? read.look.autoLights
         let season: Bool = followSeason ?? read.look.followSeason
         let changed: Bool = shownScene != read.look.scene || lights != read.look.autoLights || season != read.look.followSeason
-        var shown: PremisesLookShown = standing(read)
-        shown.scene = shownScene
-        shown.followSeason = season && (shownScene == .day || shownScene == .evening)
+        let shown: PremisesLookShown = {
+            var next: PremisesLookShown = standing(read)
+            next.scene = shownScene
+            next.followSeason = season && (shownScene == .day || shownScene == .evening)
+            return next
+        }()
         preview(base, composer, shown, scene: shownScene, height: 300)
         MBSegmented(selection: Binding<PremisesScene>(get: { shownScene }, set: { (v: PremisesScene) in scene = v }), items: PremisesScene.allCases,
                     title: { (x: PremisesScene) -> String in BuildingLookText.sceneTitle(x) }, label: "Look at",

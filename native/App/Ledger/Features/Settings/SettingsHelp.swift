@@ -21,6 +21,8 @@ struct SettingsHelp: View {
             }
             SettingsLinkRow(icon: .question, tint: MBSettingsTint.help, title: "Support", detail: "Questions, problems and account help.",
                             identifier: "settings-support", action: { openURL(LedgerLinks.support) })
+            SettingsLinkRow(icon: .warning, tint: MBSettingsTint.help, title: "Report an ad", detail: "Tell us about an ad that should not be shown.",
+                            identifier: "settings-report-ad", action: { openURL(LedgerLinks.support) })
             if feedbackAccess.canSend {
                 SettingsLinkRow(icon: .feedback, tint: MBSettingsTint.privacy, title: "Send feedback", detail: "Report a bug or share an idea.",
                                 identifier: "settings-feedback", action: { openFeedback() })

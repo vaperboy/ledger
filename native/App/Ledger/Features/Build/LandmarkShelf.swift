@@ -78,6 +78,7 @@ final class LandmarkShelf {
     private(set) var funding: [String: [LandmarkFundingRow]] = [:]
     private(set) var events: [String: [CityEventRow]] = [:]
     private(set) var failed: [String: String] = [:]
+    var tapped: String?
     static var fundingPage: ((CityKey, String) -> AnyView)?
 
     func marks(_ key: CityKey) -> [CityLandmarkMark] {

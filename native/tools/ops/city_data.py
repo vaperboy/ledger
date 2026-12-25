@@ -92,6 +92,10 @@ BUILDING_CATEGORY = {"house": "house", "apartments": "flats", "mansion": "house"
                      "restaurant": "food", "shop": "shop", "office": "office", "dataCentre": "factory", "factory": "factory",
                      "warehouse": "warehouse", "farm": "farm", "parking": "parking"}
 NOISY = ["nightclub", "workshop", "factory"]
+NOISE_REACH = {"nightclub": 2, "workshop": 2, "factory": 6}
+LOCAL_RULES = {"quietHour": 23, "quietReach": 2, "quietCategories": ["food", "nightclub", "casino"],
+               "woodenStyles": ["wooden", "falured", "fiwood", "timber", "chalet", "halftimber", "colombage", "tudor", "hanok", "machiya"],
+               "calmColours": ["white", "cream", "ochre", "sage", "grey", "terracotta"]}
 
 ZONES = [
     {"name": "Commercial zone", "inland": "Commercial zone", "maxSide": 0, "maxFloors": 0, "flatsFrom": 2,
@@ -484,7 +488,7 @@ def build():
             "rates": rates(), "areas": areas, "needs": needs, "streets": streets(),
             "styles": styles(),
             "roads": roads(),
-            "zones": ZONES, "categories": LABELS, "buildingCategories": BUILDING_CATEGORY, "noisy": NOISY, "extraRules": EXTRA_RULES,
+            "zones": ZONES, "categories": LABELS, "buildingCategories": BUILDING_CATEGORY, "noisy": NOISY, "noiseReach": NOISE_REACH, "localRules": LOCAL_RULES, "extraRules": EXTRA_RULES,
             "inland": {code: ids.split() for code, ids in INLAND.items()},
             "geography": {code: {"shore": shore, "hills": hills, "forest": forest} for code, (shore, hills, forest) in GEOGRAPHY.items()},
             "plans": {key: name for name, listed in PLANS.items() for key in listed.split()}, "floorMix": FLOOR_MIX,

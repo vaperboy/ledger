@@ -71,6 +71,8 @@ struct CityMapView: View {
             if CityShared.shared.town(key) != nil {
                 await CityShared.shared.register(store)
                 await store.cityRelink(key)
+                await store.loadCityStreet(key)
+                await store.syncCentreTenancies()
             }
         }
         .onChange(of: focus) { _, new in
@@ -84,6 +86,10 @@ struct CityMapView: View {
 
     private func pick(_ id: String?) {
         if id != nil { MBHaptics.play(.tick) }
+        if let id, id.hasPrefix("site:") {
+            LandmarkShelf.shared.tapped = String(id.dropFirst(5))
+            return
+        }
         selection = id
         if choose == nil, let id, let place = store.cityMapSummary(key)?.read?.place(id), let request = store.cityListingRequest(place) {
             store.openApp(.airStay, request: request)
@@ -237,8 +243,9 @@ struct CityBottomPanel: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("city-counts")
         if let legend {
-            BuildNote(text: legend).accessibilityIdentifier("city-legend")
+            CityLegendPill(text: legend)
         }
+        CityAreaNotices(summary: summary, selection: $selection)
         if !summary.shared { BuildNote(text: "Showing your own places and rentals. Other players appear when the city is online.") }
         header
     }

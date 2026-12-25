@@ -13,6 +13,8 @@ final class AdminModel {
     private(set) var launch: LaunchConfig?
     private(set) var crashes: [CrashBuild] = []
     private(set) var usage: AdminUsageReport?
+    private(set) var reports: AdminReports?
+    private(set) var closedReports: AdminReports?
     private(set) var loading = false
     private(set) var busy = false
     private(set) var noOlder = false
@@ -43,6 +45,7 @@ final class AdminModel {
             failure = text(error)
         }
         usage = try? await server.adminUsageReport()
+        reports = try? await server.adminReports(open: true)
         do {
             computers = try await server.adminComputerPlayers()
             computersUnavailable = false
@@ -62,6 +65,18 @@ final class AdminModel {
     func decide(_ c: PendingConfirmation, approve: Bool, reason: String) async -> Bool {
         await change(approve ? "Confirmed: " + c.summary + "." : "Rejected: " + c.summary + ".") { (s: SupabaseOnlineService) in
             try await s.adminDecide(id: c.id, approve: approve, reason: reason)
+        }
+    }
+
+    func loadClosedReports() async {
+        guard let server else { return }
+        do { closedReports = try await server.adminReports(open: false) } catch { failure = text(error) }
+    }
+
+    @discardableResult
+    func actOnReport(_ r: AdminReport, _ action: AdminReportAction, content: AdminReport.Written? = nil) async -> Bool {
+        await change(action.done) { (s: SupabaseOnlineService) in
+            try await s.adminReportAct(r.id, action: action.rawValue, kind: content?.kind, ref: content?.ref)
         }
     }
 
