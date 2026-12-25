@@ -223,6 +223,8 @@ public struct GameEngine: Sendable {
         state.dayMode = true
         var completed = false
         if state.isGameOver { return DayOutcome(newMessages: [], completedWeek: false, gameOver: true) }
+        let accrual: DayAccrualMark = DayAccrual.mark(state)
+        DayAccrual.lift(&state)
         if state.day < 6 {
             state.day += 1
         } else {
@@ -236,7 +238,6 @@ public struct GameEngine: Sendable {
             completed = true
         }
         state.transient.dayFacts = [:]
-        let accrual: DayAccrualMark = DayAccrual.mark(state)
         runWeekday()
         var gross: [Int: Double] = [:]
         if !state.isGameOver {
@@ -259,6 +260,7 @@ public struct GameEngine: Sendable {
         Tutorial.advance(&state, from: .nextDay)
         Tutorial.advance(&state, from: .finish)
         settleTutorial()
+        DayAccrual.apply(&state)
         let fresh = state.messages.filter { !before.contains($0.id) }
         return DayOutcome(newMessages: fresh, completedWeek: completed, gameOver: state.isGameOver)
     }
@@ -307,6 +309,7 @@ public struct GameEngine: Sendable {
         if day == 0 { state.refreshAreaLife(data: data, engine: seen) }
         for i in state.companies.indices {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
+            DayAccrual.reverse(&state, companyIndex: i)
             let booked: [String: Double] = state.companies[i].activity.total
             UsedCarMarketBuying.run(&state, companyIndex: i, data: data)
             SupplierRestock.run(&state, companyIndex: i, data: data)
