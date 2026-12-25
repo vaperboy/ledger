@@ -70,6 +70,7 @@ struct ContractDealScreen: View {
         Button(s.actionTitle) { proceed(s) }
             .buttonStyle(BuildButtonStyle())
             .disabled(!s.canContinue)
+            .coachAnchor(.dealNext, enabled: s.canContinue)
             .accessibilityIdentifier("contract-continue")
     }
 
@@ -89,6 +90,7 @@ struct ContractDealScreen: View {
         }
         if sealed == nil {
             MBSignaturePad(ink: $signing.ink)
+                .coachAnchor(.foundSign, enabled: !signing.ink.isReal)
                 .mbPaperInk()
         } else {
             PaperSignature(ink: signing.ink)
@@ -104,6 +106,7 @@ struct ContractDealScreen: View {
         Button(s.paper.button) { sign(s) }
             .buttonStyle(BuildButtonStyle())
             .disabled(!signing.canSign || !s.canContinue)
+            .coachAnchor(.dealSign, enabled: signing.ink.isReal)
             .accessibilityIdentifier("contract-sign")
     }
 

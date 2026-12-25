@@ -261,6 +261,7 @@ struct CityBuildPage: View {
                 records
             }
         }
+        .coachAnchor(.mapActions)
     }
 
     private var buy: some View {

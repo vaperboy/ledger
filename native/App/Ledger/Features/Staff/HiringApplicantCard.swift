@@ -61,6 +61,7 @@ struct ApplicantPerson: View {
             }
             Button("Talk to \(firstName)") { onTalk() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .coachAnchor(.hireApplicant)
                 .accessibilityIdentifier("hire-talk-terms")
             Button(open ? "Hide the CV" : "CV and trial week") { onToggle() }
                 .buttonStyle(MBQuietButtonStyle())
