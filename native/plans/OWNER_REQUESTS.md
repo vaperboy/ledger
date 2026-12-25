@@ -980,3 +980,33 @@ Branch claude/w-o-nav-store (parse check and guards only; app not compiled, test
 - "Show me" on a reward card in a box opening closes the card and the box, then opens the place.
 - An ad that does not load or finish now says so, and one that did not load no longer counts as a decline.
 - The wardrobe keeps the chosen business and sub-tabs while you look at another part.
+
+## 25 Dec: the owner's screenshots of build 75, package manager-hiring
+
+Branch claude/w-o-manager-hiring. App not compiled on a Mac, UI tests not run, in no build.
+
+- 129: The paid manager shortlist is saved on the company; both ways into the page read it. Test ManagerSearchFeeTests.
+- 130: Before paying: your hours, usual pay a month and the weekly result in large figures.
+- 131: No mail tray and no empty Candidates heading before a search.
+- 132: One full-width 'Find 4 people' button with the fee in full, and a line that it is paid even with no hire.
+- 133: The company name is shown once, in the header.
+- 134: Short plain lines say what a manager does and to meet every 2 months.
+- 136: Applicant line is 'Says: very good · 7 years' on two lines.
+- 138: The offer is its own page: face, reply, large monthly pay, slider, picks, chance of a yes, Send the offer (small teams; the full-terms talk is unchanged).
+- 139: Picking a pay only selects it; 'Send the offer' sends it.
+- 140: The hire talk is a pushed page: no box inside a box.
+- 141: One header with a normal Back; swipe returns to the candidates.
+- 142: Walk away returns to the list with no false line.
+- 143: The offer page says what the hire costs a month in all.
+- 144: Plain pick titles, no arrows, only the chosen one highlighted.
+- 145: No grey panel above the tab bar.
+- 147: Round portrait, not stretched; large pictures listed in docs/qa/ART_NEEDED.md.
+- 148: No hard-edged photo block.
+- 149: The manager's line uses live quality, says when just started and names what really misses.
+- 150: The headline names the missed target and shows its figure.
+- 151: Off track shows 'Change the plan'; the row is 'Targets and budget'.
+- 152: Swipe back from a subpage returns to the Manager page.
+- 153: Pay and hire talk have the normal header and Back.
+- 155: Header title hidden on the manager page; one line under the name.
+- 156: Dismiss moved into the report page.
+- 157: Plain words: sales, good at the job, Fine, lost a week.

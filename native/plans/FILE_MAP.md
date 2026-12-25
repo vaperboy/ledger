@@ -33,12 +33,12 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 25 | 0 | 9 | 1 |
 | Found a business, trades (72) | system | 18 | 276 | 11 | 11 |
-| Run a business (sales, prices, products, customers, marketing) | system | 99 | 295 | 4 | 12 |
+| Run a business (sales, prices, products, customers, marketing) | system | 99 | 295 | 4 | 13 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 6 | 6 | 10 | 1 |
-| Hiring, staff, wages | system | 4 | 11 | 0 | 3 |
+| Hiring, staff, wages | system | 4 | 11 | 0 | 4 |
 | Shared job market per town (roles wanted by many players cost more; a place far from homes and without a tram stop costs more to staff); owner's town tools (next town, new street, tram stop, park, town tax, all logged) | system | 1 | 2 | 2 | 0 |
 | Managers | system | 2 | 20 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
@@ -297,7 +297,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavCompany, FeatureToursTests, TutorialTour, FeatureToursNavHome, FilmTests7CF, NavigationBackUITests (+2 more)
+- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavCompany, FeatureToursTests, TutorialTour, FeatureToursNavHome, FilmTests7CF, HireTalkFilmTests (+3 more)
 
 ### Set prices and marketing (system)
 - Screens and app logic:
@@ -341,7 +341,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: Hiring, HiringAds, HiringAsk, HiringRebuild
   - `E:Employees/`: EmployerCost, FaceCatalog, FaceTraits, Labour, StaffModel, StaffWeek, Wages
-- Tours: HireScreenFilmTests, HireTalkFilmTests, TeamFilmTests
+- Tours: FeatureToursCompany, HireScreenFilmTests, HireTalkFilmTests, TeamFilmTests
 
 ### Shared job market per town (roles wanted by many players cost more; a place far from homes and without a tram stop costs more to staff); owner's town tools (next town, new street, tram stop, park, town tax, all logged) (system)
 - Screens and app logic:

@@ -342,3 +342,11 @@ Not repaired or not fully repaired, needs a new drawing:
 | `rank.merchant` | Triangle under the scarf, x 244-276, y 432-484 | 1063 |
 | `ev.neon.glowstickvest` | Pink sticks cut out; the see-through parts are filled dark, the sticks are still missing | 248 |
 Repaired by filling from the neighbouring pixels: `astronaut` (39), `ev.alpine.retroskisuit` (119), `ev.garden.gardenpartyshirt` (11), `ev.harvest.stallholdersapron` (52), `ev.jungle.vinegreenutilityvest` (14), `ev.neon.lasertux` (730, thin piping lines), `ev.space.lunarwalkersuit` (63), `ev.winter.snowflakeknit` (5), `s1.clerkvest` (6), `s2.sprout` (73), `s3.finisher` (12), `sunlinen` (14).
+
+## Manager and hiring portraits
+
+The approved pictures show a large person across the top of 'Your manager', 'Hire someone' and 'Your offer'. The face sheets are about 148 px and opaque, so these pages draw a small round portrait.
+
+| File | Shows | Pixels |
+|---|---|---|
+| one cut-out per face in the face sheets | head and shoulders, transparent background | 900 x 900 |
