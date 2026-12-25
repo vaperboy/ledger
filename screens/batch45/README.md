@@ -9,3 +9,17 @@ One small picture per screen: area/NN-screen.jpg. Listed below as each area fini
 
 ## style (testR12_Style)
 
+
+## firstday (testA_FirstLaunch)
+
+- [firstday/01-start.jpg](firstday/01-start.jpg)
+- [firstday/02-terms.jpg](firstday/02-terms.jpg)
+- [firstday/03-setup-0-face.jpg](firstday/03-setup-0-face.jpg)
+- [firstday/04-setup-0-face-hair.jpg](firstday/04-setup-0-face-hair.jpg)
+- [firstday/05-setup-0-face-outfit.jpg](firstday/05-setup-0-face-outfit.jpg)
+- [firstday/06-setup-1-name.jpg](firstday/06-setup-1-name.jpg)
+- [firstday/07-setup-2-country.jpg](firstday/07-setup-2-country.jpg)
+- [firstday/08-setup-3-home-empty.jpg](firstday/08-setup-3-home-empty.jpg)
+- [firstday/09-founding-1-trade.jpg](firstday/09-founding-1-trade.jpg)
+- [firstday/10-founding-2-trade-chosen.jpg](firstday/10-founding-2-trade-chosen.jpg)
+- [firstday/11-founding-3-setup.jpg](firstday/11-founding-3-setup.jpg)
