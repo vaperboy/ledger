@@ -153,7 +153,6 @@ struct NewsView: View {
     @State private var showPaper = false
     @DayKept("news") private var section: NewsSection = .world
     @State private var story: NewsReadItem?
-    @State private var showCountry = false
     @State private var showWorld = false
 
     enum NewsSection: String, CaseIterable, Identifiable {
@@ -184,7 +183,6 @@ struct NewsView: View {
             .accessibilityIdentifier("news-app")
             .peoplePage(title: "News") { NewsHeader(sections: shownSections, section: $section) }
             .navigationDestination(isPresented: $showPaper) { NewsPaperPage() }
-            .countryPageEntry(isPresented: $showCountry, countryCode: store.engine?.state.homeCountryCode ?? "")
             .navigationDestination(isPresented: $showWorld) { WorldEconomyScreen() }
             .mbSheet(item: $story, title: { (_: NewsReadItem) -> String in "Story" }, detent: .page) { (n: NewsReadItem) in storySheet(n) }
             .onAppear { take() }
@@ -223,7 +221,6 @@ struct NewsView: View {
     @ViewBuilder private func world(_ s: NewsFrontSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             masthead(s)
-            countryLink
             worldLink
             if let lead = s.lead {
                 newsGroup(title: "Top story", items: [leadItem(lead)])
@@ -298,15 +295,6 @@ struct NewsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("news-story")
-    }
-
-    private var countryLink: some View {
-        Button { showCountry = true } label: {
-            MBRow(title: "Your country's economy", chevron: true) { EmptyView() }
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityIdentifier("news-country-link")
-        .mbCard(lift: .flat)
     }
 
     private var worldLink: some View {

@@ -201,6 +201,7 @@ struct StoreFreeGoldPage: View {
             StoreFreeGoldSection(openPass: { store.openGoals(tab: .pass) },
                                  openLevels: { store.openGoals(tab: .missions) },
                                  openRace: { store.openFriendRace() })
+
         }
     }
 }

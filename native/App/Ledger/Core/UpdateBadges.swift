@@ -139,13 +139,10 @@ extension GameStore {
         let known: Bool = e.news.contains { (n: NewsItem) -> Bool in UpdateFeed.newsKey(n) == oldNews }
         if !known { m.texts["news"] = UpdateFeed.newsSignature(e) }
         if m.texts["weather"] == nil { m.texts["weather"] = UpdateFeed.weatherSignature(e) }
-        for k in ["reviews"] {
+        for co in e.state.companies where co.status == .open {
+            let k: String = ReviewMarks.key(co.id)
             let old: Int? = m.ints[k]
             if old == nil || old! > e.state.week { m.ints[k] = e.state.week }
-        }
-        for co in e.state.companies where co.status == .open {
-            let k: String = "rv.\(co.id)"
-            if m.texts[k] == nil { m.texts[k] = competitorIDList(e, co) }
         }
     }
 
@@ -162,9 +159,6 @@ extension GameStore {
         refreshVisit(app, before: s)
         switch app {
         case .market: s.ints["market"] = UpdateFeed.maxMarketID(e)
-        case .rankings:
-            s.ints["reviews"] = e.state.week
-            for co in e.state.companies where co.status == .open { s.texts["rv.\(co.id)"] = competitorIDList(e, co) }
         case .inbox:
             s.texts["news"] = UpdateFeed.newsSignature(e)
             s.texts["weather"] = UpdateFeed.weatherSignature(e)

@@ -7,8 +7,12 @@ On claude/w-m-store (app not compiled, app tests and tours not run, in no build)
 - One item page, one price and one purchase code for the Store, My look and box prizes. The second premium page, the paywall and the odds sheet are gone.
 - One page "Chances and rules" per box, with the full table, what a box is worth and the count to a sure rare prize.
 - Tests that fail if a second entrance comes back: StoreOneWayInTests.
+## 25 Dec: one page and one way in, phone part (D122, D123)
+On claude/w-m-phone (app not compiled, app tests not run, not seen on a screen, in no build). Row by row: docs/built/phone.md. What was removed and where it is now: native/plans/REMOVALS.md. Tests that fail if a second way in comes back: PhoneOneWayInTests.
+
 ## 25 Dec: approved Phone mockups, both stages (branch claude/w-m-phone, not compiled, not in a build)
 - Phone home, Inbox, message, report and pay request pages, Rankings, AirStay, Maison and private offers rebuilt. What is partly built or missing: docs/built/phone.md. A second reader's faults are fixed on the same branch (engine name clash, inbox filter and cards, private offers pages, rankings, AirStay counts).
+
 ## 25 Dec: company pages (D115, D118, D121, D122), branch claude/w-m-company
 App not compiled, app tests not run, in no build. Details: docs/built/company.md.
 - Today, Manage, Results follow the 24 December pictures; lessons and price pages, More, company moments and assistant pages built.
@@ -21,8 +25,6 @@ On claude/w-m-looks (engine tests on Linux; app not compiled, app tests and tour
 - Drawn logos only, any company may wear any unlocked or bought one; the Colour tab and the colour dots are gone, colours come from the banner.
 - Company look and My look rebuilt as drawn; store/looks, "Make it yours", the Home card and the map view belong to other builders.
 - Profile faults 53, 54, 55, 154, 165-168, 174-176, 246 and left-over 247 fixed.
-- Phone home, Inbox, message, report and pay request pages, Rankings, AirStay, Maison and private offers rebuilt. What is partly built or missing: docs/built/phone.md.
->>>>
 
 ## 25 Dec: second stage (D118), sheets home-first-days and home-day-turn
 On claude/w-m-home (not compiled, in no build). Plain Pay button instead of "Hold to buy" (owner: no holds). Big moments, alarm rows and the order after the day are built; what differs is in docs/built/home.md.
@@ -1832,3 +1834,4 @@ On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI te
 - 25 Dec 2026, owner bug: when building a home, the styles did not change how it looks. Cause: a house picture was chosen from country, size and floors only. Fixed on claude/w-m-homestyle 5cfb33dab with a unit test; not compiled yet. Goes into batch 42.
 - 25 Dec 2026, owner: about 10% usage left, compile everything now. Batch 42 is the last join for build 76; after it only fixes. The new characters and the undrawn screens move to build 77.
 - 25 Dec 2026, owner (D122, D123): one way into My look (Profile) and Company look (the brush on the company page). Built on claude/w-m-looks: second entrances removed, what they held moved first, Company look follows the 24 December sheet without a Colour tab. Not compiled, not in a build yet. Row by row in docs/built/looks.md.
+- 25 Dec 2026, one way in, phone part, second reading: three losses put back on claude/w-m-phone (borrowing from the cash warning opens the Bank's loans, last week's race prize survives a failed connection, reviews show the customer's age). Tests in PhoneOneWayInTests. Not compiled, not in a build yet.

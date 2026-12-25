@@ -7,17 +7,17 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 85 (tabs 5, phone apps 11, systems 65, screens 4).
+- Features mapped: 84 (tabs 5, phone apps 11, systems 64, screens 4).
 - Features with no files: 2.
-- Files read: app 1058, engine 1071, tours 87, migrations 319, server functions 12, SQL tests 220.
-- Shared infrastructure files (design system, core, test kits; not a feature): 364.
+- Files read: app 1054, engine 1071, tours 87, migrations 319, server functions 12, SQL tests 220.
+- Shared infrastructure files (design system, core, test kits; not a feature): 363.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
 | Map | tab | 97 | 24 | 52 | 6 |
 | Group | tab | 21 | 0 | 0 | 3 |
-| Home | tab | 46 | 0 | 2 | 23 |
+| Home | tab | 45 | 0 | 2 | 24 |
 | Phone | tab | 6 | 0 | 0 | 1 |
 | Store | tab | 54 | 0 | 12 | 8 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
@@ -26,7 +26,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Luxury | phone app | 5 | 2 | 0 | 1 |
 | Marketplace | phone app | 41 | 35 | 39 | 3 |
 | AirStay | phone app | 5 | 1 | 1 | 2 |
-| Rankings | phone app | 16 | 0 | 14 | 1 |
+| Rankings | phone app | 13 | 0 | 14 | 1 |
 | Inbox | phone app | 19 | 0 | 1 | 3 |
 | Profile | phone app | 18 | 0 | 0 | 2 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
@@ -44,7 +44,6 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 3 |
 | Decisions, events, news | system | 3 | 35 | 2 | 0 |
-| Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look | system | 2 | 2 | 7 | 0 |
 | Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look | system | 2 | 2 | 7 | 0 |
 | Map: plots, construction, buildings, letting empty land | system | 1 | 56 | 3 | 0 |
 | Company page: Today (one sentence, one main button, last 7 days), Manage, Results, More (switch company, grow, settings, feedback) | system | 1 | 1 | 0 | 0 |
@@ -71,7 +70,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Pitch and ventures (replaces Startups) | system | 7 | 40 | 6 | 2 |
 | Stock exchange, funds, prices | system | 1 | 4 | 6 | 0 |
 | Bank, loans, tax | system | 10 | 19 | 3 | 4 |
-| Rankings, reviews | system | 1 | 2 | 4 | 0 |
+| Rankings, friend race | system | 2 | 2 | 4 | 0 |
 | Private offers | system | 2 | 1 | 2 | 0 |
 | Market research | system | 0 | 1 | 0 | 0 |
 | Weekly plan | system | 0 | 1 | 0 | 0 |
@@ -125,7 +124,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Home (tab)
 - Screens and app logic:
   - `A:Core/`: DayCompute, DayMemory, FirstRunTutorial, GameStore+DayTurn, UnlockPrompt, UpdateBadges
-  - `A:Features/Decisions/`: DecisionAnswerKit, DecisionCards, DecisionPanel, DecisionPopup
+  - `A:Features/Decisions/`: DecisionAnswerKit, DecisionCards, DecisionPopup
   - `A:Features/Home/`: CoachTourHost, HomeAlive, HomeCards, HomeDebtCard, HomeDebtSummary, HomeFirstSteps, HomeOfferCard, HomeResultsPage, HomeSummary, HomeToday, HomeTurn, HomeView, NextDayBar, TabHomeState, TutorialTours, WelcomeBack
   - `A:Features/NextDay/`: DayCover, NextDayCover, NextDayFilm
   - `A:Features/Reports/`: BusinessResultsSummary, BusinessResultsView, DayReportNext, DayReportScreen, TaxViews
@@ -133,7 +132,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels, 0191_open_company_apps_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursNavHome, FeatureToursTests, TutorialTour, DeviceCheckTour, FeatureToursKit, FilmTests+10, FilmTests (+13 more)
+- Tours: FeatureToursFlows, LoopTourKit, FeatureToursTests, ScreenShotsTests, FeatureToursNavHome, FeatureToursPrivateDeals, TutorialTour, DeviceCheckTour, FeatureToursKit, FilmTests+10 (+14 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -209,7 +208,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Rankings (phone app)
 - Screens and app logic:
   - `A:Core/Online/`: PlayerCompetitors, SupabaseBoards
-  - `A:Features/Rankings/`: CompetitionApp, CompetitionReviews, HelpfulRanking, RankBoardList, RankChooser, RankHeader, RankHeroView, RankPieces, RankingRecords, RankingsApp, RankingsBoardSource, RankingsBoards, RankingsSummary, ReviewsSummary
+  - `A:Features/Rankings/`: HelpfulRanking, RankBoardList, RankChooser, RankHeader, RankHeroView, RankPieces, RankingRecords, RankingsApp, RankingsBoardSource, RankingsBoards, RankingsSummary
 - Server migrations: 0021_leaderboard_news_rules, 0142_net_worth_company_records, 0193_board_history, 0197_profile_extras, 0330_fair_time, 0333_fair_friends, 0334_fair_pass, 0442_friend_weeks_from_the_engine, 0511_rankings_waiting_moves_and_race_stake, 0532_race_counts_at_least_four_weeks, 0533_company_earnings_need_real_days, 0534_best_profit_counts_own_companies, 0571_race_stake_settles_itself, 0572_board_join_distance
 - Server SQL tests: board_history, board_join_distance, board_own_earnings, cheat_follow_growth_ceiling, company_real_days, fair_boards, fair_friends, fair_money, fair_pass, fair_time, friend_weeks_engine, net_worth_company_records, profile_extras, race_needs_weeks, rankings_waiting_and_stake
 - Tours: FeatureToursWorld
@@ -428,16 +427,6 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server migrations: 0345_building_floors, 0346_building_actions, 0411_city_sealed_and_twins, 0517_place_looks, 0520_rent_by_game_month, 0540_rebuild_game_weeks, 0565_city_functions_joined
 - Server SQL tests: building_floors, place_looks, rebuild_game_weeks
 
-### Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look (system)
-- Screens and app logic:
-  - `A:Features/AirStay/`: AirStayFloors
-  - `A:Features/Build/`: OwnBuildingModel
-- Engine rules:
-  - `E:Property/`: BuildingFloors
-  - `E:Simulation/`: BuildingFloorActions
-- Server migrations: 0345_building_floors, 0346_building_actions, 0411_city_sealed_and_twins, 0517_place_looks, 0520_rent_by_game_month, 0540_rebuild_game_weeks, 0565_city_functions_joined
-- Server SQL tests: building_floors, place_looks, rebuild_game_weeks
-
 ### Map: plots, construction, buildings, letting empty land (system)
 - Screens and app logic:
   - `A:Features/Build/`: CitiesPage
@@ -625,8 +614,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server migrations: 0002_money_core, 0068_device_lease, 0133_settle_through_wallet
 - Tours: FeatureToursHomeBank, FeatureToursFlows, FeatureToursTests, FilmTests
 
-### Rankings, reviews (system)
+### Rankings, friend race (system)
 - Screens and app logic:
+  - `A:Features/Company/`: ReviewMarks
   - `A:Features/Rankings/`: FriendRaceBoard
 - Engine rules:
   - `E:Businesses/`: CompanyRanking, Competition
@@ -855,7 +845,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Art/`: ArtLibrary, ArtLoader, ArtTone, BuildingArt, BuildingComposer, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, PlateInsets, ProductPicture, TileSet, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBDayBars, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
   - `A:Design/Chat/`: MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatMessage, MBChatOfferCard, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
-  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, ClockLabels, CompanyCardFace, CompanyChrome, CompanyLook, CompanyPictureCard, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBMore, MBMoreLine, MBNetworkMap, MBNumbers, MBObjectCard, MBOrb, MBOrderTicket, MBPageParts, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, MBTradeSheet, PersonCutout, PictureFill, PlayerCardFace, PriceCup, PriceSlip, ProfileFront, SeasonColor, WrapRow
+  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, ClockLabels, CompanyCardFace, CompanyChrome, CompanyLook, CompanyPictureCard, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBMore, MBMoreLine, MBNetworkMap, MBNumbers, MBObjectCard, MBOrb, MBOrderTicket, MBPageParts, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, MBTradeSheet, PersonCutout, PictureFill, PlayerCardFace, PriceCup, PriceSlip, ProfileFront, SeasonColor, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
   - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBToast
   - `A:Design/Events/Families/`: MBBoardEvents, MBBreakEvents, MBDealLostEvents, MBDealSignedEvents, MBDebtEvents, MBDecisionEvents, MBEconomyEvents, MBLawEvents, MBMoneyInEvents, MBMoneyOutEvents, MBPeopleJoinEvents, MBPeopleLeaveEvents, MBRewardEvents, MBRivalEvents, MBSeriousDecisionEvents, MBWeatherEvents

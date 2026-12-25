@@ -171,7 +171,7 @@ final class PageWidthTests: XCTestCase {
         summary.balance = 9_876_543_210
         summary.bill = PhoneBillLine(title: "Next pay run \u{00B7} " + long, amount: 9_876_543, whenText: "tomorrow", isDue: true)
         summary.mover = PhoneMoverLine(title: long, detail: long, text: "+12.5 pts", isGain: true)
-        assertFits(hosted(page(PhoneWidgetRows(s: summary, open: { _ in })), store), "phone lines")
+        assertFits(hosted(page(PhoneWidgetRows(s: summary, openBill: {}, opened: .constant(true))), store), "phone lines")
     }
 
     func testHeadersFit() throws {

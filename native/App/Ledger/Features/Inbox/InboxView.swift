@@ -75,6 +75,10 @@ struct InboxView: View {
     }
 
     private func show(_ r: InboxRowSummary) {
+        if r.isDecisionCard {
+            store.openMessage(r.id)
+            return
+        }
         opened = r
         detailID = r.id
     }

@@ -196,7 +196,7 @@ enum TestHookRunner {
                 store.selectTab(.phone)
                 store.openMarket(tab: .invest)
             } else {
-                store.push(.market)
+                store.openMarket(companyID: nil)
             }
         case "shelf": store.openProfile()
         case "box":

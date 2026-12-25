@@ -1,18 +1,16 @@
 import Foundation
 
 extension NavRoute {
-    var canonical: NavRoute { self == .market ? .app(.market) : self }
-
     var homeTab: AppTab {
         switch self {
         case .company, .newCompany, .companyAt, .companyPart, .ops, .wardrobeBusiness, .dealerAddons, .companySettings,
-             .hire, .companyShows, .businessPlace, .workerHome, .abroad, .hireTalk, .tenderTalk, .contractTalk, .dealChat, .franchising, .app(.goals), .homeResults:
+             .hire, .companyShows, .businessPlace, .workerHome, .abroad, .hireTalk, .tenderTalk, .contractTalk, .franchising, .app(.goals), .homeResults:
             return .company
         case .entity, .entityOwners, .groupPage, .reviewTalk, .franchises:
             return .group
         case .plot, .buildProject, .building, .findLand, .landPlot, .rentPlot, .designBuilding, .extendBuilding, .whoBuilds, .rentBuilding, .rentPlaces, .cityPlace, .cityRecords, .cityLife, .cityStreet, .cityMeasures, .sharedBuild, .cityResidents, .ownBuilding, .tenants, .productionPlan, .factory, .house, .cityServices, .funding, .homeOffer, .homeDesigns:
             return .build
-        case .market, .gallery, .galleryStates, .galleryEmpire, .customise, .trophies,
+        case .gallery, .galleryStates, .galleryEmpire, .customise, .trophies,
              .loanTalk, .bankTransaction, .contract, .app, .appTab, .moneyTrouble, .stayListing, .bankLoans:
             return .phone
         case .box, .goldPacks, .storePage, .storeLook, .boxChances:
@@ -57,16 +55,16 @@ extension NavRoute {
         }
     }
 
-    var trail: [String] { [canonical.homeTab.title] + ancestors.compactMap { (a: NavRoute) -> String? in a.crumb } }
+    var trail: [String] { [homeTab.title] + ancestors.compactMap { (a: NavRoute) -> String? in a.crumb } }
 }
 
 extension NavRoute {
     var area: MBArea {
-        switch canonical {
+        switch self {
         case .app(let app): return app.area
         case .appTab(let tab): return tab.app.area
         case .loanTalk, .moneyTrouble, .bankLoans: return .finance
-        default: return canonical.homeTab.area
+        default: return homeTab.area
         }
     }
 
@@ -90,7 +88,6 @@ extension NavRoute {
         switch self {
         case .app(let app): return app
         case .appTab(let tab): return tab.app
-        case .market: return .market
         case .stayListing: return .airStay
         case .loanTalk, .bankTransaction, .contract, .moneyTrouble, .bankLoans: return .bank
         case .customise, .trophies: return .profile

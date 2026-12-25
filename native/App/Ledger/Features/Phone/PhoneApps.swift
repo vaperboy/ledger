@@ -75,14 +75,14 @@ enum PhoneSection: String, CaseIterable, Identifiable {
 
 enum PhoneTab: String, CaseIterable, Hashable, Identifiable {
     case buy, auctions
-    case board, reviews
+    case board
     case inbox, news
     var id: String { rawValue }
 
     var app: PhoneApp {
         switch self {
         case .buy, .auctions: return .marketplace
-        case .board, .reviews: return .rankings
+        case .board: return .rankings
         case .inbox, .news: return .inbox
         }
     }
@@ -92,7 +92,6 @@ enum PhoneTab: String, CaseIterable, Hashable, Identifiable {
         case .buy: return "Buy"
         case .auctions: return "Auctions"
         case .board: return "Board"
-        case .reviews: return "Reviews"
         case .inbox: return "Inbox"
         case .news: return "News"
         }
@@ -102,8 +101,7 @@ enum PhoneTab: String, CaseIterable, Hashable, Identifiable {
         switch self {
         case .buy: return .marketplace
         case .auctions: return .auctions
-        case .board, .reviews: return .rankings
-        case .inbox, .news: return nil
+        case .board, .inbox, .news: return nil
         }
     }
 
@@ -133,7 +131,7 @@ struct PhoneLink: Equatable {
     init?(key: String) {
         switch key {
         case "news": self.init(app: .inbox, tab: .news)
-        case "competition": self.init(app: .rankings, tab: .reviews)
+        case "competition": self.init(app: .rankings, tab: .board)
         case "auctions": self.init(app: .marketplace, tab: .auctions)
         case "season": self.init(app: .goals)
         default:

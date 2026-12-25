@@ -21,7 +21,6 @@ struct PlayerProfileView: View {
     @State private var showAbout = false
     @State private var challenging = false
     @State private var gifting = false
-    @State private var inviting = false
     static var visitRoute: ((PlayerProfile) -> AnyView)?
     @State private var tester: TesterRewardModel?
     @State private var extras: ProfileExtras?
@@ -69,7 +68,6 @@ struct PlayerProfileView: View {
         .mbSheet(isPresented: $gifting, title: "Send a gift", detent: .page) {
             if let friend = shownProfile { GiftPickSheet(friend: friend) { gifting = false } }
         }
-        .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .page) { FriendInviteSheet(service: online.service) }
         .mbSheet(item: $reporting, title: { _ in "Report player" }, detent: .page) { (t: ReportTarget) in
             ReportSheet(target: t, onSend: send)
         }
@@ -303,9 +301,6 @@ struct PlayerProfileView: View {
         NavigationLink { HomeEntry.screen("", visit: HouseVisit(ownerID: p.id, name: p.displayName)) } label: { Text("See their homes") }
             .buttonStyle(MBQuietButtonStyle())
             .accessibilityIdentifier("profile-homes")
-        Button("Invite friends") { inviting = true }
-            .buttonStyle(MBQuietButtonStyle())
-            .accessibilityIdentifier("profile-invite")
     }
 
     private func raceNote(_ p: PlayerProfile) -> String? {

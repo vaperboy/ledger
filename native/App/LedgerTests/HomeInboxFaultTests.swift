@@ -42,7 +42,7 @@ final class HomeInboxFaultTests: XCTestCase {
         let store = GameStore()
         store.engine = e
         let tab = store.tab
-        store.followReport(.openMessage(id))
+        store.go(popup: .openMessage(id))
         XCTAssertEqual(store.decisionQueue.first, .message(id))
         XCTAssertEqual(store.tab, tab)
         XCTAssertNil(store.appRequest)
@@ -66,8 +66,8 @@ final class HomeInboxFaultTests: XCTestCase {
 
     func testAWaitingQuestionOpensThePageSeenAfterTheDayReport() throws {
         let view = try source("Features/Home/HomeView.swift")
-        XCTAssertTrue(view.contains("store.ask(id)"))
-        XCTAssertFalse(view.contains("openMessage("))
+        XCTAssertTrue(view.contains("store.openMessage(id)"))
+        XCTAssertFalse(view.contains("openApp(.inbox, request: .message"))
     }
 
     func testTheTopGoalIsNotListedASecondTime() throws {
@@ -267,8 +267,8 @@ final class HomeInboxFaultTests: XCTestCase {
         XCTAssertEqual(InboxView.opening, .needsYou)
         let header = try source("Features/Inbox/InboxHeader.swift")
         XCTAssertTrue(header.contains("proxy.scrollTo(selected)"))
-        XCTAssertTrue(header.contains(".mbText(.screenTitle)"))
         XCTAssertTrue(header.contains("InboxOverviewLine(headline: headline"))
+        XCTAssertTrue(header.contains(".mbText(.screenTitle)"))
         let chip = try part(header, from: "struct InboxChip", to: "struct InboxChipFill")
         XCTAssertTrue(chip.contains(".mbText(.buttonS"))
     }
