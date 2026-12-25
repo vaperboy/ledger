@@ -29,6 +29,15 @@ struct PhoneHomeSummary: ScreenSummary {
     var gates: [PhoneApp: GateVisibility]
     var progress: [PhoneApp: Double]
 
+    static func dayLine(_ day: Int) -> String { "Day \(day + 1) of this week" }
+
+    static func moverDetail(_ kind: MarketMover.Kind, _ detail: String) -> String {
+        switch kind {
+        case .marketShare: return "Your share of customers, " + detail
+        case .investment: return "Your investment, " + detail
+        }
+    }
+
     static func make(_ e: GameEngine) -> PhoneHomeSummary {
         let d = GameCalendar.date(week: e.state.week, dayOffset: e.state.day)
         let shortDays: [String] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -66,18 +75,18 @@ struct PhoneHomeSummary: ScreenSummary {
             let text: String
             switch m.kind {
             case .marketShare:
-                text = NumberStyle.home.number(m.change * 100, decimals: 1, signed: true) + " pts"
+                text = NumberStyle.home.number(m.change * 100, decimals: 1, signed: true) + "%"
             case .investment:
                 text = Figures.percentChange(m.relativeChange, decimals: 1)
             }
             let signed: String = text.hasPrefix("-") ? "\u{2212}" + text.dropFirst() : text
-            mover = PhoneMoverLine(title: m.title, detail: m.detail, text: signed, isGain: m.isGain)
+            mover = PhoneMoverLine(title: m.title, detail: moverDetail(m.kind, m.detail), text: signed, isGain: m.isGain)
         }
 
         return PhoneHomeSummary(
             dayTitle: "\(shortDays[d.weekday % 7]) \(d.day) \(shortMonths[d.month % 12])",
-            dayLine: "Day \(e.state.day + 1) of 7",
-            daySpoken: "\(longDays[d.weekday % 7]) \(d.day) \(longMonths[d.month % 12]), day \(e.state.day + 1) of 7",
+            dayLine: dayLine(e.state.day),
+            daySpoken: "\(longDays[d.weekday % 7]) \(d.day) \(longMonths[d.month % 12]), \(dayLine(e.state.day).lowercased())",
             currency: e.homeCurrency,
             balance: e.state.accountBalance,
             balanceSpark: spark,

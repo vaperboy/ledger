@@ -329,7 +329,7 @@ struct PhoneWidgetRows: View {
 
     private func moverRow(_ mover: PhoneMoverLine) -> some View {
         Button { open(.market) } label: {
-            line(.chartUp, mover.title, "Market mover, " + mover.detail) {
+            line(.chartUp, mover.title, mover.detail) {
                 MBPill(text: mover.text, direction: mover.isGain ? .up : .down)
             }
         }

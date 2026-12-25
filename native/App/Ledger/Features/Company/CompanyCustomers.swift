@@ -47,7 +47,7 @@ struct CustomersSummary: ScreenSummary {
             accountLimit: info.limit,
             accounts: info.accounts.map { Account(account: $0, profile: e.keyAccountProfile($0), monthly: e.accountMonthly(companyID: companyID, accountID: $0.id)) },
             lost: e.lostCustomers(companyID: companyID),
-            salesADay: Int(saturating: (co.lastWeekUnits / 7).rounded()),
+            salesADay: salesADay(units: e.salesItems(companyID: companyID).map(\.recentUnits), lastWeek: co.lastWeekUnits),
             openComplaints: e.complaintItems(companyID: companyID).count,
             contractCount: e.volumeContracts(companyID: companyID).count,
             requests: e.businessRequests(companyID: companyID),
@@ -63,6 +63,23 @@ struct CustomersSummary: ScreenSummary {
     struct WhoBuysSegment: Equatable, Identifiable {
         var id: String
         var share: Double
+    }
+
+    static func salesADay(units: [Double], lastWeek: Double) -> Int {
+        let week: Double = units.isEmpty ? lastWeek : units.reduce(0, +)
+        return Int(saturating: (week / 7).rounded())
+    }
+
+    static func whoBuysRing(kind: CustomerMix.Kind, consumerShare: Double, salesADay: Int) -> [WhoBuysSegment] {
+        if salesADay <= 0 || kind == .consumers { return [] }
+        return whoBuysSegments(consumerShare: consumerShare)
+    }
+
+    static func whoBuysLines(kind: CustomerMix.Kind, consumerShare: Double, salesADay: Int) -> [String] {
+        if salesADay <= 0 { return ["Who usually buys here", "No sales yet"] }
+        if kind == .consumers { return ["\(Figures.counted(salesADay, "sale", "sales")) a day, all to people who walk in"] }
+        let shares: [WhoBuysSegment] = whoBuysSegments(consumerShare: consumerShare).filter { kind != .businesses || $0.id == "Businesses" }
+        return shares.map { $0.id + " " + Figures.percent($0.share, decimals: 0) }
     }
 
     static func whoBuysSegments(consumerShare: Double) -> [WhoBuysSegment] {
@@ -333,48 +350,62 @@ private struct WhoBuysCard: View {
     private static let thickness: CGFloat = 20
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MB.Space.l) {
-                donut
-                legend
-                Spacer(minLength: 0)
-            }
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                donut
-                legend
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(spoken)
+            .accessibilityIdentifier("customers-who")
+    }
+
+    @ViewBuilder private var content: some View {
+        if mix.kind == .consumers && salesADay > 0 {
+            legend
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MB.Space.l) {
+                    donut
+                    legend
+                    Spacer(minLength: 0)
+                }
+                VStack(alignment: .leading, spacing: MB.Space.m) {
+                    donut
+                    legend
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(spoken)
-        .accessibilityIdentifier("customers-who")
     }
 
     private var people: Double { min(1, max(0, mix.consumerShare)) }
 
     private var segments: [CustomersSummary.WhoBuysSegment] {
-        CustomersSummary.whoBuysSegments(consumerShare: people)
+        CustomersSummary.whoBuysRing(kind: mix.kind, consumerShare: people, salesADay: salesADay)
+    }
+
+    private var lines: [String] {
+        CustomersSummary.whoBuysLines(kind: mix.kind, consumerShare: people, salesADay: salesADay)
     }
 
     private var spoken: String {
-        let parts: [String] = segments.map { (p: CustomersSummary.WhoBuysSegment) -> String in p.id.lowercased() + " " + Figures.percent(p.share, decimals: 0) }
-        return "Who buys: " + parts.joined(separator: ", ") + ". \(salesADay) sales a day."
+        let words: String = "Who buys: " + lines.joined(separator: ", ") + "."
+        return mix.kind == .consumers || salesADay <= 0 ? words : words + " " + Figures.counted(salesADay, "sale", "sales") + " a day."
     }
 
-    private func color(_ index: Int) -> Color {
-        let colors: [Color] = [accent.color, MB.caution, MB.brass, MB.gain]
-        return colors[index % colors.count]
-    }
+    private func tint(_ id: String) -> Color { id == "People" ? accent.color : MB.caution }
 
     private var donut: some View {
         ZStack {
+            if segments.isEmpty {
+                Circle().stroke(MB.inkFaint.opacity(0.35), lineWidth: Self.thickness)
+            }
             ForEach(Array(segments.enumerated()), id: \.element.id) { (i: Int, p: CustomersSummary.WhoBuysSegment) in
                 let start: Double = segments.prefix(i).reduce(0) { $0 + $1.share }
-                Circle().trim(from: start, to: start + p.share).stroke(color(i), lineWidth: Self.thickness).rotationEffect(.degrees(-90))
+                Circle().trim(from: start, to: start + p.share).stroke(tint(p.id), lineWidth: Self.thickness).rotationEffect(.degrees(-90))
             }
-            VStack(spacing: 0) {
-                Text("\(salesADay)").mbText(.cardFigure).monospacedDigit()
-                Text("sales a day").mbText(.micro, color: MB.inkSoft)
+            if !segments.isEmpty {
+                VStack(spacing: 0) {
+                    Text("\(salesADay)").mbText(.cardFigure).monospacedDigit()
+                    Text("sales a day").mbText(.micro, color: MB.inkSoft)
+                }
             }
         }
         .padding(Self.thickness / 2)
@@ -383,8 +414,15 @@ private struct WhoBuysCard: View {
 
     private var legend: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            if mix.kind != .businesses { key("People", people, accent.color) }
-            if mix.kind != .consumers { key("Businesses", 1 - people, MB.caution) }
+            if segments.isEmpty {
+                ForEach(lines, id: \.self) { (line: String) in
+                    Text(line).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                ForEach(segments.filter { mix.kind != .businesses || $0.id == "Businesses" }) { (p: CustomersSummary.WhoBuysSegment) in
+                    key(p.id, p.share, tint(p.id))
+                }
+            }
         }
     }
 
@@ -631,7 +669,7 @@ private struct CustomerAccountCard: View {
         let runs: String = "Runs a \(profile.tradeName.lowercased())" + (profile.inputName.map { profile.canBuy ? ". You can buy \($0.lowercased()) from them." : ". Get to know them to buy \($0.lowercased()) from them." } ?? "")
         VStack(alignment: .leading, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("\(KeyAccounts.relationshipWord(account.relationship)) \u{00B7} since week \(account.sinceWeek) \u{00B7} paid you \(cur.compact(account.totalPaid))")
+                Text("\(KeyAccounts.relationshipWord(account.relationship)) \u{00B7} since week \(GameCalendar.weekNumber(account.sinceWeek)) \u{00B7} paid you \(cur.compact(account.totalPaid))")
                     .mbText(.caption, color: MB.inkSoft)
                 if account.owed > 0 || account.lateRun > 0 {
                     Text((account.owed > 0 ? "Still owes you \(cur.compact(account.owed)) on invoices" : "Nothing owed now")
