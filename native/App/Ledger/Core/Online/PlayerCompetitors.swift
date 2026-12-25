@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Businesses
 
 struct PlayerCompetitor: Codable, Hashable, Identifiable, Sendable {
     struct Owner: Codable, Hashable, Sendable {
@@ -23,7 +24,23 @@ struct PlayerCompetitor: Codable, Hashable, Identifiable, Sendable {
     var companyKey: String?
 }
 
+struct CityCompany: Decodable, Sendable {
+    var id: String
+    var name: String
+    var owner: String
+    var trade: String
+    var city: String
+    var countryCode: String
+    var size: Double
+
+    var rival: RealCompany { RealCompany(name: name, owner: owner, trade: trade, city: city, countryCode: countryCode, size: size, id: id) }
+}
+
 extension SupabaseOnlineService {
+    func cityCompanies(countryCode: String) async throws -> [CityCompany] {
+        try decode([CityCompany].self, try await rpcData("city_companies", ["p_country": countryCode]))
+    }
+
     func marketCompetitors(trade: String, city: String, countryCode: String) async throws -> [PlayerCompetitor] {
         try decode([PlayerCompetitor].self, try await rpcData("market_competitors", ["p_trade": trade, "p_city": city, "p_country": countryCode]))
     }

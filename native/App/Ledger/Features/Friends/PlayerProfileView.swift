@@ -185,6 +185,12 @@ struct PlayerProfileView: View {
         ProfileCollectionRow(itemIDs: data.collection)
         ProfileShelfStrip(defIDs: data.shelf, trophies: data.trophyCount)
         FunderProfileSection(playerID: playerID)
+        if let about = p.about {
+            Text(about).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center).frame(maxWidth: .infinity).accessibilityIdentifier("profile-about")
+        }
+        if let places = p.placesHeld, places > 0 {
+            Text(Figures.counted(places, "place held", "places held")).mbText(.caption, color: MB.inkFaint).frame(maxWidth: .infinity).accessibilityIdentifier("profile-places")
+        }
         if let list = p.companies, !list.isEmpty {
             OnlineGroup(title: "Companies and how they are doing") {
                 OnlineCompanyList(companies: Array(list.prefix(3)), looks: extras?.looks ?? [])
