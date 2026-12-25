@@ -398,6 +398,7 @@ struct HomeCompaniesSection: View, Equatable {
                         if canStart { startTile }
                     }
                     .padding(.horizontal, MB.Space.page)
+                    .transaction(value: rows.map(\.id)) { (t: inout Transaction) in t.animation = nil }
                 }
                 .scrollIndicators(.hidden)
                 .padding(.horizontal, -MB.Space.page)

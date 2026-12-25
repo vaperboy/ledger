@@ -95,6 +95,7 @@ struct CityMapView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { Color(cgColor: CityMapTones.colour(CityMapTones.ground)).ignoresSafeArea() }
         .mbPhoneStyle(MBAppLook.land)
         .mbLive(topics: [.city(key.text)], screen: .other) { await CityShared.shared.load(key) }
         .task(id: job?.stamp) {

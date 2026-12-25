@@ -883,3 +883,9 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 25 Dec (same branch): cars sheet and four watch cells that nothing showed removed; three redrawn outfits fitted; small outfit holes filled; black edge lines cut from item pictures. Three outfits still have holes and one has missing sticks (docs/qa/ART_NEEDED.md). Not yet in a build.
 ## 25 Dec: the Home date stays behind and is never seen turning
 Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and next-build 7392d21b7): the day reports ran on to 5 Feb while the Home header still read 2 Feb. Cause: the header only rolled from a change it could miss, and it rolled under the day film or the closing report. Fix on claude/mac-map: the header waits until nothing has covered it for a moment, then turns. Test: `HomeDateTests.testTheHomeDateMovesOnAfterEachDayReport` (failed before the fix). Not yet in a TestFlight build.
+## 25 Dec: every transition filmed and checked frame by frame (branch claude/mac-films, in no build)
+- Owner request: check every animation and transition on video, cut into frames. Films a to c (the reported bugs) are checked on an iOS 27 simulator; films d to j are not checked yet. Simulator frames say nothing about frame rate on a phone.
+- Next day: no endless loop seen in three days in a row. Fixed: the old and new date printed over each other; the day report followed a blank page; company cards slid across each other after a decision.
+- Tabs: all five and dragging slide. Fixed: the first Map open was black; every slide cut the page off behind the status bar and bottom bar and popped it back on landing.
+- Open: the first Map open is plain green for about 2 s, then the city appears in tiles.
+- Open: closing the confirm box and the alarm card together prints both over each other for about 0.3 s.
