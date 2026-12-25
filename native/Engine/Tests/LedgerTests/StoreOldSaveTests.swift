@@ -34,6 +34,10 @@ final class StoreOldSaveTests: XCTestCase {
         e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(LevelGates.level(.chain))) }
         ScenarioTests.hire(&e, id, role: "barista")
         ScenarioTests.hire(&e, id, role: "barista")
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            for (n, pace) in zip(s[staffAt: i].indices, ["slow", "quick"]) { s[staffAt: i][n].raw["learn"] = .string(pace) }
+        }
         ScenarioTests.play(&e, days: 14)
         var opened = 0
         for city in e.homeCountry.cities.map({ $0.id }) where opened < 2 {
