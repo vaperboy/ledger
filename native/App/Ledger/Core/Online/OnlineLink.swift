@@ -161,7 +161,6 @@ final class OnlineLink {
         switch state {
         case .slow:
             offlineSince = nil
-            emit(id: "link.slow", text: "Slow connection. Actions may take a moment.", tone: .info)
         case .offline:
             emit(id: "link.offline", text: "You are offline. Bids and purchases need a connection.", tone: .warn)
         case .online:
