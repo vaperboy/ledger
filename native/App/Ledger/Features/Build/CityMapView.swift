@@ -605,7 +605,8 @@ struct CityPlaceList: View {
     }
 
     private func picture(_ p: CityPlaceRead) -> ArtShape? {
-        store.memo("map.art.\(p.id).\(CityShared.shared.revision)") { CityMapPictures.art(p, slot: ArtSlot(side: CityPlan.footprint(p.place.side)), engine: $0) } ?? nil
+        if let drawn = CitySceneKeep.drawn(p) { return drawn }
+        return store.memo("map.art.\(p.id).\(CityShared.shared.revision)") { CitySceneKeep.art(p, engine: $0) } ?? nil
     }
 
     private func row(_ p: CityPlaceRead, fit: String?) -> some View {
