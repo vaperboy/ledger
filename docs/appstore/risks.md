@@ -20,11 +20,11 @@ Not legal advice.
 ## Do before submitting
 
 1. Apply the new migrations to the live server, including `0390`, `0391`, `0392` and `0397`.
-2. Publish `docs/privacy.html`, `terms.html`, `support.html`, `invite.html` and `app-ads.txt` to the site.
+2. Publish the pages in `site/` (home, privacy, terms, support, invite, delete account, `app-ads.txt`) to https://magnate.mdpartner.no.
 3. Confirm your account is an administrator (Phone > Admin shows Reports) and answer reports within 24 hours.
 4. Sign the Paid Apps agreement, fill in tax and banking, declare EU trader status (the address, phone and email are shown on the store page; consider a support address instead of a personal one).
 5. Reserve the name, create the 12 purchases, set App Store server notifications to work in sandbox.
 6. Publish the AdMob consent message and set AdMob's maximum ad content rating.
 7. Compile the build, then walk the review notes on a phone with the app freshly installed, including guest play, a sandbox purchase, restore and account deletion.
 8. Record a short video of the late features for the review notes.
-9. The site, the link scheme and the product ids still say "ledger". Players see the site in invite and legal links: move it to a Magnate domain or keep it.
+9. The link scheme and the product ids still say "ledger".

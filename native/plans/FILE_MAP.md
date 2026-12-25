@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 79 (tabs 6, phone apps 11, systems 59, screens 3).
 - Features with no files: 2.
-- Files read: app 982, engine 1027, tours 78, migrations 252, server functions 12, SQL tests 163.
-- Shared infrastructure files (design system, core, test kits; not a feature): 346.
+- Files read: app 983, engine 1027, tours 78, migrations 252, server functions 12, SQL tests 163.
+- Shared infrastructure files (design system, core, test kits; not a feature): 347.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -757,7 +757,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Core store and plumbing
 - App:
   - `A:/`: LedgerApp
-  - `A:Core/`: GameStore, ScreenSummary, TabStack
+  - `A:Core/`: GameSite, GameStore, ScreenSummary, TabStack
   - `A:Core/Coach/`: CoachDirector, CoachScript
   - `A:Core/Diagnostics/`: EventProbe, MainThreadWatchdog, NavMeter
   - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, AveragesOnlineService, BuildingOnlineService, CityNeighboursService, CityService, CityStreetService, FundingService, HomesOnlineService, KeptGame, LateGameActions, LateGameService, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseSocialTrade, SupabaseWire

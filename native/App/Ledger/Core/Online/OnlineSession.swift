@@ -37,7 +37,6 @@ enum InviteLink {
     static let scheme = "ledger"
     static let codeHost = "friend"
     static let tokenHost = "invite"
-    static let page = "https://ledger.vitoma.no/invite.html"
 
     static func normalised(_ raw: String) -> String? {
         let chars: [Character] = raw.uppercased().filter { $0.isLetter || $0.isNumber }
@@ -51,9 +50,7 @@ enum InviteLink {
     }
 
     static func pageURL(token raw: String) -> URL? {
-        guard let t = token(raw), var comps = URLComponents(string: page) else { return nil }
-        comps.queryItems = [URLQueryItem(name: "t", value: t)]
-        return comps.url
+        token(raw).flatMap { (t: String) -> URL? in GameSite.invite("t", t) }
     }
 
     static func message(link: URL) -> String { "Add me as a friend in Magnate: \(link.absoluteString)" }
@@ -71,7 +68,7 @@ enum InviteLink {
     static func value(from url: URL) -> String? { code(from: url) ?? token(from: url) }
 
     private static func query(_ name: String, of url: URL) -> String? {
-        let web: Bool = url.scheme == "https" && (url.path.hasSuffix("/functions/v1/invite") || url.absoluteString.hasPrefix(page + "?"))
+        let web: Bool = url.scheme == "https" && (url.path.hasSuffix("/functions/v1/invite") || url.absoluteString.hasPrefix(GameSite.invitePage + "?"))
         guard web else { return nil }
         return URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == name })?.value
     }

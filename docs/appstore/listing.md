@@ -51,8 +51,8 @@ Magnate Plus (monthly or yearly): no ads, the premium Season Pass track every se
 Magnate Pro yearly: a gold bundle once, a profile icon and no ads.
 Payment is charged to your Apple Account. Subscriptions renew automatically unless cancelled at least 24 hours before the period ends. Manage or cancel them in your App Store account settings.
 
-Terms of use: https://ledger.vitoma.no/terms.html
-Privacy policy: https://ledger.vitoma.no/privacy.html
+Terms of use: https://magnate.mdpartner.no/terms
+Privacy policy: https://magnate.mdpartner.no/privacy
 ```
 
 ## What's New
@@ -63,9 +63,9 @@ Privacy policy: https://ledger.vitoma.no/privacy.html
 
 | Field | Value |
 |---|---|
-| Support URL | https://ledger.vitoma.no/support.html |
-| Marketing URL | https://ledger.vitoma.no/ |
-| Privacy policy URL | https://ledger.vitoma.no/privacy.html |
+| Support URL | https://magnate.mdpartner.no/support |
+| Marketing URL | https://magnate.mdpartner.no/ |
+| Privacy policy URL | https://magnate.mdpartner.no/privacy |
 | Primary category | Games, Simulation |
 | Secondary category | Games, Strategy |
 | Price | Free, with in-app purchases |

@@ -1,5 +1,5 @@
 const CODE = /^[A-Z0-9]{3}-?[A-Z0-9]{4}$/;
-const PAGE = "https://ledger.vitoma.no/invite.html";
+const PAGE = "https://magnate.mdpartner.no/invite";
 
 Deno.serve((req: Request) => {
   const code = (new URL(req.url).searchParams.get("c") ?? "").toUpperCase();

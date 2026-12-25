@@ -139,12 +139,6 @@ struct ProMemberCard: View {
     }
 }
 
-enum LedgerLinks {
-    static let terms: URL = URL(string: "https://ledger.vitoma.no/terms.html") ?? URL(fileURLWithPath: "/")
-    static let privacy: URL = URL(string: "https://ledger.vitoma.no/privacy.html") ?? URL(fileURLWithPath: "/")
-    static let support: URL = URL(string: "https://ledger.vitoma.no/support.html") ?? URL(fileURLWithPath: "/")
-}
-
 struct PaywallHost: ViewModifier {
     @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent

@@ -182,13 +182,17 @@ struct SettingsPrivacyPage: View {
         VStack(alignment: .leading, spacing: MB.Space.xl) {
             SettingsGroup {
                 SettingsLinkRow(icon: .lock, tint: MBSettingsTint.privacy, title: "Privacy", detail: "What is stored and why.",
-                                identifier: "settings-privacy", action: { openURL(LedgerLinks.privacy) })
+                                identifier: "settings-privacy", action: { openURL(GameSite.privacy) })
                 SettingsLinkRow(icon: .document, tint: MBSettingsTint.spending, title: "Terms", detail: "The rules for playing.",
-                                identifier: "settings-terms", action: { openURL(LedgerLinks.terms) })
+                                identifier: "settings-terms", action: { openURL(GameSite.terms) })
                 SettingsRow(icon: .info, tint: MBSettingsTint.privacy, title: "Share how you play", detail: "Which screens are used, to fix and improve the game.") {
                     SettingsSwitch(isOn: $sharesUse, label: "Share how you play")
                         .accessibilityIdentifier("settings-share-use")
                 }
+            }
+            SettingsGroup {
+                SettingsLinkRow(icon: .question, tint: MBSettingsTint.help, title: "Delete account help", detail: "What is removed and how to ask for it.",
+                                identifier: "settings-delete-account-help", action: { openURL(GameSite.deleteAccount) })
             }
             DeleteAccountGroup()
         }

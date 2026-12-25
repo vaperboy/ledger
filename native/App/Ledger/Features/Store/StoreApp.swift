@@ -297,8 +297,8 @@ struct StoreApp: View {
                 .disabled(purchases.isBusy)
                 .accessibilityIdentifier("plans-restore")
             HStack(spacing: MB.Space.s) {
-                Button("Terms") { openURL(LedgerLinks.terms) }.buttonStyle(MBStoreQuietButtonStyle(wide: true))
-                Button("Privacy") { openURL(LedgerLinks.privacy) }.buttonStyle(MBStoreQuietButtonStyle(wide: true))
+                Button("Terms") { openURL(GameSite.terms) }.buttonStyle(MBStoreQuietButtonStyle(wide: true))
+                Button("Privacy") { openURL(GameSite.privacy) }.buttonStyle(MBStoreQuietButtonStyle(wide: true))
             }
         }
     }

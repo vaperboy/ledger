@@ -48,8 +48,8 @@ struct TermsView: View {
             .cardIn(shown: shown)
 
             HStack(spacing: MB.Space.l) {
-                Link("Full terms", destination: LedgerLinks.terms).buttonStyle(MBQuietButtonStyle())
-                Link("Privacy", destination: LedgerLinks.privacy).buttonStyle(MBQuietButtonStyle())
+                Link("Full terms", destination: GameSite.terms).buttonStyle(MBQuietButtonStyle())
+                Link("Privacy", destination: GameSite.privacy).buttonStyle(MBQuietButtonStyle())
             }
             .cardIn(shown: shown)
         }

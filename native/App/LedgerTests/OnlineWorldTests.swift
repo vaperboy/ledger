@@ -73,6 +73,16 @@ final class OnlineWorldTests: XCTestCase {
         XCTAssertEqual(low, .rejected("Someone bid first. The lowest bid is now 105."))
     }
 
+    func testWebsiteAddresses() throws {
+        XCTAssertEqual(GameSite.terms.absoluteString, "https://magnate.mdpartner.no/terms")
+        XCTAssertEqual(GameSite.privacy.absoluteString, "https://magnate.mdpartner.no/privacy")
+        XCTAssertEqual(GameSite.support.absoluteString, "https://magnate.mdpartner.no/support")
+        XCTAssertEqual(GameSite.deleteAccount.absoluteString, "https://magnate.mdpartner.no/delete-account")
+        let funding = try XCTUnwrap(FundingLink.url("stadium-1"))
+        XCTAssertEqual(funding.absoluteString, "https://magnate.mdpartner.no/invite?f=stadium-1")
+        XCTAssertEqual(FundingLink.ref(funding), "stadium-1")
+    }
+
     func testInviteLinksRoundTrip() throws {
         XCTAssertEqual(InviteLink.normalised("k7m4pq2"), "K7M-4PQ2")
         XCTAssertEqual(InviteLink.normalised("K7M-4PQ2"), "K7M-4PQ2")
@@ -84,12 +94,12 @@ final class OnlineWorldTests: XCTestCase {
         XCTAssertEqual(InviteLink.code(from: try XCTUnwrap(URL(string: "https://x.supabase.co/functions/v1/invite?c=K7M4PQ2"))), "K7M-4PQ2")
         let token = "0123456789abcdef0123"
         let link = try XCTUnwrap(InviteLink.pageURL(token: token.uppercased()))
-        XCTAssertEqual(link.absoluteString, "https://ledger.vitoma.no/invite.html?t=" + token)
+        XCTAssertEqual(link.absoluteString, "https://magnate.mdpartner.no/invite?t=" + token)
         XCTAssertEqual(InviteLink.value(from: link), token)
         XCTAssertEqual(InviteLink.value(from: try XCTUnwrap(URL(string: "ledger://invite/" + token))), token)
         XCTAssertEqual(InviteLink.value(from: try XCTUnwrap(URL(string: "ledger://friend/K7M-4PQ2"))), "K7M-4PQ2")
         XCTAssertNil(InviteLink.value(from: try XCTUnwrap(URL(string: "ledger://invite/short"))))
-        XCTAssertNil(InviteLink.value(from: try XCTUnwrap(URL(string: "https://example.com/invite.html?t=" + token))))
+        XCTAssertNil(InviteLink.value(from: try XCTUnwrap(URL(string: "https://example.com/invite?t=" + token))))
         XCTAssertNil(InviteLink.pageURL(token: "../../etc"))
         XCTAssertNil(InviteLink.normalised(token))
         XCTAssertTrue(InviteLink.message(link: link).contains(token))

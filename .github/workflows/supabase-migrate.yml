@@ -247,7 +247,7 @@ jobs:
       - run: supabase db push --yes
       - name: Deploy the invite link only when its page is online
         run: |
-          if curl -sSfL -o /dev/null https://ledger.vitoma.no/invite.html; then supabase functions deploy invite --no-verify-jwt; else echo "::warning::invite.html is not online, the invite function was left as it is"; fi
+          if curl -sSfL -o /dev/null https://magnate.mdpartner.no/invite; then supabase functions deploy invite --no-verify-jwt; else echo "::warning::the invite page is not online, the invite function was left as it is"; fi
       - run: supabase functions deploy send-push --no-verify-jwt
       - run: supabase functions deploy admob-ssv --no-verify-jwt
       - run: supabase functions deploy store-purchase --no-verify-jwt

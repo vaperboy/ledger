@@ -87,8 +87,8 @@ struct PurchasePageShell<Picture: View, Detail: View>: View {
                 .disabled(purchases.isBusy)
                 .accessibilityIdentifier("purchase-restore")
             HStack(spacing: MB.Space.l) {
-                Button("Terms") { openURL(LedgerLinks.terms) }.buttonStyle(MBQuietButtonStyle(textOnly: true))
-                Button("Privacy") { openURL(LedgerLinks.privacy) }.buttonStyle(MBQuietButtonStyle(textOnly: true))
+                Button("Terms") { openURL(GameSite.terms) }.buttonStyle(MBQuietButtonStyle(textOnly: true))
+                Button("Privacy") { openURL(GameSite.privacy) }.buttonStyle(MBQuietButtonStyle(textOnly: true))
             }
         }
     }

@@ -75,14 +75,12 @@ enum FundingWords {
 enum FundingLink {
     static func ref(_ url: URL) -> String? {
         if url.scheme == "ledger", url.host == "fund" { return checked(url.lastPathComponent) }
-        guard url.scheme == "https", url.absoluteString.hasPrefix(InviteLink.page + "?") else { return nil }
+        guard url.scheme == "https", url.absoluteString.hasPrefix(GameSite.invitePage + "?") else { return nil }
         return URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "f" })?.value.flatMap(checked)
     }
 
     static func url(_ ref: String) -> URL? {
-        guard var parts = URLComponents(string: InviteLink.page) else { return nil }
-        parts.queryItems = [URLQueryItem(name: "f", value: ref)]
-        return parts.url
+        GameSite.invite("f", ref)
     }
 
     static func checked(_ raw: String) -> String? {

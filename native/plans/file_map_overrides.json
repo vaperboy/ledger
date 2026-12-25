@@ -774,6 +774,7 @@
     "LedgerApp.swift",
     "Core/GameStore.swift",
     "Core/GameStore+*.swift",
+    "Core/GameSite.swift",
     "Core/Online",
     "Core/ScreenSummary.swift",
     "Core/TabStack.swift",
