@@ -220,7 +220,7 @@ final class MotionFilmTests: XCTestCase {
     func testD_PhoneApps() {
         start("d-apps")
         tap("tab-Phone", settle: 2)
-        for title in ["Bank", "Goals", "Settings", "Invest"] {
+        for title in ["Bank", "Insurance", "Settings", "Invest"] {
             tap("phone-app-" + title, settle: 2)
             closeApp()
         }
@@ -265,11 +265,6 @@ final class MotionFilmTests: XCTestCase {
         mark("pan")
         app.swipeLeft(velocity: .slow); pause(1.5)
         app.swipeUp(velocity: .slow); pause(1.5)
-        mark("zoom out")
-        app.pinch(withScale: 0.5, velocity: -1); pause(2)
-        mark("zoom in")
-        app.pinch(withScale: 2.0, velocity: 1); pause(2)
-        dump("map-zoomed")
         for (x, y) in [(0.5, 0.45), (0.35, 0.55), (0.65, 0.4), (0.5, 0.62)] {
             mark("tap map \(x) \(y)")
             app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
@@ -281,12 +276,26 @@ final class MotionFilmTests: XCTestCase {
         tap("city-place-list", settle: 2)
         dump("map-list")
         if app.buttons["back-button"].firstMatch.exists { back() } else { tap("build-show-map", wait: 2) }
+        tap("tab-Map", settle: 2)
+        mark("zoom out")
+        app.pinch(withScale: 0.5, velocity: -1); pause(2)
+        mark("zoom in")
+        app.pinch(withScale: 2.0, velocity: 1); pause(2)
+        dump("map-zoomed")
         end()
     }
 
     func testH_Founding() {
         start("h-founding")
-        if !app.buttons["home-new-company"].firstMatch.exists { app.swipeUp(); pause(1) }
+        let tile = app.buttons["home-new-company"].firstMatch
+        if !tile.exists { app.swipeUp(); pause(1) }
+        let card = first(prefix: "home-company-")
+        for _ in 0..<6 {
+            if tile.exists && tile.frame.maxX <= app.frame.maxX { break }
+            card.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+                .press(forDuration: 0.05, thenDragTo: card.coordinate(withNormalizedOffset: CGVector(dx: -0.4, dy: 0.5)))
+            pause(0.8)
+        }
         tap("home-new-company", settle: 2.5)
         dump("trades")
         let trade = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trade-' OR label CONTAINS[c] 'Bakery' OR label CONTAINS[c] 'Caf'")).firstMatch
@@ -312,6 +321,7 @@ final class MotionFilmTests: XCTestCase {
         start("i-popups")
         openPhoneApp("Profile")
         dump("profile")
+        for _ in 0..<5 where !app.buttons["profile-plan"].firstMatch.isHittable { app.swipeUp(); pause(0.6) }
         if tap("profile-plan", settle: 2.5) {
             dump("plan")
             if app.buttons["popup-close"].firstMatch.exists { tap("popup-close", settle: 2) } else { back(settle: 2) }
@@ -319,6 +329,7 @@ final class MotionFilmTests: XCTestCase {
         closeApp()
         tap("tab-Home")
         if tap(first(prefix: "home-company-"), "home-company", settle: 2.5) {
+            app.buttons["Manage"].firstMatch.tap(); pause(2)
             for _ in 0..<5 where !app.buttons["company-close"].firstMatch.exists { app.swipeUp(); pause(0.6) }
             if tap("company-close", wait: 3, settle: 2) {
                 dump("confirm")
