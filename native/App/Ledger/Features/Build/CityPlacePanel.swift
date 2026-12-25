@@ -61,6 +61,7 @@ struct CityPlacePanel: View {
     var summary: CityMapSummary
     var place: CityPlaceRead
     var choose: ((CityPlaceChoice) -> Void)?
+    var show: ((String) -> Void)? = nil
     var close: () -> Void
     @Environment(GameStore.self) private var store
 
@@ -107,7 +108,7 @@ struct CityPlacePanel: View {
             if let read = summary.read {
                 if let noise = store.memo(held("noise"), { $0.cityNoise(place.id, in: read) }) ?? nil {
                     CityNoiseRows(note: noise)
-                    if place.status == .mine {
+                    if place.status == .mine && choose == nil {
                         Button("See what a filter costs") { store.push(.cityMeasures(placeID: place.id)) }
                             .buttonStyle(BuildButtonStyle())
                             .accessibilityIdentifier("city-filter")
@@ -116,10 +117,10 @@ struct CityPlacePanel: View {
                     CityReasonList(reasons: Array(store.cityWhy(read, placeID: place.id).prefix(3)))
                 }
             }
-            if place.place.residents() > 0 { residents }
+            if place.place.residents() > 0 && choose == nil { residents }
             if place.status == .taken && choose == nil { FriendHomeDoor(placeID: place.id) }
             holderSafety(place)
-            if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "") }
+            if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "", select: choose == nil ? nil : show) }
             if choose != nil {
                 chooser
             } else if place.status == .free && place.place.floorM2 == 0 {

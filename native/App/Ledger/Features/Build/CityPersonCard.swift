@@ -82,6 +82,7 @@ struct CityPersonSummary: ScreenSummary {
 struct CityPersonCard: View {
     var personID: String
     var close: (() -> Void)? = nil
+    var canOpen: Bool = true
     @Environment(GameStore.self) private var store
 
     var body: some View {
@@ -100,7 +101,7 @@ struct CityPersonCard: View {
                 if held.visits.isEmpty {
                     Text("No shops within reach yet.").mbText(.caption, color: MB.inkSoft).padding(.vertical, MB.Space.m)
                 }
-                if let company = held.ownCompany {
+                if let company = held.ownCompany, canOpen {
                     Button(held.ownTitle) { store.openCompany(company) }
                         .buttonStyle(BuildButtonStyle())
                         .padding(.top, MB.Space.m)
@@ -202,6 +203,7 @@ extension GameStore {
 
 struct CityWalkerCard: View {
     var selection: String
+    var canOpen: Bool = true
     var close: () -> Void
     @Environment(GameStore.self) private var store
 
@@ -216,7 +218,7 @@ struct CityWalkerCard: View {
                 Button("Close", action: close).buttonStyle(MBQuietButtonStyle(textOnly: true))
             }
         } else {
-            CityPersonCard(personID: people[index % people.count].id, close: close)
+            CityPersonCard(personID: people[index % people.count].id, close: close, canOpen: canOpen)
         }
     }
 }

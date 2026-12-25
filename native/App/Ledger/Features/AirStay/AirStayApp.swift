@@ -425,7 +425,34 @@ struct AirStayApp: View {
     @State private var landing = false
     @State private var taken: String?
 
+    private let single: String?
+
+    init(single: String? = nil) { self.single = single }
+
     var body: some View {
+        if let single {
+            alone(single)
+        } else {
+            browser
+        }
+    }
+
+    private func alone(_ id: String) -> some View {
+        listingScreen(id)
+            .mbConfirm($pending)
+            .task { await store.loadPlayerTowns() }
+            .onChange(of: MBReceiptCenter.shared.current) { old, new in
+                guard old != nil, new == nil, landing else { return }
+                landing = false
+                leaveListing()
+            }
+    }
+
+    private func leaveListing() {
+        if single == nil { opened = nil } else { store.replaceTop(with: .app(.airStay)) }
+    }
+
+    private var browser: some View {
         content
             .airStayScreen(title: "AirStay", headed: false)
             .navigationDestination(item: $opened) { (id: String) in listingScreen(id) }
@@ -465,16 +492,11 @@ struct AirStayApp: View {
             .onChange(of: MBReceiptCenter.shared.current) { old, new in
                 guard old != nil, new == nil, landing else { return }
                 landing = false
-                opened = nil
+                leaveListing()
             }
     }
 
     private func take() {
-        if let offer = store.takeAirStayListingRequest() {
-            tab = .explore
-            open(offer)
-            return
-        }
         if let listing = store.takeAirStayLettingRequest() {
             opened = nil
             focusLetting = listing
@@ -673,11 +695,11 @@ struct AirStayApp: View {
     @ViewBuilder private func listingPage(_ id: String) -> some View {
         if let s = listingSummary(id) {
             if s.available { listingBody(s) } else if taken == id {
-                MBEmptyState(drawing: .emptyRentals, title: "This place is yours now.", actionTitle: "See your places", action: { opened = nil })
+                MBEmptyState(drawing: .emptyRentals, title: "This place is yours now.", actionTitle: "See your places", action: { leaveListing() })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .accessibilityIdentifier("stay-taken")
             } else {
-                MBEmptyState.nothingFound(title: "This place is no longer offered.", actionTitle: "Back to Explore", action: { opened = nil })
+                MBEmptyState.nothingFound(title: "This place is no longer offered.", actionTitle: "Back to Explore", action: { leaveListing() })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         } else {

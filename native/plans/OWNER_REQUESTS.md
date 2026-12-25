@@ -952,3 +952,12 @@ Not in a build. Not compiled or run yet.
 - After signing a franchise, Back led into the franchise pages: it now ends like any founding, on the celebration.
 - Founding from Group or Map could end on an old company page: Continue now opens Home at its first page.
 - "Sell master rights" removed the Franchising page: the owners page now opens on top of it.
+## 25 Dec: no way back and wrong Back, area map (branch claude/w-o-nav-map, app not compiled on a Mac, tests not run, in no build)
+- Store map picker (Open another store, Choose on the city map): buttons that opened pages hidden behind the picker are gone there (Who lives here, filter, open business); places near homes now move the picker's map.
+- A listing opened from the map, a rent list or a place page is one page; Back returns to where it was opened.
+- After building, contracting or buying, Back no longer walks into the design, builder or sale forms already used.
+- Homes: the offer and design pages stay behind the contract and land pages; they are cleared once bought.
+- Production plan: the button says "Back to the building" when the building is the page behind.
+- Contest result: "Show the map" now says "See the place" (or "Back to the place").
+- Homes for sale: the country list opens over the page; the chosen tab stays and closing it closes only the list.
+- Map overlays: the traffic panel and the delivery card have Close while loading, offline or when the delivery has ended.
