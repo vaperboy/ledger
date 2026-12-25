@@ -97,6 +97,8 @@ struct CompanyRouteDestination: View {
             case .cityStreet(let country, let city): CityStreetScreen(countryCode: country, cityID: city)
             case .cityMeasures(let place): CityMeasuresScreen(placeID: place)
             case .moneyTrouble: MoneyTroublePage()
+            case .bankLoans: BankLoansPage()
+            case .homeDesigns: HomeDesignsPage { classID, plot in store.buildHome(classID, plot: plot) }
             case .allCompanies: HomeCompaniesRoute()
             case .house(let key): HomeEntry.screen(key)
             case .cityServices(let page): CityServicesPage(route: page)
