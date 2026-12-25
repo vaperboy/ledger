@@ -35,6 +35,7 @@ struct MuseumItem: Identifiable {
 
 struct MuseumScene: View {
     var things: [MuseumItem]
+    var emptySpot = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -50,6 +51,15 @@ struct MuseumScene: View {
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(t.title)
+                }
+                if emptySpot {
+                    VStack(spacing: MB.Space.xxs) {
+                        MBIconView(.plus, size: MB.Icon.l, color: LateGameTones.gold)
+                        Text("Empty spot").mbText(.caption, color: LateGameTones.gold)
+                    }
+                    .frame(width: 130, height: 100)
+                    .overlay { RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(LateGameTones.gold, style: StrokeStyle(lineWidth: 2, dash: [6, 4])) }
+                    .accessibilityHidden(true)
                 }
             }
             .padding(MB.Space.page)
@@ -105,6 +115,7 @@ struct MuseumPage: View {
                     .accessibilityIdentifier("museum-browse")
             }
         }
+        .mbPageLook(MBAppLook.museum)
         .task { visitors = try? await online.service.museumVisitors() }
         .navigationDestination(isPresented: $arranging) { MuseumArrangePage() }
         .navigationDestination(isPresented: $showingVisitors) { MuseumVisitorsPage(visitors: visitors) }
@@ -220,9 +231,7 @@ struct MuseumArrangePage: View {
         let chosen: HomeThing? = things.first { $0.id == picked }
         MBTaskPage(title: "Place a piece", subtitle: "Gallery wall") {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                if !shown.isEmpty {
-                    MuseumScene(things: shown.map { (t: HomeThing) -> MuseumItem in MuseumItem(id: t.id, title: t.title, source: HomePictures.thing(t), framed: t.kind == .art) })
-                }
+                MuseumScene(things: shown.map { (t: HomeThing) -> MuseumItem in MuseumItem(id: t.id, title: t.title, source: HomePictures.thing(t), framed: t.kind == .art) }, emptySpot: true)
                 HStack {
                     Text("Your things").mbText(.name)
                     Spacer()
@@ -242,6 +251,7 @@ struct MuseumArrangePage: View {
                 Text("A piece on show cannot be sold until you take it down.").mbText(.caption, color: MB.inkSoft)
             }
         }
+        .mbPageLook(MBAppLook.museum)
     }
 
     private func tile(_ t: HomeThing, museum key: String) -> some View {
@@ -310,6 +320,7 @@ struct MuseumVisitorsPage: View {
                 }
             }
         }
+        .mbPageLook(MBAppLook.museum)
     }
 }
 
@@ -343,6 +354,7 @@ struct MuseumBrowsePage: View {
                 }
             }
         }
+        .mbPageLook(MBAppLook.museum)
         .task { await load() }
         .navigationDestination(item: $chosen) { (m: MuseumListing) in MuseumVisitPage(owner: m.owner) }
     }
@@ -386,6 +398,7 @@ struct MuseumVisitPage: View {
                 if listing != nil, let problem { Text(problem).mbText(.caption, color: MB.loss) }
             }
         }
+        .mbPageLook(MBAppLook.museum)
         .task { await load() }
     }
 

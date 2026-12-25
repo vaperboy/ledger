@@ -37,11 +37,12 @@ struct SharedBuildScreen: View {
 struct SharedPage<Content: View>: View {
     var title: String
     var identifier: String
+    var subtitle: String = ""
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(spacing: 0) {
-            BuildHeader(title: title)
+            BuildHeader(title: title, subtitle: subtitle)
             MBScroll(lazy: false) {
                 VStack(alignment: .leading, spacing: MB.Space.m) { content }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -77,6 +78,7 @@ struct SharedProblem: View {
 struct SharedHero: View {
     var trade: String?
     var progress: Double? = nil
+    var height: CGFloat = 160
 
     private var art: ArtShape? {
         if let progress {
@@ -88,7 +90,7 @@ struct SharedHero: View {
     }
 
     var body: some View {
-        if let art { BuildingPicture(art: art, height: 160) }
+        if let art { BuildingPicture(art: art, height: height) }
     }
 }
 
@@ -98,11 +100,11 @@ struct SharedFigures: View {
     var body: some View {
         HStack(alignment: .top, spacing: MB.Space.s) {
             ForEach(Array(items.enumerated()), id: \.offset) { (_: Int, item: (String, String)) in
-                VStack(spacing: 0) {
-                    Text(item.0).mbFace(17, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(item.1).mbFace(11, 600, MB.inkSoft).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(item.0).mbFace(19, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(item.1).mbFace(11, 600, MB.inkSoft).lineLimit(3).minimumScaleFactor(0.8)
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
             }
         }
@@ -112,7 +114,9 @@ struct SharedFigures: View {
 struct SharedRow<Trailing: View>: View {
     var title: String
     var detail: String
-    var dot: Color? = nil
+    var face: String? = nil
+    var mine = false
+    var trade: String? = nil
     var dashed = false
     @ViewBuilder var trailing: Trailing
     @Environment(\.mbPalette) private var palette
@@ -123,8 +127,10 @@ struct SharedRow<Trailing: View>: View {
                 Text("+").mbFace(20, 700, MB.inkSoft).frame(width: 40, height: 40)
                     .overlay(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous).strokeBorder(palette.hair, style: StrokeStyle(lineWidth: MB.Stroke.rim, dash: [4, 3])))
                     .accessibilityHidden(true)
-            } else if let dot {
-                Circle().fill(dot).frame(width: 10, height: 10).accessibilityHidden(true)
+            } else if let face {
+                PlayerFace(identity: PlayerIdentity(id: face, name: face, isYou: mine), size: 40).accessibilityHidden(true)
+            } else if let trade {
+                SharedTradeArt(trade: trade)
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).mbFace(14, 700, MB.ink).lineLimit(2)
@@ -135,6 +141,18 @@ struct SharedRow<Trailing: View>: View {
         }
         .frame(minHeight: MB.Space.touch)
         .contentShape(Rectangle())
+    }
+}
+
+struct SharedTradeArt: View {
+    var trade: String
+    var side: CGFloat = 40
+
+    var body: some View {
+        MBArt(EmpireArt.trade(trade), contentMode: .fit)
+            .frame(width: side, height: side)
+            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 

@@ -18,7 +18,7 @@ enum BuildingLookPart: String, CaseIterable, Hashable {
 }
 
 enum BuildingLookText {
-    static let stays = "It stays with the building when you leave."
+    static let stays = "If you leave, they stay in the building and you get no money back."
     static let onlyLooks = "Only looks. It never earns more than another roof."
     static let asBuilt = "As built"
 
@@ -255,7 +255,7 @@ struct CompanyBuildingLookPage: View {
         let shownPrice: String = special ? price.map { "\($0) gold" } ?? "" : money
         let title: String = owned ? "Use it" : locked ? BuildingLookText.fromBoxes : BuildingLookText.buy(slot, special: special, price: shownPrice)
         VStack(spacing: MB.Space.s) {
-            if read.rented && !owned {
+            if read.rented {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Upgrades stay with the landlord").mbText(.bodyStrong, color: MB.caution)
                     Text(BuildingLookText.stays).mbText(.caption, color: MB.ink)

@@ -379,10 +379,7 @@ struct JobBidPage: View {
         }
         MBTaskPage(title: "Bid", subtitle: bid.companyName) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                MBArtCover(key: .file("moment.tender"))
-                    .frame(height: 190)
-                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-                    .accessibilityHidden(true)
+                CompanyPageArt(height: 210) { MBArtCover(key: .file("moment.tender")) }
                 Text(bid.title).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 if let row = found?.row {
                     content(row, found?.weeks)

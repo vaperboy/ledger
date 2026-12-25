@@ -178,6 +178,15 @@ enum CityMapText {
         }
     }
 
+    static func headline(_ layer: CityLayer) -> String? {
+        switch layer {
+        case .customers: return "Where your business would do well"
+        case .noise: return "Noise and smoke now"
+        case .traffic: return "Traffic now"
+        case .prices, .free: return nil
+        }
+    }
+
     static func legend(_ layer: CityLayer) -> String? {
         switch layer {
         case .customers: return "Green: many pass by. Yellow: some. Red: few."
