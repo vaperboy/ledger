@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 65 (tabs 5, phone apps 11, systems 46, screens 3).
 - Features with no files: 2.
-- Files read: app 865, engine 984, tours 77, migrations 198, server functions 12, SQL tests 111.
+- Files read: app 865, engine 985, tours 77, migrations 199, server functions 12, SQL tests 112.
 - Shared infrastructure files (design system, core, test kits; not a feature): 335.
 - Orphans (match no feature and no shared group): 0.
 
@@ -40,7 +40,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 2 |
 | Decisions, events, news | system | 3 | 34 | 2 | 0 |
-| Map: plots, construction, buildings, letting empty land | system | 0 | 65 | 2 | 0 |
+| Map: plots, construction, buildings, letting empty land | system | 0 | 66 | 2 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
 | Chains (more locations) | system | 2 | 3 | 0 | 0 |
@@ -66,7 +66,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Wardrobe, avatar, backgrounds, bank card | system | 19 | 1 | 8 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 3 | 2 |
 | Friends, player groups | system | 22 | 12 | 9 | 3 |
-| Selling a company | system | 2 | 1 | 4 | 2 |
+| Selling a company | system | 2 | 1 | 5 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 1 | 2 | 0 |
 | Cloud backups, the one saved game | system | 1 | 10 | 5 | 0 |
@@ -90,7 +90,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:LateGame/`: EventRules, GroupCostRule, LandmarkRules, LateState, LateTuning, NewPlayerRule, SponsorRules
   - `E:LateGame/Resources/`: late_game.json
 - Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0360_late_game_pushes
-- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_race, city_services, city_trades_new, city_zones, late_game, late_game_pushes, shared_land, together
+- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_services, city_trades_new, city_zones, late_game, late_game_pushes, shared_land, together
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Group (tab)
@@ -322,7 +322,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Map: plots, construction, buildings, letting empty land (system)
 - Engine rules:
   - `E:Property/`: BuildStages, Building, BuildingCondition, BuildingKind, BuildingSpec, BuildingUse, BuildingValuation, ConstructionCompletion, ConstructionPlan, ConstructionProject, ConstructionRules, District, GoodID+BuildingMaterials, Plot, PropertyEffect, PropertyLoanRule, PropertySize, PropertyTuning+Scaling, PropertyTuning, TownTenants
-  - `E:Property/City/`: CityGeography, CityHoldingRules, CityLayout, CityMaker, CityNeighbourhood, CityOpening, CityPlace, CityPlanType, CityStreets, CityTuning, CityZones
+  - `E:Property/City/`: CityGeography, CityHoldingRules, CityLayout, CityLocalRules, CityMaker, CityNeighbourhood, CityOpening, CityPlace, CityPlanType, CityStreets, CityTuning, CityZones
   - `E:Property/City/Life/`: PeopleResidents, PeopleShopping, PeopleStaff, PeopleTenants, PeopleTuning, ServicesAgents, ServicesAreas, ServicesJobs, ServicesStreets, ServicesTuning, TogetherCentre, TogetherFunding, TogetherPlaces, TogetherSocial, TogetherVenture
   - `E:Property/Resources/`: buildings.json, city.json, city_services.json, people.json
   - `E:Simulation/`: BuildDistricts, BuildEffects, BuildPlotActions, BuildProjectActions, BuildProjectRecords, BuildProjectsWeek, BuildReadModels, BuildReadOptions, BuildRefusal, BuildRules, BuildWeek, BuildWorth, BuildingHoldings, BuildingUseActions, BuildingsWeek
@@ -524,7 +524,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Marketplace/`: DealScreen
 - Engine rules:
   - `E:Simulation/`: CompanyPackage
-- Server migrations: 0064_player_company_sales, 0071_company_offers_from_bots, 0176_player_business_sales_in_marketplace, 0240_company_bids
+- Server migrations: 0064_player_company_sales, 0071_company_offers_from_bots, 0176_player_business_sales_in_marketplace, 0240_company_bids, 0370_company_team_stays
 - Tours: FeatureToursLayout, FeatureToursTests
 
 ### Deal chat (system)
