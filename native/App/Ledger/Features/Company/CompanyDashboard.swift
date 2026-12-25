@@ -55,6 +55,14 @@ enum CompanyRunner {
     }
 }
 
+enum GapWords {
+    static func title(_ lead: String, _ names: [String]) -> String {
+        names.count == 1 ? "\(lead): \(names[0])" : "\(lead): \(names.count.whole) things"
+    }
+
+    static func names(_ names: [String]) -> String { names.joined(separator: ", ") }
+}
+
 struct CompanyDashboardSummary: ScreenSummary {
     enum Tone: Equatable, Sendable { case loss, caution }
 
@@ -253,6 +261,15 @@ struct CompanyDashboardSummary: ScreenSummary {
         let setupLeft = co.status == .setup ? e.openingChecklist(companyID: co.id).filter { !$0.isDone }.count : 0
         let behind = co.int("supCut") > 0
         if behind { out.append(Issue(id: "behind", icon: .warning, tone: .loss, title: "Behind on payments", sub: "Suppliers", action: "Results", target: .results)) }
+        let gaps: CompanyGaps = e.companyGaps(companyID: co.id)
+        if !gaps.requiredLicences.isEmpty {
+            out.append(Issue(id: "licences", icon: .licence, tone: .loss, title: GapWords.title("Licence needed", gaps.requiredLicences),
+                             sub: GapWords.names(gaps.requiredLicences), action: "Licences", target: .ops(.licences)))
+        }
+        if !gaps.requiredEquipment.isEmpty {
+            out.append(Issue(id: "equipment", icon: .wrench, tone: .loss, title: GapWords.title("Equipment needed", gaps.requiredEquipment),
+                             sub: GapWords.names(gaps.requiredEquipment), action: "Equipment", target: .ops(.equipment)))
+        }
         if short == nil, runner.nobody { out.append(Issue(id: "nobody", icon: .person, tone: .loss, title: runner.title, sub: runner.why, action: "Team", target: .tab(.team))) }
         for m in asks.prefix(3) {
             out.append(Issue(id: "ask\(m.id)", icon: .inbox, tone: .caution, title: m.title, sub: m.from.isEmpty ? "Waiting for your answer" : "From \(m.from)", action: "Decide", target: .message(m.id)))

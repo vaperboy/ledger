@@ -40,6 +40,7 @@ struct EquipmentSummary {
         var name: String
         var detail: String
         var price: String
+        var essential: Bool = false
     }
 
     var tradeID: String
@@ -143,11 +144,12 @@ struct EquipmentSummary {
             machineCount: machineOwned.reduce(0) { $0 + Int($1.count) + Int($1.leasedCount) },
             vehicleCount: owned.filter { $0.kind == "veh" }.reduce(0) { $0 + $1.vehicles.count },
             relevant: rel.machines || rel.vehicles || rel.software, machines: rel.machines, vehicles: rel.vehicles, software: rel.software,
-            attention: short.count + worn + owned.filter { $0.outdated }.count,
+            attention: short.filter { $0.essential }.count + worn + owned.filter { $0.outdated }.count,
             missing: short.map { (x: EquipmentMarket.Need) -> Missing in
                 let none: Bool = x.have < 1
-                let state: String = none ? (x.required ? "Blocks trading" : "Missing") : "\(Int(saturating: (x.have).rounded())) of \(Int(x.need))"
-                return Missing(id: x.id, equipmentID: x.equipmentID, name: x.name, detail: state, price: price(x))
+                let lack: String = none ? (x.required ? "Blocks trading" : "Missing") : "\(Int(saturating: (x.have).rounded())) of \(Int(x.need))"
+                let state: String = x.essential ? lack : "Optional extra"
+                return Missing(id: x.id, equipmentID: x.equipmentID, name: x.name, detail: state, price: price(x), essential: x.essential)
             },
             machineItems: careFirst(machineItems),
             machinePlans: machineOwned.filter { $0.subscription != nil || $0.licence != nil || $0.leasedCount > 0 }.map { plan($0) },
@@ -227,15 +229,20 @@ struct CompanyEquipmentScreen: View {
     }
 
     @ViewBuilder private func missing(_ s: EquipmentSummary) -> some View {
-        if !s.missing.isEmpty {
+        shortList("Missing but needed", s.missing.filter { $0.essential }, s)
+        shortList("Optional extras", s.missing.filter { !$0.essential }, s)
+    }
+
+    @ViewBuilder private func shortList(_ title: String, _ rows: [EquipmentSummary.Missing], _ s: EquipmentSummary) -> some View {
+        if !rows.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack {
-                    Text("Missing but needed").mbText(.cardTitle, color: MB.ink)
+                    Text(title).mbText(.cardTitle, color: MB.ink)
                     Spacer(minLength: MB.Space.s)
                     Text("Opens the Marketplace").mbText(.caption, color: MB.inkSoft)
                 }
                 MBRowStack {
-                    ForEach(s.missing) { (x: EquipmentSummary.Missing) in
+                    ForEach(rows) { (x: EquipmentSummary.Missing) in
                         Button {
                             MBHaptics.play(.tick)
                             store.openMachineMarket(companyID: companyID, equipmentID: x.equipmentID)

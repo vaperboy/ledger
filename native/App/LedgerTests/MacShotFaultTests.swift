@@ -49,4 +49,14 @@ final class MacShotFaultTests: XCTestCase {
         XCTAssertEqual(1586.whole, "1\u{00A0}586")
         XCTAssertEqual(3.1.oneDecimal, "3,1")
     }
+
+    func testExtrasAreNotShownAsMissingThingsAndTodayNamesOnlyWhatIsRequired() throws {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .fresh, tradeID: "cafe", companyName: "Test Cafe", tutorial: true)
+        let id: Int = try XCTUnwrap(e.state.companies.first?.id)
+        for station in ManageSummary.make(e, companyID: id).stations where station.id == "manage-licences" || station.id == "manage-equipment" {
+            XCTAssertNotEqual(station.statusState, .bad, station.id)
+        }
+        let today = CompanyDashboardSummary.make(e, companyID: id)
+        XCTAssertFalse(today.issues.contains { $0.id == "licences" || $0.id == "equipment" })
+    }
 }

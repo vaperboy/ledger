@@ -68,3 +68,23 @@ extension MacShotFaultTests {
         XCTAssertEqual(1586.formatted(.number.locale(NumberStyle.english.locale)), "1,586")
     }
 }
+
+extension MacShotFaultTests {
+    func testAnOpenCafeMissesOnlyExtrasUntilSomethingItNeedsIsGone() throws {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9, story: .fresh, tutorial: true)
+        let city: String = e.state.player.cityID
+        guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: city, size: nil, name: nil, pick: nil) else { return XCTFail("not founded") }
+        let gaps: CompanyGaps = e.companyGaps(companyID: out.companyID)
+        XCTAssertEqual(gaps.requiredLicences, [])
+        XCTAssertEqual(gaps.requiredEquipment, [])
+        XCTAssertFalse(gaps.extraLicences.isEmpty, "the beer and wine papers are extras")
+        XCTAssertTrue(e.licences(companyID: out.companyID).allSatisfy { !$0.required })
+        let needs = e.equipmentNeeds(companyID: out.companyID)
+        XCTAssertEqual(needs.first { $0.equipmentID == "grind" }?.essential, false)
+        XCTAssertEqual(needs.first { $0.equipmentID == "esp" }?.essential, true)
+        e.update { s, _, _ in
+            if let id = s.companies.first?.id { s.setEquipmentRecords(.object([:]), for: id); s.setEquipmentUnits(.object([:]), for: id) }
+        }
+        XCTAssertFalse(e.companyGaps(companyID: out.companyID).requiredEquipment.isEmpty)
+    }
+}
