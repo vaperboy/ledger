@@ -33,7 +33,7 @@ public struct StoreForecast: Equatable, Sendable {
 
     public func monthsToMoneyBack(_ year: Year) -> Int? { money[year]?.indices.dropFirst().first { (money[year]?[$0] ?? -1) >= 0 } }
 
-    public static func make(_ s: GameState, companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices, purchase: Purchase? = nil, data: GameData) -> StoreForecast? {
+    public static func make(_ s: GameState, companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices, purchase: Purchase? = nil, data: GameData, tables: MarketingTables) -> StoreForecast? {
         guard let co = s.company(companyID), let bd = data.catalog[co.type], CompanyWeek.sellsByDemand(bd), co.status == .open else { return nil }
         let costs = WeekEstimate.costs(s, companyID: companyID, data: data)
         var with = s
@@ -58,6 +58,8 @@ public struct StoreForecast: Equatable, Sendable {
                 guard let base = WeekEstimate.result(a, companyID: companyID, costs: costs, data: data),
                       let more = WeekEstimate.result(b, companyID: companyID, costs: costs, data: data) else { return nil }
                 total += more - base - standing
+                carryOn(&a, companyID: companyID, cash: s.cash, data: data, tables: tables)
+                carryOn(&b, companyID: companyID, cash: s.cash, data: data, tables: tables)
                 if line.count <= months, k == Int((Double(line.count) * weeksPerMonth).rounded()) { line.append(total) }
             }
             money[year] = line
@@ -68,7 +70,7 @@ public struct StoreForecast: Equatable, Sendable {
 
     private static func step(_ s: inout GameState, companyID: Int, year: Year) {
         s.week += 1
-        s.economy.demand = EconomyPhases.step(s.economy.demand, phase: year.phase)
+        s.economy.demand += EconomyPhases.drift(s.economy.demand, phase: year.phase)
         guard let i = s.companyIndex(companyID) else { return }
         s.companies[i].set(CompanyKey.modifiers, .array(s.companies[i].value(CompanyKey.modifiers).array.compactMap {
             var m = $0
@@ -76,6 +78,21 @@ public struct StoreForecast: Equatable, Sendable {
             return m["w"].double > 0 ? m : nil
         }))
         OwnerAttention.stamp(&s, companyID: companyID)
+    }
+
+    private static func carryOn(_ s: inout GameState, companyID: Int, cash: Double, data: GameData, tables: MarketingTables) {
+        guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] else { return }
+        let w = World(state: s, data: data)
+        let demand = DemandModel.compute(s.companies[i], bd, w).customers, capacity = CapacityModel.compute(s.companies[i], bd, w).capacity
+        let units = WeekEstimate.sold(s.companies[i], bd, w)
+        Payments.playerReceives(&s, cash - s.cash, label: "Forecast", companyID: companyID)
+        Marketing.weekly(&s, companyIndex: i, bd, data: data, tables: tables, withLuck: false)
+        CompanyWeek.standing(&s, i, bd, demand: demand, capacity: capacity, utilisation: capacity > 0 ? min(1, units / capacity) : 0, data: data)
+        s.companies[i].set("unitsW", units)
+        Satisfaction.wordOfMouth(&s, i, bd)
+        Satisfaction.knownByUse(&s, i, bd, data: data)
+        Satisfaction.buzzWeek(&s, i)
+        Satisfaction.reachCap(&s, i, data: data)
     }
 }
 

@@ -10,6 +10,14 @@ public enum CompanyWeek {
         return ["svc", "venue", "retail", "prod", "logi", "project", "energy", "club"].contains(bd.family)
     }
 
+    static func standing(_ s: inout GameState, _ i: Int, _ bd: Trade, demand: Double, capacity: Double, utilisation: Double, data: GameData) {
+        var co = s.companies[i]
+        let target = min(99, QualityModel.target(co, bd, utilisation: utilisation == 0 ? 0.5 : utilisation, World(state: s, data: data)) + Ambitions.qualityBonus(s, data))
+        co.quality += (target - co.quality) * 0.18
+        co.reputation = clamp(co.reputation + (co.quality - co.reputation) * 0.025 - ((demand > capacity * 1.25 && capacity > 0) ? 0.08 : 0), 0, 100)
+        s.companies[i] = co
+    }
+
     static func sellsByDemand(_ bd: Trade) -> Bool {
         isSupported(bd) && !["project", "energy", "club"].contains(bd.family) && !FarmFactory.handles(bd.id) && !RentalFinance.handles(bd) && !Brokers.handles(bd)
             && !SpecialFamilies.handles(bd) && bd.id != UsedCarDealer.tradeID && bd.id != CarDealer.tradeID
@@ -470,11 +478,8 @@ public enum CompanyWeek {
         PersonalEquipment.weeklyCosts(&s, companyIndex: i, bd, data: data)
         CompanyCosts.groupOverhead(&s, companyIndex: i)
 
+        standing(&s, i, bd, demand: ctx.D, capacity: ctx.cap, utilisation: ctx.util, data: data)
         co = s.companies[i]
-        let w3 = World(state: s, data: data)
-        let target = min(99, QualityModel.target(co, bd, utilisation: ctx.util == 0 ? 0.5 : ctx.util, w3) + Ambitions.qualityBonus(s, data))
-        co.quality += (target - co.quality) * 0.18
-        co.reputation = clamp(co.reputation + (co.quality - co.reputation) * 0.025 - ((ctx.D > ctx.cap * 1.25 && ctx.cap > 0) ? 0.08 : 0), 0, 100)
         if co.managerID == nil && co.ownerHours >= 20 { co.ownerSkill = clamp(co.ownerSkill + 0.035 * (1 - co.ownerSkill / 120), 0, 100) }
         s.companies[i] = co
         StaffRoutine.weekly(&s, companyIndex: i, bd, data: data, utilisation: ctx.util)
