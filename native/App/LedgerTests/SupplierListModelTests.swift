@@ -244,8 +244,8 @@ final class SupplierPageFaultTests: XCTestCase {
     }
 
     @MainActor func testAHarbourSiteOpensItsCityOnTheMap() {
-        XCTAssertEqual(BuildTabView.placeCity("city:NO.oslo.1.4.0.2"), "oslo")
-        XCTAssertNil(BuildTabView.placeCity("412"))
+        XCTAssertEqual(BuildRootScreen.placeCity("city:NO.oslo.1.4.0.2"), "oslo")
+        XCTAssertNil(BuildRootScreen.placeCity("412"))
     }
 }
 

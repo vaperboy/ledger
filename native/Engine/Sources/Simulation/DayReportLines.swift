@@ -108,24 +108,6 @@ extension GameEngine {
         return parts
     }
 
-    private func paidToday(_ id: String, company co: Company, amount: Double) -> [DayReportItem] {
-        let paid: [StatementLine] = state.statement.filter { (l: StatementLine) -> Bool in
-            guard l.week == state.week, l.day == state.day, l.companyID == co.id, l.isBusinessFlow, l.amount < 0 else { return false }
-            let book: String = l.value("cat").string
-            if id == "oneoff" { return DayAccrual.oneOffBooks.contains(book) }
-            return Self.dayLineOfBook[book] == id
-        }
-        let named: Double = paid.reduce(0) { $0 + $1.amount }
-        guard !paid.isEmpty, amount < 0, named >= amount - 0.005 else { return [] }
-        var items: [DayReportItem] = paid.enumerated().map { DayReportItem(id: "\(id)-\($0.offset)", label: $0.element.baseLabel, quantity: 1, amount: $0.element.amount) }
-        if amount - named < -0.5 {
-            items.append(DayReportItem(id: "\(id)-share", label: "A day\u{2019}s share of the weekly bill", quantity: 1, amount: amount - named))
-        } else if let last = items.indices.last {
-            items[last].amount += amount - named
-        }
-        return items
-    }
-
     static func split(_ total: Double, weights: [Double]) -> [Double] {
         let sum: Double = weights.reduce(0, +)
         guard !weights.isEmpty, sum > 0 else { return [] }
