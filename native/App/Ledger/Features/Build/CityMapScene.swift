@@ -186,7 +186,7 @@ struct CityMapPin: Equatable, Sendable {
             if pin.own != nil || pin.kind == .home || pin.kind == .business {
                 next.rank = 0
             } else {
-                next.rank = (0..<3).first { free(pin.at, $0) } ?? 3
+                next.rank = (0..<3).first { level in (level..<3).allSatisfy { free(pin.at, $0) } } ?? 3
             }
             if next.rank < 3 { for level in next.rank..<3 { keep(pin.at, level) } }
             return next
@@ -199,6 +199,17 @@ struct CityMapHeat: Equatable, Sendable {
     var value: Double
 
     static func tone(_ value: Double, calm: CityMapCalm = .bundled) -> Int { value >= calm.good ? 0 : value < calm.bad ? 2 : 1 }
+
+    static func zones(_ cells: [CityMapHeat], radius: CGFloat = CGFloat(CityMapCalm.bundled.washRadius)) -> [CityMapHeat] {
+        let most: Int = cells.count / 3
+        var kept: [CityMapHeat] = []
+        for cell in cells.sorted(by: { (abs($1.value - 0.5), $0.at.y, $0.at.x) < (abs($0.value - 0.5), $1.at.y, $1.at.x) }) where tone(cell.value) != 1 {
+            if kept.count >= most { break }
+            let clear: Bool = kept.allSatisfy { hypot((cell.at.x - $0.at.x) / 2, cell.at.y - $0.at.y) >= radius }
+            if clear { kept.append(cell) }
+        }
+        return kept
+    }
 
     static func tones(_ spots: [CGPoint], cells: [CityMapHeat], wide: CGFloat = 160) -> [Int] {
         guard !cells.isEmpty else { return [] }
@@ -310,6 +321,7 @@ final class CityMapScene: Sendable {
     let matchCounts: [String: Int]
     let openSpots: [CGPoint]
     let roadTones: [Int]
+    let zones: [CityMapHeat]
     let bestArea: String?
     let built: CGRect
     let layer: CityLayer?
@@ -648,6 +660,7 @@ final class CityMapScene: Sendable {
         heat = CityMapHeat.cells(made.compactMap { (item: CityMapItem) -> (at: CGPoint, value: Double)? in
             judged[item.id].map { (at: ground3.project(item.middle.x, item.middle.y), value: $0) }
         })
+        zones = CityMapHeat.zones(heat)
         roadTones = CityMapHeat.tones(lanes.map { ground3.project(Double($0.bend.x), Double($0.bend.y)) }, cells: heat)
         bestArea = CityMapHeat.best(heat, labels: districts)
         self.searching = searching

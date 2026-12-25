@@ -53,4 +53,70 @@ final class CityMapMenuTests: XCTestCase {
         XCTAssertEqual(CityMoreRead(places: 3600, taken: 2412).free, 1188)
         XCTAssertEqual(CityMoreRead(places: 100, taken: 49).headline, "Half of the places are taken")
     }
+
+    func testACompanyThatWorksFromHomeSharesTheHomeRow() {
+        let row = CityMyPlacesRead.homeRow(placeID: "h", line: "Skogveien 9. You rent it.", workers: [CityHomeWorker(name: "Fjordlund Partners", profit: 4180)])
+        XCTAssertEqual(row.kind, .home)
+        XCTAssertEqual(row.title, "My home")
+        XCTAssertEqual(row.line, "Skogveien 9. You rent it. Fjordlund Partners works here.")
+        XCTAssertEqual(row.profit, 4180)
+        XCTAssertNil(CityMyPlacesRead.homeRow(placeID: nil, line: nil, workers: []).profit)
+    }
+
+    func testOnlyThePlaceRowsScrollSoTheButtonsStayInReach() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger/Features/Build/CityMyPlaces.swift")
+        let source = try String(contentsOf: root, encoding: .utf8)
+        XCTAssertTrue(source.contains("CityMapCardFit(most: Self.rowsShare) { rows(read) }\n            doors"))
+        XCTAssertLessThanOrEqual(CityMyPlacesCard.rowsShare, 0.3)
+    }
+
+    func testANewShopWithAPartyIsOneRowOfNews() throws {
+        let changes = try JSONDecoder().decode([CityChange].self, from: Data("""
+        [{"placeID":"a","kind":"opened","address":"A 1","distance":1,"at":1},{"placeID":"b","kind":"freed","address":"B 2","distance":1,"at":1}]
+        """.utf8))
+        let openings = try JSONDecoder().decode([CityOpeningNear].self, from: Data("""
+        [{"placeID":"a","address":"A 1","company":"Lund Bakeri","openedAt":1,"visited":false}]
+        """.utf8))
+        XCTAssertEqual(CityNeighbours.once(changes, openings: openings).map(\.placeID), ["b"])
+        XCTAssertEqual(CityNeighbours.once(changes, openings: []).count, 2)
+    }
+
+    func testOnlyChipsThatOpenSomethingCarryAChevron() {
+        var choice = CityMapChoice()
+        choice.pick(.rent)
+        choice.pick(.customers)
+        choice.pickVans()
+        XCTAssertEqual(CityMapChipRead.of(choice).map(\.opens), [true, false, false])
+        choice.pickJobs()
+        XCTAssertEqual(CityMapChipRead.of(choice).first?.opens, true)
+    }
+
+    func testGreenGroundMeansOneThingAtATime() {
+        XCTAssertEqual(CityMapPainter.ground(mine: false, matched: true, coloured: false), CityMapTones.go)
+        XCTAssertNil(CityMapPainter.ground(mine: false, matched: true, coloured: true))
+        XCTAssertEqual(CityMapPainter.ground(mine: true, matched: false, coloured: true), CityMapTones.glassLit)
+    }
+
+    func testTheColourOnTheGroundNeverBecomesOneWash() {
+        let cells = (0..<12).flatMap { x in (0..<12).map { y in CityMapHeat(at: CGPoint(x: Double(x) * 110, y: Double(y) * 55), value: (x + y) % 2 == 0 ? 1 : 0) } }
+        let zones = CityMapHeat.zones(cells, radius: 84)
+        XCTAssertFalse(zones.isEmpty)
+        XCTAssertLessThanOrEqual(zones.count, cells.count / 3)
+        for (i, a) in zones.enumerated() {
+            for b in zones.dropFirst(i + 1) { XCTAssertGreaterThanOrEqual(hypot((a.at.x - b.at.x) / 2, a.at.y - b.at.y), 84) }
+        }
+        XCTAssertTrue(CityMapHeat.zones([CityMapHeat(at: .zero, value: 0.5)], radius: 84).isEmpty)
+    }
+
+    func testPriceTagsNeverLieOnEachOtherAtAnyRank() {
+        let row = (0..<12).map { CityMapPin(at: CGPoint(x: Double($0) * 80, y: Double($0 % 3) * 30), text: "1", kind: .plot, rank: 2) }
+        let ranked = CityMapPin.ranked(row)
+        let spacing: [CGSize] = [CGSize(width: 300, height: 180), CGSize(width: 170, height: 95), CGSize(width: 110, height: 55)]
+        for level in 0..<3 {
+            let shown = ranked.filter { $0.rank <= level }
+            for (i, a) in shown.enumerated() {
+                XCTAssertFalse(shown.dropFirst(i + 1).contains { abs($0.at.x - a.at.x) < spacing[level].width && abs($0.at.y - a.at.y) < spacing[level].height }, "level \(level)")
+            }
+        }
+    }
 }

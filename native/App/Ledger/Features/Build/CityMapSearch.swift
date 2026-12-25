@@ -103,12 +103,14 @@ struct CityMapChipRead: Equatable, Identifiable {
     var kind: Kind
     var title: String
     var identifier: String
+    var opens = false
     var id: String { identifier }
 
     static func of(_ choice: CityMapChoice) -> [CityMapChipRead] {
         var out: [CityMapChipRead] = []
         if let places = choice.places {
-            out.append(CityMapChipRead(kind: .places, title: CityMapText.title(places), identifier: places == .jobs ? "city-filter-jobs" : "city-chip-" + places.rawValue))
+            out.append(CityMapChipRead(kind: .places, title: CityMapText.title(places), identifier: places == .jobs ? "city-filter-jobs" : "city-chip-" + places.rawValue,
+                                       opens: places != .mine))
         }
         if let layer = choice.layer { out.append(CityMapChipRead(kind: .layer, title: CityMapText.layer(layer), identifier: "city-chip-" + layer.rawValue)) }
         if choice.vans { out.append(CityMapChipRead(kind: .vans, title: "Vans", identifier: "city-chip-vans")) }
@@ -192,9 +194,10 @@ struct CityMapSearchLine: View {
                 MBHaptics.play(.tick)
                 tap(chip.kind)
             } label: {
-                Text(chip.title)
-                    .mbFace(14, 800, CityMapGlass.dark)
-                    .lineLimit(1)
+                HStack(spacing: MB.Space.xs) {
+                    Text(chip.title).mbFace(14, 800, CityMapGlass.dark).lineLimit(1)
+                    if chip.opens { MBIconView(.chevron, size: MB.Icon.s, color: CityMapGlass.sign) }
+                }
                     .padding(.leading, MB.Space.l)
                     .frame(minHeight: MB.Space.touch)
                     .contentShape(Rectangle())

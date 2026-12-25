@@ -5,7 +5,7 @@ import Property
 import Simulation
 
 struct CityOwnRow: Equatable, Identifiable {
-    enum Kind: Equatable { case business, fromHome, home, place }
+    enum Kind: Equatable { case business, home, place }
 
     var id: String
     var kind: Kind
@@ -13,6 +13,12 @@ struct CityOwnRow: Equatable, Identifiable {
     var title: String
     var line: String
     var profit: Double? = nil
+    var mark: CityVanMark? = nil
+}
+
+struct CityHomeWorker: Equatable {
+    var name: String
+    var profit: Double?
     var mark: CityVanMark? = nil
 }
 
@@ -38,6 +44,7 @@ struct CityMyPlacesRead: Equatable {
         let home = e.homes().first { $0.isMain }
         let homeID: String? = home?.buildingRef.flatMap { e.state.cityPlaceID(of: $0) }
         var worked: Set<String> = []
+        var atHomeWork: [CityHomeWorker] = []
         var lowest: (name: String, profit: Double)?
         for company in e.state.companies where company.status.isLive && company.cityID == read.cityID {
             let placeID: String? = e.state.premisesRecord(ofBusiness: company.id).flatMap { e.state.cityPlaceID(of: $0.ref) }
@@ -47,14 +54,17 @@ struct CityMyPlacesRead: Equatable {
             let profit: Double? = e.businessResults(companyID: company.id)?.lastSevenDays.estimatedProfit
             if let profit, profit < 0, profit < (lowest?.profit ?? 0) { lowest = (company.name, profit) }
             let held: CityPlaceRead? = placeID.flatMap { byPlace[$0] }
-            if let placeID, !atHome { worked.insert(placeID) }
-            let line: String = atHome ? "Works from your home." : held.map { "\($0.place.address). \(Self.tenure($0))" } ?? "Working in \(read.cityName)."
-            out.rows.append(CityOwnRow(id: "company.\(company.id)", kind: atHome ? .fromHome : .business, placeID: placeID, title: company.name, line: line, profit: profit, mark: mark))
+            if atHome {
+                atHomeWork.append(CityHomeWorker(name: company.name, profit: profit, mark: mark))
+                continue
+            }
+            if let placeID { worked.insert(placeID) }
+            let line: String = held.map { "\($0.place.address). \(Self.tenure($0))" } ?? "Working in \(read.cityName)."
+            out.rows.append(CityOwnRow(id: "company.\(company.id)", kind: .business, placeID: placeID, title: company.name, line: line, profit: profit, mark: mark))
         }
         out.loser = lowest?.name
         let homePlace: CityPlaceRead? = homeID.flatMap { byPlace[$0] }
-        out.rows.append(CityOwnRow(id: "home", kind: .home, placeID: homePlace?.id, title: "My home",
-                                   line: homePlace.map { "\($0.place.address). \(Self.tenure($0))" } ?? "See your home and change it."))
+        out.rows.append(homeRow(placeID: homePlace?.id, line: homePlace.map { "\($0.place.address). \(Self.tenure($0))" }, workers: atHomeWork))
         for place in mine where place.id != homeID && !worked.contains(place.id) {
             let plot: Bool = place.place.floorM2 == 0
             if plot { out.emptyPlot = true }
@@ -62,6 +72,15 @@ struct CityMyPlacesRead: Equatable {
                                        line: "\(place.place.address). \(Self.tenure(place))" + (plot ? " Empty." : "")))
         }
         return out
+    }
+
+    static func homeRow(placeID: String?, line: String?, workers: [CityHomeWorker]) -> CityOwnRow {
+        let names: [String] = workers.map(\.name)
+        let works: String? = names.isEmpty ? nil : names.count == 1 ? names[0] + " works here." : names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1] + " work here."
+        let words: String = [line, works].compactMap { $0 }.joined(separator: " ")
+        let profits: [Double] = workers.compactMap(\.profit)
+        return CityOwnRow(id: "home", kind: .home, placeID: placeID, title: "My home", line: words.isEmpty ? "See your home and change it." : words,
+                          profit: profits.isEmpty ? nil : profits.reduce(0, +), mark: workers.first?.mark)
     }
 
     private static func tenure(_ read: CityPlaceRead) -> String { read.holder?.tenure == .lease ? "You rent it." : "You own it." }
@@ -79,36 +98,46 @@ struct CityMyPlacesCard: View {
     var close: () -> Void
     @Environment(GameStore.self) private var store
 
+    static let rowsShare: CGFloat = 0.28
+
     var body: some View {
         let read: CityMyPlacesRead = summary.read.flatMap { map in
             store.memo("map.myplaces.\(key.text).\(CityShared.shared.revision)") { (e: GameEngine) -> CityMyPlacesRead in CityMyPlacesRead.of(e, read: map) }
         } ?? CityMyPlacesRead()
         CityMapCard(title: "My places", line: read.summary, close: close, identifier: "city-myplaces") {
-            CityMapCardFit {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    if !focused.isEmpty { CityPlaceRows(places: focused, focus: focused.first?.id) }
-                    VStack(spacing: 0) {
-                        ForEach(read.rows) { (row: CityOwnRow) in
-                            MBHairline()
-                            line(row)
-                        }
-                    }
-                    .accessibilityIdentifier(read.places == 0 ? "build-empty" : "city-own-rows")
-                    HStack(spacing: MB.Space.s) {
-                        CityMapWideButton(title: "Rent a place", identifier: "build-rent-place") { store.push(.rentPlaces) }
-                        CityMapWideButton(title: "Buy land", main: false, identifier: "build-buy-plot") { store.push(.findLand(nil)) }
-                    }
-                    .coachAnchor(.mapActions)
-                    if !summary.shared {
-                        Text(CityShared.shared.trouble[key] ?? "Other players appear when the city is online.").mbFace(12, 500, MB.inkSoft)
-                    }
-                    VStack(spacing: 0) {
-                        MBHairline()
-                        door("News near you", detail: news == 0 ? "nothing new" : "\(news) new", identifier: "city-news", open: openNews)
-                        MBHairline()
-                        door("More in \(city)", detail: "property, city, events", identifier: "city-more", open: openMore)
-                    }
+            CityMapCardFit(most: Self.rowsShare) { rows(read) }
+            doors
+        }
+    }
+
+    private func rows(_ read: CityMyPlacesRead) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            if !focused.isEmpty { CityPlaceRows(places: focused, focus: focused.first?.id) }
+            VStack(spacing: 0) {
+                ForEach(read.rows) { (row: CityOwnRow) in
+                    MBHairline()
+                    line(row)
                 }
+            }
+            .accessibilityIdentifier(read.places == 0 ? "build-empty" : "city-own-rows")
+        }
+    }
+
+    private var doors: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.s) {
+                CityMapWideButton(title: "Rent a place", identifier: "build-rent-place") { store.push(.rentPlaces) }
+                CityMapWideButton(title: "Buy land", main: false, identifier: "build-buy-plot") { store.push(.findLand(nil)) }
+            }
+            .coachAnchor(.mapActions)
+            if !summary.shared {
+                Text(CityShared.shared.trouble[key] ?? "Other players appear when the city is online.").mbFace(12, 500, MB.inkSoft)
+            }
+            VStack(spacing: 0) {
+                MBHairline()
+                door("News near you", detail: news == 0 ? "nothing new" : "\(news) new", identifier: "city-news", open: openNews)
+                MBHairline()
+                door("More in \(city)", detail: "property, city, events", identifier: "city-more", open: openMore)
             }
         }
     }
@@ -116,7 +145,7 @@ struct CityMyPlacesCard: View {
     private func line(_ row: CityOwnRow) -> some View {
         Button {
             MBHaptics.play(.tick)
-            if row.kind == .home || row.kind == .fromHome && row.placeID == nil { store.openHouse() }
+            if row.kind == .home { store.openHouse() }
             else if let placeID = row.placeID { fly(placeID) }
         } label: {
             HStack(spacing: MB.Space.m) {
@@ -179,10 +208,10 @@ struct CityNearNewsCard: View {
 
     var body: some View {
         let shared: CityNeighbours = CityNeighbours.shared
-        let changes: [CityChange] = shared.news(key)
+        let changes: [CityChange] = shared.listed(key)
         let openings: [CityOpeningNear] = shared.parties[key]?.near ?? []
         let contests: [CityRivalry] = shared.contests
-        CityMapCard(title: "News near you", line: changes.isEmpty && openings.isEmpty && contests.isEmpty ? "Nothing new near your places." : "", close: close, identifier: "city-near-news") {
+        CityMapCard(title: "News near you", line: changes.isEmpty && openings.isEmpty && contests.isEmpty ? "Nothing new near your places." : "What changed near your places.", close: close, identifier: "city-near-news") {
             CityMapCardFit {
                 VStack(spacing: 0) {
                     ForEach(changes) { (change: CityChange) in

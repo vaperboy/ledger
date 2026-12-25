@@ -54,7 +54,7 @@ struct CityMapPainter {
         if scene.layer == nil || scene.layer == .traffic { return }
         let radius: CGFloat = CGFloat(calm.washRadius)
         let wide: CGRect = clip.insetBy(dx: -radius, dy: -radius)
-        for cell in scene.heat where wide.contains(cell.at) {
+        for cell in scene.zones where wide.contains(cell.at) {
             blot(cell.at, radius: radius, CityMapTones.colour(tones[CityMapHeat.tone(cell.value)], alpha: calm.washAlpha), context)
         }
     }
@@ -403,14 +403,21 @@ struct CityMapPainter {
         return true
     }
 
+    private func matched(_ item: CityMapItem) -> Bool { item.shade != .mine && scene.filtering && item.lifted && (item.free || item.shade == .offer) }
+
+    static func ground(mine: Bool, matched: Bool, coloured: Bool) -> UInt32? {
+        if mine { return CityMapTones.glassLit }
+        return matched && !coloured ? CityMapTones.go : nil
+    }
+
     private func glow(_ item: CityMapItem) -> UInt32? {
-        if item.shade == .mine { return CityMapTones.glassLit }
-        return scene.filtering && item.lifted && (item.free || item.shade == .offer) ? CityMapTones.go : nil
+        CityMapPainter.ground(mine: item.shade == .mine, matched: matched(item), coloured: scene.layer != nil)
     }
 
     private func rim(_ item: CityMapItem, _ ground: [CGPoint], _ context: CGContext) {
         let width: CGFloat = min(max(1.6, 1.4 / max(zoom, 0.05)), 6)
         if let hex = glow(item) { stroke(ground, CityMapTones.colour(hex), width: width, context) }
+        else if matched(item) { stroke(ground, CityMapTones.colour(CityMapTones.paper), width: width, context) }
         else if item.free && !far { stroke(ground, colour(CityMapTones.paper, alpha: 0.6), width: 1.2, context) }
     }
 

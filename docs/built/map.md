@@ -41,3 +41,22 @@ Nothing in the app was compiled or run: no Mac here. Engine suites CityShowTests
 
 ## Where a compile error is most likely
 CityMapView (stage, loading, foot), CityMapList (the memo closure), CityMapSearch (tile's view builder), CityMorePage, CityMapScene (the new block after pins), the updated tests.
+
+## Testers on the approved designs (CLICKER_DESIGNS, map)
+
+| Item | State |
+|---|---|
+| My places cannot hold twenty places | done: only the place rows scroll (testOnlyThePlaceRowsScrollSoTheButtonsStayInReach) |
+| News near you leads to no drawn page | done: changes, opening parties, new shops and contests in one list in the away card's style; a shop with a party is one row (testANewShopWithAPartyIsOneRowOfNews) |
+| Who-rents and next job sit behind unmarked taps | done: chevron on To rent, To buy and Jobs (testOnlyChipsThatOpenSomethingCarryAChevron) |
+| Two different map tops | done for the map: My places and the white line only, no More button and no drop-down header. The home cards belong to the places builder |
+| The same home listed twice | done: a company at home is part of the My home row, with its 7-day figure (testACompanyThatWorksFromHomeSharesTheHomeRow) |
+| Green ground means two things | done: with a colour on, matches get a white edge and a tag only (testGreenGroundMeansOneThingAtATime) |
+
+## OWNER_SHOTS_LEFT, map
+
+| Item | State |
+|---|---|
+| 6, list return inside opened groups | no longer exists: the new list has no groups, every row is its own scroll target. Not seen on a phone |
+| 27, colour is a continuous wash | done for the ground: at most a third of the areas, never touching, none for "usual" (testTheColourOnTheGroundNeverBecomesOneWash). Streets are coloured along their whole length, as drawn |
+| 30, overlapping tags | done: a pin takes a zoom step only if it is free at every closer step too (testPriceTagsNeverLieOnEachOtherAtAnyRank); drawn tags were already checked against each other |
