@@ -109,6 +109,14 @@ final class NavSecondRoundTests: XCTestCase {
         XCTAssertTrue(screen.contains("await MBMotion.sleep(MBMotion.medium)\n            store.openHouse(key)"))
     }
 
+    func testAPageThatIsNotInTheTabPathShowsTheGoldPacksItself() throws {
+        for path in ["Features/Company/CompanyBuildingLookPage.swift", "Features/Company/CompanyRename.swift", "Features/Profile/UsernameChange.swift"] {
+            let text: String = try source(path)
+            XCTAssertFalse(text.contains("store.openStoreGold()"), path)
+            XCTAssertTrue(text.contains(".goldPacksPage(isPresented: $showPacks)"), path)
+        }
+    }
+
     func testEveryTapOnTheOpenTabCountsAsAReturnToItsFirstPage() {
         let store = GameStore()
         store.tab = .build
