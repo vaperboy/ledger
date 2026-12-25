@@ -28,6 +28,6 @@ enum BuildWeek {
     static func monthly(_ s: inout GameState, data: GameData) {
         guard !s.holdings.held(by: s.playerOwner, kind: .building).isEmpty else { return }
         BuildRules(state: s, data: data).runBuildingsMonthly(&s)
-        BuildingFloorWeek.monthly(&s)
+        BuildingFloorWeek.monthly(&s, data: data)
     }
 }
