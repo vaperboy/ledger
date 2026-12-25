@@ -98,7 +98,7 @@ public extension GameEngine {
     func walkingCircle(placeID: String, trade: String? = nil, price: Double = 1) -> CityWalkingCircle? {
         let parts = placeID.split(separator: ".").map(String.init)
         guard parts.count > 2 else { return nil }
-        guard let live = state.cityTownView(parts[0] + "." + parts[1], data: data, engine: self, holding: placeID),
+        guard let live = state.cityTownView(parts[0] + "." + parts[1], data: data, engine: self, holding: [placeID]),
               let here = live.read.place(placeID)?.place,
               let inputs = live.read.customerInputs(for: placeID, priceLevels: live.prices, in: live.map) else { return nil }
         let map = live.map
