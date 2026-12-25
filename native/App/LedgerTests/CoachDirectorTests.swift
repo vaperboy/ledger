@@ -134,7 +134,7 @@ final class CoachDirectorTests: XCTestCase {
     }
 
     func testEveryFoundingPageHasItsOwnStep() {
-        let pages: [CoachStop] = [.startBusiness, .tradeList, .tradeOpen, .foundContinue, .foundPlace, .foundLook, .foundReady, .foundSign, .foundPay]
+        let pages: [CoachStop] = [.startBusiness, .tradeList, .tradeOpen, .foundContinue, .foundPlace, .foundWork, .foundLook, .foundReady, .foundSign, .foundPay]
         let words: [String] = pages.compactMap { (p: CoachStop) -> String? in cue(.signCompany, [p: .seen(rect)])?.text }
         XCTAssertEqual(words.count, pages.count)
         XCTAssertEqual(Set(words).count, pages.count)
