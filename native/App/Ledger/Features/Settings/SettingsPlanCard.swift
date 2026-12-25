@@ -28,7 +28,7 @@ struct SettingsPlanCard: View {
             Button("Manage") { Task { await ent.manageSubscription() } }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
         } else {
-            Button("See plans") { ent.paywall = PaywallRequest(title: "Ledger Pro", feature: nil) }
+            Button("See plans") { ent.paywall = PaywallRequest(title: "Magnate Pro", feature: nil) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
         }
     }

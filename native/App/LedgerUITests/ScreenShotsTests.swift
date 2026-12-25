@@ -495,6 +495,7 @@ final class ScreenShotsTests: FeatureTourCase {
         screen("founding-2-trade-chosen") {
             let picked: Bool = has("trade-cafe") ? tapID("trade-cafe") : tapPrefix("trade-", wait: 2)
             guard picked else { return "no trade row" }
+            guard tapID("first-trade-open", search: true) else { return "no button to open the chosen trade" }
             return ok(has("new-company-start", wait: 5), "Continue did not show")
         }
         screen("founding-3-setup") {

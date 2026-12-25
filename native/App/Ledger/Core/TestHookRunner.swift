@@ -106,7 +106,9 @@ enum TestHookRunner {
 
     private static func sampleAccountOffer() -> AccountSwitchOffer {
         AccountSwitchOffer(provider: .apple, playerID: "sample", name: "Alex",
-                           savedGame: AccountGameInfo(updatedAt: Date(), week: 12, title: "Harbour Cafe"))
+                           savedGame: AccountGameInfo(updatedAt: Date(), week: 30, title: "Harbour Cafe", day: 3, netWorth: 4_200_000, countryCode: "UK", company: "Harbour Cafe", player: "Alex",
+                                                      shops: [AccountShop(name: "Harbour Cafe", trade: "cafe"), AccountShop(name: "Lunde Bakery", trade: "bakery"), AccountShop(name: "Clear Homes", trade: "cleaning")],
+                                                      shopCount: 3))
     }
 
     static func open(_ route: String, store: GameStore, ent: Entitlements) -> Bool {
@@ -171,6 +173,13 @@ enum TestHookRunner {
             guard let g = found else { return false }
             store.selectTab(.group)
             store.push(.entity(g.id, GroupSection.from(key: section ?? "overview")))
+        case "cityOffer":
+            guard let state = store.engine?.state else { return false }
+            let town = CityKey(countryCode: state.homeCountryCode, cityID: state.player.cityID)
+            guard let place = store.cityMapSummary(town)?.read?.places.first(where: { (p: CityPlaceRead) -> Bool in
+                p.status == .free && (p.place.floorM2 == 0 || p.place.kind == .house)
+            }) else { return false }
+            store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: place.id))
         case "franchises":
             store.push(.franchises)
         case "franchising":
@@ -197,7 +206,7 @@ enum TestHookRunner {
         case "customise": store.push(.customise)
         case "seasonPass": store.openGoals(tab: .pass)
         case "galleryStates": store.push(.galleryStates)
-        case "paywall": ent.paywall = PaywallRequest(title: "Ledger Pro", feature: nil)
+        case "paywall": ent.paywall = PaywallRequest(title: "Magnate Pro", feature: nil)
         case "gallery":
             TestHooks.shared.gallerySection = arg
             store.selectTab(.phone)

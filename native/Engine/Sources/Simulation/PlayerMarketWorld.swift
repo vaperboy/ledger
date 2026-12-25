@@ -65,6 +65,10 @@ extension MarketWorld: IncrementallyStored {
     }
 }
 
+public extension GameState {
+    func marketAsset(listingID: Int) -> AssetRef? { marketWorld.market.listing(listingID)?.assets.first }
+}
+
 extension GameState {
     var marketWorld: MarketWorld {
         get { storedWorld(StateKey.playerMarket, MarketWorld.self) ?? MarketWorld() }

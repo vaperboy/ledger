@@ -71,11 +71,15 @@ struct CompanyCloseForGoodPage: View {
         let receipt: CloseReceipt = CloseReceipt.make(terms)
         let staff: Int = e.state.staff(of: co).count
         let canSell: Bool = CompanySale.canSell(e.state, companyID: co.id)
+        let refusal: String? = e.windUpRefusal(companyID: co.id)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             CompanyPageHero(engine: e, company: co)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text("Say goodbye to \(co.name)?").mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 Text(canSell ? "This cannot be undone. You could also sell it." : "This cannot be undone.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                if let refusal {
+                    Text(refusal).mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("close-refused")
+                }
                 if staff > 0 {
                     Text(staff == 1 ? "1 person loses their job." : "\(staff) people lose their jobs.").mbText(.body, color: MB.inkSoft)
                 }
@@ -106,6 +110,7 @@ struct CompanyCloseForGoodPage: View {
                 Button("Close for good") { open(e, co, terms) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("company-close")
+                    .disabled(refusal != nil)
             }
         }
     }
