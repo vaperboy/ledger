@@ -3,6 +3,17 @@
 Reference: `docs/mockups/approved-2026-12-25/MOTION.md` (D115). How to use it: `docs/built/MOTION_HOW.md`.
 Not compiled, not seen on a phone or simulator. Checked: parse-check, import-check, design-guard, keep-guard, file_map.
 
+## Coordinator's list (25 Dec)
+| Item | State |
+|---|---|
+| Pages from Group light Home in the drawings (CLICKER motion 1) | No change needed: the bar keeps today's rule, the current tab stays lit and Back returns within it |
+| Home dot against Phone number (CLICKER motion 2) | No change: today's single count stays; the dot follows the Home notes (home builder) |
+| Move 8: answer must not fold into a Home row | Done: nothing folds into a row; decision popups already fade; `.mbRise` now fades on close. The choice and offer pages and their Back are the home builder's (`MOTION_HOW.md`) |
+| Move 9: progress `/4`, not `/5` | Not built here (founding screen is the start builder's); written in `MOTION_HOW.md` |
+| Fault 116, question mark beside a company's decision | Fixed, `MotionFlowTests.testADecisionCardNeverShowsABareQuestionMarkBesideItsSender` |
+| Faults 193 and 234, Home lit on company pages | Not mine: company builder |
+| Fault 247, soft building pictures | Not mine: looks builder |
+
 ## Built
 | What | Where |
 |---|---|

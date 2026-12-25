@@ -30,3 +30,11 @@ Fixed ways, already in place, do not add your own:
 | Tabs, tapped | new page fades in 34 pt from the side it lies on; dragged, the pages follow the finger |
 
 Numbers: `MBCountUp`, `MBMoney(countsUp:)` and `MBRollingFigure` count only when the value changes while shown. `MBRollingFigure(start: .zero)` still counts from nothing on every appearance; keep it for one-time moments only.
+
+## A page drawn over the screen (choice page, offer page)
+
+`.transition(.mbRise(from: pressedButtonFrame))` grows it out of the button (frame in `.global`; `.zero` grows from the bottom middle) and fades it on close. Never fold an answer into a Home row: Home has no decision row. A page presented with `navigationDestination` or `fullScreenCover` only needs `.mbOpened()`. Back on page 2 of 2 goes to 1 of 2; Back on 1 of 2 is Decide later.
+
+## Founding steps
+
+Four steps, not five: the progress line is `width * step / 4`, with the bottom bar hidden as `coversTabBar` does today.

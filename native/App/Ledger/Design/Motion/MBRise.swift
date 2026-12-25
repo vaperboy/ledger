@@ -52,7 +52,7 @@ extension AnyTransition {
         if MBMotionContext.shared.reduceMotion { return .opacity.animation(MBMotion.fade) }
         return .asymmetric(
             insertion: .modifier(active: MBRiseClip(from: from, progress: 0), identity: MBRiseClip(from: from, progress: 1)).animation(MBMotion.enter),
-            removal: .identity
+            removal: .opacity.animation(MBMotion.fade)
         )
     }
 }

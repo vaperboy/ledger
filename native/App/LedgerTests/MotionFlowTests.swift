@@ -69,6 +69,11 @@ final class MotionFlowTests: XCTestCase {
         XCTAssertTrue(MBRiseShape(from: button, progress: 1).path(in: screen).boundingRect.contains(screen))
     }
 
+    func testADecisionCardNeverShowsABareQuestionMarkBesideItsSender() {
+        XCTAssertNil(MBDecisionCard.sideMark(.glyph(MBEventFamily.decision.glyph)))
+        if case .glyph(.gavel)? = MBDecisionCard.sideMark(.glyph(.gavel)) {} else { XCTFail("other marks stay") }
+    }
+
     func testAFoldedAwayListTakesNoRoom() {
         let folding = mbFold(false, outgoing: Color.red.frame(width: 100, height: 40), incoming: Color.blue.frame(width: 100, height: 400))
         let host = UIHostingController(rootView: folding)
