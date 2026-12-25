@@ -13,10 +13,6 @@ begin
   return u;
 end $$;
 
-create function pg_temp.seen(p_after bigint, p_ref text) returns boolean language sql as $$
-  select exists (select 1 from jsonb_array_elements(public.live_since(p_after, array['city:NO.oslo']) -> 'events') e where e ->> 'topic' = 'city:NO.oslo' and e ->> 'ref' = p_ref);
-$$;
-
 do $$
 declare ann uuid := pg_temp.mk('Ann Street'); ben uuid := pg_temp.mk('Ben Street'); cat uuid := pg_temp.mk('Cat Street'); eve uuid := pg_temp.mk('Eve Street');
   places text[]; street text; got jsonb; u uuid; i int := 0;

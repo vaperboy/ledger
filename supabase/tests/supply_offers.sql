@@ -67,10 +67,6 @@ end $$;
 
 create function pg_temp.status(rid uuid) returns text language sql as $$ select status from public.desk_requests where id = rid $$;
 
-create function pg_temp.age(rid uuid) returns void language sql as $$
-  update public.desk_requests set created_at = now() - interval '2 hours', answered_at = case when answered_at is null then null else now() - interval '2 hours' end where id = rid;
-$$;
-
 do $$
 declare fn text;
 begin

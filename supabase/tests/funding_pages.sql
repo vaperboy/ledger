@@ -29,9 +29,6 @@ begin
     values (p_place, u, 'own', 'city', p_company, now() + interval '4 days', case when p_floors is not null then 'shop' end, p_floors, case when p_floors is not null then now() - interval '1 minute' end);
   return p_place;
 end $$;
-create function pg_temp.firm(u uuid, k text, p_trade text) returns text language sql as $$
-  insert into public.companies_public (owner_id, company_key, name, trade, city, country) values (u, k, initcap(k), p_trade, 'oslo', 'NO') returning k;
-$$;
 create function pg_temp.bal(u uuid) returns numeric language sql as $$ select private.money_balance(u); $$;
 
 

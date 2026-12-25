@@ -13,14 +13,6 @@ begin
   return u;
 end $$;
 
-create function pg_temp.fails(sql text, code text) returns void language plpgsql as $$
-declare msg text;
-begin
-  begin execute sql; exception when others then msg := sqlerrm; end;
-  if msg is null then raise exception 'accepted: %', sql; end if;
-  if msg <> code then raise exception 'expected % got %: %', code, msg, sql; end if;
-end $$;
-
 do $$
 declare
   ann uuid := pg_temp.mk('Ann Read'); ben uuid := pg_temp.mk('Ben Read'); r jsonb;

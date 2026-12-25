@@ -21,20 +21,6 @@ begin
   if msg <> code then raise exception 'expected % got %: %', code, msg, sql; end if;
 end $$;
 
-create function pg_temp.free(p_area int, p_skip int default 0, p_kind text default null) returns text language sql as $$
-  select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and p.area = p_area and (p_kind is null or p.kind = p_kind)
-     and p.role not in ('home', 'public') and not p.starter and not exists (select 1 from public.city_holds h where h.place_id = p.id) order by p.block, p.lot offset p_skip limit 1;
-$$;
-
-create function pg_temp.spare(p_area int) returns text language sql as $$
-  select p.id from public.city_places p where p.country_code = 'NO' and p.city_id = 'oslo' and p.area = p_area and p.role not in ('home', 'public') and not p.starter
-     and not exists (select 1 from public.city_holds h where h.place_id = p.id) order by p.block desc, p.lot desc limit 1;
-$$;
-
-create function pg_temp.lease(place text, k uuid default gen_random_uuid()) returns jsonb language sql as $$
-  select public.city_lease(k, place);
-$$;
-
 create function pg_temp.road_fill(cc_street text, who uuid, n int, p_key text, p_trade text) returns void language plpgsql as $$
 declare p public.city_places; i int := 0;
 begin

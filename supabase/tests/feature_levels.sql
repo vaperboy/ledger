@@ -1,7 +1,3 @@
-create function pg_temp.as_user(u uuid) returns void language sql as $$
-  select set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
-$$;
-
 create function pg_temp.expect_error(stmt text, code text) returns void language plpgsql as $$
 declare msg text;
 begin

@@ -312,3 +312,15 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/Engine/Tests/LedgerTests/Playtest/PlaytestBot.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (ctxLine, weekOf).
 - `native/Engine/Tests/LedgerTests/Playtest/PlaytestReworkTours.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (netBook).
 - `native/Engine/Tests/LedgerTests/ProductSwitching.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (switchEveryProductOn).
+- `supabase/tests/bots_retired.sql#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (pg_temp.as_user, pg_temp.expect_error).
+- `supabase/tests/city_street_votes.sql#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (pg_temp.seen).
+- `supabase/tests/computer_players.sql#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (pg_temp.expect_error).
+- `supabase/tests/feature_levels.sql#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (pg_temp.as_user).
+- `supabase/tests/funding_pages.sql#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (pg_temp.firm).
+- `supabase/tests/late_game_app_reads.sql#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (pg_temp.fails).
+- `supabase/tests/late_game_pushes.sql#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (pg_temp.as_user, pg_temp.fails).
+- `supabase/tests/market_averages.sql#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (pg_temp.row).
+- `supabase/tests/rent_clock.sql#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (pg_temp.expect_error).
+- `supabase/tests/roads.sql#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (pg_temp.free, pg_temp.spare, pg_temp.lease).
+- `supabase/tests/supply_offers.sql#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (pg_temp.age).
+- `supabase/tests/together_reads.sql#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (pg_temp.bal).

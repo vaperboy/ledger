@@ -21,10 +21,6 @@ create function pg_temp.free(p_area int) returns text language sql as $$
      and not exists (select 1 from public.city_holds h where h.place_id = p.id) order by p.block, p.lot limit 1;
 $$;
 
-create function pg_temp.row(j jsonb, p_area int, p_kind text) returns jsonb language sql as $$
-  select e from jsonb_array_elements(j) e where (e ->> 'area')::int = p_area and e ->> 'kind' = p_kind;
-$$;
-
 do $$
 declare
   ann uuid := pg_temp.mk('Ann'); ben uuid := pg_temp.mk('Ben'); cat uuid := pg_temp.mk('Cat'); dan uuid := pg_temp.mk('Dan'); eve uuid := pg_temp.mk('Eve');

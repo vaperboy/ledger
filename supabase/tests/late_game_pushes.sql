@@ -1,7 +1,4 @@
 \ir fixtures/market.sql
-create function pg_temp.as_user(u uuid) returns void language sql as $$
-  select set_config('request.jwt.claim.sub', coalesce(u::text, ''), true), set_config('request.jwt.claim.role', 'authenticated', true);
-$$;
 
 create function pg_temp.mk(nm text, lvl int default 20, wk int default 40, age interval default '100 days') returns uuid language plpgsql as $$
 declare u uuid := gen_random_uuid();
@@ -11,14 +8,6 @@ begin
   perform pg_temp.fund(u, 1000000000000);
   insert into public.companies_public (owner_id, company_key, name, trade, city, country) values (u, 'own.1', left(nm || ' Works', 40), 'Builder', 'Oslo', 'NO');
   return u;
-end $$;
-
-create function pg_temp.fails(sql text, code text) returns void language plpgsql as $$
-declare msg text;
-begin
-  begin execute sql; exception when others then msg := sqlerrm; end;
-  if msg is null then raise exception 'accepted: %', sql; end if;
-  if msg <> code then raise exception 'expected % got %: %', code, msg, sql; end if;
 end $$;
 
 do $$

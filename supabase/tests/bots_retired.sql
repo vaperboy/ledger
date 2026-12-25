@@ -1,19 +1,3 @@
-create function pg_temp.as_user(u uuid) returns void language sql as $$
-  select set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
-$$;
-
-create function pg_temp.expect_error(stmt text, code text) returns void language plpgsql as $$
-declare msg text;
-begin
-  begin
-    execute stmt;
-  exception when others then
-    msg := sqlerrm;
-  end;
-  if msg is null then raise exception 'expected % but nothing failed: %', code, stmt; end if;
-  if msg not like code || '%' then raise exception 'expected % but got "%": %', code, msg, stmt; end if;
-end $$;
-
 create function pg_temp.mk_player(nm text, cc text default 'NO') returns uuid language plpgsql as $$
 declare u uuid := gen_random_uuid();
 begin

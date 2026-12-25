@@ -32,7 +32,6 @@ end $$;
 create function pg_temp.firm(u uuid, k text, p_trade text) returns text language sql as $$
   insert into public.companies_public (owner_id, company_key, name, trade, city, country) values (u, k, initcap(k), p_trade, 'oslo', 'NO') returning k;
 $$;
-create function pg_temp.bal(u uuid) returns numeric language sql as $$ select private.money_balance(u); $$;
 
 do $$
 declare
