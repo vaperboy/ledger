@@ -40,6 +40,12 @@ public extension GameEngine {
                          tooSmall: amount < cur.scaledPrice(5000))
     }
 
+    func loanMonthsLeft(loanID: Int) -> Int? {
+        guard let l = state.loans.first(where: { $0.id == loanID }) else { return nil }
+        if l.kind == "start", let balanceMonths = loanPayoff(loanID: loanID)?.monthsLeft { return balanceMonths }
+        return Banking.instalment(of: l, state: state, context: context).monthsLeft
+    }
+
     func loanPayoff(loanID: Int) -> LoanPayoff? {
         guard let l = state.loans.first(where: { $0.id == loanID }) else { return nil }
         let rate = Banking.rate(of: l, state: state)

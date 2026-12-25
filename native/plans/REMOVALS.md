@@ -408,3 +408,6 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `screen Company look > More`: owner, 25 Dec 2026 (D121, D122). The 24 Dec menu is the first page of Company look; Walls, Roof, Season, Styles, Where seen, Share and Send feedback moved onto it.
 - `screen Company look > Lettering`: owner, 25 Dec 2026 (D121, D122). Lettering moved onto Name and sign, the one page for the sign.
 - `test testARowWhereEverythingIsOwnedSaysOnlyWhatIsInUse`: owner, 25 Dec 2026 (D115, My look built as drawn: a tick marks what is used, only unowned things carry a price). Now testTheRowSaysOnlyWhatCostsGold.
+||||||| d96230f4c
+- `native/App/Ledger/Design/Events/MBMomentObject.swift`: owner, 25 Dec 2026 (D118, sheet "home-day-turn" approved as drawn: big moments are full pages; D114 "old unused code needs to be deleted"). The flying object of the old moment card has no place on the full page (Design/Events/MBMoment.swift).
+- 25 Dec 2026, owner (D111): the product "Magnate Pro, yearly" (com.ledger.pro.yearly, 39.99) is removed; Pro once becomes Plus for life. The full-screen Pro offer after the first profitable month is replaced by the starter pack offer. The lock on the three Stats charts is removed (they are free).

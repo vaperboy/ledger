@@ -117,10 +117,10 @@ struct GroupCompaniesSummary: ScreenSummary {
             let company: Company? = e.state.company(g.companyID)
             let need: (rank: Int, text: String) = GroupCompaniesSummary.needs(actions[g.companyID])
             return Line(entity: g,
-                        trade: company.map { (c: Company) -> String in e.tradeName(c) } ?? "",
+                        trade: company.map { (c: Company) -> String in "\(e.tradeName(c)) \u{00B7} \(e.cityName(c))" } ?? "",
                         crest: EmpireArt.company(g.companyID, in: e),
                         mark: company.flatMap { (c: Company) -> EmblemSpec? in e.businessMark(c) },
-                        valueText: currency.compact(g.value),
+                        valueText: currency.compact(g.yourValue),
                         changeText: GroupCompaniesSummary.changeText(hasChange: g.hasChange, share: g.changeShare),
                         profitText: currency.change(g.profit, compact: true),
                         needsText: need.text,
@@ -167,7 +167,7 @@ struct GroupCompaniesPage: View {
             CompanyRow(identity: identity, detail: detail) {
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     Text(sort == .profit ? line.profitText : line.valueText).mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(sort == .profit ? "this month" : line.changeText).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(sort == .profit ? "last 30 days" : line.changeText).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                 }
             }
             .overlay(alignment: .bottom) { Rectangle().fill(MBPageInk(MB.hair)).frame(height: 1) }

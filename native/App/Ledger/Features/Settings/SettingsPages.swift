@@ -29,14 +29,15 @@ struct SettingsPageScreen: View {
     }
 
     private var screen: some View {
+        VStack(spacing: 0) {
+        HStack(spacing: MB.Space.s) {
+            MBAppBack(color: MB.brass)
+            SettingsTitle(title: page.title)
+            MBAppTools(place: "Settings")
+        }
+        .mbHeaderRow()
         ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.xl) {
-                HStack(spacing: MB.Space.s) {
-                    MBAppBack(color: MB.brass)
-                    SettingsTitle(title: page.title)
-                    MBAppTools(place: "Settings")
-                }
-                .mbHeaderRow(inset: 0)
                 SettingsPageContent(page: page, embedded: false)
             }
             .padding(.horizontal, MB.Space.page)
@@ -45,6 +46,7 @@ struct SettingsPageScreen: View {
         }
         .scrollIndicators(.hidden)
         .contentMargins(.bottom, MB.Space.l, for: .scrollContent)
+        }
         .mbAppPage()
         .mbPhoneStyle(PhoneApp.settings.look)
     }
@@ -71,6 +73,7 @@ struct SettingsPageContent: View {
 
 struct SettingsAccountPage: View {
     let embedded: Bool
+    @State private var privacyShown = false
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @State private var pending: PendingAction?
@@ -85,8 +88,15 @@ struct SettingsAccountPage: View {
             }
             AccountSettingsGroup()
             if store.engine != nil || online.isSignedIn { savedGame }
+            if online.isSignedIn && !embedded {
+                SettingsGroup {
+                    SettingsLinkRow(icon: .warning, tint: MBSettingsTint.privacy, title: "Delete account", detail: "In Privacy and data",
+                                    identifier: "settings-delete-link", action: { privacyShown = true })
+                }
+            }
         }
         .mbConfirm($pending)
+        .navigationDestination(isPresented: $privacyShown) { SettingsPageScreen(page: .privacy) }
     }
 
     private var savedGame: some View {

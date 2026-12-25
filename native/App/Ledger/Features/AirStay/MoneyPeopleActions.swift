@@ -18,10 +18,10 @@ private func iconWell(_ icon: MBIcon) -> some View {
         .mbFixedWell(radius: MB.Radius.thumb)
 }
 
-private func amountBinding(_ amount: Binding<Double>) -> Binding<String> {
+private func amountBinding(_ amount: Binding<Double>, _ currency: Currency) -> Binding<String> {
     Binding(
-        get: { amount.wrappedValue > 0 ? String(Int(amount.wrappedValue)) : "" },
-        set: { (text: String) -> Void in amount.wrappedValue = Double(text.filter { $0.isNumber }) ?? 0 }
+        get: { currency.fieldText(amount.wrappedValue) },
+        set: { (text: String) -> Void in amount.wrappedValue = currency.typed(text) ?? 0 }
     )
 }
 
@@ -265,9 +265,9 @@ extension MBTalkRouter {
         let pitch = MBChatMessage(id: "\(id).0", kind: .theirs, sender: party,
                                   text: "Hand me \(currency.compact(amount)) under a \(mandate.title.lowercased()) mandate and I will invest it in the index for \(percentText(c.fee)) a year.")
         let figures = MBChatMessage(id: "\(id).1", kind: .figures, sender: party,
-                                    figures: [MBChatFigure(label: "Fee a year", value: amount * c.fee, currency: currency.country.currencySymbol, tone: .loss)])
+                                    figures: [MBChatFigure(label: "Fee a year", value: amount * c.fee / currency.rate, currency: currency.country.currencySymbol, tone: .loss)])
         let offer = MBChatMessage(id: "\(id).2", kind: .offer, sender: party,
-                                  offer: MBChatOffer(kindLine: "Money handed over", amount: amount,
+                                  offer: MBChatOffer(kindLine: "Money handed over", amount: amount / currency.rate, symbol: currency.country.currencySymbol,
                                                      details: [MBChatOffer.Detail(label: "Mandate", value: mandate.title), MBChatOffer.Detail(label: "Fee", value: percentText(c.fee) + " a year"), MBChatOffer.Detail(label: "Profile", value: c.line)]))
         let options: [MBChatOption] = [
             MBChatOption(id: "hire", title: "Hire for \(percentText(c.fee)) a year", consequence: "Costs \(currency.compact(amount))", role: .positive, cost: amount, holds: true),
@@ -338,7 +338,7 @@ struct FundManagerCard: View {
             .mbCard()
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 Text("Move money").mbText(.cardTitle)
-                MBField(text: amountBinding($amount), prefix: cur.country.currencySymbol, isAmount: true)
+                MBField(text: amountBinding($amount, cur), prefix: cur.country.currencySymbol, isAmount: true)
                     .accessibilityIdentifier("fund-amount")
                 HStack(spacing: MB.Space.s) {
                     Button("Add") { addMoney(cur) }
@@ -359,7 +359,7 @@ struct FundManagerCard: View {
     }
 
     private func addMoney(_ cur: Currency) {
-        let a = amount
+        let a = cur.typed(cur.fieldText(amount), upTo: engine.state.cash) ?? 0
         if a > 0, store.act({ $0.addToFundManager(a) }) == true {
             store.show("\(cur.compact(a)) added to what \(engine.fundManager?.name ?? "the manager") invests.", tone: "good")
             amount = 0
@@ -367,7 +367,7 @@ struct FundManagerCard: View {
     }
 
     private func takeOut(_ cur: Currency) {
-        let a = amount
+        let a = cur.typed(cur.fieldText(amount), upTo: engine.fundManager?.balance) ?? 0
         if a > 0, store.act({ $0.withdrawFromFundManager(a) }) == true {
             store.show("\(cur.compact(a)) taken out and back on your account.", tone: "good")
             amount = 0
@@ -392,7 +392,7 @@ struct FundManagerCard: View {
                 Text("Mandate").mbText(.caption)
                 MBSegmented(selection: $mandate, items: FinanceManager.Mandate.allCases, title: { $0.title }, style: .tabs, label: "Mandate")
                 Text(note(mandate)).mbText(.caption, color: MB.inkFaint)
-                MBField(text: amountBinding($amount), prefix: cur.country.currencySymbol, isAmount: true)
+                MBField(text: amountBinding($amount, cur), prefix: cur.country.currencySymbol, isAmount: true)
                     .accessibilityIdentifier("fund-amount")
             }
             .mbCard()
@@ -426,7 +426,8 @@ struct FundManagerCard: View {
             talk = nil
             return nil
         }
-        let sum: Double = amount
+        let cur: Currency = engine.homeCurrency
+        let sum: Double = cur.typed(cur.fieldText(amount), upTo: engine.state.cash) ?? 0
         let chosen: FinanceManager.Mandate = mandate
         talk = nil
         switch store.act({ $0.hireFundManager(personID: c.id, mandate: chosen, amount: sum) }) {

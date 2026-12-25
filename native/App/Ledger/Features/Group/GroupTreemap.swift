@@ -23,6 +23,14 @@ struct GroupTreemap: View {
     @Environment(\.dynamicTypeSize) private var type
     @State private var width: CGFloat = 0
     @ScaledMetric(relativeTo: .subheadline) private var nameSize: CGFloat = 15
+    @ScaledMetric(relativeTo: .subheadline) private var pictureScale: CGFloat = 1
+
+    static func stackedPicture(scale: CGFloat) -> CGSize {
+        let grown: CGFloat = min(2, max(1, scale))
+        return CGSize(width: 56 * grown, height: 44 * grown)
+    }
+
+    static func profitTone(_ profit: Double) -> Int { profit < -0.5 ? -1 : (profit > 0.5 ? 1 : 0) }
 
     static func height(count: Int) -> CGFloat { count < 2 ? 140 : (count == 2 ? 148 : 268) }
 
@@ -76,7 +84,7 @@ struct GroupTreemap: View {
         .buttonStyle(MBScalePressStyle(scale: 0.97))
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("\(b.name), worth \(b.valueText), \(b.profitText) this month")
+        .accessibilityLabel("\(b.name), worth \(b.valueText), \(b.profitText) in the last 30 days")
         .accessibilityIdentifier("group-entity-\(b.entityID)")
     }
 
@@ -101,7 +109,7 @@ struct GroupTreemap: View {
                 HStack(alignment: .bottom, spacing: MB.Space.s) {
                     profit(b)
                     Spacer(minLength: 0)
-                    picture(b).frame(width: 56, height: 44)
+                    picture(b).frame(width: Self.stackedPicture(scale: pictureScale).width, height: Self.stackedPicture(scale: pictureScale).height)
                 }
             }
         }
@@ -124,15 +132,9 @@ struct GroupTreemap: View {
     }
 
     private func picture(_ b: GroupBlock) -> some View {
-        Group {
-            if b.logoID.isEmpty && b.mark.isEmpty {
-                MBArt(EmpireArt.trade(b.tradeID), contentMode: .fit)
-            } else {
-                GeometryReader { (space: GeometryProxy) in
-                    LogoTile(logoID: b.logoID, tradeID: b.tradeID, hue: b.hue, mark: b.mark, size: min(104, min(space.size.width, space.size.height)))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
+        GeometryReader { (space: GeometryProxy) in
+            LogoTile(logoID: b.logoID, tradeID: b.tradeID, hue: b.hue, mark: b.mark, size: min(104, min(space.size.width, space.size.height)))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .accessibilityHidden(true)
     }
@@ -147,10 +149,14 @@ struct GroupTreemap: View {
     }
 
     private func profit(_ b: GroupBlock) -> some View {
-        Text(b.profitText)
-            .mbText(.smallFigure, color: b.profit < -0.5 ? TradeTint.loss : TradeTint.gain)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
+        let tone: Int = Self.profitTone(b.profit)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(b.profitText)
+                .mbText(.smallFigure, color: tone < 0 ? TradeTint.loss : (tone > 0 ? TradeTint.gain : TradeTint.ink))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text("last 30 days").mbText(.micro, color: TradeTint.soft).lineLimit(1).minimumScaleFactor(0.6)
+        }
     }
 
     private func rest(_ t: TreemapTile) -> some View {

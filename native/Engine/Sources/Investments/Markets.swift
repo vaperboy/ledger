@@ -134,6 +134,9 @@ public enum Markets {
         let idxRet = n > 0 ? total / n : 0
         s.rest["idxRet"] = .number(idxRet)
         s.rest["idx"] = .number((s.rest["idx"]?.double ?? 100) * (1 + idxRet))
+        var funds = s.rest["fundPx"] ?? .object(["idx": 100, "bond": 100, "mm": 100])
+        funds["idx"] = .number(funds["idx"].double * (1 + idxRet - 0.0002))
+        s.rest["fundPx"] = funds
         var crypto = s.rest[StateKey.crypto] ?? .object([:])
         for k in cryptoSymbols {
             var c = crypto[k]
@@ -157,8 +160,6 @@ public enum Markets {
 
     public static func fundsWeekly(_ s: inout GameState) {
         var F = s.rest["fundPx"] ?? .object(["idx": 100, "bond": 100, "mm": 100])
-        let idxRet = s.rest["idxRet"]?.double ?? 0
-        F["idx"] = .number(F["idx"].double * (1 + idxRet - 0.0002))
         let policy = s.economy.policyRate
         F["mm"] = .number(F["mm"].double * (1 + max(0.001, policy - 0.006) / 52))
         let rate0 = s.economy.raw["rate0"].map { $0.isNull ? s.economy.policyRate : $0.double } ?? s.economy.policyRate

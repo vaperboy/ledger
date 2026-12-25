@@ -40,11 +40,12 @@ struct GroupHomeSummary: ScreenSummary {
         let ov: TeamOverview = team ?? e.teamOverview()
         let staff: Int = ov.companies.reduce(0) { (a: Int, l: TeamOverview.CompanyLine) -> Int in a + l.staff }
         let profit: Double = list.reduce(0) { (a: Double, g: GroupEntity) -> Double in a + g.profit }
+        let worth: Double = list.reduce(0) { (a: Double, g: GroupEntity) -> Double in a + g.yourValue }
         let offers: Int = GroupDealsSummary.make(e, memberIDs: list.map { (g: GroupEntity) -> Int in g.companyID }).asks.count
         return GroupHomeSummary(waiting: waiting, totalWaiting: total, trend: Array(hist.companies.suffix(30)),
                                 profit: profit, staff: staff, companies: list.count, offers: offers,
                                 jobs: ProjectBoardRows.active(e).count, change: e.companiesChange(days: 30),
-                                companiesValue: e.netWorth.companies, brandLabel: BrandWords.label(score: e.groupBrandValue().score))
+                                companiesValue: worth, brandLabel: BrandWords.label(score: e.groupBrandValue().score))
     }
 }
 
@@ -153,7 +154,7 @@ struct GroupHome: View {
                        hue: style.theme, mark: style.badge, logoID: engine.companyLogoID(companyID: g.companyID),
                        backdropID: engine.companyBackdrop(companyID: g.companyID),
                        tint: own ?? tintByID[g.companyID] ?? TradeTint.pale(0x8A93A0),
-                       value: g.value, valueText: currency.compact(g.value), profit: g.profit, profitText: currency.change(g.profit, compact: true))
+                       value: g.yourValue, valueText: (g.ownsPart ? "Your part " : "") + currency.compact(g.yourValue), profit: g.profit, profitText: currency.change(g.profit, compact: true))
         }
     }
 
@@ -202,7 +203,7 @@ struct GroupHome: View {
             GroupLinkRow(icon: .team, title: "People", detail: "\(sum.staff) staff", look: look, identifier: "group-home-tab-People") { onPage(.people) }
             GroupLinkRow(icon: .projects, title: "Work", detail: sum.jobs == 0 ? "No jobs going" : (sum.jobs == 1 ? "1 job going" : "\(sum.jobs) jobs going"), look: look,
                          identifier: "group-home-tab-Work") { onPage(.work) }
-            GroupLinkRow(icon: .chartUp, title: "Results", detail: currency.change(sum.profit, compact: true), look: look,
+            GroupLinkRow(icon: .chartUp, title: "Results", detail: currency.change(sum.profit, compact: true) + " in 30 days", look: look,
                          identifier: "group-results") { onPage(.results) }
             GroupLinkRow(icon: .building, title: "Companies", detail: "\(sum.companies)", look: look, identifier: "group-companies") { onPage(.companies) }
             GroupLinkRow(icon: .storefront, title: "Brand",
@@ -274,7 +275,7 @@ struct GroupResultsSummary: ScreenSummary {
         for g in list {
             lines.append(Line(id: g.id, name: g.name, profit: g.profit))
             for id in g.members {
-                sales += e.businessResults(companyID: id)?.month.sales ?? 0
+                sales += e.businessResults(companyID: id)?.lastThirtyDays.sales ?? 0
                 guard let co = e.state.company(id) else { continue }
                 companies.append(co)
                 for m in co.activityHistory { byMonth[m.monthIndex, default: 0] += m.profit }
@@ -292,13 +293,13 @@ struct GroupResultsSummary: ScreenSummary {
 
     @MainActor private static func problem(_ e: GameEngine, companies: [Company], cur: Currency) -> Problem? {
         let each: [Line] = companies.map { (c: Company) -> Line in
-            Line(id: String(c.id), name: c.name, profit: e.businessResults(companyID: c.id)?.month.estimatedProfit ?? 0)
+            Line(id: String(c.id), name: c.name, profit: e.businessResults(companyID: c.id)?.lastThirtyDays.estimatedProfit ?? 0)
         }
         if let line = worst(each), let co = companies.first(where: { (c: Company) -> Bool in String(c.id) == line.id }) {
             let limit: SalesLimit = e.salesLimit(co)
             let why: String = limit.kind == .unknown ? e.companyHealth(co).healthReason : limit.text
             return Problem(companyID: co.id, name: co.name,
-                           sentence: "\(co.name) lost \(cur.compact(abs(line.profit))) this month. " + ended(why))
+                           sentence: "\(co.name) lost \(cur.compact(abs(line.profit))) in the last 30 days. " + ended(why))
         }
         if let co = companies.first(where: { (c: Company) -> Bool in e.salesLimit(c).kind == .stopped }) {
             return Problem(companyID: co.id, name: co.name, sentence: "\(co.name): " + ended(e.salesLimit(co).text))
@@ -337,7 +338,7 @@ struct GroupResultsPage: View {
 
     private func headline(_ sum: GroupResultsSummary, _ look: PlayerLook) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Profit this month").mbText(.body, color: look.soft)
+            Text("Profit, last 30 days").mbText(.body, color: look.soft)
             Text(engine.homeCurrency.change(sum.profit))
                 .mbText(.pageFigure, color: look.money(sum.profit))
                 .lineLimit(1)
@@ -473,6 +474,7 @@ struct GroupLinkRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .padding(.vertical, type.isAccessibilitySize ? MB.Space.snug : 0)
             .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
             .contentShape(Rectangle())
         }

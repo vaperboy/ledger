@@ -29,6 +29,21 @@ final class NavigationBackPhoneTests: XCTestCase {
         XCTAssertTrue(BankApp.backGoesToAccount(.tax, linked: BankApp.linkedTab(.tax, alreadyShown: true)))
     }
 
+    func testBackFromACompanyPickedInAtlasReturnsToTheCompanyList() throws {
+        XCTAssertTrue(AtlasApp.stepsBackToCompanies(pickedFromList: true, companies: 2))
+        XCTAssertFalse(AtlasApp.stepsBackToCompanies(pickedFromList: false, companies: 2))
+        XCTAssertFalse(AtlasApp.stepsBackToCompanies(pickedFromList: true, companies: 1))
+        let atlas = try source("Features/Insurance/AtlasApp.swift")
+        XCTAssertTrue(atlas.contains(".mbBack(stepsToCompanies"), "the back button")
+        XCTAssertTrue(atlas.contains("step: { reopenCompanies() }"), "the edge swipe")
+    }
+
+    func testTheBankTaxTabStepsBackByButtonAndBySwipe() throws {
+        let account = try source("Features/Bank/BankAccountView.swift")
+        XCTAssertTrue(account.contains(".mbBack(stepsToAccount"), "the back button")
+        XCTAssertTrue(account.contains(".swipeBackEnabled(canStep: { tabActive && stepsToAccount }"), "the edge swipe")
+    }
+
     func testNewsChosenInTheInboxStepsBackToTheMessages() {
         let selection = PhoneTabSelection(app: .inbox, tab: nil, memory: [:])
         selection.tab = .news

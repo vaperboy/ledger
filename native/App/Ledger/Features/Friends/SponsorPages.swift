@@ -62,7 +62,7 @@ struct SponsorPage: View {
 
     private var amount: Double {
         guard other else { return choice }
-        return ((Double(typed.filter(\.isNumber)) ?? 0) * (store.engine?.homeCurrency.rate ?? 1)).rounded()
+        return (store.engine?.homeCurrency.typed(typed) ?? 0).rounded()
     }
 
     var body: some View {

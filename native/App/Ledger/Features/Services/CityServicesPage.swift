@@ -80,7 +80,9 @@ struct CityServiceScreen<Content: View>: View {
                 if CityServicesModel.shared.unavailable {
                     CityServiceNote(text: OnlineError.notAvailableLine)
                 } else if online?.isSignedIn != true {
-                    CityServiceNote(text: "Sign in to trade with other players.")
+                    MBEmptyState(drawing: .emptyProjects, title: "Jobs and offers from other players show here. Sign in to see them.", actionTitle: nil, action: nil)
+                        .accessibilityIdentifier("service-signed-out")
+                    if online != nil { SignInButtons() }
                 } else {
                     if CityServicesModel.shared.inbox == nil, let problem = CityServicesModel.shared.problem { CityServiceNote(text: problem) }
                     content()

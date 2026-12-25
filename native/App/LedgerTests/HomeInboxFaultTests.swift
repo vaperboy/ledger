@@ -196,6 +196,12 @@ final class HomeInboxFaultTests: XCTestCase {
         XCTAssertEqual(selling.timeTitle, "The 4 weeks are over")
     }
 
+    func testNothingScrolledCanBeReadThroughTheHomeTopBar() throws {
+        XCTAssertEqual(HomeScreen.headerShown, 1)
+        let view = try part(source("Features/Home/HomeView.swift"), from: "MBScroll(lazy: false)", to: ".mbClearsTabBar")
+        XCTAssertTrue(view.contains(".mask { Rectangle().ignoresSafeArea(edges: [.bottom, .horizontal]) }"), "the list is cut off at the bar")
+    }
+
     func testTheBestFigureNeverReadsAsAnOldFigureAgo() {
         for range in HomeProfitRange.allCases {
             let unit = HomeResultsSummary.unit(range, daily: true)
@@ -236,7 +242,7 @@ final class HomeInboxFaultTests: XCTestCase {
         XCTAssertEqual(InboxView.opening, .needsYou)
         let header = try source("Features/Inbox/InboxHeader.swift")
         XCTAssertTrue(header.contains("proxy.scrollTo(selected)"))
-        XCTAssertTrue(header.contains(".mbText(titleBelow ? .dashFigure : .screenTitle)"))
+        XCTAssertTrue(header.contains("InboxOverviewLine(headline: headline"))
         let chip = try part(header, from: "struct InboxChip", to: "struct InboxChipFill")
         XCTAssertTrue(chip.contains(".mbText(.buttonS"))
     }

@@ -54,7 +54,7 @@ struct PartnersSummary: ScreenSummary {
                                  friends: friends, invited: invited,
                                  myPercent: stakes.first { (s: JointVenture.Stake) -> Bool in s.isYou }?.pct ?? 100,
                                  value: Valuation.companyValue(co, state: e.state, trades: e.data.catalog),
-                                 monthProfit: e.businessResults(companyID: co.id)?.month.estimatedProfit ?? 0,
+                                 monthProfit: e.businessResults(companyID: co.id)?.lastThirtyDays.estimatedProfit ?? 0,
                                  waitingVotes: waiting))
         }
         shared.sort { (a: Shared, b: Shared) -> Bool in (a.friends.isEmpty ? 1 : 0, a.id) < (b.friends.isEmpty ? 1 : 0, b.id) }
@@ -116,9 +116,7 @@ struct PartnersPage: View {
         }
         .navigationDestination(item: $route) { (r: PartnersRoute) in destination(r) }
         .mbSheet(isPresented: $rulesOpen, title: "How partners work", detent: .card) {
-            Text(PartnersPage.rules)
-                .mbText(.body, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
+            PartnerRulesText()
         }
         .task(id: store.revision) {
             guard syncedRevision != store.revision else { return }
@@ -129,8 +127,11 @@ struct PartnersPage: View {
         }
     }
 
-    static var rules: String {
-        "A proposal passes only with yes votes from more than half of all shares; an owner who does not vote abstains. The dividend policy, group rules, payouts and a sale all go to the board. A new partner cannot sell or leave for \(RealTimeWords.days(JVRules.lockUpWeeks)) with a friend, or \(JVRules.lockUpWeeks) of your game weeks with a practice partner; after that you can offer to buy their shares, and they accept or decline."
+    static var rules: [String] {
+        ["More than half of the shares must say yes.",
+         "Not voting counts as no.",
+         "Big things need a vote: paying out money, rules and selling.",
+         "You stay partners for at least \(RealTimeWords.days(JVRules.lockUpWeeks)) with a friend, or \(JVRules.lockUpWeeks) game weeks with a practice partner."]
     }
 
     private func page(_ e: GameEngine, _ sum: PartnersSummary) -> some View {
@@ -218,7 +219,7 @@ struct PartnersPage: View {
                            headline: PartnersSummary.headline(friends: c.friends.count, thing: c.trade), name: c.name,
                            line: "You run it, you hold \(PartnerShareText.percent(c.myPercent))", people: ["You"] + c.friends,
                            figures: [MBFigureItem(label: "Worth", value: cur.amount(c.value)),
-                                     MBFigureItem(label: "This month", value: cur.change(c.monthProfit, compact: true), tint: MB.change(c.monthProfit)),
+                                     MBFigureItem(label: "Last 30 days", value: cur.change(c.monthProfit, compact: true), tint: MB.change(c.monthProfit)),
                                      MBFigureItem(label: "Next meeting", value: weekday(e.jvNextMeeting()))],
                            target: .company(c.id))
         }
@@ -377,5 +378,16 @@ private struct PartnerPickPage: View {
             try? await Task.sleep(for: .milliseconds(450))
             friendsOpen = true
         }
+    }
+}
+
+struct PartnerRulesText: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            ForEach(PartnersPage.rules, id: \.self) { (line: String) in
+                Text(line).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
