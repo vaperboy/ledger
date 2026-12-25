@@ -38,7 +38,7 @@ extension BuildRules {
 
     func begin(_ s: inout GameState, project: ConstructionProject) -> Result<Int, BuildRefusal> {
         var (started, effects) = ConstructionRules.start(project)
-        if started.permitWeeksLeft > 1 { started.permitWeeksLeft = max(1, started.permitWeeksLeft - s.areaPermitWeeksSaved(cityID: started.plot.city, countryCode: started.plot.country)) }
+        if started.permitWeeksLeft > 1 { started.permitWeeksLeft = max(1, started.permitWeeksLeft - 0) }
         guard effects.isEmpty || s.cash >= BuildEffects.upfrontCost(effects) else { return .failure(.notEnoughCash) }
         BuildEffects.apply(effects, to: &s, name: BuildProjectNames.name(started), country: started.plot.country)
         s.save(BuildProjectRecord(project: started, crewIDs: []))

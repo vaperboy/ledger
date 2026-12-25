@@ -47,7 +47,7 @@ extension BuildRules {
             let before = s.warehouse(at: record.buildingRef, tuning: property) ?? warehouse
             var run = ProductionRun.week(line: line, warehouse: before, week: s.week, catalogue: production, wanted: wanted,
                                          machineHoursFactor: hoursFactor, yieldBoost: boost, extraWear: night ? NightShift.extraWear : 0,
-                                         yields: s.areaYields(record.buildingRef, recipe: production.recipe(record.recipeID)))
+                                         yields: [:])
             if night { payNightShift(&s, line: line, batches: run.batches, business: business) }
             if runsForCompany {
                 let old = Set(before.lots.map(\.id))
