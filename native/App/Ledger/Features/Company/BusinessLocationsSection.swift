@@ -138,7 +138,7 @@ struct BusinessLocationsSection: View {
     private func pictures(_ summary: PlacesSummary) -> some View {
         HStack(alignment: .bottom, spacing: MB.Space.m) {
             ForEach(Array(summary.rows.prefix(2).enumerated()), id: \.element.id) { (pair: (offset: Int, element: PlaceRow)) in
-                MBArt(pair.element.picture, contentMode: .fit)
+                PlaceArtLayer(key: .look(pair.element.line.building)) { MBArt(pair.element.picture, contentMode: .fit) }
                     .frame(maxWidth: .infinity)
                     .frame(height: pair.offset == 0 ? 180 : 130)
             }
@@ -160,7 +160,7 @@ struct BusinessLocationsSection: View {
 
     private func row(_ r: PlaceRow) -> some View {
         HStack(spacing: MB.Space.m) {
-            MBArt(r.picture, contentMode: .fit)
+            PlaceArtLayer(key: .look(r.line.building)) { MBArt(r.picture, contentMode: .fit) }
                 .frame(width: MB.Space.touch, height: MB.Space.touch)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {

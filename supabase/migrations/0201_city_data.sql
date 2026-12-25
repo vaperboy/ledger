@@ -441,7 +441,7 @@ insert into public.city_trades (trade, use, name, m2, category, min_size, max_si
   ('brewery', 'industrial', 'Craft brewery', 450, 'craft', 0.4, 3),
   ('furniture', 'industrial', 'Furniture workshop', 700, 'craft', 0.4, 3),
   ('salmon', 'yard', 'Salmon farm', 400, 'fishfarm', 1, 3),
-  ('factory', 'industrial', 'Manufacturing factory', 4000, 'factory', 0.4, 2.5),
+  ('factory', 'industrial', 'Manufacturing factory', 800, 'factory', 0.4, 2.5),
   ('farm', 'yard', 'Farm and forestry', 2000, 'farm', 0.4, 3),
   ('courier', 'warehouse', 'Courier and last-mile delivery', 400, 'warehouse', 0.4, 3),
   ('trucking', 'warehouse', 'Freight trucking', 600, 'warehouse', 0.4, 3),
@@ -465,7 +465,26 @@ insert into public.city_trades (trade, use, name, m2, category, min_size, max_si
   ('usedcar', 'yard', 'Used car dealer', 800, 'carlot', 0.4, 2.5),
   ('wholesale', 'warehouse', 'Wholesaler', 1800, 'warehouse', 0.4, 3),
   ('fuelstation', 'yard', 'Filling station', 1200, 'petrol', 0.4, 2.5),
-  ('laundry', 'industrial', 'Laundry service', 450, 'workshop', 0.4, 4)
+  ('laundry', 'industrial', 'Laundry service', 450, 'workshop', 0.4, 4),
+  ('pharmacy', 'shop', 'Pharmacy', 130, 'office', 0.6, 2),
+  ('optician', 'shop', 'Optician', 90, 'office', 0.5, 2.5),
+  ('vet', 'clinic', 'Veterinary clinic', 140, 'office', 0.4, 2.5),
+  ('nursery', 'clinic', 'Nursery', 180, 'office', 0.5, 2.5),
+  ('carehome', 'hotel', 'Care home', 1200, 'office', 0.5, 2),
+  ('florist', 'shop', 'Florist', 55, 'office', 0.4, 2.5),
+  ('butcher', 'shop', 'Butcher and fishmonger', 75, 'office', 0.5, 2),
+  ('bookshop', 'shop', 'Bookshop', 85, 'office', 0.4, 2.5),
+  ('jeweller', 'shop', 'Jeweller', 70, 'office', 0.5, 2),
+  ('bikeshop', 'shop', 'Bicycle shop', 110, 'office', 0.4, 2.5),
+  ('phonerepair', 'shop', 'Phone repair', 35, 'office', 0.4, 3),
+  ('pub', 'kitchen', 'Pub', 140, 'office', 0.4, 2.5),
+  ('icecream', 'kitchen', 'Ice cream parlour', 50, 'office', 0.4, 2.5),
+  ('cinema', 'gym', 'Cinema', 900, 'office', 0.5, 2),
+  ('theatre', 'gym', 'Theatre', 900, 'office', 0.5, 2),
+  ('recycling', 'yard', 'Recycling service', 900, 'office', 0.4, 3),
+  ('moving', 'warehouse', 'Moving company', 250, 'office', 0.4, 3),
+  ('solar', 'industrial', 'Solar installer', 180, 'office', 0.4, 3),
+  ('printer', 'shop', 'Print shop', 90, 'office', 0.4, 2.5)
 on conflict (trade) do nothing;
 
 insert into public.city_streets (country_code, idx, template) values

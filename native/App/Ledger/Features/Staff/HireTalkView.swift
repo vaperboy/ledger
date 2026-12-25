@@ -377,7 +377,7 @@ struct HireTalkHost: View {
         .coachAnchor(.hireTalk)
         .onAppear(perform: build)
         .task(id: input) { await refresh() }
-        .mbSheet(isPresented: $showPromises, title: "Promises", detent: .fit) {
+        .mbSheet(isPresented: $showPromises, title: "Promises", detent: .page) {
             if let o = latest?.options {
                 PromiseMaker(options: o, current: input.draft.percent) { (d: StaffPromises.Draft) -> Void in input.draft.promises.append(d) }
             }
@@ -552,6 +552,9 @@ struct HireTalkHost: View {
             mode = .closed
             var step: MBTalkStep = MBTalkRouter.step(for: result, summary: s, base: base, party: party, reply: said.text, options: [])
             step.messages.append(MBTalkRouter.hireOfferMessage(id: "\(base).o", kind: "Your offer to \(s.firstName)", amount: wage, s: s, draft: input.draft, decision: .signed))
+            if let line = store.engine.flatMap({ (e: GameEngine) -> String? in HireStart.line(e, companyID: req.companyID, personID: req.personID) }) {
+                step.messages.append(MBChatMessage(id: "\(base).start", kind: .system, text: line, day: s.day))
+            }
             step.status = .resolved
             MBHaptics.play(.sealThud)
             MBSound.play(.stamp)

@@ -292,6 +292,82 @@
   "wholesale": {
    "power": 0.15,
    "variable": 0
+  },
+  "pharmacy": {
+   "power": 0.14,
+   "variable": 0.03
+  },
+  "optician": {
+   "power": 0.1,
+   "variable": 0.02
+  },
+  "vet": {
+   "power": 0.12,
+   "variable": 0.05
+  },
+  "nursery": {
+   "power": 0.14,
+   "variable": 0.04
+  },
+  "carehome": {
+   "power": 0.18,
+   "variable": 0.08
+  },
+  "florist": {
+   "power": 0.12,
+   "variable": 0.02
+  },
+  "butcher": {
+   "power": 0.26,
+   "variable": 0.08
+  },
+  "bookshop": {
+   "power": 0.08,
+   "variable": 0.01
+  },
+  "jeweller": {
+   "power": 0.08,
+   "variable": 0.01
+  },
+  "bikeshop": {
+   "power": 0.08,
+   "variable": 0.01
+  },
+  "phonerepair": {
+   "power": 0.08,
+   "variable": 0.01
+  },
+  "pub": {
+   "power": 0.2,
+   "variable": 0.08
+  },
+  "icecream": {
+   "power": 0.28,
+   "variable": 0.1
+  },
+  "cinema": {
+   "power": 0.24,
+   "variable": 0.1
+  },
+  "theatre": {
+   "power": 0.18,
+   "variable": 0.08
+  },
+  "recycling": {
+   "power": 0.04,
+   "variable": 0.05
+  },
+  "moving": {
+   "power": 0.04,
+   "variable": 0.03
+  },
+  "solar": {
+   "power": 0.05,
+   "variable": 0.0
+  },
+  "printer": {
+   "power": 0.2,
+   "variable": 0.08
   }
  },
  "services": {
@@ -318,7 +394,10 @@
      "hardware",
      "wholesale",
      "cardealer",
-     "boutique"
+     "boutique",
+     "pharmacy",
+     "jeweller",
+     "pub"
     ]
    },
    "tempstaff": {

@@ -153,7 +153,7 @@ extension GameState {
 
     public mutating func settleCityPlaces(data: GameData) {
         let records = cityRecords()
-        let waiting = records.filter { $0.detail[BuildingDetail.cityPlace] == nil }
+        let waiting = records.filter { $0.detail[BuildingDetail.cityPlace] == nil && $0.detail[BuildingDetail.centre] == nil }
         guard !waiting.isEmpty else { return }
         var taken = Set(records.compactMap { $0.detail[BuildingDetail.cityPlace]?.string })
         var layouts: [String: [CityPlace]] = [:]

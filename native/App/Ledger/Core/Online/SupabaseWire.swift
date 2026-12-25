@@ -124,6 +124,8 @@ enum SupabaseWire {
              "other_device", "save_conflict", "changed_meanwhile", "gone", "message_rejected", "not_your_thread",
              "company_band", "bid_too_low", "bid_limit", "bid_age", "same_device", "pair_limit", "sales_limit", "just_bought", "company_listed", "frozen", "hidden_debt", "value_not_backed", "no_value", "company_has_bids", "company_jump", "company_invalid", "round_limit":
             return .rejected(ConflictVoice.voice(serverKey: key, amount: amount, context: .none).text)
+        case "text_not_allowed": return .rejected("Those words are not allowed. Change them and try again.")
+        case "suspended": return .rejected("Moderators have paused this for your account. Contact support if you think that is wrong.")
         case "reason_required": return .rejected("Give a reason of at least three characters.")
         case "outside_hard_limits": return .rejected("That value is outside the fixed limits of this rule.")
         case "rules_conflict": return .rejected("That would make two rules contradict each other.")
@@ -183,7 +185,7 @@ enum SupabaseWire {
         case "link_account": return .linkAccount
         case "apple_required": return .appleRequired
         case "attest_required", "attest_unknown_key", "attest_replay": return .deviceNotVerified
-        case "apple_taken": return .rejected("That Apple ID already has a Ledger account. Sign in with it instead.")
+        case "apple_taken": return .rejected("That Apple ID already has a Magnate account. Sign in with it instead.")
         case "attest_device_full": return .rejected("Two accounts already use this iPhone.")
         case "attest_keys_full": return .rejected("This account has verified too many devices.")
         case "attest_challenge", "attest_known": return .rejected("Device check did not finish. Try again.")
@@ -266,6 +268,7 @@ enum SupabaseWire {
             if key.hasPrefix("auction_") { return .rejected(AuctionWireText.message(key)) }
             if let text = AssociationWireText.message(key, amount) { return .rejected(text) }
             if let text = ExchangeWireText.message(key) { return .rejected(text) }
+            if let text = LateGameWire.message(key) { return .rejected(text) }
         }
         if code == "23514", (message + hint).contains("display_name") { return .nameRejected("Use 2 to 20 letters, numbers and . - _ ' only.") }
         if code == "23505", (message + hint).contains("friendships") { return .requestPending }
@@ -288,7 +291,7 @@ enum SupabaseWire {
             return mine ? .rejected("This \(provider.title) account is already linked to you.") : .identityTaken(provider)
         }
         if code == "email_exists" || lower.contains("email address has already been registered") {
-            return .rejected("Another Ledger account already uses the email of this \(provider.title) account. Sign in the way you did before.")
+            return .rejected("Another Magnate account already uses the email of this \(provider.title) account. Sign in the way you did before.")
         }
         if code == "manual_linking_disabled" || lower.contains("manual linking") {
             return .rejected("Linking accounts is not switched on for the server yet.")

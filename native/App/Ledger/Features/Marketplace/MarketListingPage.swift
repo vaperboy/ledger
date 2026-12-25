@@ -148,7 +148,7 @@ struct MarketListingPage: View {
     }
 
     private func hero(overlayText: String?) -> some View {
-        MarketHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category))
+        MarketHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category), place: item.place)
             .overlay(alignment: .bottomTrailing) {
                 if let overlayText { MBPhotoTag(text: overlayText).padding(MB.Space.m) }
             }

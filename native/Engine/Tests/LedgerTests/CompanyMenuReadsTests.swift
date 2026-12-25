@@ -2,12 +2,12 @@ import XCTest
 import GameCore
 import Countries
 import Finance
-import Businesses
+@testable import Businesses
 import Simulation
 
 final class CompanyMenuReadsTests: XCTestCase {
     private func cafe() throws -> (GameEngine, Int) {
-        try tradeEngine(trade: "cafe", weeks: 2)
+        try CustomersCompetitionTests(name: "reads", testClosure: { _ in }).engineWithCafe(weeks: 2)
     }
 
     func testAPreviewGivesEngineFiguresAndAddsNothing() throws {
@@ -60,5 +60,90 @@ final class CompanyMenuReadsTests: XCTestCase {
         }
         XCTAssertGreaterThan(e.accountMonthly(companyID: id, accountID: 1) ?? 0, 0)
         XCTAssertNil(e.accountMonthly(companyID: id, accountID: 2))
+    }
+
+    private func shop() throws -> (GameEngine, Int) {
+        try CustomersCompetitionTests(name: "reads", testClosure: { _ in }).engine(trade: "hardware", weeks: 8)
+    }
+
+    private func requests(_ e: GameEngine, weeks: Int) -> [String] {
+        var e = e
+        var seen: [String] = []
+        let id: Int = e.state.liveCompanies.first?.id ?? 0
+        for _ in 0..<weeks {
+            e.update { s, data, _ in
+                s.week += 1
+                guard let i = s.companyIndex(id), let bd = data.catalog[s.companies[i].type] else { return }
+                BusinessRequests.weekly(&s, i, bd, data: data)
+                for k in s.messages.indices where s.messages[k].status == "open" && s.messages[k].actionID == VolumeContracts.action {
+                    seen.append("\(s.week) \(s.messages[k].title)")
+                    s.messages[k].status = "done"
+                }
+            }
+        }
+        return seen
+    }
+
+    func testBusinessCustomersAskNowAndThenFromTheSeed() throws {
+        let (e, _) = try shop()
+        let first: [String] = requests(e, weeks: 104)
+        XCTAssertGreaterThan(first.count, 1)
+        XCTAssertLessThanOrEqual(first.count, 13)
+        XCTAssertEqual(requests(e, weeks: 104), first)
+    }
+
+    private func ask(_ e: inout GameEngine, _ id: Int, once: Bool = false) throws -> BusinessRequest {
+        e.update { s, _, _ in
+            var d: [String: JSONValue] = ["name": "Standing order", "who": "Acme", "u": 4, "d": 0.05, "wk": 13, "pay": 2, "cr": 0.8, "breq": true]
+            if once { d["once"] = true; d["when"] = .number(Double(s.week + 3)) }
+            BusinessRequests.post(&s, companyID: id, data: .object(d), title: "Acme asks", talk: true)
+        }
+        return try XCTUnwrap(e.businessRequests(companyID: id).first)
+    }
+
+    func testSigningARequestGoesThroughTheContractPath() throws {
+        var (e, id) = try shop()
+        let standing: BusinessRequest = try ask(&e, id)
+        XCTAssertEqual(standing.talkOption, 1)
+        XCTAssertEqual(standing.declineOption, 2)
+        let before: Int = e.volumeContracts(companyID: id).count
+        XCTAssertTrue(e.answer(messageID: standing.id, option: 0))
+        XCTAssertEqual(e.volumeContracts(companyID: id).count, before + 1)
+        let event: BusinessRequest = try ask(&e, id, once: true)
+        XCTAssertTrue(e.answer(messageID: event.id, option: 0))
+        let co = try XCTUnwrap(e.state.company(id))
+        XCTAssertTrue(VolumeContracts.bookedOrders(co, week: e.state.week).contains { $0.customer == "Acme" })
+    }
+
+    func testDecliningCostsALittleGoodwill() throws {
+        var (e, id) = try shop()
+        let r: BusinessRequest = try ask(&e, id)
+        let before: Double = try XCTUnwrap(e.state.company(id)).reputation
+        XCTAssertTrue(e.answer(messageID: r.id, option: 2))
+        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).reputation, max(0, before - BusinessRequests.declineGoodwill), accuracy: 0.001)
+    }
+
+    func testTalkingPriceGivesOneCounterOfferOrTheyWalk() throws {
+        var (e, id) = try shop()
+        let r: BusinessRequest = try ask(&e, id)
+        XCTAssertTrue(e.answer(messageID: r.id, option: 1))
+        if let next = e.businessRequests(companyID: id).first {
+            XCTAssertNil(next.talkOption)
+            XCTAssertLessThan(next.discountPercent, 5)
+        } else {
+            XCTAssertTrue(e.volumeContracts(companyID: id).isEmpty)
+        }
+    }
+
+    func testLostCustomersHaveNamedCauses() throws {
+        var (e, id) = try shop()
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            s.companies[i].reputation = 5
+        }
+        let causes: [LostCause] = e.lostCauses(companyID: id)
+        XCTAssertTrue(causes.contains { $0.kind == .reviews })
+        XCTAssertTrue(causes.allSatisfy { $0.count > 0 })
+        XCTAssertEqual(Set(causes.map(\.kind)).count, causes.count)
     }
 }

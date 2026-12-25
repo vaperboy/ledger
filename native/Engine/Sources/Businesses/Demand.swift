@@ -35,7 +35,7 @@ public enum DemandModel {
         D *= pe
         let prem = w.state.premises(of: co)
         let footfall = co.value(CompanyKey.cityFootfall)
-        if !footfall.isNull && Competition.isFootTraffic(prem.kind ?? "") { apply("place on the map", footfall.double) }
+        if !footfall.isNull { apply("place on the map", footfall.double) }
         else if let loc = prem.location, loc != 0, Competition.isFootTraffic(prem.kind ?? "") { D *= loc }
         parts.append(("price", pe))
         let places = Stores.demandFactors(co, bd, w)
@@ -44,7 +44,7 @@ public enum DemandModel {
         apply("choices", Knobs.effect(co, bd, "d", w))
         let channel = SalesChannel.demandFactor(co, week: w.week, seed: w.state.seed)
         if channel != 1 { apply("channel", channel) }
-        apply("economy", 1 + (SharedEconomy.demand(w.state, countryCode: co.countryCode) - 1) * (w.balance.economySensitivity[bd.family] ?? 0.8))
+        apply("economy", 1 + (SharedEconomy.demand(w.state, countryCode: co.countryCode) - 1) * w.balance.sensitivity(trade: bd.id, family: bd.family))
         let credit = creditFactor(co, w)
         if credit != 1 { apply("credit", credit) }
         let rivals = Competition.rivalFactor(co, w)
@@ -75,7 +75,7 @@ public enum DemandModel {
     }
 
     static let rateSensitivity: [String: Double] = ["estate": 0.8, "realdev": 1.0, "construction": 0.7, "cardealer": 0.9, "carrental": 0.3,
-                                                     "boutique": 0.4, "furniture": 0.5]
+                                                     "boutique": 0.4, "furniture": 0.5, "jeweller": 0.4, "solar": 0.8]
 
     static func creditFactor(_ co: Company, _ w: World) -> Double {
         guard let k = rateSensitivity[co.type] else { return 1 }

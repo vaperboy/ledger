@@ -144,6 +144,8 @@ struct MBSheet<Content: View>: View {
     @ViewBuilder private var surface: some View {
         if paper {
             topShape.fill(MB.paper).ignoresSafeArea(edges: under)
+        } else if detent == .page {
+            MBGround().ignoresSafeArea()
         } else if palette.isPhone {
             topShape.fill(palette.look.raised)
                 .overlay { topShape.strokeBorder(palette.edge, lineWidth: MB.Stroke.hair) }

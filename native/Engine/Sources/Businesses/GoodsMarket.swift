@@ -11,6 +11,13 @@ public struct GoodsMarketRules: Codable, Equatable, Sendable {
         public var dailyLimit: Double
     }
 
+    public struct Local: Codable, Equatable, Sendable {
+        public var markup: Double
+        public var quality: Double
+        public var deliveryDays: Int
+        public var never: [String]
+    }
+
     public var classes: [String: PriceClass]
     public var kinds: [String: String]
     public var approach: Double
@@ -20,6 +27,7 @@ public struct GoodsMarketRules: Codable, Equatable, Sendable {
     public var importMarkupHigh: Double
     public var expressMarkup: Double
     public var deliveryDays: Int
+    public var local: Local
     public var trade: TradeRules
 
     public static let bundled: GoodsMarketRules = {
@@ -269,6 +277,10 @@ public enum GoodsMarket {
         importPrice(record: s.rest[key] ?? .null, good, countryCode: countryCode, listPrice: listPrice)
     }
 
+    public static func localPrice(_ s: GameState, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {
+        price(s, good, countryCode: countryCode, listPrice: listPrice) * rules.local.markup
+    }
+
     public static let autoSellKey = "asl"
 
     public static func autoSellGoods(_ s: GameState) -> Set<GoodID> { Set((s.rest[autoSellKey]?.array ?? []).map { GoodID(rawValue: $0.string) }) }
@@ -278,6 +290,17 @@ public enum GoodsMarket {
         var goods = autoSellGoods(s)
         if on { goods.insert(good) } else { goods.remove(good) }
         s.rest[autoSellKey] = goods.isEmpty ? nil : .array(goods.map(\.rawValue).sorted().map { .string($0) })
+    }
+
+    public static let autoSellFloorKey = "asf"
+
+    public static func autoSellFloor(_ s: GameState, _ good: GoodID) -> Double { s.rest[autoSellFloorKey]?[good.rawValue].double ?? 0 }
+
+    public static func setAutoSellFloor(_ s: inout GameState, _ good: GoodID, price: Double) {
+        guard priceClass(of: good) != nil, price.isFinite else { return }
+        var floors = s.rest[autoSellFloorKey]?.object ?? [:]
+        floors[good.rawValue] = price > 0 ? .number((price * 100).rounded() / 100) : nil
+        s.rest[autoSellFloorKey] = floors.isEmpty ? nil : .object(floors)
     }
 
     public static func demandLeft(_ s: GameState, _ good: GoodID, countryCode: String, countries: CountryBook) -> Double {

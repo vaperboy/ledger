@@ -1,0 +1,135 @@
+{
+  "nextDoor": 800,
+  "walk": 4000,
+  "crowd": {
+    "reach": 4000,
+    "hours": [18, 19, 20, 21, 22, 23],
+    "maxPercent": 160,
+    "venues": {
+      "hotel": { "chance": 200, "weekendChance": 350, "percent": 12, "m2": 2000 },
+      "nightclub": { "chance": 150, "weekendChance": 900, "percent": 15, "m2": 350 },
+      "casino": { "chance": 150, "weekendChance": 600, "percent": 10, "m2": 600 },
+      "leisure": { "chance": 250, "weekendChance": 600, "percent": 25, "m2": 1500 }
+    },
+    "weekend": [4, 5],
+    "earnShare": { "food": 100, "taxi": 120, "parking": 140, "shop": 40, "hotel": 50, "nightclub": 80 }
+  },
+  "environment": {
+    "reach": 4000,
+    "filterPercent": 40,
+    "solarPercent": 25,
+    "noise": { "nightclub": 40, "casino": 15, "leisure": 20, "workshop": 35, "factory": 50, "power": 30, "petrol": 15, "warehouse": 10 },
+    "smoke": { "factory": 60, "power": 45, "workshop": 20, "petrol": 10 },
+    "park": { "park": 25, "nature": 10 },
+    "maxLevel": 100,
+    "noiseValuePermille": 150,
+    "smokeValuePermille": 200,
+    "parkValuePermille": 60,
+    "maxDropPercent": 25,
+    "maxGainPercent": 5,
+    "power": { "factory": 120, "workshop": 40, "warehouse": 10, "farm": 2, "fishfarm": 8 },
+    "solarPowerSavedPercent": 35
+  },
+  "resources": {
+    "goods": {
+      "soil": ["grain", "grapes", "milk", "cotton", "olives", "cocoa", "livestock", "potatoes", "fruit", "rice", "citrus", "coffee", "vegetables", "greens", "dates", "tea", "avocados", "sugarcane", "wool", "soybeans", "maize"],
+      "forest": ["logs"],
+      "stone": ["limestone", "sand", "clay", "ironOre", "copper"],
+      "oil": ["fuel"],
+      "fishing": ["salmon"]
+    },
+    "areas": { "soil": [5], "forest": [5], "stone": [5], "oil": [5, 3], "fishing": [3, 5, 2] },
+    "naturalChance": { "soil": 800, "forest": 900, "stone": 800, "oil": 0, "fishing": 900 },
+    "surveyChance": { "soil": 500, "forest": 150, "stone": 300, "oil": 80, "fishing": 200 },
+    "reach": 8000,
+    "yieldLow": 80,
+    "yieldHigh": 120,
+    "yieldWithout": 70,
+    "surveyCostPerM2": 2,
+    "surveyMinimumCost": 5000
+  },
+  "risk": {
+    "floodReach": 6000,
+    "breakInByArea": [35, 25, 20, 40, 15, 20],
+    "breakInSpread": 30,
+    "breakInNightclub": 10,
+    "typicalBreakIn": 25,
+    "premiumFloodPermille": 4,
+    "premiumBreakInPermille": 5,
+    "premiumLow": 85,
+    "premiumHigh": 160,
+    "stormFloodPermille": 12,
+    "loanFloodPermille": 2,
+    "loanBreakInPermille": 2,
+    "loanBusyPermille": 1,
+    "loanLow": 60,
+    "loanHigh": 110,
+    "high": 50,
+    "measures": {
+      "alarm": { "breakInPercent": 30, "floodPercent": 0, "costPermille": 4 },
+      "locks": { "breakInPercent": 20, "floodPercent": 0, "costPermille": 2 },
+      "cameras": { "breakInPercent": 25, "floodPercent": 0, "costPermille": 5 },
+      "floodBarrier": { "breakInPercent": 0, "floodPercent": 60, "costPermille": 15 },
+      "filters": { "breakInPercent": 0, "floodPercent": 0, "costPermille": 10 },
+      "solarRoof": { "breakInPercent": 0, "floodPercent": 0, "costPermille": 20 }
+    }
+  },
+  "rise": {
+    "cheapBelowPercent": 90,
+    "takeOffSharePercent": 45,
+    "stuckCeiling": 25,
+    "minOpenDays": 28,
+    "minWeeklyCustomers": 20,
+    "cafePoints": 15,
+    "cafeMost": 3,
+    "parkPoints": 15,
+    "parkMost": 2,
+    "renovatedPoints": 7,
+    "renovatedMost": 5,
+    "kindsNeeded": 2,
+    "riseWeekly": 3,
+    "fallWeekly": 2,
+    "knownAt": 40,
+    "footfallGainPercent": 30,
+    "valueGainPercent": 20
+  },
+  "streets": {
+    "nameShops": 4,
+    "nameTrades": 3,
+    "liftPerTrade": 4,
+    "liftMost": 16,
+    "themes": [
+      { "id": "food", "name": "Food Street", "trades": ["cafe", "restaurant", "bakery", "brewery", "kiosk"] },
+      { "id": "night", "name": "Night Quarter", "trades": ["nightclub", "restaurant", "casino", "fun", "hotel"] },
+      { "id": "style", "name": "Style Street", "trades": ["barber", "boutique", "gym", "travel", "photo"] },
+      { "id": "home", "name": "Home and Build Row", "trades": ["hardware", "furniture", "electrician", "plumber", "estate"] },
+      { "id": "health", "name": "Health Row", "trades": ["physio", "dental", "gym", "pets"] }
+    ],
+    "monthVotes": 3
+  },
+  "map": {
+    "goodPercent": 120,
+    "badPercent": 80,
+    "quietBelow": 15,
+    "loudAbove": 40
+  },
+  "traffic": {
+    "bridgeReach": 3000,
+    "bridgePercent": 3,
+    "railReach": 3000,
+    "railPercent": 4,
+    "roadworksPermille": 40,
+    "roadworksWeeks": 3,
+    "roadworksPercent": 8
+  },
+  "reputation": { "start": 50, "good": 65, "jobPoints": 2, "jobMost": 25, "rentAllowedPercent": 110, "rentPoints": 15, "staffPull": 0.5, "permitWeeksSaved": 1 },
+  "why": {
+    "lines": 3,
+    "offices": 3,
+    "homes": 4,
+    "busyPercent": 125,
+    "quietPercent": 75,
+    "cheapPercent": 85,
+    "dearPercent": 125
+  }
+}

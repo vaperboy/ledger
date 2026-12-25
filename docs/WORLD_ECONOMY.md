@@ -30,6 +30,10 @@
 - Built for selling abroad (migration 0281, `TradeRoutes`, `ExportSales`); rules in MARKET_RULES.md.
 - Words about time are real time: one server step is one real day.
 
+## Recession by trade
+- Demand falls by the trade's sensitivity (`SENS` in balance.json, a trade entry overrides its family) times 12.5%: 5.6% (grocery, dental) to 15% (nightclub, casino, travel, fun, car dealer). Tested in `RecessionSalesTests`.
+- Sales fall less or not at all while a trade turns customers away because it is full.
+
 ## Not built
 - Imports priced from the shared freight and duty table (they keep the import markup).
 - City rivals replaced by fake players.

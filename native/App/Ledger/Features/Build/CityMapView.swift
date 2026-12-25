@@ -21,6 +21,7 @@ struct CityMapView: View {
     var topInset: CGFloat = 0
     var focus: String? = nil
     @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var filter: CityMapFilter = .all
     @State private var layer: CityLayer?
     @State private var listed = false
@@ -58,6 +59,10 @@ struct CityMapView: View {
             drawn = made
         }
         .onChange(of: key) { drawn = nil }
+        .task(id: "flips." + key.text) {
+            guard let online, online.isSignedIn else { return }
+            await CityFlips.shared.load(country: key.countryCode, service: online.service)
+        }
         .task(id: key) {
             selection = focus ?? selection
             aim = CityMapAim(placeID: focus ?? firstOwn(), serial: aim.serial + 1)
@@ -66,6 +71,8 @@ struct CityMapView: View {
             if CityShared.shared.town(key) != nil {
                 await CityShared.shared.register(store)
                 await store.cityRelink(key)
+                await store.loadCityStreet(key)
+                await store.syncCentreTenancies()
             }
         }
         .onChange(of: focus) { _, new in
@@ -79,7 +86,14 @@ struct CityMapView: View {
 
     private func pick(_ id: String?) {
         if id != nil { MBHaptics.play(.tick) }
+        if let id, id.hasPrefix("site:") {
+            LandmarkShelf.shared.tapped = String(id.dropFirst(5))
+            return
+        }
         selection = id
+        if choose == nil, let id, let place = store.cityMapSummary(key)?.read?.place(id), let request = store.cityListingRequest(place) {
+            store.openApp(.airStay, request: request)
+        }
     }
 
     private func show(_ id: String) {
@@ -206,7 +220,9 @@ struct CityBottomPanel: View {
     var body: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: MBLandShape.sheet, topTrailingRadius: MBLandShape.sheet, style: .continuous)
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            if let read = summary.read, let id = selection, let place = read.place(id) {
+            if let id = selection, id.hasPrefix("walker|") {
+                CityWalkerCard(selection: id) { selection = nil }
+            } else if let read = summary.read, let id = selection, let place = read.place(id) {
                 CityPlacePanel(summary: summary, place: place, choose: choose) { selection = nil }
             } else {
                 overview
@@ -227,8 +243,9 @@ struct CityBottomPanel: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("city-counts")
         if let legend {
-            BuildNote(text: legend).accessibilityIdentifier("city-legend")
+            CityLegendPill(text: legend)
         }
+        CityAreaNotices(summary: summary, selection: $selection)
         if !summary.shared { BuildNote(text: "Showing your own places and rentals. Other players appear when the city is online.") }
         header
     }

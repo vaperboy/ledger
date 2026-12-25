@@ -50,6 +50,7 @@ enum BusinessTab: String, CaseIterable, Hashable {
 
 enum CompanyLookRoute: Hashable {
     case part(BusinessTab)
+    case building(BuildingLookPart)
     case shows
 }
 
@@ -150,7 +151,12 @@ struct CompanyLookHub<Top: View>: View {
         if !explained { BusinessLookIntro { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { explained = true } } }
     }
 
-    private var buildingTiles: some View { EmptyView() }
+    @ViewBuilder private var buildingTiles: some View {
+        tile("Walls", .home, "company-look-walls") { route = .building(.walls) }
+        tile("Roof", .chartUp, "company-look-roof") { route = .building(.outside) }
+        tile("Season", .snow, "company-look-season") { route = .building(.season) }
+        tile("Styles", .gift, "company-look-styles") { route = .building(.styles) }
+    }
 
     private func tile(_ title: String, _ glyph: MBIcon, _ identifier: String, _ open: @escaping () -> Void) -> some View {
         Button {
@@ -179,6 +185,7 @@ struct CompanyLookHub<Top: View>: View {
     @ViewBuilder private func destination(_ r: CompanyLookRoute) -> some View {
         switch r {
         case .part(let t): CompanyLookStudio(companyID: companyID, tab: t)
+        case .building(let p): CompanyBuildingLookPage(companyID: companyID, part: p)
         case .shows: CompanyShowsPage(companyID: companyID, open: { (place: CompanyShowPlace) in show(place) })
         }
     }

@@ -8,7 +8,7 @@ public enum Stories {
     public static let annAction = "st28ann", retAction = "st28ret", lifeAction = "st28life", proAction = "st28pro"
     public static func handlesAnswer(_ action: String) -> Bool { [annAction, retAction, lifeAction, proAction].contains(action) }
 
-    static let juniorRoles: Set<String> = ["helper", "cleaner", "cashier", "waiter", "barista", "housek", "labour", "fworker", "usher", "waiterB", "carwash", "courier", "recept", "groom", "seaman", "farmh", "teller"]
+    static let juniorRoles: Set<String> = ["helper", "cleaner", "cashier", "waiter", "barista", "housek", "labour", "fworker", "usher", "waiterB", "carwash", "courier", "recept", "groom", "seaman", "farmh", "teller", "childcare", "careassist", "mover"]
 
     static func nextRole(_ co: Company, _ m: StaffMember, data: GameData) -> String? {
         guard let bd = data.catalog[co.type] else { return nil }

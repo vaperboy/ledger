@@ -5,24 +5,22 @@ import Finance
 import Businesses
 import Simulation
 
-func tradeEngine(trade: String, weeks: Int) throws -> (GameEngine, Int) {
-    var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 777)
-    var id = 0
-    e.update { s, data, ctx in
-        Ledger.move(&s, 80_000_000, why: "Test funds")
-        if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
-        let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
-        Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
-        _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
-    }
-    for _ in 0..<(weeks * 7) { e.nextDay() }
-    return (e, id)
-}
-
 final class CustomersCompetitionTests: XCTestCase {
     func engineWithCafe(weeks: Int) throws -> (GameEngine, Int) { try engine(trade: "cafe", weeks: weeks) }
 
-    func engine(trade: String, weeks: Int) throws -> (GameEngine, Int) { try tradeEngine(trade: trade, weeks: weeks) }
+    func engine(trade: String, weeks: Int) throws -> (GameEngine, Int) {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 777)
+        var id = 0
+        e.update { s, data, ctx in
+            Ledger.move(&s, 80_000_000, why: "Test funds")
+            if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
+            let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
+            Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
+            _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
+        }
+        for _ in 0..<(weeks * 7) { e.nextDay() }
+        return (e, id)
+    }
 
     func testKeyAccountsBuyAndLeave() throws {
         var (e, id) = try engine(trade: "hardware", weeks: 8)

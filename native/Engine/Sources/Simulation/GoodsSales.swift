@@ -13,7 +13,7 @@ extension GameState {
 
     func sellableUnits(of good: GoodID, countryCode: String? = nil, building: AssetRef? = nil) -> Double {
         let free = saleLots(of: good, countryCode: countryCode, building: building).reduce(0) { $0 + $1.lot.quantity }
-        return max(0, min(free, stockHeld(of: good) - Double(SupplierBook.promisedOwn(self, good: good))))
+        return max(0, min(free, stockHeld(of: good) - Double(SupplierBook.promisedOwn(self, good: good)) - ForwardSales.promised(self, good: good)))
     }
 
     mutating func sellOnMarket(good: GoodID, quantity: Double, countryCode: String, building: AssetRef? = nil, data: GameData, automatic: Bool = false, export: ExportQuote? = nil) -> (units: Double, revenue: Double) {
@@ -66,8 +66,8 @@ extension GameState {
             TradeRoutes.record(&self, good, from: countryCode, to: export.to, units: units)
         } else {
             GoodsMarket.sold(&self, good, countryCode, units: units)
-            GoodsMarket.recordSale(&self, good, countryCode, units: units, revenue: revenue, cost: cost, automatic: automatic)
         }
+        GoodsMarket.recordSale(&self, good, countryCode, units: units, revenue: revenue, cost: cost, automatic: automatic)
         return (units, revenue)
     }
 
@@ -77,7 +77,8 @@ extension GameState {
             let countries = Set(playerLots(of: good).compactMap(\.lot.countryCode)).sorted()
             for code in countries {
                 let available = sellableUnits(of: good, countryCode: code)
-                guard available > 0.000001 else { continue }
+                guard available > 0.000001, let list = MarketCatalog(state: self, data: data).listPrice(good, countryCode: code),
+                      CentRounding.cents(GoodsMarket.price(self, good, countryCode: code, listPrice: list)) >= GoodsMarket.autoSellFloor(self, good) else { continue }
                 GoodsMarket.offered(&self, good, code, units: available)
                 _ = sellBest(good: good, quantity: available, countryCode: code, data: data, automatic: true)
             }
@@ -90,6 +91,10 @@ public extension GameEngine {
 
     mutating func setAutoSell(_ good: GoodID, on: Bool) {
         update { s, _, _ in GoodsMarket.setAutoSell(&s, good, on: on) }
+    }
+
+    mutating func setAutoSellFloor(_ good: GoodID, price: Double) {
+        update { s, _, _ in GoodsMarket.setAutoSellFloor(&s, good, price: price) }
     }
 
     @discardableResult

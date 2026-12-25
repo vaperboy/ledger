@@ -14,7 +14,7 @@ private extension GameEngine {
 }
 
 final class RetailItemsTests: XCTestCase {
-    static let all = ["kiosk", "boutique", "grocery", "hardware", "webshop", "pets", "carrepair"]
+    static let all = ["kiosk", "boutique", "grocery", "hardware", "webshop", "pets", "carrepair", "pharmacy", "florist", "butcher", "bookshop", "jeweller", "bikeshop", "phonerepair", "printer"]
 
     func engine(_ trade: String, weeks: Int = 4, fund: Double = 20_000_000) throws -> (GameEngine, Int) {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)

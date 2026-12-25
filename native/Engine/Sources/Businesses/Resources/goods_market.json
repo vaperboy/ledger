@@ -12,6 +12,7 @@
  "importMarkupHigh": 1.5,
  "expressMarkup": 1.5,
  "deliveryDays": 5,
+ "local": {"markup": 1.8, "quality": 8, "deliveryDays": 1, "never": ["fuel"]},
  "trade": {
   "freightPerCubicMetre": {"near": 150, "regional": 300, "far": 450},
   "handling": 0.02,

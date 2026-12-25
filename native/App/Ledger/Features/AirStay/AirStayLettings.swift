@@ -21,6 +21,10 @@ struct StayLettingPick: Identifiable, Hashable {
 struct AirStayLettingsPage: View {
     var focus = 0
     var letPlace: (StayLettingPick) -> Void
+    var placeOpened: () -> Void = {}
+
+    static func placeFocus(_ buildingID: Int) -> Int { -buildingID }
+
     @Environment(GameStore.self) private var store
     @State private var refusals: [Int: String] = [:]
 
@@ -42,6 +46,14 @@ struct AirStayLettingsPage: View {
             }
         }
         .accessibilityIdentifier("stay-lettings")
+        .task(id: focus) { openPlace() }
+    }
+
+    private func openPlace() {
+        guard focus < 0 else { return }
+        let ref = AssetRef(kind: .building, id: -focus)
+        if store.engine?.rentOffer(ref) == nil { letPlace(StayLettingPick(id: -focus, ref: ref)) }
+        placeOpened()
     }
 
     private func income(_ s: AirStayLettingsSummary) -> some View {
@@ -67,7 +79,7 @@ struct AirStayLettingsPage: View {
                     Button { letPlace(StayLettingPick(id: p.id, ref: p.ref)) } label: {
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             MBRow(title: p.title, subtitle: p.usage, chevron: p.block == nil, leading: {
-                                MarketThumb(source: TradePicture.premises(title: p.title, seed: String(p.ref.id)), icon: .building)
+                                MarketThumb(source: store.engine.flatMap { MarketPictures.building(p.ref, title: p.title, $0) }, icon: .building, place: .asset(p.ref))
                             })
                             if let block = p.block { Text(block).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
                         }
@@ -88,7 +100,7 @@ struct AirStayLettingsPage: View {
                         if let home = store.engine?.home(listed: row.assets) {
                             HomePhoto(source: HomePictures.photo(design: home.designID), ratio: 1.6, fills: true)
                         } else {
-                            AirStayPhoto(source: TradePicture.premises(title: row.title, seed: String(row.id)), ratio: 1.6)
+                            AirStayPhoto(source: TradePicture.premises(title: row.title, seed: String(row.id)), ratio: 1.6, place: row.assets.first.map { PlacePictureKey.asset($0) })
                         }
                         TradeFigure(label: row.title, value: store.unitPrice(row.unitPrice) + " a month")
                         Text(TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: row.daysLeft <= 5 ? MB.caution : MB.inkSoft)

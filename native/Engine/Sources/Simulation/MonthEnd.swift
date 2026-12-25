@@ -20,6 +20,7 @@ public enum MonthEnd {
                 s.companies[i].set("mgrBonusLast", jsRound(x))
             } else { s.companies[i].set("mgrBonusLast", 0) }
         }
+        PetroleumTax.closeMonth(&s, companyIndex: i, data: data)
         var co = s.companies[i]
         let month = co.activity.month
         let profit = (month["rev"] ?? 0) - PeriodTotals.expenses(month)

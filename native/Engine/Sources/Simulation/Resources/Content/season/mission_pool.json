@@ -3781,6 +3781,861 @@
 "nw"
 ]
 }
+},
+{
+"id": "d.e.rev.trade-pharmacy.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:pharmacy",
+"target": 0,
+"days": 5,
+"title": "Sell {amt} across the pharmacy counter",
+"needs": {
+"trade": [
+"pharmacy"
+]
+}
+},
+{
+"id": "d.h.rev.trade-pharmacy.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:pharmacy",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your pharmacy",
+"needs": {
+"trade": [
+"pharmacy"
+]
+}
+},
+{
+"id": "d.h.profit.trade-pharmacy.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:pharmacy",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your pharmacy: {amt} more than you started with",
+"needs": {
+"trade": [
+"pharmacy"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-optician.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:optician",
+"target": 0,
+"days": 5,
+"title": "Sell {amt} of eyewear and eye tests",
+"needs": {
+"trade": [
+"optician"
+]
+}
+},
+{
+"id": "d.h.rev.trade-optician.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:optician",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your optician",
+"needs": {
+"trade": [
+"optician"
+]
+}
+},
+{
+"id": "d.h.profit.trade-optician.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:optician",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your optician: {amt} more than you started with",
+"needs": {
+"trade": [
+"optician"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-vet.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:vet",
+"target": 0,
+"days": 5,
+"title": "Bill {amt} of work at your veterinary clinic",
+"needs": {
+"trade": [
+"vet"
+]
+}
+},
+{
+"id": "d.h.rev.trade-vet.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:vet",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your veterinary clinic",
+"needs": {
+"trade": [
+"vet"
+]
+}
+},
+{
+"id": "d.h.profit.trade-vet.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:vet",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your veterinary clinic: {amt} more than you started with",
+"needs": {
+"trade": [
+"vet"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-nursery.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:nursery",
+"target": 0,
+"days": 5,
+"title": "Take in {amt} of nursery fees",
+"needs": {
+"trade": [
+"nursery"
+]
+}
+},
+{
+"id": "d.h.rev.trade-nursery.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:nursery",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your nursery",
+"needs": {
+"trade": [
+"nursery"
+]
+}
+},
+{
+"id": "d.h.profit.trade-nursery.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:nursery",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your nursery: {amt} more than you started with",
+"needs": {
+"trade": [
+"nursery"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-carehome.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:carehome",
+"target": 0,
+"days": 5,
+"title": "Take in {amt} of care fees",
+"needs": {
+"trade": [
+"carehome"
+]
+}
+},
+{
+"id": "d.h.rev.trade-carehome.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:carehome",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your care home",
+"needs": {
+"trade": [
+"carehome"
+]
+}
+},
+{
+"id": "d.h.profit.trade-carehome.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:carehome",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your care home: {amt} more than you started with",
+"needs": {
+"trade": [
+"carehome"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-florist.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:florist",
+"target": 0,
+"days": 5,
+"title": "Sell {amt} of flowers",
+"needs": {
+"trade": [
+"florist"
+]
+}
+},
+{
+"id": "d.h.rev.trade-florist.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:florist",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your florist",
+"needs": {
+"trade": [
+"florist"
+]
+}
+},
+{
+"id": "d.h.profit.trade-florist.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:florist",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your florist: {amt} more than you started with",
+"needs": {
+"trade": [
+"florist"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-butcher.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:butcher",
+"target": 0,
+"days": 5,
+"title": "Sell {amt} over the meat and fish counter",
+"needs": {
+"trade": [
+"butcher"
+]
+}
+},
+{
+"id": "d.h.rev.trade-butcher.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:butcher",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your butcher and fishmonger",
+"needs": {
+"trade": [
+"butcher"
+]
+}
+},
+{
+"id": "d.h.profit.trade-butcher.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:butcher",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your butcher and fishmonger: {amt} more than you started with",
+"needs": {
+"trade": [
+"butcher"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-bookshop.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:bookshop",
+"target": 0,
+"days": 5,
+"title": "Sell {amt} of books",
+"needs": {
+"trade": [
+"bookshop"
+]
+}
+},
+{
+"id": "d.h.rev.trade-bookshop.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:bookshop",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your bookshop",
+"needs": {
+"trade": [
+"bookshop"
+]
+}
+},
+{
+"id": "d.h.profit.trade-bookshop.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:bookshop",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your bookshop: {amt} more than you started with",
+"needs": {
+"trade": [
+"bookshop"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-jeweller.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:jeweller",
+"target": 0,
+"days": 5,
+"title": "Sell {amt} of jewellery",
+"needs": {
+"trade": [
+"jeweller"
+]
+}
+},
+{
+"id": "d.h.rev.trade-jeweller.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:jeweller",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your jeweller",
+"needs": {
+"trade": [
+"jeweller"
+]
+}
+},
+{
+"id": "d.h.profit.trade-jeweller.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:jeweller",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your jeweller: {amt} more than you started with",
+"needs": {
+"trade": [
+"jeweller"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-bikeshop.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:bikeshop",
+"target": 0,
+"days": 5,
+"title": "Sell {amt} of bikes and repairs",
+"needs": {
+"trade": [
+"bikeshop"
+]
+}
+},
+{
+"id": "d.h.rev.trade-bikeshop.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:bikeshop",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your bicycle shop",
+"needs": {
+"trade": [
+"bikeshop"
+]
+}
+},
+{
+"id": "d.h.profit.trade-bikeshop.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:bikeshop",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your bicycle shop: {amt} more than you started with",
+"needs": {
+"trade": [
+"bikeshop"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-phonerepair.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:phonerepair",
+"target": 0,
+"days": 5,
+"title": "Repair and sell for {amt}",
+"needs": {
+"trade": [
+"phonerepair"
+]
+}
+},
+{
+"id": "d.h.rev.trade-phonerepair.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:phonerepair",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your phone repair shop",
+"needs": {
+"trade": [
+"phonerepair"
+]
+}
+},
+{
+"id": "d.h.profit.trade-phonerepair.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:phonerepair",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your phone repair shop: {amt} more than you started with",
+"needs": {
+"trade": [
+"phonerepair"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-pub.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:pub",
+"target": 0,
+"days": 5,
+"title": "Serve {amt} at the bar",
+"needs": {
+"trade": [
+"pub"
+]
+}
+},
+{
+"id": "d.h.rev.trade-pub.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:pub",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your pub",
+"needs": {
+"trade": [
+"pub"
+]
+}
+},
+{
+"id": "d.h.profit.trade-pub.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:pub",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your pub: {amt} more than you started with",
+"needs": {
+"trade": [
+"pub"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-icecream.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:icecream",
+"target": 0,
+"days": 5,
+"title": "Sell {amt} of ice cream",
+"needs": {
+"trade": [
+"icecream"
+]
+}
+},
+{
+"id": "d.h.rev.trade-icecream.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:icecream",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your ice cream parlour",
+"needs": {
+"trade": [
+"icecream"
+]
+}
+},
+{
+"id": "d.h.profit.trade-icecream.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:icecream",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your ice cream parlour: {amt} more than you started with",
+"needs": {
+"trade": [
+"icecream"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-cinema.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:cinema",
+"target": 0,
+"days": 5,
+"title": "Sell {amt} of tickets and snacks",
+"needs": {
+"trade": [
+"cinema"
+]
+}
+},
+{
+"id": "d.h.rev.trade-cinema.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:cinema",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your cinema",
+"needs": {
+"trade": [
+"cinema"
+]
+}
+},
+{
+"id": "d.h.profit.trade-cinema.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:cinema",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your cinema: {amt} more than you started with",
+"needs": {
+"trade": [
+"cinema"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-theatre.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:theatre",
+"target": 0,
+"days": 5,
+"title": "Sell {amt} of seats",
+"needs": {
+"trade": [
+"theatre"
+]
+}
+},
+{
+"id": "d.h.rev.trade-theatre.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:theatre",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your theatre",
+"needs": {
+"trade": [
+"theatre"
+]
+}
+},
+{
+"id": "d.h.profit.trade-theatre.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:theatre",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your theatre: {amt} more than you started with",
+"needs": {
+"trade": [
+"theatre"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-recycling.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:recycling",
+"target": 0,
+"days": 5,
+"title": "Collect {amt} of recycling work",
+"needs": {
+"trade": [
+"recycling"
+]
+}
+},
+{
+"id": "d.h.rev.trade-recycling.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:recycling",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your recycling service",
+"needs": {
+"trade": [
+"recycling"
+]
+}
+},
+{
+"id": "d.h.profit.trade-recycling.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:recycling",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your recycling service: {amt} more than you started with",
+"needs": {
+"trade": [
+"recycling"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-moving.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:moving",
+"target": 0,
+"days": 5,
+"title": "Move homes and offices for {amt}",
+"needs": {
+"trade": [
+"moving"
+]
+}
+},
+{
+"id": "d.h.rev.trade-moving.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:moving",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your moving company",
+"needs": {
+"trade": [
+"moving"
+]
+}
+},
+{
+"id": "d.h.profit.trade-moving.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:moving",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your moving company: {amt} more than you started with",
+"needs": {
+"trade": [
+"moving"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-solar.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:solar",
+"target": 0,
+"days": 5,
+"title": "Bill {amt} of solar work",
+"needs": {
+"trade": [
+"solar"
+]
+}
+},
+{
+"id": "d.h.rev.trade-solar.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:solar",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your solar installer",
+"needs": {
+"trade": [
+"solar"
+]
+}
+},
+{
+"id": "d.h.profit.trade-solar.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:solar",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your solar installer: {amt} more than you started with",
+"needs": {
+"trade": [
+"solar"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "d.e.rev.trade-printer.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:printer",
+"target": 0,
+"days": 5,
+"title": "Print {amt} of orders",
+"needs": {
+"trade": [
+"printer"
+]
+}
+},
+{
+"id": "d.h.rev.trade-printer.big",
+"tier": "hard",
+"metric": "rev",
+"scope": "trade:printer",
+"target": 0,
+"days": 14,
+"title": "Earn {amt} from customers at your print shop",
+"needs": {
+"trade": [
+"printer"
+]
+}
+},
+{
+"id": "d.h.profit.trade-printer.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:printer",
+"target": 0,
+"days": 14,
+"title": "Turn a real profit at your print shop: {amt} more than you started with",
+"needs": {
+"trade": [
+"printer"
+],
+"state": [
+"profit"
+]
+}
 }
 ],
 "weekly": [
@@ -6845,6 +7700,595 @@
 "needs": {
 "state": [
 "nw"
+]
+}
+},
+{
+"id": "w.e.rev.trade-pharmacy.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:pharmacy",
+"target": 0,
+"days": 14,
+"title": "Sell {amt} across the pharmacy counter this week",
+"needs": {
+"trade": [
+"pharmacy"
+]
+}
+},
+{
+"id": "w.h.profit.trade-pharmacy.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:pharmacy",
+"target": 0,
+"days": 35,
+"title": "Keep your pharmacy in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"pharmacy"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-optician.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:optician",
+"target": 0,
+"days": 14,
+"title": "Sell {amt} of eyewear and eye tests this week",
+"needs": {
+"trade": [
+"optician"
+]
+}
+},
+{
+"id": "w.h.profit.trade-optician.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:optician",
+"target": 0,
+"days": 35,
+"title": "Keep your optician in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"optician"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-vet.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:vet",
+"target": 0,
+"days": 14,
+"title": "Bill {amt} of work at your veterinary clinic this week",
+"needs": {
+"trade": [
+"vet"
+]
+}
+},
+{
+"id": "w.h.profit.trade-vet.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:vet",
+"target": 0,
+"days": 35,
+"title": "Keep your veterinary clinic in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"vet"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-nursery.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:nursery",
+"target": 0,
+"days": 14,
+"title": "Take in {amt} of nursery fees this week",
+"needs": {
+"trade": [
+"nursery"
+]
+}
+},
+{
+"id": "w.h.profit.trade-nursery.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:nursery",
+"target": 0,
+"days": 35,
+"title": "Keep your nursery in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"nursery"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-carehome.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:carehome",
+"target": 0,
+"days": 14,
+"title": "Take in {amt} of care fees this week",
+"needs": {
+"trade": [
+"carehome"
+]
+}
+},
+{
+"id": "w.h.profit.trade-carehome.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:carehome",
+"target": 0,
+"days": 35,
+"title": "Keep your care home in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"carehome"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-florist.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:florist",
+"target": 0,
+"days": 14,
+"title": "Sell {amt} of flowers this week",
+"needs": {
+"trade": [
+"florist"
+]
+}
+},
+{
+"id": "w.h.profit.trade-florist.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:florist",
+"target": 0,
+"days": 35,
+"title": "Keep your florist in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"florist"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-butcher.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:butcher",
+"target": 0,
+"days": 14,
+"title": "Sell {amt} over the meat and fish counter this week",
+"needs": {
+"trade": [
+"butcher"
+]
+}
+},
+{
+"id": "w.h.profit.trade-butcher.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:butcher",
+"target": 0,
+"days": 35,
+"title": "Keep your butcher and fishmonger in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"butcher"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-bookshop.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:bookshop",
+"target": 0,
+"days": 14,
+"title": "Sell {amt} of books this week",
+"needs": {
+"trade": [
+"bookshop"
+]
+}
+},
+{
+"id": "w.h.profit.trade-bookshop.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:bookshop",
+"target": 0,
+"days": 35,
+"title": "Keep your bookshop in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"bookshop"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-jeweller.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:jeweller",
+"target": 0,
+"days": 14,
+"title": "Sell {amt} of jewellery this week",
+"needs": {
+"trade": [
+"jeweller"
+]
+}
+},
+{
+"id": "w.h.profit.trade-jeweller.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:jeweller",
+"target": 0,
+"days": 35,
+"title": "Keep your jeweller in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"jeweller"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-bikeshop.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:bikeshop",
+"target": 0,
+"days": 14,
+"title": "Sell {amt} of bikes and repairs this week",
+"needs": {
+"trade": [
+"bikeshop"
+]
+}
+},
+{
+"id": "w.h.profit.trade-bikeshop.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:bikeshop",
+"target": 0,
+"days": 35,
+"title": "Keep your bicycle shop in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"bikeshop"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-phonerepair.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:phonerepair",
+"target": 0,
+"days": 14,
+"title": "Repair and sell for {amt} this week",
+"needs": {
+"trade": [
+"phonerepair"
+]
+}
+},
+{
+"id": "w.h.profit.trade-phonerepair.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:phonerepair",
+"target": 0,
+"days": 35,
+"title": "Keep your phone repair shop in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"phonerepair"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-pub.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:pub",
+"target": 0,
+"days": 14,
+"title": "Serve {amt} at the bar this week",
+"needs": {
+"trade": [
+"pub"
+]
+}
+},
+{
+"id": "w.h.profit.trade-pub.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:pub",
+"target": 0,
+"days": 35,
+"title": "Keep your pub in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"pub"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-icecream.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:icecream",
+"target": 0,
+"days": 14,
+"title": "Sell {amt} of ice cream this week",
+"needs": {
+"trade": [
+"icecream"
+]
+}
+},
+{
+"id": "w.h.profit.trade-icecream.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:icecream",
+"target": 0,
+"days": 35,
+"title": "Keep your ice cream parlour in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"icecream"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-cinema.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:cinema",
+"target": 0,
+"days": 14,
+"title": "Sell {amt} of tickets and snacks this week",
+"needs": {
+"trade": [
+"cinema"
+]
+}
+},
+{
+"id": "w.h.profit.trade-cinema.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:cinema",
+"target": 0,
+"days": 35,
+"title": "Keep your cinema in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"cinema"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-theatre.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:theatre",
+"target": 0,
+"days": 14,
+"title": "Sell {amt} of seats this week",
+"needs": {
+"trade": [
+"theatre"
+]
+}
+},
+{
+"id": "w.h.profit.trade-theatre.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:theatre",
+"target": 0,
+"days": 35,
+"title": "Keep your theatre in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"theatre"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-recycling.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:recycling",
+"target": 0,
+"days": 14,
+"title": "Collect {amt} of recycling work this week",
+"needs": {
+"trade": [
+"recycling"
+]
+}
+},
+{
+"id": "w.h.profit.trade-recycling.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:recycling",
+"target": 0,
+"days": 35,
+"title": "Keep your recycling service in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"recycling"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-moving.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:moving",
+"target": 0,
+"days": 14,
+"title": "Move homes and offices for {amt} this week",
+"needs": {
+"trade": [
+"moving"
+]
+}
+},
+{
+"id": "w.h.profit.trade-moving.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:moving",
+"target": 0,
+"days": 35,
+"title": "Keep your moving company in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"moving"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-solar.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:solar",
+"target": 0,
+"days": 14,
+"title": "Bill {amt} of solar work this week",
+"needs": {
+"trade": [
+"solar"
+]
+}
+},
+{
+"id": "w.h.profit.trade-solar.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:solar",
+"target": 0,
+"days": 35,
+"title": "Keep your solar installer in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"solar"
+],
+"state": [
+"profit"
+]
+}
+},
+{
+"id": "w.e.rev.trade-printer.1",
+"tier": "easy",
+"metric": "rev",
+"scope": "trade:printer",
+"target": 0,
+"days": 14,
+"title": "Print {amt} of orders this week",
+"needs": {
+"trade": [
+"printer"
+]
+}
+},
+{
+"id": "w.h.profit.trade-printer.2",
+"tier": "hard",
+"metric": "profit",
+"scope": "trade:printer",
+"target": 0,
+"days": 35,
+"title": "Keep your print shop in the black and earn {amt} in profit this week",
+"needs": {
+"trade": [
+"printer"
+],
+"state": [
+"profit"
 ]
 }
 }

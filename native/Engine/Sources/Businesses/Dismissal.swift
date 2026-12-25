@@ -130,6 +130,15 @@ public enum Dismissal {
         return "They came with the company. You cannot lay them off before \(GameCalendar.dateString(week: until / 7, dayOffset: until % 7))."
     }
 
+    public static func closingRefusal(_ s: GameState, companyID: Int) -> String? {
+        guard let co = s.company(companyID) else { return nil }
+        let ids: [Int] = s.staff(of: co).map { $0.id } + (co.managerID.map { [$0] } ?? [])
+        let left: Int = ids.map { promisedDays(s, personID: $0) }.max() ?? 0
+        guard left > 0 else { return nil }
+        let until: Int = s.week * 7 + s.day + left
+        return "The team came with the company. You cannot close it for good before \(GameCalendar.dateString(week: until / 7, dayOffset: until % 7))."
+    }
+
     public static func monthOfPay(wage: Double, employerSocial: Double) -> Double { wage * (1 + employerSocial) }
 
     public static func book(_ s: inout GameState, payer: Payer, notice: Double = 0, severance: Double = 0, fine: Double = 0, labels: Labels = .staff) {

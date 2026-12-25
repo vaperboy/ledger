@@ -8,7 +8,7 @@
    "items": [
     {
      "id": "c15",
-     "name": "Hyperion Zenith Tourer",
+     "name": "Solvane Zenith Tourer", "brand": "Solvane",
      "detail": "Electric estate, seats five",
      "price": 1300000,
      "upkeep": 0.02,
@@ -18,7 +18,7 @@
     },
     {
      "id": "c1",
-     "name": "Aurelion S saloon",
+     "name": "Aurelion S saloon", "brand": "Aurelion",
      "detail": "Chauffeur-grade comfort, loses value quickly",
      "price": 1800000,
      "upkeep": 0.03,
@@ -28,7 +28,7 @@
     },
     {
      "id": "c11",
-     "name": "Bergwald 8 Apex coupé",
+     "name": "Bergwald 8 Apex coupé", "brand": "Bergwald",
      "detail": "Four seats, 625 hp",
      "price": 2700000,
      "upkeep": 0.03,
@@ -38,7 +38,7 @@
     },
     {
      "id": "c10",
-     "name": "Apex V10 GT",
+     "name": "Apex V10 GT", "brand": "Apex",
      "detail": "One of the last naturally aspirated V10s",
      "price": 3000000,
      "upkeep": 0.03,
@@ -48,7 +48,7 @@
     },
     {
      "id": "c7",
-     "name": "Vanguard Artemis",
+     "name": "Vanguard Artemis", "brand": "Vanguard",
      "detail": "Light hybrid supercar in papaya",
      "price": 3300000,
      "upkeep": 0.035,
@@ -58,7 +58,7 @@
     },
     {
      "id": "c8",
-     "name": "Vanguard Sovereign GT",
+     "name": "Vanguard Sovereign GT", "brand": "Vanguard",
      "detail": "Grand tourer in racing green",
      "price": 3600000,
      "upkeep": 0.03,
@@ -68,7 +68,7 @@
     },
     {
      "id": "c9",
-     "name": "Vanguard Sovereign GT Black Edition",
+     "name": "Vanguard Sovereign GT Black Edition", "brand": "Vanguard",
      "detail": "Midnight blue, black chrome",
      "price": 4100000,
      "upkeep": 0.03,
@@ -78,7 +78,7 @@
     },
     {
      "id": "c2",
-     "name": "Brandt 740 GT",
+     "name": "Brandt 740 GT", "brand": "Brandt",
      "detail": "A track car with number plates",
      "price": 4200000,
      "upkeep": 0.03,
@@ -88,7 +88,7 @@
     },
     {
      "id": "c4",
-     "name": "Ravenna Tempesta",
+     "name": "Ravenna Tempesta", "brand": "Ravenna",
      "detail": "Mid-engine V6 hybrid",
      "price": 4500000,
      "upkeep": 0.04,
@@ -98,7 +98,7 @@
     },
     {
      "id": "c3",
-     "name": "Aurelion GT Noir",
+     "name": "Aurelion GT Noir", "brand": "Aurelion",
      "detail": "Matte black, built for the track",
      "price": 4800000,
      "upkeep": 0.035,
@@ -108,7 +108,7 @@
     },
     {
      "id": "c14",
-     "name": "Hyperion Zenith One",
+     "name": "Solvane Zenith One", "brand": "Solvane",
      "detail": "V12 hybrid flagship",
      "price": 7500000,
      "upkeep": 0.035,
@@ -118,7 +118,7 @@
     },
     {
      "id": "c13",
-     "name": "Apex Apexian SUV",
+     "name": "Apex Apexian SUV", "brand": "Apex",
      "detail": "The most expensive way to go off-road",
      "price": 8000000,
      "upkeep": 0.03,
@@ -128,7 +128,7 @@
     },
     {
      "id": "c12",
-     "name": "Monarch Regent limousine",
+     "name": "Monarch Regent limousine", "brand": "Monarch",
      "detail": "Hand-built, starlight headliner",
      "price": 9500000,
      "upkeep": 0.03,
@@ -138,7 +138,7 @@
     },
     {
      "id": "c5",
-     "name": "Halvorsen Hyper 99",
+     "name": "Halvorsen Hyper 99", "brand": "Halvorsen",
      "detail": "One of 99 built, 1,500 hp",
      "price": 38000000,
      "upkeep": 0.03,
@@ -148,7 +148,7 @@
     },
     {
      "id": "c6",
-     "name": "Ravenna Fulmine 63",
+     "name": "Ravenna Fulmine 63", "brand": "Ravenna",
      "detail": "One of 63, carbon and bronze",
      "price": 42000000,
      "upkeep": 0.03,

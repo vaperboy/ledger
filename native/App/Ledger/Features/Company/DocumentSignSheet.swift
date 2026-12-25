@@ -123,7 +123,7 @@ struct CompanyLicences: View {
                 stamped = nil
             }
         }
-        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), title: formName, detent: .fit) {
+        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), title: formName, detent: .page) {
             if let id = signing {
                 DocumentSignSheet(companyID: company.id, documentID: id, onClose: { signing = nil }, onApproved: { stamped = id })
             }
@@ -184,7 +184,8 @@ struct CompanyLicences: View {
                 }
             } else if LicenceWords.canApply(l.form.status) {
                 Button(price) { signing = l.id }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    .buttonStyle(MBPrimaryButtonStyle(size: .small))
+                    .fixedSize()
                     .accessibilityLabel("\(l.form.status == "" ? "Apply" : "Apply again") for \(l.form.name), \(price)")
                     .accessibilityIdentifier("licence-apply-\(l.id)")
             } else {

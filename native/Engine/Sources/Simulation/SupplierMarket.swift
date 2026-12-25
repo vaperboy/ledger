@@ -200,7 +200,7 @@ enum SupplierRestock {
         let w = World(state: s, data: data)
         let value = GoodsFlow.openingValue(co, bd, w) * OpeningChecklist.openingStockShare(co)
         var targets: [GoodID: Double] = [:]
-        for need in GoodsFlow.needs(valueAtReference: value, plan: plan, co, w) { targets[need.good, default: 0] += need.quantity }
+        for need in GoodsFlow.stockNeeds(valueAtReference: value, plan: plan, co, w) { targets[need.good, default: 0] += need.quantity }
         return purchase(&s, companyIndex: i, data: data, budget: GoodsFlow.openingBudget(s, data: data), openingTargets: targets, atOnce: true)
     }
 

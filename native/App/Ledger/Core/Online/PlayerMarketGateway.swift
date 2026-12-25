@@ -166,6 +166,15 @@ final class PlayerMarketGateway {
         await companyDeal(store: store, op: "withdraw_company_bid", args: ["offer": .string(offerID)], label: "Withdraw bid", scope: "pm.bidOff." + offerID)
     }
 
+    func agencyBids(companyID: Int, companyName: String, brief: Agencies.Brief) async -> [Agencies.Bid] {
+        guard isOnline, let service = ServerWorldStore.shared.service else { return [] }
+        return (try? await service.postAgencyBrief(companyID: companyID, companyName: companyName, brief: brief)) ?? []
+    }
+
+    func acceptAgencyBid(store: GameStore, orderID: String) async -> String? {
+        await companyDeal(store: store, op: "agency_accept", args: ["order": .string(orderID)], label: "Book a campaign", scope: "agency." + orderID)
+    }
+
     func counterBid(store: GameStore, offerID: String, price: Double, keepsTeam: Bool) async -> String? {
         await companyDeal(store: store, op: "counter_company_bid", args: ["offer": .string(offerID), "price": .number(price), "keep": .bool(keepsTeam)], label: "Send price",
                           scope: "pm.counter." + offerID)
