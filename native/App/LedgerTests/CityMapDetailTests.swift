@@ -81,7 +81,7 @@ final class CityMapDetailTests: XCTestCase {
         let shop = try XCTUnwrap(city.places.first { $0.status == .free && $0.place.floorM2 > 0 && $0.place.kind != .house })
         XCTAssertTrue(CityMapText.tag(plot, currency: engine.homeCurrency).hasPrefix("Buy "))
         XCTAssertTrue(CityMapText.tag(shop, currency: engine.homeCurrency).hasSuffix(" a month"))
-        XCTAssertEqual(CityMapText.state(shop), "Empty. Rent it from the city")
+        XCTAssertEqual(CityMapText.state(shop), "Empty. The city rents it out.")
         XCTAssertEqual(CityMapText.state(plot), "Free plot")
         XCTAssertTrue(CityPlaceWords.heading(shop).contains(" to rent, "))
         XCTAssertTrue(CityPlaceWords.heading(plot).hasPrefix("Empty plot, "))

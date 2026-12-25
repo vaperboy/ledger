@@ -52,11 +52,28 @@ enum CityPlaceWords {
         heading(place.place.kind, floorM2: place.place.floorM2, residents: place.place.residents(), free: place.status == .free, building: building, address: place.place.address)
     }
 
+    static func lives(_ kind: CityPlaceKind, residents: Int) -> String {
+        let homes: Int = households(residents)
+        return PlaceSentences.lives(residents: residents, homes: homes, flats: kind == .house && homes > 2)
+    }
+
     static func freeState(_ kind: CityPlaceKind, floorM2: Int, residents: Int) -> String {
         if floorM2 == 0 { return "Free plot" }
-        if kind != .house { return "Empty. Rent it from the city" }
-        if residents == 0 { return "Free, the city sells it" }
-        return "The city owns it. " + Figures.counted(residents, "person rents", "people rent") + " here"
+        let sold: String = PlaceSentences.city(house: kind == .house, free: true, built: true)
+        if kind != .house { return "Empty. " + sold }
+        return lives(kind, residents: residents) + " " + sold
+    }
+
+    static func overline(_ place: CityPlaceRead) -> String {
+        let residents: Int = place.place.residents()
+        return PlaceSentences.overline(kind: kind(place.place.kind, residents: residents), residents: residents, free: place.status == .free)
+    }
+
+    static func cardLine(_ place: CityPlaceRead, currency: Currency) -> String {
+        if place.place.floorM2 == 0 { return size(place, currency: currency) }
+        let floors: String = place.place.floors == 1 ? "1 floor" : "\(place.place.floors) floors"
+        let figure: String = CityMapText.figure(place, currency: currency)
+        return ["\(place.place.floorM2) m\u{00B2}", floors, figure].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     static func state(_ place: CityPlaceRead) -> String {
@@ -212,6 +229,7 @@ struct CityPlacePanel: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if !seekersShown {
                 title
+                households
                 surroundings
             }
             if place.status == .taken && choose == nil { FriendHomeDoor(placeID: place.id) }
@@ -221,12 +239,41 @@ struct CityPlacePanel: View {
                 if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "", select: choose == nil ? nil : show) }
             } else if place.status == .free && place.place.floorM2 == 0 {
                 CityWantsHome(place: place, price: summary.currency.compact(Double(place.price)), close: close, build: open) { surroundings }
+            } else if place.place.residents() > 0 {
+                HStack(spacing: MB.Space.s) {
+                    Button("Details", action: open)
+                        .buttonStyle(BuildButtonStyle(kind: .outline))
+                        .accessibilityIdentifier("city-see")
+                    residents
+                }
             } else {
                 Button(CityPlaceWords.cardButton(place.place.kind, free: place.status == .free), action: open)
                     .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("city-see")
             }
-            if place.place.residents() > 0 && choose == nil { residents }
+        }
+    }
+
+    @ViewBuilder private var households: some View {
+        if place.place.residents() > 0 {
+            let id: String = place.id
+            let held: CityResidentsSummary? = store.summary("city.residents.\(id)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> CityResidentsSummary in
+                CityResidentsSummary.make(e, placeID: id)
+            }
+            let homes: [CityResidentsSummary.Home] = Array((held?.homes ?? []).prefix(3))
+            if !homes.isEmpty {
+                HStack(alignment: .top, spacing: MB.Space.s) {
+                    ForEach(homes) { (home: CityResidentsSummary.Home) in
+                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                            HouseholdFaces(faces: home.faces, names: home.names)
+                            Text(home.short).mbFace(13, 700, MB.ink).lineLimit(2).minimumScaleFactor(0.8)
+                            if !home.note.isEmpty { Text(home.note).mbFace(12, 500, MB.gain).lineLimit(3) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
         }
     }
 
@@ -277,9 +324,13 @@ struct CityPlacePanel: View {
     private var title: some View {
         HStack(alignment: .top, spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(CityPlaceWords.heading(place)).mbFace(17, 800, MB.ink, .title).lineLimit(2)
-                Text(CityPlaceWords.size(place, currency: summary.currency)).mbFace(12, 500, MB.inkSoft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
-                Text(CityPlaceWords.state(place)).mbFace(12, 700, place.status == .mine ? MB.gain : MB.ink).lineLimit(2)
+                Text(CityPlaceWords.overline(place).uppercased()).mbFace(12, 700, place.status == .free ? MB.gain : MB.inkSoft)
+                Text(place.place.address).mbFace(20, 800, MB.ink, .title).lineLimit(2).minimumScaleFactor(0.8)
+                Text(CityPlaceWords.cardLine(place, currency: summary.currency)).mbFace(12, 500, MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Text(CityPlaceWords.state(place)).mbFace(14, 500, place.status == .mine ? MB.gain : MB.ink).fixedSize(horizontal: false, vertical: true)
+                if place.status != .free && place.place.residents() > 0 {
+                    Text(CityPlaceWords.lives(place.place.kind, residents: place.place.residents())).mbFace(14, 500, MB.ink).fixedSize(horizontal: false, vertical: true)
+                }
                 if place.place.starter && place.status != .taken {
                     Text(CityPlaceWords.reserved).mbFace(12, 700, MB.brass).lineLimit(2).accessibilityIdentifier("city-reserved")
                 }
@@ -429,10 +480,14 @@ struct CityPlaceScreen: View {
 
     private func facts(_ place: CityPlaceRead, currency: Currency, headed: Bool) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            if headed { Text(CityPlaceWords.heading(place)).mbFace(17, 800, MB.ink, .title) }
-            Text("\(place.zoneName.isEmpty ? place.place.area.name() : place.zoneName). \(CityPlaceWords.state(place)).").mbFace(13, 500, MB.inkSoft)
-            if place.place.kind == .house && place.place.residents() > 0 {
-                Text(CityPlaceWords.homes(residents: place.place.residents())).mbFace(13, 700)
+            if headed {
+                Text(CityPlaceWords.overline(place).uppercased()).mbFace(12, 700, MB.inkSoft)
+                Text(place.place.address).mbFace(20, 800, MB.ink, .title)
+            }
+            Text(place.zoneName.isEmpty ? place.place.area.name() : place.zoneName).mbFace(13, 500, MB.inkSoft)
+            Text(CityPlaceWords.state(place)).mbFace(15, 500, MB.ink).fixedSize(horizontal: false, vertical: true)
+            if place.status != .free && place.place.residents() > 0 {
+                Text(CityPlaceWords.lives(place.place.kind, residents: place.place.residents())).mbFace(13, 700)
             }
             LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: MB.Space.s) {
                 figure(place.place.floorM2 > 0 ? "\(place.place.floorM2) m\u{00B2}" : "\(place.place.landM2) m\u{00B2}", place.place.floorM2 > 0 ? "floor space" : "land")

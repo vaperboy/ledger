@@ -38,9 +38,9 @@ final class DoorScreensTests: XCTestCase {
         XCTAssertEqual(CityPlaceWords.heading(.house, floorM2: 160, residents: 4, free: true, building: false, address: "A 1"), "House for sale, A 1")
         XCTAssertEqual(CityPlaceWords.heading(.house, floorM2: 338, residents: 8, free: true, building: false, address: "A 1"), "Block of flats for sale, A 1")
         XCTAssertEqual(CityPlaceWords.heading(.emptyPlot, floorM2: 0, residents: 0, free: false, building: true, address: "A 1"), "Building here, A 1")
-        XCTAssertEqual(CityPlaceWords.freeState(.house, floorM2: 338, residents: 8), "The city owns it. 8 people rent here")
-        XCTAssertEqual(CityPlaceWords.freeState(.house, floorM2: 30, residents: 0), "Free, the city sells it")
-        XCTAssertEqual(CityPlaceWords.freeState(.farm, floorM2: 900, residents: 0), "Empty. Rent it from the city")
+        XCTAssertEqual(CityPlaceWords.freeState(.house, floorM2: 338, residents: 8), "Eight people live here, in four flats. The city sells it.")
+        XCTAssertEqual(CityPlaceWords.freeState(.house, floorM2: 30, residents: 0), "Nobody lives here. The city sells it.")
+        XCTAssertEqual(CityPlaceWords.freeState(.farm, floorM2: 900, residents: 0), "Empty. The city rents it out.")
         XCTAssertEqual(CityPlaceWords.homes(residents: 8), "4 homes, 8 people")
         XCTAssertEqual(CityPlaceWords.plotSize(landM2: 291, price: "126k kr"), "291 m\u{00B2}, costs 126k kr")
     }
