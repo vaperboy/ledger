@@ -63,3 +63,18 @@ final class FoundingNameWordsTests: XCTestCase {
         }
     }
 }
+
+final class FoundingSmallerStartTests: XCTestCase {
+    func testStartSmallerSaysWhichSizeItMeans() throws {
+        for trade in ["cafe", "bakery", "restaurant", "gym", "barber"] {
+            let e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 4, story: .loan)
+            let cityID = e.state.player.cityID
+            guard let size = e.openingSize(tradeID: trade, cityID: cityID),
+                  let plan = e.newCompanyPlan(tradeID: trade, cityID: cityID, size: size) else { continue }
+            for a in plan.alternatives where a.id == "smaller" {
+                XCTAssertNotNil(a.size, trade)
+                XCTAssertLessThan(a.size ?? size, size, trade)
+            }
+        }
+    }
+}
