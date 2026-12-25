@@ -98,7 +98,7 @@ enum CityServiceReads {
     static func minutesAway(placeID: String, company: Company, engine: GameEngine, map: CityNeighbourhood) -> Int? {
         guard let record = engine.state.premisesRecord(ofBusiness: company.id),
               let from = engine.state.cityPlaceID(of: record.ref),
-              let distance = map.distance(from, placeID) else { return nil }
+              let distance = map.metres(from, placeID) else { return nil }
         return CityStaffHomes.minutes(distance: distance)
     }
 

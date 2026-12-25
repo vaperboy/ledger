@@ -93,7 +93,6 @@ struct PlotScreen: View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text("Your plot, \(store.engine?.cityPlace(of: ref)?.address ?? plot.district)").mbFace(22, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
             BuildNote(text: "\(BuildText.size(plot.sizeM2)) of land. \(letting == nil ? "Looks only, it earns nothing." : "")")
-            BuildNote(text: "Worth \(store.buildMoney(plot.value)) today, the price you paid was \(store.buildMoney(plot.paid))")
             if let letting {
                 Text("Let as \(letting.use.buildTitle.lowercased()), +\(store.buildMoney(letting.monthlyRent)) a month").mbFace(13, 700, MB.gain)
             }
@@ -170,6 +169,7 @@ struct PlotScreen: View {
             ?? best.map { (u: PlotUseRead) -> String in store.compact(u.fairRent) + "/mo" } ?? ""
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("What will you do with it?").mbFace(14, 700).accessibilityAddTraits(.isHeader)
+            BuildNote(text: "Worth \(store.buildMoney(plot.value)) today, the price you paid was \(store.buildMoney(plot.paid))")
             BuildWayRow(icon: .wrench, title: "Build on it", detail: letting != nil ? "End the letting first" : (buildDetail.isEmpty ? plot.intendedKind.title : buildDetail), value: "Design", main: true, identifier: "plot-build") {
                 store.push(.designBuilding(plotID))
             }

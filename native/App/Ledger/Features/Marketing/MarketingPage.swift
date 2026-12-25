@@ -81,9 +81,11 @@ struct MarketingPage: View {
             CampaignRunning(campaign: c, week: m.week, currency: m.currency,
                             channels: m.running.filter { c.channels.contains($0.id) }.map(\.name),
                             onExtend: { extend(c, m) }, onStop: { stop(c) })
+                .coachAnchor(.marketingRunning)
             others(m.running.filter { !c.channels.contains($0.id) }, m)
         } else if !m.running.isEmpty {
             others(m.running, m)
+                .coachAnchor(.marketingRunning)
         } else {
             if let c = m.campaign, !asking {
                 CampaignResult(campaign: c, week: m.week, currency: m.currency, companyName: m.companyName, art: m.art, onRate: { stars in rate(stars, c) }) {
@@ -91,6 +93,7 @@ struct MarketingPage: View {
                     crowd = c.crowd
                     asking = true
                 }
+                .coachAnchor(.marketingRunning)
             } else {
                 brief(m)
             }
@@ -112,6 +115,7 @@ struct MarketingPage: View {
             VStack(spacing: MB.Space.xs) {
                 Button("Go with this one") { choose(o, m) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .coachAnchor(.marketingChoose)
                     .accessibilityIdentifier("marketing-offer-\(o.id)")
                 Button("Change what you asked for") { MBHaptics.play(.tick); self.offers = nil; asking = true }
                     .buttonStyle(MBQuietButtonStyle(role: .cancel))
@@ -125,6 +129,7 @@ struct MarketingPage: View {
             Button("Ask agencies for ideas") { ask(budgets[min(budgetStep, max(0, budgets.count - 1))]) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(budgets.isEmpty)
+                .coachAnchor(.marketingAsk, enabled: !budgets.isEmpty)
                 .accessibilityIdentifier("marketing-ask")
                 .padding(.horizontal, MB.Space.page)
                 .padding(.vertical, MB.Space.s)
