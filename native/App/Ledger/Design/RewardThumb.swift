@@ -553,7 +553,7 @@ struct RewardUseBar: View {
         HStack(spacing: MB.Space.s) {
             Text(text).mbText(.caption, color: MB.gain).lineLimit(1).minimumScaleFactor(0.7)
             if let place, links {
-                Button { show(place) } label: { Text("Show me").mbText(.caption, color: MB.inkSoft).fontWeight(.semibold).frame(minHeight: 30).contentShape(Rectangle()) }
+                Button { show(place) } label: { Text("Show me").mbText(.caption, color: MB.inkSoft).fontWeight(.semibold).frame(minHeight: 30).padding(.vertical, MB.Space.s).contentShape(Rectangle()).padding(.vertical, -MB.Space.s) }
                     .buttonStyle(MBPressStyle())
                     .accessibilityIdentifier("reward-show-me")
             }
