@@ -32,6 +32,7 @@ struct JointVenturePartnersCard: View {
         let offers: [JointVenture.Buyback] = engine.jvBuyBackOffers(companyID: company.id)
         let sent: [JointVenture.Invite] = st?.invites.filter { $0.status == "sent" } ?? []
         let solo: Bool = stakes.count < 2 && sent.isEmpty
+        let others: Double = engine.hasBoard(companyID: company.id) ? max(0, 100 - company.ownership) : 0
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(alignment: .center) {
                 Text("Partners").mbText(.cardTitle)
@@ -40,7 +41,7 @@ struct JointVenturePartnersCard: View {
             }
             if solo {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text("You own it alone. Invite a friend to take a share.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    Text(others > 0.5 ? "Others own \(Figures.percentPoints(others, decimals: 0)) of it and vote with you. Invite a friend to take a share." : "You own it alone. Invite a friend to take a share.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     Button { MBHaptics.play(.tick); inviteOpen = true } label: { Text("Invite a friend").frame(maxWidth: .infinity) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                         .accessibilityIdentifier("jv-invite-first")
@@ -75,7 +76,7 @@ struct JointVenturePartnersCard: View {
             JVInvitePage(companyID: company.id).environment(store).environment(online)
         }
         .mbSheet(isPresented: $rulesOpen, title: "How partners work", detent: .card) {
-            Text("A proposal passes only with yes votes from more than half of all shares; an owner who does not vote abstains. The dividend policy, group rules, payouts and a sale all go to the board. A new partner cannot sell or leave for \(RealTimeWords.days(JVRules.lockUpWeeks)) with a friend, or \(JVRules.lockUpWeeks) of your game weeks with a practice partner; after that you can offer to buy their shares, and they accept or decline.")
+            PartnerRulesText()
                 .mbText(.body, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -305,9 +306,13 @@ struct JVInviteSheet: View {
 
     private func friendChip(_ p: PlayerProfile) -> some View {
         let on: Bool = picked?.id == p.id
-        let face: MBArtKey? = p.avatarLook.map { (look: String) -> MBArtKey in MBArtKey.avatarHead(lookHash: look.hashValue) }
+        let look: AvatarLook? = ProfileLookCode.decode(p.avatarLook)?.avatar
         return HStack(spacing: MB.Space.s) {
-            MBPortrait(face: face, name: p.displayName, mood: nil, size: .xs, label: p.displayName, ring: .none)
+            if let look {
+                MBPortrait(look: look, mood: nil, size: .xs, label: p.displayName, ring: .none)
+            } else {
+                MBPortrait(face: nil, name: p.displayName, mood: nil, size: .xs, label: p.displayName, ring: .none)
+            }
             MBChip(title: jvFirstName(p.displayName), isSelected: on) { MBHaptics.play(.tick); picked = p }
         }
         .animation(MBMotion.pill, value: on)

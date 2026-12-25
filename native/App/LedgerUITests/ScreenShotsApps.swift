@@ -28,11 +28,16 @@ extension ScreenShotsTests {
         phoneApp("Marketplace", "app-marketplace")
         phoneApp("Marketplace", "app-auctions", tab: "Auctions")
         phoneApp("AirStay", "app-airstay")
-        phoneApp("Rankings", "app-reviews", tab: "Reviews")
+        screen("app-reviews") {
+            let why: String? = openApp("Rankings")
+            appOpen = why == nil
+            if why == nil, !(tapID("rank-more", wait: 3) && tapID("phone-tab-Reviews", wait: 3)) { return "no Customer reviews row under More" }
+            return why
+        }
         phoneApp("Rankings", "app-rankings")
         screen("app-rankings-second-board") {
             inApp("no board-kind selector") {
-                tapID("board-kind-tradingResult", wait: 3)
+                tapID("rank-choose-list", wait: 3) && tapID("board-kind-tradingResult", wait: 3) && tapID("rank-show", wait: 3)
             }
         }
     }

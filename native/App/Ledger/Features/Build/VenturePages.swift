@@ -283,6 +283,7 @@ struct VentureStartPage: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @Environment(\.dismiss) private var dismiss
+    @State private var friendsShown = false
     @State private var kind: BuildingKind?
     @State private var floors = 3
     @State private var friends: [PlayerProfile]?
@@ -374,8 +375,9 @@ struct VentureStartPage: View {
         } else if let friends {
             if friends.count < 2 {
                 BuildNote(text: "You need two friends: one to build and one to lend.")
-                Button("Friends") { store.openFriends() }
+                Button("Friends") { friendsShown = true }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .navigationDestination(isPresented: $friendsShown) { FriendsScreen() }
             } else {
                 choose("Who builds it", friends: friends, selection: $builder, taken: lender, identifier: "venture-builder")
                 choose("Who lends the money", friends: friends, selection: $lender, taken: builder, identifier: "venture-lender")

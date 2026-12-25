@@ -317,7 +317,7 @@ struct PremisesPlacePage: View {
             HStack(spacing: MB.Space.m) {
                 if let e = store.engine, let company = e.state.company(id) {
                     let look: BusinessLook = BusinessLook.of(e, company)
-                    LogoTile(logoID: look.logo, tradeID: company.type, hue: look.hue, mark: look.mark, size: 48)
+                    LogoTile(logoID: look.logo, tradeID: company.type, hue: look.banner, mark: "", size: 48)
                 }
                 PlaceHeadline(title: "\(name) works here.", sentence: "You own the \(noun), so it pays no rent.")
             }

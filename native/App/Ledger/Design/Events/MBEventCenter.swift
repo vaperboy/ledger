@@ -39,6 +39,7 @@ final class MBEventCenter {
         var week: Int
     }
 
+    @ObservationIgnored var questionsPending: @MainActor () -> Bool = { false }
     @ObservationIgnored private(set) var stageTaps = DayTapGuard()
     @ObservationIgnored var heroFrame: CGRect = .zero
     @ObservationIgnored private(set) var postedAt: [String: Date] = [:]
@@ -50,7 +51,9 @@ final class MBEventCenter {
     private static let collapsedPrefix = "more."
 
     var taskOpen: Bool { !openTasks.isEmpty }
-    var alarmPending: Bool { stage?.level == .alarm || !waitingAlarms.isEmpty }
+    var alarmPending: Bool { stage?.level == .alarm || (!waitingAlarms.isEmpty && !questionsPending()) }
+
+    func questionsChanged() { pump() }
 
     func post(_ e: MBEvent) {
         if gameOverStarted != nil && e.row != .gameOver { return }
@@ -295,7 +298,7 @@ final class MBEventCenter {
 
     private func pump() {
         guard !startCovers, gameOverStarted == nil else { return }
-        if stage == nil, let a = waitingAlarms.first, (!isHolding && !taskOpen) || a.row == .gameOver {
+        if stage == nil, let a = waitingAlarms.first, (!isHolding && !taskOpen && !questionsPending()) || a.row == .gameOver {
             waitingAlarms.removeFirst()
             toasts = []
             gridEffect = .alarmStrike(companyID: a.companyID, started: .now)
@@ -303,7 +306,7 @@ final class MBEventCenter {
             return
         }
         guard !isHolding else { return }
-        if stage == nil, waitingAlarms.isEmpty, !taskOpen, !coveredByStage, !waitingMoments.isEmpty {
+        if stage == nil, waitingAlarms.isEmpty, !taskOpen, !coveredByStage, !questionsPending(), !waitingMoments.isEmpty {
             stage = waitingMoments.removeFirst()
             return
         }

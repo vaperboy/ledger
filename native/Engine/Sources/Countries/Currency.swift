@@ -94,6 +94,29 @@ public struct Currency: Sendable {
         return place(numbers.grouped(abs(v)), negative: jsRound(v) < 0 && abs(v) >= 0.5, sign: "")
     }
 
+    public static func typedNumber(_ text: String) -> Double? {
+        let kept: [Character] = text.filter { "0123456789.,".contains($0) }.map { $0 == "," ? "." : $0 }
+        guard kept.contains(where: { $0.isNumber }) else { return nil }
+        let parts = kept.split(separator: ".", omittingEmptySubsequences: false).map { String($0) }
+        var whole = parts.joined()
+        if parts.count > 1, let last = parts.last, (1...2).contains(last.count) { whole = parts.dropLast().joined() + "." + last }
+        guard let v = Double(whole), v.isFinite else { return nil }
+        return v
+    }
+
+    public func typed(_ text: String, upTo available: Double? = nil) -> Double? {
+        guard let number = Currency.typedNumber(text) else { return nil }
+        let value = number * rate
+        guard let available, value > available, value - available <= rate / 2 else { return value }
+        return available
+    }
+
+    public func fieldText(_ n: Double) -> String {
+        let v = n.isFinite ? n / rate : 0
+        let whole = Int64(min(max(jsRound(v), 0), 9.0e18))
+        return whole > 0 ? String(whole) : ""
+    }
+
     public func change(_ n: Double, compact useCompact: Bool = false) -> String {
         if useCompact { return compact(n, sign: "+") }
         let v = n / rate
