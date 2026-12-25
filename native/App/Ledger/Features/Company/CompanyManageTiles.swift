@@ -6,7 +6,7 @@ import Businesses
 
 struct ManageTile: Identifiable, Equatable, Sendable {
     enum Target: Equatable, Sendable {
-        case team, sales, stock, customers, work, marketing, growth, services
+        case team, sales, stock, customers, work, marketing, growth, services, more
         case station(StationSummary)
     }
 
@@ -16,6 +16,8 @@ struct ManageTile: Identifiable, Equatable, Sendable {
     var state: String
     var warning: Bool
     var target: Target
+
+    static let more = ManageTile(id: "company-settings", icon: .more, title: "More", state: "Grow, papers, settings", warning: false, target: .more)
 }
 
 struct ManageTilesSummary: ScreenSummary {
@@ -31,10 +33,9 @@ struct ManageTilesSummary: ScreenSummary {
         var out: [ManageTile] = []
         if sections.contains(.staff) { out.append(team(e, co, page)) }
         let stations: [StationSummary] = ManageSummary.make(e, companyID: companyID).stations
-        let suppliers: Bool = stations.contains { (st: StationSummary) -> Bool in st.id == "manage-suppliers" && st.lock == nil }
         if sections.contains(.operations) {
             out.append(items(e, co, page))
-            if let days = page.stockDays, !suppliers { out.append(stock(days)) }
+            if let days = page.stockDays { out.append(stock(days)) }
         }
         out += stations.map { (st: StationSummary) -> ManageTile in
             st.id == "manage-suppliers" && st.lock == nil ? supplies(e, co, st) : station(st)
@@ -48,7 +49,7 @@ struct ManageTilesSummary: ScreenSummary {
                 out.append(ManageTile(id: "manage-work", icon: .projects, title: CompanyDetailView.workTitle(co, e), state: "", warning: false, target: .work))
             }
         }
-        return ManageTilesSummary(tiles: out.filter { !moreIDs.contains($0.id) }, more: out.filter { moreIDs.contains($0.id) })
+        return ManageTilesSummary(tiles: out.filter { !moreIDs.contains($0.id) } + [ManageTile.more], more: out.filter { moreIDs.contains($0.id) })
     }
 
     private static func supplies(_ e: GameEngine, _ co: Company, _ st: StationSummary) -> ManageTile {
@@ -56,7 +57,7 @@ struct ManageTilesSummary: ScreenSummary {
         let state: String = shortage.map { (s: SupplyShortage) -> String in
             (s.names.count == 1 ? "1 runs out " : "\(s.names.count) run out ") + (s.days < 1 ? "today" : "tomorrow")
         } ?? st.detail
-        return ManageTile(id: st.id, icon: st.icon, title: "Supplies", state: state, warning: shortage != nil, target: .station(st))
+        return ManageTile(id: st.id, icon: st.icon, title: "Suppliers", state: state, warning: shortage != nil, target: .station(st))
     }
 
     private static func team(_ e: GameEngine, _ co: Company, _ page: CompanyDashboardSummary) -> ManageTile {

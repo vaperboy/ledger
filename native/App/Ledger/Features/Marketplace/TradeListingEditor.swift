@@ -180,12 +180,17 @@ struct TradeListingEditor: View {
             }
             if let moves = businessMoves(spec) { TradeMovesList(moves: moves, forBuyer: false) }
             if let note = spec.loanNote { Text(note).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
-            figures(spec: spec, each: each, count: count, total: total, fee: fee)
+            if onSalePage {
+                saleSafety
+                saleFacts(total: total, fee: fee, tax: gainsTax(spec, total: total))
+            } else {
+                figures(spec: spec, each: each, count: count, total: total, fee: fee)
+            }
             if let reason { Text(reason).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("trade-why-not") }
         }
         .mbSheetFooter {
             if !type.isAccessibilitySize { listingLength(spec) }
-            Button(sending ? "Listing..." : (spec.isRent ? "List for \(store.unitPrice(each)) a month" : "List for \(store.unitPrice(total))")) { submit(spec, each: each, count: count) }
+            Button(sending ? "Listing..." : (onSalePage ? "Put it up for sale" : spec.isRent ? "List for \(store.unitPrice(each)) a month" : "List for \(store.unitPrice(total))")) { submit(spec, each: each, count: count) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(spec.block != nil || sending)
                 .accessibilityIdentifier("trade-list")
@@ -195,6 +200,27 @@ struct TradeListingEditor: View {
     private var isBusiness: Bool {
         if case .business = target { return true }
         return false
+    }
+
+    private var onSalePage: Bool { isBusiness && !heading }
+
+    private var saleSafety: some View {
+        MBRowStack {
+            MBRow(title: "Your team is safe", subtitle: "They keep their jobs for 90 days in the buyer's game", leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+            MBRow(title: "Money is held safely", subtitle: "Held from the buyer's bid until you sign or refuse", leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+        }
+    }
+
+    private func saleFacts(total: Double, fee: Double, tax: Double) -> some View {
+        var loan: Double = 0
+        if case .business(let id) = target {
+            loan = store.summary("trade.sell") { TradeSellSummary.make($0) }?.businesses.first { $0.companyID == id }?.loanBalance ?? 0
+        }
+        var facts: [MBPageFact] = [MBPageFact(value: store.unitPrice(fee), label: "fee")]
+        if loan > 0 { facts.append(MBPageFact(value: store.unitPrice(loan), label: "loan goes along")) }
+        if tax > 0 { facts.append(MBPageFact(value: store.unitPrice(tax), label: "capital gains tax")) }
+        facts.append(MBPageFact(value: store.unitPrice(total - fee - tax), label: "you get"))
+        return MBFactRow(facts: facts).mbCard()
     }
 
     private var hasMarketStrip: Bool {

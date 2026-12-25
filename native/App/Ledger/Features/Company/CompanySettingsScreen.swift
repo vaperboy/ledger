@@ -14,16 +14,13 @@ struct CompanySettingsScreen: View {
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID) {
             MBScroll {
-                switcher(e, co)
+                CompanyPageArt(height: 200) { CompanyBackdrop(backdropID: e.companyBackdrop(companyID: co.id), tradeID: co.type) }
+                CompanySettings(engine: e, company: co, open: { (p: CompanySettingsPage) in page = p })
                 if co.status.isLive { grow(e, co) }
-                section("Settings") {
-                    VStack(spacing: 0) {
-                        CompanySettings(engine: e, company: co, open: { (p: CompanySettingsPage) in page = p })
-                        MBFeedbackRow(place: co.name, oneLine: true)
-                    }
-                }
+                switcher(e, co)
+                MBFeedbackRow(place: co.name, oneLine: true)
             }
-            .mbScreen(title: "More", subtitle: co.name)
+            .mbScreen(title: "Settings", subtitle: co.name)
             .environment(\.mbQuietHeader, true)
             .modifier(CompanyColours(companyID: companyID))
             .companyGrowthPage(isPresented: $growthOpen, companyID: companyID)
@@ -32,7 +29,7 @@ struct CompanySettingsScreen: View {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityIdentifier("empty-companyGone")
-                .mbScreen(title: "More")
+                .mbScreen(title: "Settings")
         }
     }
 
@@ -169,13 +166,14 @@ struct CompanySettingsScreen: View {
             } else if let leaf = st.leaf {
                 store.openCompany(companyID, section: leaf)
             }
-        case .team, .sales, .stock, .customers, .work, .marketing: break
+        case .team, .sales, .stock, .customers, .work, .marketing, .more: break
         }
     }
 
     @ViewBuilder private func destination(_ p: CompanySettingsPage) -> some View {
         switch p {
         case .documents: CompanyDocumentsPage(companyID: companyID)
+        case .name: CompanyNamePage(companyID: companyID)
         case .owners: CompanyOwnersPage(companyID: companyID)
         case .manager: ManagerPage(companyID: companyID)
         case .closing: CompanyClosingPage(companyID: companyID)

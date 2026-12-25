@@ -62,7 +62,7 @@ struct CompanyLicences: View {
         }?.lines ?? []
         let shown: LicenceLine? = LicenceWords.card(lines)
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            CompanyPageArt { MBArt(.file("moment.contract")) }
+            CompanyPageArt(height: 240) { MBArt(.file("moment.contract")) }
             if lines.isEmpty {
                 MBEmptyState(drawing: .emptyLicences, title: "This business has no licences to add.")
                     .accessibilityIdentifier("empty-licences")
@@ -96,8 +96,8 @@ struct CompanyLicences: View {
             HStack(alignment: .top, spacing: MB.Space.m) {
                 Text(l.form.name).mbText(.storyTitle).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: MB.Space.s)
-                MBIconView(.licence, size: MB.Icon.m, color: MB.gain)
-                    .mbSlotWell(radius: MBRowMetrics.slot / 2)
+                MBIconView(.shield, size: MB.Icon.m * 2, color: MB.gain)
+                    .accessibilityHidden(true)
             }
             Text("\(l.form.issuer) licenses \(company.name). \(LicenceWords.unlocks(l)).")
                 .mbText(.body, color: MB.inkSoft)

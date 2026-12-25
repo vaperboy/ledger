@@ -4,6 +4,10 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 
 ## 25 Dec: approved Phone mockups, both stages (branch claude/w-m-phone, not compiled, not in a build)
 - Phone home, Inbox, message, report and pay request pages, Rankings, AirStay, Maison and private offers rebuilt. What is partly built or missing: docs/built/phone.md. A second reader's faults are fixed on the same branch (engine name clash, inbox filter and cards, private offers pages, rankings, AirStay counts).
+## 25 Dec: company pages (D115, D118, D121, D122), branch claude/w-m-company
+App not compiled, app tests not run, in no build. Details: docs/built/company.md.
+- Today, Manage, Results follow the 24 December pictures; lessons and price pages, More, company moments and assistant pages built.
+- Open for the owner: fault 57 now calls a company with a losing month "Tight" even when the loss is a one-off.
 ## 25 Dec: My look and Company look as approved (D114, D115)
 On claude/w-m-looks (engine tests on Linux; app not compiled, app tests and tours not run, in no build). Details: docs/built/looks.md.
 - Drawn logos only, any company may wear any unlocked or bought one; the Colour tab and the colour dots are gone, colours come from the banner.
