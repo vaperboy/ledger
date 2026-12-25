@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Countries
 import Property
+import Simulation
 
 struct FundProjectScreen: View {
     @State private var model: FundingModel

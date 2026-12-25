@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Property
+import Simulation
 
 struct FundingPledgeScreen: View {
     var model: FundingModel
