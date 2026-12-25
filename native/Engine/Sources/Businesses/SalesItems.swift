@@ -56,8 +56,8 @@ public enum SalesItems {
     }
 
     public static func helper(_ s: GameState, _ co: Company) -> PriceSetter {
-        if RoleEffects.filled(s, co, NewItemOptions.advisorRole) { return .advisor }
         if let m = co.managerID { return .manager(name: s.people[m]?.name ?? "Manager") }
+        if RoleEffects.filled(s, co, NewItemOptions.advisorRole) { return .advisor }
         return .owner
     }
 

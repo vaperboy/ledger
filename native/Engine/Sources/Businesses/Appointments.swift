@@ -59,6 +59,7 @@ public enum Appointments {
         n.employerID = s.companies[ci].id
         n.set("asst", true)
         s.people[n.id] = n
+        FaceBook.assign(personID: n.id, countryCode: s.companies[ci].countryCode, style: .suit, state: &s)
         s.companies[ci].set(CompanyKey.assistant, .object(["npc": .number(Double(n.id)), "wage": .number(d["wage"].double), "duties": .array([]), "w0": .number(Double(s.week))]))
         s.note("\(n.name) is now assistant manager of \(s.companies[ci].name).", tone: "good", companyID: s.companies[ci].id)
     }

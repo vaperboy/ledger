@@ -90,7 +90,14 @@ enum HireWords {
 
     static func first(_ name: String) -> String { name.split(separator: " ").first.map(String.init) ?? name }
 
-    static func hours(_ h: Double) -> String { String(format: "%g", (h * 10).rounded() / 10) + " hours a week" }
+    static func hoursNumber(_ h: Double) -> String { String(format: "%g", (h * 10).rounded() / 10) }
+
+    static func hours(_ h: Double) -> String { hoursNumber(h) + " hours a week" }
+
+    static func tenure(_ weeks: Int) -> String {
+        if weeks <= 0 { return "started this week" }
+        return weeks >= 52 ? String(format: "%.1f years here", Double(weeks) / 52) : "\(weeksText(weeks)) here"
+    }
 
     static func percentText(_ p: Double) -> String { Figures.percentPoints(p, decimals: 1) }
 

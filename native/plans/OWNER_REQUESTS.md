@@ -36,6 +36,61 @@ On claude/w-r-services-suppliers (engine tests run, app not compiled, in no buil
 14. Warehouse promised cheaper accounting hours: only goods count.
 15. Warehouse total too high: service hours are no longer in it.
 16. Decimals on monthly totals: whole money.
+## 25 Dec: the owner's newest screenshots, package staff-facts
+On claude/w-p-staff-facts (not on main, engine tests run on Linux, app not compiled, in no build). Fault numbers as in the package brief.
+- 1. No face: faces given at hiring and on load.
+- 2. Pay against mood: skill figure shown, one sentence.
+- 3. Underpaid note and mood use one gap.
+- 4. 38 h against 37.5: one hours format.
+- 5. "0 weeks here. New this month": "started this week".
+- 6. Mood word shown, reason under the bar.
+- 7. Course at top skill: "little to gain".
+- 8. Full report has its own icon.
+- 9. Two back controls: one, the header arrow.
+- 10. Course page titled.
+- 11. Course page shows skill, chances and warning; opening in place waits for an owner picture.
+- 12. Course at 5 of 5: said; Pay off at 100.
+- 13. Course odds spelled out.
+- 14. Single course preselected, warning and Pay at once.
+- 15. Selection bar no longer covers text.
+- 16. Left edges line up (link gone).
+- 17. Full price on the Pay button.
+- 18. Failed course no longer good news, one full stop.
+- 19. Poaching said in the result.
+- 20. Manager keeps setting prices beside an advisor duty.
+- 21. Duty someone already does is marked; own job left out.
+- 22. Accountant and Cleaner say they add up.
+- 23. Safety check words.
+- 24. Front door words.
+- 25. Marketer 20 hour rule said.
+- 26. "No extra pay. One extra job per person.".
+- 27. Duty page titled.
+- 28. Duty page: one back control.
+- 29. Duty dividers aligned.
+- 30. Duty icons.
+- 31. Duty page filled at the top.
+- 32. Duty messages true.
+- 33. Leaving person: duty warning.
+- 34. Contract header sentence gone, history title "Hired".
+- 35. Pay shown on contract page.
+- 36. "more/less than the city average pay".
+- 37. Pay statements agree.
+- 38. "No raise yet" for a new hire.
+- 39. Real raise week, "This week", "1 week".
+- 40. One hours format on the contract page.
+- 41. History under its own title.
+- 42. Contract page: one back control.
+- 43. Written warning asks first.
+- 44. Notice words.
+- 45. Contract page values as large as titles; grouped layout waits for an owner picture.
+- 46. One three-way verdict: chip, row, sentence.
+- 47. "Someone this good usually gets more".
+- 48. Heading says how they feel.
+- 49. Skill shows "5 of 5" only; rows renamed.
+- 50. Work report says after 4 weeks.
+- 51. "How they are doing" titled.
+- 52. One back control on that page.
+- 53. Indented "Profile" link gone.
 ## Builds on TestFlight (contents checked)
 - 25 Dec 2026, 12:06 UTC: the live server holds the migrations of build 76's commit (next-build 9f51607cf): 291 files, the highest is 0516_city_surveys. Applied by run 51779261043 on claude/w-go-live-76 after the server tests, a proven backup (kept 90 days) and a trial on the live data that was rolled back; six functions deployed (send-push, admob-ssv, store-purchase, store-notify, apple-revoke, attest); the invite function was left as it is because its page is not online. No file after 0516 is applied to the live server. Every later migration is numbered above 0516: on next-build 0485_place_looks, 0495_museum_likes and 0502_warehouse_floor_area are now 0517, 0518 and 0519, 0497_company_first_seen is 0569, and 0516 carries its live name again (it had been renamed 0516_city_raw_goods_land, same content). Rows that say 0485, 0495, 0497 or 0502 mean these files. The server workflow on next-build now tries the new migrations on the live database inside a rolled-back transaction before it applies them (taken from claude/w-go-live-76).
 - 25 Dec 2026, owner (D111, every paid product reviewed in five stages), built on claude/w-v-plans and joined into next-build (app not compiled, in no build; migrations 0566 to 0568, numbered 0560 to 0562 on the branch, not applied to the live server; the products are not changed in App Store Connect): Plus 4.99 a month or 39.99 a year with 60 gold a month; Pro once is Plus for life with 500 gold; Pro yearly is no longer sold; the Founder's Edition gives Plus for life, 2,500 gold and the Founders wall; a 0.99 starter pack is the first offer; a 99.99 gold pack; the first purchase of each pack size is doubled; seasons last 90 days from 1 Jan 2027; the three Stats charts are free; plan holders double once a real week without an ad; bought money does not count in the friends' race; 2 gold per ad for supporters; 300 premium gold a season; the owner can change the season start in Admin. Still open: no screen lets a player wear the Plus or gilded profile icon. The 13 products and the owner's App Store Connect steps: docs/appstore/purchases.md and docs/appstore/checklist.md.
