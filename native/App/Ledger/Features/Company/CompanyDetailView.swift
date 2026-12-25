@@ -41,6 +41,7 @@ struct CompanyDetailView: View {
     private static let manageAir: CGFloat = 24
 
     @Environment(GameStore.self) var store
+    @Environment(\.mbTabActive) private var tabActive
     var companyID: Int
     var part: String? = nil
     @State private var segment: CompanyTab
@@ -65,7 +66,7 @@ struct CompanyDetailView: View {
 
     var body: some View {
         if let e = store.engine {
-            let summary: CompanyPageSummary = store.summary("company.\(companyID)") { (engine: GameEngine) -> CompanyPageSummary in
+            let summary: CompanyPageSummary = store.summary("company.\(companyID)", live: tabActive) { (engine: GameEngine) -> CompanyPageSummary in
                 CompanyPageSummary.make(engine, companyID: companyID)
             } ?? CompanyPageSummary.make(e, companyID: companyID)
             if !summary.exists {
@@ -118,6 +119,7 @@ struct CompanyDetailView: View {
                 VStack(alignment: .leading, spacing: MB.Space.gutter) {
                     content(current, co, e, summary)
                 }
+                .mbSectionSlide(current, in: tabs, spacing: MB.Space.gutter)
             }
             .padding(.horizontal, MB.Space.page)
             .padding(.bottom, MB.Space.xl)
@@ -335,8 +337,8 @@ struct CompanyDetailView: View {
 
     private func tiles(_ co: Company, _ e: GameEngine) -> some View {
         let id: Int = co.id
-        let summary: ManageTilesSummary = store.summary("manageTiles.\(id)") { (engine: GameEngine) -> ManageTilesSummary in
-            ManageTilesSummary.make(engine, companyID: id, page: store.summary("coDashboard\(id)") { (held: GameEngine) -> CompanyDashboardSummary in
+        let summary: ManageTilesSummary = store.summary("manageTiles.\(id)", live: tabActive) { (engine: GameEngine) -> ManageTilesSummary in
+            ManageTilesSummary.make(engine, companyID: id, page: store.summary("coDashboard\(id)", live: tabActive) { (held: GameEngine) -> CompanyDashboardSummary in
                 CompanyDashboardSummary.make(held, companyID: id, team: store.teamOverviewNow)
             })
         } ?? ManageTilesSummary.make(e, companyID: id)
@@ -407,11 +409,14 @@ struct CompanyDetailView: View {
         let current: SalesPart = parts.contains(salesPart) ? salesPart : .sales
         MBSegmented(selection: $salesPart, items: parts, title: { (p: SalesPart) -> String in title(p, summary) }, style: .tabs,
                     label: "Sales sections", identifier: { (p: SalesPart) -> String in "sales-part-" + p.rawValue })
-        switch current {
-        case .sales: CompanySales(engine: e, company: co)
-        case .work: CompanyProjectsPage(engine: e, company: co)
-        case .customers: CompanyCustomers(engine: e, company: co).coachAnchor(.customersPage)
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            switch current {
+            case .sales: CompanySales(engine: e, company: co)
+            case .work: CompanyProjectsPage(engine: e, company: co)
+            case .customers: CompanyCustomers(engine: e, company: co).coachAnchor(.customersPage)
+            }
         }
+        .mbSectionSlide(current, in: parts, spacing: MB.Space.gutter)
     }
 
     private func title(_ part: SalesPart, _ summary: CompanyPageSummary) -> String {

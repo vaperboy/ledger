@@ -36,6 +36,7 @@ enum BuildRootSheet: String, Identifiable {
 
 struct BuildRootScreen: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.mbTabActive) private var tabActive
     @State private var sheet: BuildRootSheet?
     @State private var listed = false
     @State private var cityID = ""
@@ -43,7 +44,7 @@ struct BuildRootScreen: View {
     @State private var filter: PropertyFilter = .all
 
     var body: some View {
-        let summary: BuildRootSummary = store.summary("build.root") { (e: GameEngine) -> BuildRootSummary in BuildRootSummary.make(e) } ?? BuildRootSummary()
+        let summary: BuildRootSummary = store.summary("build.root", live: tabActive) { (e: GameEngine) -> BuildRootSummary in BuildRootSummary.make(e) } ?? BuildRootSummary()
         Group {
             if listed && !summary.isEmpty {
                 BuildPropertyList(summary: summary, filter: $filter, showMap: { listed = false }, crew: { sheet = .crew })

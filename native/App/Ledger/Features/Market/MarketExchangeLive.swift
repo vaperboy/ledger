@@ -146,6 +146,7 @@ struct LiveListingCard: View {
 }
 
 struct ExchangeLivePage: View {
+    @Environment(\.mbTabActive) private var tabActive
     @Environment(GameStore.self) var store
     @ObservedObject var model: ExchangeLiveModel
     var open: (MarketRoute) -> Void
@@ -164,8 +165,8 @@ struct ExchangeLivePage: View {
                     content(e)
                 }
             }
-            .task {
-                while !Task.isCancelled {
+            .task(id: tabActive) {
+                while tabActive && !Task.isCancelled {
                     await model.refresh()
                     try? await Task.sleep(nanoseconds: 15_000_000_000)
                 }
