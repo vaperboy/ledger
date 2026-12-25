@@ -124,18 +124,9 @@ struct WorkerProfileSummary: ScreenSummary {
 
     var pronoun: PeoplePronoun { female ? .she : .he }
 
-    static func headline(first: String, leaving: Bool, topic: String?, underpaid: Bool, problem: Bool, mood: String, well: Bool = false) -> String {
-        if leaving { return "\(first) is leaving" }
-        if underpaid || topic == "pay rise" { return "\(first) wants more pay" }
-        if let topic { return "\(first) has asked about \(topic)" }
-        if problem { return "\(first) has a problem" }
-        switch mood {
-        case "Unhappy": return "\(first) is unhappy"
-        case "Mixed": return "\(first) has mixed feelings"
-        case "Leaving": return "\(first) is leaving"
-        default: return well ? "\(first) does well" : "\(first) is doing fine"
-        }
-    }
+    static func requestTitle(_ first: String) -> String { "\(first) would like more pay" }
+
+    static func moodLabel(_ word: String, wantsPay: Bool) -> String { wantsPay ? "Wants more pay" : word }
 
     static func doingTitle(first: String, weeksLeft: Int, waits: Bool, mood: String, verdict: WorkVerdict, _ p: PeoplePronoun) -> String {
         if weeksLeft > 0 { return "\(first) leaves in \(HireWords.weeksText(weeksLeft))" }
@@ -605,23 +596,68 @@ struct WorkerProfileBody: View {
     }
 
     private func content(_ s: WorkerProfileSummary, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
+        let asking: Bool = s.requestTopic == "pay rise" && !s.onNotice
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
             PeopleCutout(face: faceName, name: s.name, height: 240, leaving: s.onNotice)
-            PeopleHeadline(title: WorkerProfileSummary.headline(first: s.firstName, leaving: s.onNotice, topic: s.requestTopic, underpaid: s.underpaid,
-                                                               problem: s.problemText != nil, mood: s.moodWord, well: s.verdict == .better),
-                           line: subline(s))
-            PeopleFigures(figures: figures(s, cur))
+            PeopleHeadline(title: asking ? WorkerProfileSummary.requestTitle(s.firstName) : s.firstName, line: subline(s))
+            PeopleFigures(figures: asking ? requestFigures(s, cur) : figures(s, cur))
             if let line = s.noticeLine { Text(line).mbText(.body, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
             if let line = s.problemText { Text(line).mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
+            moodBar(s)
             if let says = s.says { PeopleSays(text: says, name: s.firstName) }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: MB.Space.s) { mainButtons }
-                VStack(spacing: MB.Space.s) { mainButtons }
+            if !asking {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: MB.Space.s) { mainButtons }
+                    VStack(spacing: MB.Space.s) { mainButtons }
+                }
             }
             if !s.openPromises.isEmpty || !s.brokenPromises.isEmpty { promises(s) }
-            rows(s)
+            if asking { requestRows(s, cur) } else { rows(s) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func moodBar(_ s: WorkerProfileSummary) -> some View {
+        let tint: Color = s.moodWord == "Leaving" ? MB.loss : (s.moodWord == "Happy" || s.moodWord == "Content" ? MB.gain : MB.caution)
+        let word: String = WorkerProfileSummary.moodLabel(s.moodWord, wantsPay: s.underpaid || s.requestTopic == "pay rise")
+        return Button { MBHaptics.play(.tick); onStep(.doing) } label: {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    Text("Mood").mbText(.body)
+                    Spacer(minLength: MB.Space.s)
+                    Text(word).mbText(.name)
+                    MBIconView(.chevron, size: 14, color: MB.inkFaint)
+                }
+                MBProgressBar(fraction: s.mood ?? 0, tint: tint, height: 6)
+            }
+            .frame(minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Mood, \(word). How \(s.pronoun.subject) is doing")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("worker-doing")
+    }
+
+    private func requestFigures(_ s: WorkerProfileSummary, _ cur: Currency) -> [PeopleFigure] {
+        var out: [PeopleFigure] = [PeopleFigure(id: "worker-pay", value: cur.amount(s.monthlyWage), caption: "a month", tint: MB.caution)]
+        if let city = s.cityPay { out.append(PeopleFigure(id: "worker-city", value: cur.amount(city), caption: "city average")) }
+        return out
+    }
+
+    private func requestRows(_ s: WorkerProfileSummary, _ cur: Currency) -> some View {
+        MBRowStack(inset: 0) {
+            PeopleLink(icon: nil, title: "Raise \(s.pronoun.owner) pay", note: s.fairPay.map { "People this good get \(cur.amount($0))" } ?? "Hear what \(s.pronoun.subject) asks",
+                       id: "worker-raise", action: onRaise)
+            if let c = s.courses.first {
+                PeopleLink(icon: nil, title: "Send \(s.pronoun.object) on a course", value: cur.amount(c.cost), note: c.name, id: "worker-duty") { onStep(.course) }
+            }
+            PeopleLink(icon: nil, title: "Talk about it", note: "Hours, promises, notice", id: "worker-discuss", action: onDiscuss)
+            PeopleLink(icon: nil, title: "Let \(s.pronoun.object) go", note: WorkerProfileSummary.weeksWords(s.noticeFromYou) + " notice", id: "worker-details") { onStep(.record) }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("worker-more")
     }
 
     private func subline(_ s: WorkerProfileSummary) -> String {
@@ -649,14 +685,13 @@ struct WorkerProfileBody: View {
     private func rows(_ s: WorkerProfileSummary) -> some View {
         MBRowStack {
             if s.duties.count > 1 || !s.courses.isEmpty {
-                PeopleLink(icon: .projects, title: "Course or extra duty", value: s.dutyName ?? "None now", id: "worker-duty") {
-                    onStep(s.duties.count > 1 ? .duty : .course)
+                PeopleLink(icon: .chartUp, title: s.courses.isEmpty ? "Give an extra duty" : "Send on a course", value: s.dutyName ?? "",
+                           note: s.courses.isEmpty ? "No extra pay" : "Or give an extra duty", id: "worker-duty") {
+                    onStep(s.courses.isEmpty ? .duty : .course)
                 }
             }
-            PeopleLink(icon: .document, title: "Contract and warnings",
-                       value: s.warnings == 0 ? "No warnings" : s.warnings == 1 ? "1 warning" : "\(s.warnings) warnings", id: "worker-details") { onStep(.record) }
-            PeopleLink(icon: .chartUp, title: "How \(s.pronoun.subject) is doing", value: s.moodWord, id: "worker-doing") { onStep(.doing) }
-            PeopleLink(icon: .eye, title: "Full report", value: "What comes next", id: "worker-report") { onStep(.report) }
+            PeopleLink(icon: .document, title: "Contract and warnings", note: s.contractLine, id: "worker-details") { onStep(.record) }
+            PeopleLink(icon: .eye, title: "Full report", note: "What comes next", id: "worker-report") { onStep(.report) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("worker-more")

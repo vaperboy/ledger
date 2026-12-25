@@ -20,6 +20,7 @@ struct ManagerSheetSummary: ScreenSummary {
     var wrongType: Bool
     var advisory: Bool
     var fee: Double
+    var since: String = ""
 }
 
 struct ManagerPage: View {
@@ -154,7 +155,8 @@ struct ManagerPage: View {
                                    notice: notice.isNull ? nil : notice["w"].int, desk: e.managerDesk(companyID: id),
                                    wrongType: m.map { (p: Person) -> Bool in bd.map { p.str("mtype") != $0.managerType } ?? false } ?? false,
                                    advisory: !(e.boardKey(companyID: id).map { (k: String) -> Bool in e.boardIsActive(key: k) } ?? false),
-                                   fee: ManagerModel.searchFee(currency: cur))
+                                   fee: ManagerModel.searchFee(currency: cur),
+                                   since: co.value(CompanyKey.managerStartWeek).isNull ? "" : GameCalendar.dateString(week: co.int(CompanyKey.managerStartWeek), dayOffset: 0))
     }
 
     @ViewBuilder private var mainPage: some View {
@@ -172,15 +174,7 @@ struct ManagerPage: View {
     }
 
     @ViewBuilder private func manage(_ s: ManagerSheetSummary, _ desk: ManagerDesk, _ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
-        PeopleCutout(face: s.face, name: s.managerName, height: 210, leaving: s.notice != nil)
-            .overlay(alignment: .topTrailing) {
-                if !desk.managerLine.isEmpty {
-                    PeopleSays(text: desk.managerLine, name: s.firstName)
-                        .frame(maxWidth: 190)
-                        .padding(.top, MB.Space.xl)
-                        .accessibilityIdentifier("manager-line")
-                }
-            }
+        PeopleCutout(face: s.face, name: s.managerName, height: 230, leaving: s.notice != nil)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("manager-header")
         headline(s, desk)
@@ -192,20 +186,25 @@ struct ManagerPage: View {
                 .fixedSize(horizontal: false, vertical: true)
             SuccessorSection(engine: e, company: co)
         }
-        if desk.asks.isEmpty {
-            PeopleWideButton(title: "Talk to \(s.firstName)", id: "manager-talk") { page = .direction }
-        } else {
-            PeopleWideButton(title: "Answer \(s.firstName)", id: "manager-answer") { page = .talk }
-        }
-        MBRowStack {
-            PeopleLink(icon: .list, title: "What \(s.firstName) did", value: desk.actions.isEmpty ? "Nothing yet" : desk.actions.count.countText("thing"), id: "manager-did") { page = .did }
-            PeopleLink(icon: .settings, title: "What \(s.firstName) may decide", value: desk.authority.title, id: "manager-free") { page = .free }
-            PeopleLink(icon: .bank, title: "Pay and bonus", value: cur.amount(s.wage) + " a month", id: "manager-pay-talk") { openPay(nil) }
-            PeopleLink(icon: .calendar, title: "Meet \(s.firstName)", value: ManagerMeeting.detail(e, companyID), id: "manager-meet") {
+        rows(s, desk, e, cur)
+    }
+
+    private func rows(_ s: ManagerSheetSummary, _ desk: ManagerDesk, _ e: GameEngine, _ cur: Currency) -> some View {
+        let p: PeoplePronoun = PeoplePronoun.of(face: s.face, name: s.managerName)
+        return MBRowStack(inset: 0) {
+            if let ask = desk.asks.first {
+                PeopleLink(icon: nil, title: "Answer \(p.object)", value: "\(desk.asks.count)", note: ask.title, id: "manager-answer") { page = .talk }
+            }
+            PeopleLink(icon: nil, title: "What \(p.subject) did", note: desk.actions.isEmpty ? "Nothing yet" : desk.actions.count.countText("thing"), id: "manager-did") { page = .did }
+            PeopleLink(icon: nil, title: "How free \(p.subject) is", note: desk.authority.title, id: "manager-free") { page = .free }
+            PeopleLink(icon: nil, title: "What \(p.subject) goes for", note: Self.aims.first { $0.direction == desk.direction }?.title ?? "", id: "manager-talk") { page = .direction }
+            PeopleLink(icon: nil, title: "Pay and bonus", note: cur.amount(s.wage) + " a month", id: "manager-pay-talk") { openPay(nil) }
+            PeopleLink(icon: nil, title: "Meet \(s.firstName)", note: ManagerMeeting.detail(e, companyID), id: "manager-meet") {
                 if ManagerMeeting.hold(store, companyID, s.firstName) { page = .meeting }
             }
-            PeopleLink(icon: .document, title: "Report on \(s.firstName)", value: "How they are doing", id: "manager-report") { page = .report }
-            PeopleLink(icon: .personMinus, title: s.advisory ? "Dismiss \(s.firstName)" : "Put it to the vote", danger: true, id: "manager-dismiss") { page = .dismissal }
+            PeopleLink(icon: nil, title: "Report on \(s.firstName)", note: "How \(p.subject) is doing", id: "manager-report") { page = .report }
+            PeopleLink(icon: nil, title: s.advisory ? "Dismiss \(s.firstName)" : "Put it to the vote", note: s.advisory ? "Notice and severance" : "A vote by shares",
+                       danger: true, id: "manager-dismiss") { page = .dismissal }
         }
     }
 
@@ -232,16 +231,14 @@ struct ManagerPage: View {
     }
 
     private func headline(_ s: ManagerSheetSummary, _ desk: ManagerDesk) -> some View {
-        let losing: Bool = desk.targets.contains { (t: ManagerDesk.Target) -> Bool in t.id == "profit" && t.now < 0 }
         let title: String
         let line: String
         if let w = s.notice {
             title = "\(s.firstName) is leaving"
             line = "Leaves on \(GameCalendar.dateString(week: w, dayOffset: 0))."
         } else {
-            title = !desk.onTrack ? Self.missWords(desk) ?? "Behind target." : losing ? "On target, still losing money." : "Good week."
-            line = desk.asks.isEmpty ? "No question for you to answer today."
-                : desk.asks.count == 1 ? "One question for you." : "\(desk.asks.count) questions for you."
+            title = Self.headline(desk, questions: desk.asks.count)
+            line = "\(s.firstName) runs \(s.companyName)" + (s.since.isEmpty ? "." : " since \(s.since).")
         }
         return PeopleHeadline(title: title, line: line)
             .accessibilityElement(children: .combine)
@@ -398,7 +395,8 @@ struct ManagerPage: View {
     @ViewBuilder private func direction(_ desk: ManagerDesk, _ cid: Int) -> some View {
         HStack(alignment: .center, spacing: MB.Space.m) {
             PeopleRoundFace(face: summary?.face, name: summary?.managerName ?? "")
-            PeopleSays(text: "What should I go for?", name: summary?.firstName ?? "")
+            PeopleSays(text: desk.managerLine.isEmpty ? "What should I go for?" : desk.managerLine + " What should I go for?", name: summary?.firstName ?? "")
+                .accessibilityIdentifier("manager-line")
         }
         Text("You decide. You can change it any day.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         MBRowStack {
@@ -708,7 +706,7 @@ struct ManagerPage: View {
     private func search(_ cid: Int, _ fee: String) {
         if let list = store.act({ $0.searchManagers(companyID: cid) }) ?? nil {
             shownCandidate = 0
-            store.show("\(list.count.countText("candidate")) found. Search paid: \(fee).", tone: "n")
+            store.show("\(list.count.countText("person", plural: "people")) applied. Search paid: \(fee).", tone: "n")
         } else {
             MBHaptics.play(.refuse)
             store.show("Not enough cash for the search (\(fee)).", tone: "warn")
@@ -742,42 +740,33 @@ struct ManagerPage: View {
     @ViewBuilder private func candidates(_ people: [Person], _ s: ManagerSheetSummary, _ e: GameEngine, _ co: Company, _ cur: Currency, _ fee: String) -> some View {
         let at: Int = min(max(shownCandidate, 0), people.count - 1)
         let p: Person = people[at]
-        let next: Person? = people.count > 1 ? people[(at + 1) % people.count] : nil
         let facts = candidateFacts(e, p, s, co.id)
         let first: String = Self.firstName(p.name)
-        ZStack(alignment: .trailing) {
-            if let next {
-                PeopleCutout(face: next.faceKey, name: next.name, height: 200)
-                    .offset(x: 150)
-                    .opacity(0.6)
-                    .accessibilityHidden(true)
-            }
-            PeopleCutout(face: p.faceKey, name: p.name, height: 250)
-        }
-        .frame(maxWidth: .infinity)
-        .clipped()
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 30).onEnded { (g: DragGesture.Value) in
-            guard abs(g.translation.width) > abs(g.translation.height) else { return }
-            turn(g.translation.width < 0 ? 1 : -1, people.count)
-        })
-        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-            Text(p.name).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("manager-candidate-\(p.id)")
-            Spacer(minLength: MB.Space.s)
-            if people.count > 1 {
-                Button { turn(1, people.count) } label: {
-                    HStack(spacing: MB.Space.xs) {
-                        Text("\(at + 1) of \(people.count)").mbText(.caption, color: MB.inkSoft)
-                        MBIconView(.chevron, size: 14, color: MB.inkFaint)
+        PeopleCutout(face: p.faceKey, name: p.name, height: 250)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 30).onEnded { (g: DragGesture.Value) in
+                guard abs(g.translation.width) > abs(g.translation.height) else { return }
+                turn(g.translation.width < 0 ? 1 : -1, people.count)
+            })
+        if people.count > 1 {
+            HStack(spacing: MB.Space.s) {
+                ForEach(Array(people.enumerated()), id: \.element.id) { index, other in
+                    Button {
+                        MBHaptics.play(.select)
+                        withAnimation(MBMotion.enter) { shownCandidate = index }
+                    } label: {
+                        MBPortrait(face: other.faceKey.map { MBArtKey.face($0) }, name: other.name, mood: nil, size: .m, label: other.name, ring: .none)
+                            .padding(MB.Space.xxs)
+                            .overlay(Circle().strokeBorder(index == at ? MB.brass : Color.clear, lineWidth: 2))
                     }
-                    .frame(minHeight: MB.Space.touch)
-                    .contentShape(Rectangle())
+                    .buttonStyle(MBPressStyle())
+                    .accessibilityAddTraits(index == at ? .isSelected : [])
+                    .accessibilityIdentifier("manager-candidate-face-\(index)")
                 }
-                .buttonStyle(MBPressStyle())
-                .accessibilityIdentifier("manager-candidate-next")
             }
         }
+        Text(p.name).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("manager-candidate-\(p.id)")
         Text("Aged \(p.age). \(p.str("resume"))").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         PeopleFigures(figures: [
             PeopleFigure(id: "manager-candidate-ask", value: cur.amount(facts.ask), caption: "asks a month"),
@@ -789,7 +778,7 @@ struct ManagerPage: View {
             Text(warning).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("manager-warning")
         }
-        PeopleWideButton(title: "Offer \(first) the job", id: "hire-talk-terms") { talkRequest = facts.request }
+        PeopleWideButton(title: "Talk to \(first)", id: "hire-talk-terms") { talkRequest = facts.request }
         MBRowStack {
             PeopleLink(icon: .eye, title: "Check \(first)", value: "Questions, trial, references", id: "manager-candidate-check") { page = .candidate(p.id) }
             PeopleLink(icon: .magnifier, title: "Search again", value: fee, id: "manager-search") { search(co.id, fee) }

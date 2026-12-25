@@ -9,8 +9,9 @@ final class PeoplePagesBuildTests: XCTestCase {
     }
 
     func testThePersonPageSaysWhatIsWrong() {
-        XCTAssertEqual(WorkerProfileSummary.headline(first: "H\u{00E5}kon", leaving: false, topic: nil, underpaid: true, problem: false, mood: "Unhappy"), "H\u{00E5}kon wants more pay")
-        XCTAssertEqual(WorkerProfileSummary.headline(first: "H\u{00E5}kon", leaving: false, topic: nil, underpaid: false, problem: false, mood: "Happy"), "H\u{00E5}kon is doing fine")
+        XCTAssertEqual(WorkerProfileSummary.requestTitle("H\u{00E5}kon"), "H\u{00E5}kon would like more pay")
+        XCTAssertEqual(WorkerProfileSummary.moodLabel("Unhappy", wantsPay: true), "Wants more pay")
+        XCTAssertEqual(WorkerProfileSummary.moodLabel("Happy", wantsPay: false), "Happy")
         XCTAssertEqual(WorkerProfileSummary.line(role: "Tutor", weeks: 0, underpaid: true, duty: nil), "Tutor, new this week. Top tutors earn more.")
     }
 
