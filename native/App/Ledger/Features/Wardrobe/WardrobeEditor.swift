@@ -13,7 +13,7 @@ struct LookTick: View {
     var body: some View {
         ZStack {
             Circle().fill(MB.ink)
-            Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(MBInk(MB.ground))
+            MBIconView(.check, size: 12, color: MB.ground)
         }
         .frame(width: 20, height: 20)
         .accessibilityHidden(true)

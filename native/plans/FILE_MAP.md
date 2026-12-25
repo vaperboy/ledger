@@ -92,7 +92,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Ads (rewarded, one a week) | system | 5 | 0 | 4 | 0 |
 | World: elections, president | system | 14 | 0 | 3 | 0 |
 | My look | screen | 1 | 0 | 0 | 0 |
-| Company look | screen | 3 | 0 | 0 | 0 |
+| Company look | screen | 3 | 0 | 0 | 1 |
 | Country economy page | screen | 0 | 0 | 0 | 0 |
 | Trade between countries | screen | 0 | 0 | 2 | 0 |
 
@@ -741,6 +741,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Company look (screen)
 - Screens and app logic:
   - `A:Features/Wardrobe/`: CompanyLookModel, CompanyLookPage, CompanyLookPages
+- Tours: FeatureToursWardrobe
 
 ### Country economy page (screen)
 - No files.
