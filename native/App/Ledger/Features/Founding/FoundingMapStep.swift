@@ -8,6 +8,7 @@ struct FoundingMapPage: View {
     static let pickArea: CGFloat = 220
 
     @Environment(GameStore.self) private var store
+    @State private var choosingCity = false
     var need: CityPlaceNeed
     var tradeID: String
     var size: Double
@@ -15,11 +16,15 @@ struct FoundingMapPage: View {
     var back: () -> Void
     var asList: () -> Void
     var headline = "Places that fit you"
+    var city = ""
+    var cities: [CityChoice] = []
+    var pickCity: (String) -> Void = { _ in }
 
     var body: some View {
         VStack(spacing: 0) {
             if store.tutorialStep?.isFounding == true { Color.clear.frame(height: Self.coachRoom) }
             header
+            if choosingCity { cityRow }
             CityPlacePicker(need: need) { (choice: CityPlaceChoice) in pick(choice) }
                 .overlay(alignment: .bottom) {
                     Color.clear
@@ -35,6 +40,20 @@ struct FoundingMapPage: View {
         .navigationBarBackButtonHidden(true)
     }
 
+    private var cityRow: some View {
+        WrapRow(spacing: MB.Space.s) {
+            ForEach(cities.filter(\.choosable)) { (c: CityChoice) in
+                MBChip(title: c.name, isSelected: c.name == city) {
+                    choosingCity = false
+                    pickCity(c.id)
+                }
+                .accessibilityIdentifier("founding-map-city-" + c.id)
+            }
+        }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.bottom, MB.Space.xs)
+    }
+
     private var header: some View {
         HStack(spacing: MB.Space.s) {
             MBRoundButton(icon: .back, label: "Back", size: 32) { back() }
@@ -43,6 +62,21 @@ struct FoundingMapPage: View {
             Text("Pick a place").mbText(.name, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
             Spacer(minLength: MB.Space.s)
             Text(FoundCompanyScreen.stepLine(.place)).mbText(.caption, color: MB.inkSoft)
+            if !cities.isEmpty {
+                Button {
+                    MBHaptics.play(.tick)
+                    choosingCity.toggle()
+                } label: {
+                    HStack(spacing: MB.Space.xxs) {
+                        Text(city).mbText(.buttonS, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
+                        MBIconView(.chevronUpChevronDown, size: MB.Icon.s, color: MB.ink)
+                    }
+                    .frame(minHeight: MB.Space.touch)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("founding-map-city")
+            }
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.xs)
@@ -102,7 +136,10 @@ extension FoundCompanyScreen {
                                 withAnimation(MBMotion.enter) { step = .about }
                             },
                             asList: { onMap = false },
-                            headline: mapHeadline)
+                            headline: mapHeadline,
+                            city: summary?.cityName ?? "",
+                            cities: summary?.cities ?? [],
+                            pickCity: { (id: String) in pickCity(id) })
         }
     }
 }

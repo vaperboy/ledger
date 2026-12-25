@@ -21,6 +21,10 @@ enum TradeListWords {
         return "You have \(cash). Prices are for \(city)."
     }
 
+    static func loading(_ trades: [TradeChoice]) -> Bool {
+        trades.contains { $0.choosable } && !trades.contains { $0.payback != nil }
+    }
+
     static func demand(_ level: CityMarket.DemandLevel) -> String {
         switch level {
         case .high: return "Many want it"
@@ -92,7 +96,7 @@ extension FoundCompanyScreen {
 
     @ViewBuilder private func everyTrade(_ s: FoundCompanySummary) -> some View {
         let list: [TradeChoice] = matching(s)
-        let loading: Bool = !s.trades.contains { $0.payback != nil }
+        let loading: Bool = TradeListWords.loading(s.trades)
         CityPageHeading(title: TradeListWords.headline(total: list.count, fits: list.filter(\.choosable).count, sector: sector, loading: loading, city: s.cityName, nothing: list.isEmpty),
                         text: TradeListWords.line(query: query, sector: sector, loading: loading, cash: s.currency.amount(s.cash), city: s.cityName, nothing: list.isEmpty))
         HStack(spacing: MB.Space.s) {

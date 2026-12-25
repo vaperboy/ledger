@@ -65,11 +65,39 @@ struct CampaignWeekBars: View {
     }
 }
 
+struct CampaignStage: View {
+    var headline: String
+    var face: CampaignFace
+    var colour: Int
+    var backdropID: String
+
+    var body: some View {
+        CampaignPoster(headline: headline, face: face, colour: colour, height: 240)
+            .frame(maxWidth: 240)
+            .padding(MB.Space.m)
+            .frame(maxWidth: .infinity)
+            .background {
+                CompanyBackdrop(backdropID: backdropID, tradeID: face.tradeID, still: true)
+                    .accessibilityHidden(true)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+    }
+}
+
+enum CampaignWords {
+    static func marked(_ line: String, amount: String, tone: Color) -> AttributedString {
+        var out = AttributedString(line)
+        if let range = out.range(of: amount) { out[range].foregroundColor = tone }
+        return out
+    }
+}
+
 struct CampaignRunning: View {
     var campaign: Agencies.Campaign
     var week: Int
     var currency: Currency
     var face: CampaignFace
+    var backdropID: String
     var channels: [String]
     var weekly: Double
     var daysToNumbers: Int
@@ -87,7 +115,7 @@ struct CampaignRunning: View {
     }
 
     static func firstNumbers(inDays days: Int) -> String {
-        days <= 1 ? "The first numbers come tomorrow." : "The first numbers come in \(days) days."
+        days <= 1 ? "The first numbers come tomorrow." : "The first numbers come when this week is over."
     }
 
     static func extendTitle(_ weekly: String) -> String { "One more week, \(weekly)" }
@@ -96,12 +124,13 @@ struct CampaignRunning: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
+            CampaignStage(headline: campaign.headline, face: face, colour: campaign.colour, backdropID: backdropID)
             if campaign.weeks.isEmpty {
-                CampaignPoster(headline: campaign.headline, face: face, colour: campaign.colour, height: 260)
                 CityPageHeading(title: Self.headline(campaign, currency: currency), text: Self.firstNumbers(inDays: daysToNumbers))
                 progress
             } else {
-                Text(Self.headline(campaign, currency: currency)).mbText(.pageTitle, color: campaign.net >= 0 ? MB.gain : MB.loss)
+                Text(CampaignWords.marked(Self.headline(campaign, currency: currency), amount: currency.amount(abs(campaign.net)), tone: campaign.net >= 0 ? MB.gain : MB.loss))
+                    .mbText(.pageTitle, color: MB.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("That is after its price. " + campaign.reason(week: week)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 if let last = campaign.weeks.last {
@@ -117,12 +146,11 @@ struct CampaignRunning: View {
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("marketing-extend")
             }
-            if campaign.weeks.isEmpty {
-                MBRow(title: "\(campaign.agency) made it", subtitle: Self.madeLine(channels: channels))
-            } else {
-                MBRow(title: "Week \(campaign.weekNumber(week: week)) of \(campaign.length). \(Self.freshness(campaign.interest(week: week)))",
-                      subtitle: "\(campaign.agency) made it. " + Self.madeLine(channels: channels))
-            }
+            MBRow(title: "\(campaign.agency) made it",
+                  subtitle: campaign.weeks.isEmpty ? Self.madeLine(channels: channels)
+                      : "Week \(campaign.weekNumber(week: week)) of \(campaign.length). \(Self.freshness(campaign.interest(week: week))) " + Self.madeLine(channels: channels), leading: {
+                MBPortrait(face: nil, name: campaign.agency, mood: nil, size: .m, label: campaign.agency, ring: .none)
+            })
         }
     }
 
@@ -150,6 +178,7 @@ struct CampaignResult: View {
     var week: Int
     var currency: Currency
     var face: CampaignFace
+    var backdropID: String
     var onRate: (Int) -> Void
     var onNew: () -> Void
 
@@ -160,9 +189,11 @@ struct CampaignResult: View {
     var body: some View {
         let last: Int = campaign.weeks.last?.week ?? week
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            CampaignPoster(headline: campaign.headline, face: face, colour: campaign.colour, height: 220)
+            CampaignStage(headline: campaign.headline, face: face, colour: campaign.colour, backdropID: backdropID)
             if !campaign.weeks.isEmpty {
-                Text(Self.headline(net: campaign.net, amount: { currency.amount($0) })).mbText(.pageTitle, color: campaign.net >= 0 ? MB.gain : MB.loss)
+                Text(CampaignWords.marked(Self.headline(net: campaign.net, amount: { currency.amount($0) }), amount: currency.amount(abs(campaign.net)),
+                                          tone: campaign.net >= 0 ? MB.gain : MB.loss))
+                    .mbText(.pageTitle, color: MB.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("That is after its price. " + campaign.reason(week: last)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 Text("\(Int(saturating: jsRound(campaign.newCustomers))) new customers in all").mbText(.cardTitle)

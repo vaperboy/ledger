@@ -32,6 +32,27 @@ enum FoundingPriceWords {
         if !rest.isEmpty { out.append(Group(id: "other", title: "Other", lines: rest)) }
         return out
     }
+
+    static func openRows(_ plan: NewCompanyPlan) -> [(id: String, title: String, amount: Double)] {
+        var out: [(id: String, title: String, amount: Double)] = []
+        if plan.estimate.shareCapital > 0 { out.append(("capital", "Money you put in", plan.estimate.shareCapital)) }
+        for g in groups(plan.lines) { out.append((g.id, g.title, g.total)) }
+        return out
+    }
+
+    static func extraPutIn(_ plan: NewCompanyPlan) -> Double { max(0, plan.intoCompany - plan.neededNow) }
+
+    static func missing(_ plan: NewCompanyPlan, price: Double, keepingReserve: Bool) -> Double {
+        max(0, plan.openingShort(price: price, keepingReserve: keepingReserve))
+    }
+
+    static func shortNow(_ plan: NewCompanyPlan, keepingReserve: Bool) -> Double {
+        max(missing(plan, price: plan.price, keepingReserve: keepingReserve), plan.shortfall)
+    }
+
+    static func canPick(_ a: PlanAlternative, _ plan: NewCompanyPlan, keepingReserve: Bool) -> Bool {
+        missing(plan, price: a.price, keepingReserve: keepingReserve) <= 0
+    }
 }
 
 struct FoundingDetailsSheet: View {
@@ -43,21 +64,32 @@ struct FoundingDetailsSheet: View {
     var apply: (PlanAlternative) -> Void
     var done: () -> Void
 
-    private enum Tab: String, CaseIterable { case open, month, cheaper }
+    private enum Tab: String, CaseIterable { case cheaper, open, month }
 
-    @State private var tab = Tab.open
+    @State private var picked: Tab?
     @State private var shown: Set<String> = []
     @State private var way: String?
 
     private var currency: Currency { summary.currency }
 
-    private var short: Double { plan.shortfall }
+    private var short: Double { FoundingPriceWords.shortNow(plan, keepingReserve: keepingReserve) }
+
+    private var hasCheaper: Bool { short > 0 || !plan.alternatives.isEmpty || !keepingReserve }
 
     private var tabs: [Tab] {
         var out: [Tab] = [.open]
         if summary.monthly != nil { out.append(.month) }
-        if short > 0 || !plan.alternatives.isEmpty { out.append(.cheaper) }
+        if hasCheaper { out.insert(.cheaper, at: short > 0 ? 0 : out.count) }
         return out
+    }
+
+    private var tab: Tab {
+        let asked: Tab = picked ?? (short > 0 ? .cheaper : .open)
+        return tabs.contains(asked) ? asked : .open
+    }
+
+    private var chosenWay: PlanAlternative? {
+        plan.alternatives.first { $0.id == way && FoundingPriceWords.canPick($0, plan, keepingReserve: keepingReserve) }
     }
 
     private var borrowed: (title: String, note: String, amount: Double)? {
@@ -74,8 +106,10 @@ struct FoundingDetailsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
+            headline
             if tabs.count > 1 {
-                MBSegmented(selection: $tab, items: tabs, title: { $0 == .open ? "To open" : $0 == .month ? "Each month" : "Cheaper ways" }, label: "Price",
+                MBSegmented(selection: Binding(get: { tab }, set: { picked = $0 }), items: tabs,
+                            title: { $0 == .open ? "To open" : $0 == .month ? "Each month" : "Cheaper ways" }, label: "Price",
                             identifier: { "price-tab-" + $0.rawValue })
             }
             switch tab {
@@ -89,10 +123,59 @@ struct FoundingDetailsSheet: View {
         .accessibilityIdentifier("founding-details-sheet")
     }
 
+    @ViewBuilder private var headline: some View {
+        let usable: Double = plan.usable(keepingReserve: keepingReserve)
+        switch tab {
+        case .month:
+            if let m = summary.monthly {
+                CityPageHeading(title: "About \(currency.amount(m.total)) each month", text: "You start paying this when you open.")
+            }
+        case .cheaper:
+            if let chosen = chosenWay, plan.firstRun == nil {
+                CityPageHeading(title: "Now you have enough", text: "\(chosen.title) costs \(currency.amount(chosen.price)) to open.")
+                gauge(usable: usable, price: chosen.price)
+            } else if short > 0 {
+                CityPageHeading(title: "You are \(currency.amount(short)) short", text: "It costs \(currency.amount(plan.price)) to open.")
+                gauge(usable: usable, price: plan.price)
+            } else {
+                CityPageHeading(title: "Now you have enough", text: "These ways cost less still.")
+            }
+        case .open:
+            if let quote = plan.firstRun {
+                CityPageHeading(title: "You pay \(currency.amount(quote.paidFromSavings)) yourself",
+                                text: "The bank and a grant pay the rest of the \(currency.amount(plan.price)).")
+            } else if short > 0 {
+                CityPageHeading(title: "\(currency.amount(plan.price)) to open",
+                                text: "You can use \(currency.amount(usable)). Papers and place are paid first, the rest waits.")
+            } else {
+                CityPageHeading(title: "You pay \(currency.amount(plan.payToday)) now",
+                                text: "It costs \(currency.amount(plan.price)) to open." + (plan.keptBack > 0 ? " You keep \(currency.amount(plan.keptBack)) of it." : ""))
+            }
+        }
+    }
+
+    private func gauge(usable: Double, price: Double) -> some View {
+        let missing: Double = max(0, price - usable)
+        let whole: Double = max(1, max(price, usable))
+        return VStack(spacing: MB.Space.xs) {
+            GeometryReader { (g: GeometryProxy) in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(MBInk(missing > 0 ? MB.caution : MB.well))
+                    Capsule().fill(MB.brass).frame(width: g.size.width * min(1, (missing > 0 ? usable : price) / whole))
+                }
+            }
+            .frame(height: MB.Space.s)
+            HStack {
+                Text("You can use \(currency.amount(usable))").mbText(.caption, color: MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                Text(missing > 0 ? "Missing \(currency.amount(missing))" : "To spare \(currency.amount(usable - price))").mbText(.caption, color: MB.inkSoft)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     @ViewBuilder private var openTab: some View {
         if let quote = plan.firstRun {
-            CityPageHeading(title: "You pay \(currency.amount(quote.paidFromSavings)) yourself",
-                            text: "The bank and a grant pay the rest of the \(currency.amount(plan.price)).")
             FoundingMoneySources(quote: quote, currency: currency)
             row("Paid from your savings", "You have \(currency.amount(plan.available)) now", quote.paidFromSavings)
             if quote.loan > 0 {
@@ -100,19 +183,16 @@ struct FoundingDetailsSheet: View {
             }
             if quote.grant > 0 { row("Start-up grant", "A gift for the first weeks of running costs.", quote.grant) }
             row("Left in your account", nil, quote.cashAfter)
-        } else {
-            CityPageHeading(title: "You pay \(currency.amount(plan.payToday)) now",
-                            text: "It costs \(currency.amount(plan.price)) to open." + (plan.keptBack > 0 ? " You keep \(currency.amount(plan.keptBack)) of it." : ""))
         }
-        if plan.ownMoneyIn > 0 {
-            row("Money you put in", "Still yours. The company starts with it.", plan.ownMoneyIn)
+        if plan.estimate.shareCapital > 0 {
+            row("Money you put in", "Still yours. The company starts with it.", plan.estimate.shareCapital)
         }
         ForEach(FoundingPriceWords.groups(plan.lines)) { (g: FoundingPriceWords.Group) in group(g) }
-        if plan.estimate.shareCapital > 0 {
-            row("Share capital", "Registered as your investment. The money stays in your account.", plan.estimate.shareCapital)
-        }
         MBHairline()
         row("To open", nil, plan.price)
+        if plan.firstRun == nil && FoundingPriceWords.extraPutIn(plan) > 0.5 {
+            row("Extra you put in", "Still yours. More than opening needs.", FoundingPriceWords.extraPutIn(plan))
+        }
         if let borrowed { row(borrowed.title, borrowed.note, borrowed.amount) }
         if plan.firstRun == nil {
             card {
@@ -130,6 +210,7 @@ struct FoundingDetailsSheet: View {
                 }
             }
         }
+        if !keepingReserve { reserveChoice }
         Text(summary.taxNote).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
         Button("Back to the paper") { done() }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
@@ -138,7 +219,6 @@ struct FoundingDetailsSheet: View {
 
     @ViewBuilder private var monthTab: some View {
         if let m = summary.monthly {
-            CityPageHeading(title: "About \(currency.amount(m.total)) each month", text: "You start paying this when you open.")
             ForEach(m.lines, id: \.id) { (l: FinanceLine) in
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     row(l.id == "wages" ? "Wages for \(m.staffCount) \(m.staffCount == 1 ? "person" : "people")" : l.label, nil, l.amount)
@@ -155,30 +235,71 @@ struct FoundingDetailsSheet: View {
     }
 
     @ViewBuilder private var cheaperTab: some View {
-        let usable: Double = plan.usable(keepingReserve: keepingReserve)
-        let chosen: PlanAlternative? = plan.alternatives.first { $0.id == way }
-        CityPageHeading(title: short > 0 ? "You are \(currency.amount(short)) short" : "Now you have enough",
-                        text: short > 0 ? "Pick a way to start with less." : "These ways cost less still.")
-        row("You can use", nil, usable)
-        ForEach(plan.alternatives, id: \.id) { (a: PlanAlternative) in
-            MBChoiceRow(title: a.title, subtitle: (a.needed <= usable ? "Enough. " : "Not enough. ") + a.detail, trailing: currency.compact(a.needed), selected: way == a.id) { way = a.id }
-                .accessibilityIdentifier("way-" + a.id)
-        }
-        if plan.firstRun == nil && plan.personalReserve > 0 {
-            Text("Money you keep for yourself").mbText(.name)
-            MBSegmented(selection: Binding(get: { keepingReserve }, set: { $0 ? useReserve() : useAll() }), items: [true, false],
-                        title: { $0 ? "Keep \(currency.compact(plan.personalReserve))" : "Use all" }, label: "Money you keep", identifier: { "keep-\($0)" })
-        }
-        Button(chosen == nil ? "Pick a way first" : "Use this way") {
-            if let chosen {
+        ForEach(plan.alternatives, id: \.id) { (a: PlanAlternative) in wayRow(a) }
+        if plan.firstRun == nil && plan.personalReserve > 0 { reserveChoice }
+        Button(chosenWay == nil ? "Pick a way first" : "Use this way") {
+            if let chosen = chosenWay {
                 apply(chosen)
                 way = nil
-                tab = .open
+                picked = .open
             }
         }
         .buttonStyle(MBPrimaryButtonStyle(size: .large))
-        .disabled(chosen == nil)
+        .disabled(chosenWay == nil)
         .accessibilityIdentifier("way-use")
+    }
+
+    private func wayRow(_ a: PlanAlternative) -> some View {
+        let usable: Double = plan.usable(keepingReserve: keepingReserve)
+        let enough: Bool = FoundingPriceWords.canPick(a, plan, keepingReserve: keepingReserve)
+        let gap: Double = FoundingPriceWords.missing(plan, price: a.price, keepingReserve: keepingReserve)
+        let chosen: Bool = chosenWay?.id == a.id
+        return Button {
+            MBHaptics.play(.select)
+            way = a.id
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                Circle()
+                    .strokeBorder(chosen ? MB.brass : MB.inkFaint, lineWidth: chosen ? MB.Space.xs : MB.Stroke.rim)
+                    .frame(width: MB.Icon.m, height: MB.Icon.m)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(a.title).mbText(.name, color: enough ? MB.ink : MB.inkSoft)
+                    Text("\(currency.amount(a.price)) to open").mbText(.caption, color: MB.inkSoft)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: MB.Space.s)
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                    Text(enough ? "Enough" : "Not enough").mbText(.name, color: enough ? MB.gain : MB.caution)
+                    if plan.firstRun == nil {
+                        Text(enough ? "\(currency.amount(max(0, usable - a.price))) to spare" : "\(currency.amount(gap)) short").mbText(.caption, color: MB.inkSoft)
+                    }
+                }
+            }
+            .padding(.vertical, MB.Space.s)
+            .frame(minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .disabled(!enough)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .accessibilityIdentifier("way-" + a.id)
+    }
+
+    private var reserveChoice: some View {
+        let price: Double = chosenWay?.price ?? plan.price
+        let withAll: Double = max(0, price - plan.available)
+        let left: String = "After you open, \(currency.amount(max(0, plan.available - price))) is left in your account."
+        let line: String = !keepingReserve ? "Nothing is kept back."
+            : short > 0 && chosenWay == nil ? "Use it all and nothing is kept back. " + (withAll > 0 ? "Then \(currency.amount(withAll)) is still missing." : "Then you have enough.")
+            : left
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Money you keep for yourself").mbText(.name)
+            MBSegmented(selection: Binding(get: { keepingReserve }, set: { $0 ? useReserve() : useAll() }), items: [true, false],
+                        title: { $0 ? "Keep \(currency.compact(plan.personalReserve))" : "Use all \(currency.compact(plan.available))" }, label: "Money you keep",
+                        identifier: { "keep-\($0)" })
+            Text(line).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     @ViewBuilder private func group(_ g: FoundingPriceWords.Group) -> some View {

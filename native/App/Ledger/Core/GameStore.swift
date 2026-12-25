@@ -197,6 +197,7 @@ final class GameStore {
 
     var gameOverShown = false
     var gameOverPreview = false
+    @ObservationIgnored var foundingTrade: String? = nil
     var tab: AppTab = AppTab.launch
     private(set) var previousTab: AppTab?
     @ObservationIgnored var holdsLeftPages = false
