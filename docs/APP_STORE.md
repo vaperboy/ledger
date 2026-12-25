@@ -2,15 +2,17 @@
 
 Checked against the App Review Guidelines on developer.apple.com, 24 December 2026.
 
-## Name options (30 characters at most)
+## Name
 
-"Ledger" is a well known trademark (the Ledger crypto wallet). Using it alone risks rejection or a complaint. Check availability in App Store Connect.
+**Magnate: Business Tycoon** (24 characters, chosen by the owner). Icon label and in-game name: Magnate. Plans: Magnate Plus and Magnate Pro. Product ids, bundle id and the `ledger://` link scheme are unchanged.
 
-1. Own It All: Business Sim (recommended: no trademark, says what it is)
-2. Founder's Book: Business Sim
-3. Ledger: Company Tycoon (keeps the current name, carries the trademark risk)
+What was checked on 24 December 2026, and what was not:
 
-If the name changes, the name inside the app, the icon label (`INFOPLIST_KEY_CFBundleDisplayName`) and the site must change with it.
+- App Store search (US): no app called exactly "Magnate: Business Tycoon". Apps with close names exist: "Magnate - board game", "Magnates", "Magnate - Budget Tracker", "TV Magnate", "Scrapyard Magnate". App Store Connect decides whether the name is free.
+- Google Play: a search showed no game called Magnate. This was not an exhaustive check.
+- USPTO (tmsearch.uspto.gov): **a pending application for the word MAGNATE** exists, serial 99884264, Stahr A.I., Inc., filed 14 June 2026, intent to use, classes 9 ("educational software ... financial literacy and investing") and 41 ("online computer games"). Its status was "non-final action mailed". This is close to this game. IDLE MAGNATE is registered for mobile games (7589472, AppQuantum).
+- EUIPO and the Norwegian register: **not checked** (the search service refused automated requests). Search "magnate" in TMview (tmdn.org/tmview), classes 9 and 41.
+- This is not legal advice. Ask a trademark lawyer before launch, because the pending application could lead to a complaint.
 
 Subtitle (30): `Build a company, run a city`
 
@@ -19,9 +21,15 @@ Promotional text (170): `Start with one small business. Hire, set prices, borrow
 ## Owner to-do list, in order
 
 Website
-1. Publish `docs/privacy.html`, `terms.html`, `support.html` to ledger.vitoma.no. The live pages are older (17 November and 10 November): they describe an anonymous account and Google sign-in.
+1. Publish `docs/privacy.html`, `terms.html`, `support.html` to ledger.vitoma.no. The live pages are older (17 November and 10 November): they describe an anonymous account and Google sign-in. With guest mode in the build, `terms.html` also needs: "You can play on your own as a guest, and that game stays on this phone. The shared city, trades with other players, rankings, friends, gold and purchases need an account made with Sign in with Apple."
 2. Publish `docs/invite.html`. https://ledger.vitoma.no/invite.html returns 404 and the friend invite link points to it.
 3. Add the AdMob `app-ads.txt` file to the site.
+
+Name
+- Have the trademark question above answered before the name is used.
+- Approve a new app icon: the present one is the letter L. Check the pictures in the app for the old word.
+- The site address is still ledger.vitoma.no and players see it in invite links and legal links. Keep it or move it.
+- Rename the app in App Store Connect, the AdMob console and the consent message.
 
 Server
 4. Apply the new migrations to the live server, including `0360_text_filter.sql` and `0361_moderation.sql`. Without them there is no server text filter and no Reports page.
@@ -31,7 +39,7 @@ Server
 8. Publish `docs/dashboard` again so it shows the number of open reports.
 
 App Store Connect
-9. Choose the app name (above) and check it is free.
+9. Reserve the name "Magnate: Business Tycoon" (see Name).
 10. Sign the Paid Apps agreement; fill in tax and banking.
 11. Create every in-app purchase in section 8, each with a review screenshot, and attach all of them to the first version. Set up the subscription group; the Plus free week is on the yearly plan only.
 12. App Privacy answers (section 6), including Product Interaction, Purchase History and tracking (Device ID, Advertising Data).
@@ -69,13 +77,13 @@ Furnish homes, collect cars and art, and dress up your profile and companies.
 
 GOOD TO KNOW
 - For players aged 18 and over.
-- Online only. You sign in with Apple.
+- Play at once, no account needed. Sign in with Apple to join the shared city: other players, the map, rankings, friends, gold and purchases.
 - Money in the game is made up. It cannot be cashed out.
 - Free to play, with ads. In-app purchases are optional. Boxes have random contents and show their odds before you open them.
 
 SUBSCRIPTIONS AND PURCHASES
-Ledger Plus (monthly or yearly): no ads, the premium Season Pass track every season and a monthly profile flair.
-Ledger Pro yearly: a gold bundle once, a profile icon and no ads.
+Magnate Plus (monthly or yearly): no ads, the premium Season Pass track every season and a monthly profile flair.
+Magnate Pro yearly: a gold bundle once, a profile icon and no ads.
 Payment is charged to your Apple Account. Subscriptions renew automatically unless cancelled at least 24 hours before the period ends. Manage or cancel them in your App Store account settings.
 
 Terms of use: https://ledger.vitoma.no/terms.html
@@ -146,13 +154,15 @@ Before submitting, make an Xcode privacy report from the archive and compare it 
 
 ```
 SIGN IN
-The game is online only (shared market, auctions, rankings, purchases held on the account), so it uses Sign in with Apple and no other login. No demo account is needed: sign in with any Apple Account and a new player account is created at once.
+No account is needed to play. Tap Start, accept the terms, pick a face, name and country, and play the guide and your own company as a guest. The guest's game stays on the phone.
+Sign in with Apple is asked only when the player opens something shared with other players or kept on an account: buying or renting more places on the city map, trading with players, auctions, rankings, friends, chat, exchange, funding, gold, boxes and in-app purchases. The page says why and has a Back button, and the game is kept. No demo account is needed: any Apple Account creates a player at once. There is no other login.
+Purchases need an account because gold, Season Pass tiers and profile items are stored on the server for that account. Restore purchases works without one.
 
 HOW TO REACH THE STORE AND PURCHASES (a few minutes)
-1. Sign in with Apple, choose a face, name and country, and confirm you are 18 or over.
+1. Tap Start, choose a face, name and country, and confirm you are 18 or over.
 2. Follow the short guide to start your first company.
 3. On Home, press "Next day" until the first weekly report appears (7 game days).
-4. That completes the first goal and reaches level 2. The Store tab opens: gold packs, boxes, Ledger Plus, Season Pass and Restore purchases.
+4. That completes the first goal and reaches level 2. Open the Store and sign in with Apple when asked (Phone > Settings also has it): gold packs, boxes, Magnate Plus, Season Pass and Restore purchases.
 
 WHERE THINGS ARE
 - Store tab (opens at level 2, see above): gold packs, boxes, plans, Restore purchases.
@@ -192,11 +202,11 @@ Prices are the US tiers in `native/App/Ledger.storekit`.
 | com.ledger.gold.hoard | Consumable | 49.99 | Hoard of gold (700) |
 | com.ledger.season.bundle | Consumable | 9.99 | Season Pass |
 | com.ledger.season.levels | Consumable | 19.99 | Season Pass Plus Levels |
-| com.ledger.pro | Non-consumable | 99.99 | Ledger Pro |
+| com.ledger.pro | Non-consumable | 99.99 | Magnate Pro |
 | com.ledger.founder | Non-consumable | 199.99 | Founder's Edition |
-| com.ledger.plus.monthly | Auto-renewable | 3.99 | Ledger Plus, monthly |
-| com.ledger.plus.yearly | Auto-renewable, 1 week free | 24.99 | Ledger Plus, yearly |
-| com.ledger.pro.yearly | Auto-renewable | 39.99 | Ledger Pro, yearly |
+| com.ledger.plus.monthly | Auto-renewable | 3.99 | Magnate Plus, monthly |
+| com.ledger.plus.yearly | Auto-renewable, 1 week free | 24.99 | Magnate Plus, yearly |
+| com.ledger.pro.yearly | Auto-renewable | 39.99 | Magnate Pro, yearly |
 
 ## 9. Screenshots
 
@@ -218,8 +228,8 @@ Check captions 3 and the description numbers again if the trade or country lists
 ## 10. Open risks and server work
 
 Risks:
-- Sign-in is required before playing. Guideline 5.1.1(v) asks that features not tied to an account work without one. The review note explains why; a rejection would need a guest mode.
-- The name "Ledger" (see Name options).
+- Guest mode answers guideline 5.1.1(v), but only in a build that contains it (branch w-b-guest). Do not submit a build without it, or use the old sign-in text. Plans are not used up, and Apple can ask that they can be bought without an account; the review note gives the reason.
+- The pending USPTO application for MAGNATE (see Name).
 - The time to level 2 comes from the rules (first goal gives 60 XP, level 2 needs 50). It has not been timed on a device.
 - The privacy manifest says `NSPrivacyTracking` false and lists no tracking domains. Google's SDK declares Device ID tracking in its own manifest and publishes no tracking domains, and a listed domain is blocked for players who refuse tracking. Apple's text also reads "your app or third-party SDK uses data for tracking", so Apple could ask for the other choice; then set it to true and list the ad domain.
 - Australia rates loot boxes 16+ and Brazil restricts them for minors: the 18+ rating and terms cover the age, but check Brazil before selling there.
