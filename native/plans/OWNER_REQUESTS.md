@@ -1404,3 +1404,14 @@ Branch claude/w-p-map-plots, in no build. The app is not compiled on a Mac; the 
 - 24, a farm on a villa's plot: no two lots share ground, in every bundled city (CityLotTests).
 - 26, a one-floor home shown as a tall villa: the picture follows floors and size and varies by place; large or tall homes are blocks of flats.
 - 27, field stripes under houses: fields stop at plots, roads, water and forests.
+
+## 25 Dec: the owner's newest screenshots, package what-to-build
+- Borrow row: it now reads 'Borrow from friends or anyone to pay for the building'. (branch claude/w-p-what-to-build, app not compiled, app tests not run on a Mac, in no build)
+- What can be built: all 13 kinds stay listed; kinds the town forbids sit below, dimmed, with the town's reason, and cannot be chosen; the preselected kind is an allowed one. Test FundingChoiceTests. (branch claude/w-p-what-to-build, app not compiled, app tests not run on a Mac, in no build)
+- Price that never came: the server's reason now shows in its place with 'Ask again', and 'Start collecting' stays off until there is a price. Test FundingChoiceTests. (branch claude/w-p-what-to-build, app not compiled, app tests not run on a Mac, in no build)
+- Floors: they stop at the town's limit ('At most N floors here'), and homes start at the floor the zone requires. Test FundingChoiceTests. (branch claude/w-p-what-to-build, app not compiled, app tests not run on a Mac, in no build)
+- Page title: 'What will you build?' with the address and town. (branch claude/w-p-what-to-build, app not compiled, app tests not run on a Mac, in no build)
+- One icon for every kind: a picture of the chosen building and floors now stands above the price; blocked rows are smaller. A card picker with cost and earnings per kind is not built (needs an approved picture). (branch claude/w-p-what-to-build, app not compiled, app tests not run on a Mac, in no build)
+- Cost out of view: partly better (allowed kinds first, blocked rows small). One screen with picker, picture, price and button, and the lenders' share as a figure, are not built (needs a picture; the server sends no share figure). (branch claude/w-p-what-to-build, app not compiled, app tests not run on a Mac, in no build)
+- 'Shopping centre' on a small plot: it says 'Shops' until the floor area reaches 1200 m2; 'Parking' is now 'Parking house'. Test FundingChoiceTests. (branch claude/w-p-what-to-build, app not compiled, app tests not run on a Mac, in no build)
+- Town shown as its internal id: every funding page shows the town's real name. Test FundingChoiceTests. (branch claude/w-p-what-to-build, app not compiled, app tests not run on a Mac, in no build)
