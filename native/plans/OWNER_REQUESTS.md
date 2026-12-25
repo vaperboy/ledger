@@ -2,6 +2,15 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: tour faults in the Marketplace and the Bank (run 51780000310)
+On claude/w-q-market-bank (app not compiled, app tests and tours not run on a Mac, in no build).
+- My listings opened on the deliveries and hid a new listing: your listings come first, newest on top and marked; deliveries are one row below them that opens the full list. Test MarketTourFaultsTests.
+- Kind chips on Browse scrolled away: pinned under the tab row. The tour also asked for a chip name that no longer exists (mk-chip-Materials, now mk-cat-materials).
+- Bank Loans, Tax and Statements had a back arrow and an Account chip for the same step: the chip shows only when the arrow leaves the Bank. The tour expected the loan talk to jump two levels; it now checks one level at a time. Test MarketTourFaultsTests.
+- 'You can sell' pictures covered the names: picture rows give the picture its own width.
+- Put it up for sale had two price sliders, a cut-off line and a small button: one slider with a Market mark, the line above the button, the full-width main button.
+- Two cars and two vans in Browse shared a picture: each shows the picture of its model or body. No drawing exists for them: docs/qa/MARKET_PICTURES_MISSING.md. Test MarketTourFaultsTests.
+
 ## 25 Dec: ways back, second round
 On claude/w-o-nav2 (app not compiled, tests not run on a Mac, in no build).
 - Item 1, tab tapped again on Map: every Map local page closes (head start, landmarks, garage, renovation, road). Test NavSecondRoundTests.
