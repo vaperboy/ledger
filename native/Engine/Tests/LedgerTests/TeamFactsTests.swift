@@ -92,6 +92,58 @@ final class TeamFactsTests: XCTestCase {
         for hour in h.openFrom..<h.openTo { XCTAssertGreaterThan(h.staffByHour[hour], 0, "\(hour):00") }
     }
 
+    func testGiveUpsADayAreTheAverageOfTheDaysWritten() throws {
+        var (e, id) = try cafe()
+        hireBarista(&e, id)
+        try playToATradingDay(&e, id)
+        let week = e.state.week, day = e.state.day
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            let cycle = GameCalendar.cycle(companyID: id, week: week, day: day)
+            var log = s.companies[i].value(CompanyKey.dayLog)
+            XCTAssertEqual(log["w"].int, cycle)
+            log["days"][String(day)]["x"] = .number(40)
+            s.companies[i].set(CompanyKey.dayLog, log)
+        }
+        let h = try XCTUnwrap(e.customerHours(companyID: id))
+        let aDay = try XCTUnwrap(h.turnedAwayADay)
+        XCTAssertGreaterThanOrEqual(aDay, 40 / h.daysAveraged)
+        XCTAssertLessThanOrEqual(aDay, 40)
+    }
+
+    func testTheShiftRowsAddUpToTheStaffByHour() throws {
+        var (e, id) = try cafe()
+        hireBarista(&e, id)
+        try playToATradingDay(&e, id)
+        let rows = e.crewShifts(companyID: id)
+        XCTAssertEqual(rows.map(\.id), e.state.staff(ofBusiness: id).map(\.id))
+        let h = try XCTUnwrap(e.customerHours(companyID: id))
+        for hour in h.openFrom..<h.openTo {
+            XCTAssertLessThanOrEqual(rows.filter { $0.from <= hour && hour < $0.to }.count, h.staffByHour[hour], "\(hour):00")
+        }
+        XCTAssertGreaterThan(try XCTUnwrap(e.customersADay(companyID: id)), 0)
+    }
+
+    func testAHireIsPreviewedFromRealCapacityAndSumsUpAfterwards() throws {
+        var (e, id) = try cafe()
+        hireBarista(&e, id)
+        try playToATradingDay(&e, id)
+        let now = try XCTUnwrap(e.customersADay(companyID: id))
+        let with = try XCTUnwrap(e.customersADay(companyID: id, adding: "barista"))
+        XCTAssertGreaterThanOrEqual(with, now)
+        let h = try XCTUnwrap(e.customerHours(companyID: id))
+        XCTAssertEqual(h.spread(h.served), h.lastDay)
+        let before = e.state
+        let same = e.hireEffect(companyID: id, before: before)
+        XCTAssertEqual(same.gaveUp, h.turnedAway)
+        XCTAssertEqual(same.stillGiveUp, h.turnedAway)
+        XCTAssertEqual(same.profitADay, 0)
+        hireBarista(&e, id)
+        let after = e.hireEffect(companyID: id, before: before)
+        XCTAssertLessThanOrEqual(try XCTUnwrap(after.stillGiveUp), try XCTUnwrap(after.gaveUp))
+        XCTAssertNotNil(after.profitADay)
+    }
+
     func testSuggestedRolesAreNotEmptyPlaces() throws {
         var (e, id) = try cafe()
         for row in e.staffingPlan(companyID: id) where row.role != StaffingPlan.managerRole {
