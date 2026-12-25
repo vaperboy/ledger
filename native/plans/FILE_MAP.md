@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 988, engine 1028, tours 78, migrations 268, server functions 12, SQL tests 178.
+- Files read: app 988, engine 1028, tours 78, migrations 270, server functions 12, SQL tests 183.
 - Shared infrastructure files (design system, core, test kits; not a feature): 347.
 - Orphans (match no feature and no shared group): 0.
 
@@ -27,7 +27,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Luxury | phone app | 5 | 2 | 0 | 2 |
 | Marketplace | phone app | 33 | 33 | 37 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
-| Rankings | phone app | 15 | 0 | 7 | 0 |
+| Rankings | phone app | 15 | 0 | 8 | 0 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
 | Profile | phone app | 20 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
@@ -45,7 +45,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Payment contracts (buy by signature): land, contractor building and upgrades, premises (seller contract or bank mortgage), franchise fee, expanding abroad. Contract on paper, signature pad, box-per-day payment page, late and frozen | system | 7 | 3 | 0 | 3 |
 | Decisions, events, news | system | 3 | 34 | 2 | 0 |
 | Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look | system | 2 | 2 | 3 | 0 |
-| Map: plots, construction, buildings, letting empty land | system | 0 | 55 | 2 | 0 |
+| Map: plots, construction, buildings, letting empty land | system | 0 | 55 | 3 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | Building together: shopping centre with anchor, joint build (land, builder, lender), old landmarks, pop-up places | system | 1 | 6 | 0 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
@@ -59,7 +59,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Goals for the year | system | 0 | 1 | 0 | 0 |
 | Computer players | system | 0 | 22 | 12 | 0 |
 | Average price now (places, buildings, rents, businesses, card resale) | system | 1 | 1 | 2 | 0 |
-| Auctions (gold, cash) | system | 2 | 1 | 4 | 1 |
+| Auctions (gold, cash) | system | 2 | 1 | 5 | 1 |
 | Report and block another player's text (exchange, map place, shopping centre and unit, pop-up, funding, rent and sale listing, warehouse, venture, player group, franchise offer, estate agent) | system | 1 | 0 | 3 | 0 |
 | Box and look-trading rules by App Store country | system | 0 | 1 | 1 | 0 |
 | Looks for gold (clothes, hair, bank cards, backdrops, flair and building styles bought in the Store, won in boxes or bought from a player; fixed price or auction; 5 percent fee that leaves the game; earned looks stay with the player) | system | 5 | 1 | 2 | 0 |
@@ -81,7 +81,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 19 | 1 | 9 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 3 | 2 |
-| Friends, player groups | system | 24 | 12 | 12 | 2 |
+| Friends, player groups | system | 24 | 12 | 11 | 2 |
 | Selling a company | system | 2 | 1 | 7 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 1 | 5 | 0 |
@@ -203,7 +203,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
 - Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock, 0176_player_business_sales_in_marketplace, 0189_wallet_amounts_are_game_money, 0205_market_item_prices, 0250_homes, 0256_place_sales, 0257_forced_and_sealed_sales, 0304_together_social, 0354_together_phone_reads, 0404_market_buyer_pays, 0405_market_one_asset_once, 0406_market_listing_privacy
-- Server SQL tests: business_sales_marketplace, cheat_market_listing_privacy, cheat_market_same_asset_twice, cheat_market_unpaid_deal, desk_personas, market_averages, market_holdings_guard, market_item_prices, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended, wallet_game_money
+- Server SQL tests: business_sales_marketplace, cheat_follow_machine_model, cheat_market_listing_privacy, cheat_market_same_asset_twice, cheat_market_unpaid_deal, desk_personas, market_averages, market_holdings_guard, market_item_prices, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended, wallet_game_money
 - Tours: FeatureToursMarket, FeatureToursTests, FeatureToursFlows
 
 ### AirStay (phone app)
@@ -219,8 +219,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/Online/`: PlayerCompetitors, SupabaseBoards
   - `A:Features/Rankings/`: CompetitionApp, CompetitionReviews, HelpfulRanking, RankBoardList, RankHeader, RankHeroView, RankPieces, RankingRecords, RankingsApp, RankingsBoardSource, RankingsBoards, RankingsSummary, ReviewsSummary
-- Server migrations: 0021_leaderboard_news_rules, 0142_net_worth_company_records, 0193_board_history, 0197_profile_extras, 0330_fair_time, 0333_fair_friends, 0334_fair_pass
-- Server SQL tests: board_history, fair_boards, fair_friends, fair_money, fair_pass, fair_time, net_worth_company_records, profile_extras
+- Server migrations: 0021_leaderboard_news_rules, 0142_net_worth_company_records, 0193_board_history, 0197_profile_extras, 0330_fair_time, 0333_fair_friends, 0334_fair_pass, 0442_friend_weeks_from_the_engine
+- Server SQL tests: board_history, fair_boards, fair_friends, fair_money, fair_pass, fair_time, friend_weeks_engine, net_worth_company_records, profile_extras
 
 ### Inbox (phone app)
 - Screens and app logic:
@@ -330,7 +330,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Businesses/`: SupplierBook, SupplierRules
   - `E:Simulation/`: SupplierActions, SupplierFailure, SupplierMarket, SupplierProfile
 - Server migrations: 0160_supplier_feature_level, 0175_suppliers_from_start_feature_levels_and_health_words, 0178_goods_market, 0195_goods_prices_match_the_game, 0198_farm_factory_goods, 0280_world_economy, 0281_trade_between_countries, 0282_trade_export_indexes
-- Server SQL tests: cheat_money_broke_buyer_supply, farm_factory_goods, goods_market, goods_prices_match_the_game, market_trades_move_prices, supplier_feature_level, trade_between_countries, world_economy
+- Server SQL tests: cheat_follow_supply_price, cheat_follow_unbacked_supply, cheat_money_broke_buyer_supply, farm_factory_goods, goods_market, goods_prices_match_the_game, market_trades_move_prices, supplier_feature_level, trade_between_countries, world_economy
 - Tours: FeatureToursCompany
 - Server names in GAME_MAP found in no migration: none, yet
 
@@ -397,7 +397,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Property/City/`: CityGeography, CityHoldingRules, CityLayout, CityLocalRules, CityMaker, CityNeighbourhood, CityOpening, CityPlace, CityPlanType, CityStreets, CityTuning, CityZones, ReachCircle, ReachDistance
   - `E:Property/Resources/`: area.json, buildings.json, city.json, city_points.json, city_services.json, people.json
   - `E:Simulation/`: BuildDistricts, BuildEffects, BuildPlotActions, BuildProjectActions, BuildProjectRecords, BuildProjectsWeek, BuildReadModels, BuildReadOptions, BuildRefusal, BuildRules, BuildWeek, BuildWorth, BuildingHoldings, BuildingUseActions, BuildingsWeek
-- Server migrations: 0108_player_account_tables, 0131_server_holdings_and_account
+- Server migrations: 0108_player_account_tables, 0131_server_holdings_and_account, 0419_agreed_prices_machine_models_backed_supply
 
 ### Factories, farms, production chains, stock, warehouse (system)
 - Screens and app logic:
@@ -487,8 +487,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/Online/`: AuctionMock, SupabaseAuctions
 - Engine rules:
   - `E:Simulation/`: AuctionRules
-- Server migrations: 0007_gold_auctions, 0020_cash_auctions, 0048_auctions_open, 0066_auction_holds
-- Server SQL tests: auctions_open, purchase_hold_gifts_auctions
+- Server migrations: 0007_gold_auctions, 0020_cash_auctions, 0048_auctions_open, 0066_auction_holds, 0407_auction_bid_holds
+- Server SQL tests: auctions_open, cheat_follow_auction_hold, purchase_hold_gifts_auctions
 - Tours: FilmTests+Auctions
 
 ### Report and block another player's text (exchange, map place, shopping centre and unit, pop-up, funding, rent and sale listing, warehouse, venture, player group, franchise offer, estate agent) (system)
@@ -526,7 +526,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Events/`: JointVenture, JointVentureRemote, JointVentureRules
 - Server migrations: 0005_joint_ventures, 0028_board_decisions, 0403_one_dividend_per_window
-- Server SQL tests: cheat_money_venture_dividend
+- Server SQL tests: cheat_money_venture_dividend, cheat_money_venture_payout
 
 ### Pitch and ventures (replaces Startups) (system)
 - Screens and app logic:
@@ -662,9 +662,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Online/`: OnlineScreenState, OnlineStates
 - Engine rules:
   - `E:OnlineLogic/`: AccountSyncState, AwayMapping, Backoff, ClockSkew, ConflictVoice, LaunchRules, LinkMachine, LiveCadence, OverlayLedger, RealtimeFrames, RequestKey, WriteQueue
-- Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory, 0181_friends_play, 0413_social_abuse, 0414_social_text, 0442_friend_weeks_from_the_engine
+- Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory, 0181_friends_play, 0413_social_abuse, 0414_social_text
 - Server functions: invite/index.ts
-- Server SQL tests: chat_presence, cheat_social_abuse, cheat_social_money, cheat_social_text, friend_weeks_engine, friends_play
+- Server SQL tests: chat_presence, cheat_social_abuse, cheat_social_money, cheat_social_text, friends_play
 - Tours: FeatureToursWorld, FilmTests+Online
 
 ### Selling a company (system)

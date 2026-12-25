@@ -580,7 +580,8 @@ public enum JointVenture {
             s.addMessage(from: "\(co.name) partners", title: "\(o.name) said yes, but you could not pay", body: "You no longer have \(cur.amount(o.price)) in cash, so the offer lapsed and \(o.name) keeps their shares.", companyID: co.id, tone: "bad")
             return "You no longer have the cash for it."
         }
-        Payments.playerPays(&s, o.price, label: "Bought \(o.name)'s shares in \(co.name)", companyID: companyID)
+        let chargedByServer = settled && st.remoteID != nil && !st.members[mk].mock
+        if !chargedByServer { Payments.playerPays(&s, o.price, label: "Bought \(o.name)'s shares in \(co.name)", companyID: companyID) }
         CapTable.buyFromHolder(&s, i, holder: o.name, paid: o.price)
         st.members.remove(at: mk)
         for a in st.meetings.indices where !st.meetings[a].closed {
@@ -687,7 +688,7 @@ public enum JointVenture {
         guard co.status.isLive else { return (false, "The company is no longer there.") }
         switch it.kind {
         case .dividend:
-            switch Payments.payDividend(&s, companyID: co.id, amount: it.amount) {
+            switch Payments.payDividend(&s, companyID: co.id, amount: it.amount, serverPaidPercent: serverPaidPercent(co)) {
             case .ok: return (true, "\(cur.amount(it.amount)) was paid out by shares.")
             case .notEnoughCash: return (false, "You no longer have the cash for it.")
             }
@@ -724,6 +725,8 @@ public enum JointVenture {
             let done = CompanySale.complete(&s, companyIndex: i, buyer: "Dissolution", price: value, data: data, context: fc)
             s.rest["jvgo"] = nil
             guard done != nil else { return (false, "The company cannot be dissolved now.") }
+            let owedByServer = jsRound(value * serverPaidPercent(co) / 100)
+            if owedByServer > 0 { Payments.playerReceives(&s, owedByServer, label: "Partners' part of \(co.name), paid out to them") }
             let others = st.members.filter { $0.id != Member.me }.map { "\($0.name) \(cur.amount(pay[$0.id] ?? 0))" }.joined(separator: ", ")
             return (true, "Paid out by shares from a value of \(cur.amount(value)): you \(cur.amount(pay[Member.me] ?? 0))" + (others.isEmpty ? "." : "; \(others)."))
         }

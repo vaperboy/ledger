@@ -406,6 +406,7 @@ struct MuseumVisitPage: View {
     @Environment(OnlineSession.self) private var online
     @State private var listing: MuseumListing?
     @State private var home: FriendHome?
+    @State private var faces: [String: PlayerProfile] = [:]
     @State private var line: String = MuseumVisitPage.lines[0]
     @State private var problem: String?
 
@@ -466,7 +467,10 @@ struct MuseumVisitPage: View {
                 Text("\(home.notes.count) signed").mbText(.caption, color: MB.inkSoft)
             }
             ForEach(home.notes) { (n: HomeGuestNote) in
-                MBRow(title: n.author ?? "A player", subtitle: n.body)
+                MBRow(title: n.author ?? "A player", subtitle: n.body, leading: {
+                    PlayerFace(identity: faces[n.authorID].map { (p: PlayerProfile) -> PlayerIdentity in PlayerIdentity(profile: p) }
+                        ?? PlayerIdentity(id: n.authorID, name: n.author ?? "A player", isYou: n.mine), size: MB.Space.touch)
+                }, trailing: { EmptyView() })
                 MBHairline()
             }
             WrapRow(spacing: MB.Space.s) {
@@ -500,6 +504,9 @@ struct MuseumVisitPage: View {
             let found: MuseumListing = try await online.service.visitMuseum(owner: owner)
             listing = found
             home = (try? await online.service.friendHomes(ownerID: owner))?.first { $0.key == found.key }
+            for author in Set((home?.notes ?? []).prefix(10).map(\.authorID)) where faces[author] == nil {
+                faces[author] = try? await online.service.profile(id: author)
+            }
         } catch {
             problem = (error as? OnlineError)?.errorDescription
         }
