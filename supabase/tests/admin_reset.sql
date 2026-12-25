@@ -78,8 +78,8 @@ begin
   if exists (select 1 from private.redeem_attempts) then raise exception 'redeem attempts remain'; end if;
   if exists (select 1 from public.pass_season_xp) or exists (select 1 from public.pass_claims) or exists (select 1 from public.pass_bonus_claims) then raise exception 'pass progress remains'; end if;
   if private.current_season() <> 1 then raise exception 'season is %', private.current_season(); end if;
-  if (select starts from private.store_seasons where season = 1) <> date '2026-09-28' then raise exception 'season 1 start not restored'; end if;
-  if (select starts from private.store_seasons where season = 2) <> date '2026-09-28' + 182 then raise exception 'season 2 does not follow season 1'; end if;
-  if (select starts from private.store_seasons where season = 3) <> date '2026-09-28' + 364 then raise exception 'season 3 does not follow season 2'; end if;
+  if (select starts from private.store_seasons where season = 1) <> date '2027-01-01' then raise exception 'season 1 start not restored'; end if;
+  if (select starts from private.store_seasons where season = 2) <> date '2027-01-01' + 90 then raise exception 'season 2 does not follow season 1'; end if;
+  if (select starts from private.store_seasons where season = 3) <> date '2027-01-01' + 180 then raise exception 'season 3 does not follow season 2'; end if;
   if not exists (select 1 from public.cosmetic_grants where user_id = fx('owner') and source = 'admin') then raise exception 'owner did not get the administrator grants'; end if;
 end $$;

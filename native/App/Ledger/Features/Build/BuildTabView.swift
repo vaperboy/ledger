@@ -188,6 +188,12 @@ struct CityBuildPage: View {
         summary.places.filter { $0.cityID == city && ($0.rentedByCity || $0.id == focus) }
     }
 
+    private var isFirstCity: Bool {
+        guard let e = store.engine else { return false }
+        let key: CityKey = store.cityKey(summary.city(cityID).id)
+        return e.data.countries.resolve(key.countryCode, orHome: e.state.homeCountryCode).cities.first?.id == key.cityID
+    }
+
     private var held: Int {
         store.cityMapSummary(store.cityKey(summary.city(cityID).id))?.read?.places.filter { $0.status == .mine }.count ?? 0
     }
@@ -210,7 +216,7 @@ struct CityBuildPage: View {
                 BuildNote(text: held == 1 ? "You rent 1 place here." : "You rent \(held) places here.")
             }
             actions
-            LateGameMapRow { (p: LatePage) in latePage = p }
+            LateGameMapRow(showsWall: isFirstCity) { (p: LatePage) in latePage = p }
             Button("Built together") {
                 MBHaptics.play(.tick)
                 let key = store.cityKey(summary.city(cityID).id)

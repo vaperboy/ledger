@@ -4,6 +4,17 @@ import GameCore
 struct TalkTray: View {
     static func cap(forScreen height: CGFloat) -> CGFloat { height / 3 }
 
+    static func scrollsAsOnePage(hasTerms: Bool, hasComposer: Bool, hasTrack: Bool) -> Bool { !hasTerms && !hasComposer && !hasTrack }
+
+    static func badge(for option: MBChatOption, in options: [MBChatOption]) -> MBIcon {
+        switch option.role {
+        case .positive: return options.first { (o: MBChatOption) -> Bool in o.role == .positive }?.id == option.id ? .arrowUpRight : .check
+        case .refusal: return .close
+        case .postpone: return .hourglass
+        case .neutral: return .chevron
+        }
+    }
+
     static func pinned(_ options: [MBChatOption]) -> MBChatOption? {
         guard options.count > 2, let last = options.last, last.role == .positive else { return nil }
         return last
@@ -75,11 +86,15 @@ struct TalkTray: View {
             ForEach(listed) { (o: MBChatOption) in card(o) }
         }
         return VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            TalkFit(cap: optionsHeight) {
-                ViewThatFits(in: .vertical) {
-                    column
-                    ScrollView { column }.scrollBounceBehavior(.basedOnSize)
+            if let optionsHeight {
+                TalkFit(cap: optionsHeight) {
+                    ViewThatFits(in: .vertical) {
+                        column
+                        ScrollView { column }.scrollBounceBehavior(.basedOnSize)
+                    }
                 }
+            } else {
+                column
             }
             if let pinned { card(pinned) }
         }
@@ -98,7 +113,7 @@ struct TalkTray: View {
 
     private func face(_ o: MBChatOption) -> some View {
         HStack(spacing: MB.Space.gutter) {
-            badge(o.role)
+            badge(o)
             VStack(alignment: .leading, spacing: 2) {
                 Text(o.title).mbText(.name, color: MB.ink).multilineTextAlignment(.leading)
                 if let reason = o.blockedReason {
@@ -108,23 +123,21 @@ struct TalkTray: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
     }
 
-    private func badge(_ role: MBChatOption.Role) -> some View {
-        let icon: MBIcon
+    private func badge(_ o: MBChatOption) -> some View {
         let colour: Color
-        switch role {
-        case .positive: (icon, colour) = (.arrowUpRight, MB.brass)
-        case .refusal: (icon, colour) = (.close, MB.loss)
-        case .postpone: (icon, colour) = (.hourglass, MB.info)
-        case .neutral: (icon, colour) = (.chevron, MB.ink)
+        switch o.role {
+        case .positive: colour = MB.brass
+        case .refusal: colour = MB.loss
+        case .postpone: colour = MB.info
+        case .neutral: colour = MB.ink
         }
-        return MBIconView(icon, size: MB.Icon.s, color: colour).frame(width: 24, height: 24)
+        return MBIconView(Self.badge(for: o, in: model.options), size: MB.Icon.s, color: colour).frame(width: 24, height: 24)
     }
 
     private func tap(_ o: MBChatOption) {

@@ -199,7 +199,7 @@ struct HomeReadSummary: ScreenSummary {
 }
 
 enum HousePart: String, Hashable, Identifiable {
-    case garage, all, visitors
+    case garage, visitors
     var id: String { rawValue }
 }
 
@@ -267,7 +267,10 @@ struct HomePage: View {
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("home-garage")
             MBHairline()
-            link("All homes, renovations and new builds", id: "home-all", to: .all)
+            Button { store.openAllHomes() } label: { MBRow(title: "All homes, renovations and new builds", chevron: true) }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("home-all")
+            MBHairline()
             if online.isSignedIn && store.engine?.isHomeShown(homeKey) == true { link("Visitors and guest book", id: "home-visitors", to: .visitors) }
             if let building = HomeKey.buildingID(homeKey), !h.isRented {
                 Button { store.push(.building(building)) } label: { MBRow(title: "Building, repairs and extensions", chevron: true) }
@@ -325,7 +328,6 @@ struct HomePage: View {
     @ViewBuilder private func destination(_ target: HousePart) -> some View {
         switch target {
         case .garage: HomeGarageScenePage(homeKey: homeKey)
-        case .all: HouseListPage(insideAHomePage: true)
         case .visitors: FriendHomesPage(ownerID: online.profile?.id ?? "", name: "", only: homeKey, mine: true)
         }
     }
@@ -367,7 +369,7 @@ struct HomePage: View {
     }
 
     private func endLease(_ leaseID: String) {
-        pending = PendingAction(title: "End the lease", message: "One month of notice. You pay that month and then move out.", button: "End it", destructive: true, alwaysAsk: true) {
+        pending = PendingAction(title: "End the lease", message: "One game month of notice. You pay that month and then move out.", button: "End it", destructive: true, alwaysAsk: true) {
             Task {
                 do {
                     try await online.service.endHomeLease(leaseID)

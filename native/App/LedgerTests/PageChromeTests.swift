@@ -58,6 +58,7 @@ final class PageChromeTests: XCTestCase {
         XCTAssertEqual(TalkFit.height(ideal: 120, cap: 300), 120)
         XCTAssertEqual(TalkFit.height(ideal: 500, cap: 300), 300)
         XCTAssertEqual(TalkFit.height(ideal: 500, cap: nil), 500)
+        XCTAssertTrue(TalkTray.scrollsAsOnePage(hasTerms: false, hasComposer: false, hasTrack: false))
     }
 
     func testLargeTextStacksTheProfitCard() {

@@ -91,7 +91,7 @@ struct CitySealedScreen: View {
     private func status(_ place: CityRarePlace) -> String {
         if place.taken { return "sold" }
         guard let left = row(place.placeID)?.secondsLeft, left > 0 else { return "open" }
-        return "closes " + CityNeighbourWords.when(Date().timeIntervalSince1970 + left).components(separatedBy: " at ")[0]
+        return "closes " + CityNeighbourWords.when(Date().timeIntervalSince1970 + left)
     }
 
     @ViewBuilder private func detail(_ place: CityRarePlace) -> some View {

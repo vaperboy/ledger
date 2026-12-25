@@ -7,7 +7,12 @@ final class SeasonProgressTests: XCTestCase {
     private var start2: Int { start1 + SeasonPass.seasonDays }
     private var start3: Int { start2 + SeasonPass.seasonDays }
 
-    override func tearDown() { TrustedClock.reset() }
+    override func setUp() { SeasonStartForTests.runningNow() }
+
+    override func tearDown() {
+        TrustedClock.reset()
+        SeasonStartForTests.usual()
+    }
 
     private func state() throws -> GameEngine { try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 3) }
 
@@ -23,7 +28,7 @@ final class SeasonProgressTests: XCTestCase {
         var p = SeasonPass(today: start1 + 3)
         XCTAssertEqual(p.observe(PlayerLevel.profile(of: e.state), today: start1 + 3), 500)
         XCTAssertEqual(p.xp, 500)
-        XCTAssertEqual(p.tier, 3)
+        XCTAssertEqual(p.tier, 7)
         award(&e, 40, day: start1 + 3)
         p.observe(PlayerLevel.profile(of: e.state), today: start1 + 3)
         XCTAssertEqual(p.xp, 540)
@@ -72,7 +77,7 @@ final class SeasonProgressTests: XCTestCase {
         var p = SeasonPass(today: start2)
         p.observe(PlayerLevel.profile(of: e.state), today: start2)
         XCTAssertEqual(p.xp, 360)
-        XCTAssertEqual(p.tier, 2)
+        XCTAssertEqual(p.tier, 5)
         XCTAssertEqual(PlayerLevel.seasonXP(e.state, season: 1), 900)
         XCTAssertEqual(PlayerLevel.seasonXP(e.state, season: 2), 360)
     }
@@ -160,7 +165,7 @@ final class SeasonProgressTests: XCTestCase {
         XCTAssertEqual(reinstalled.claim(.free, tier: 1, isPlus: false, today: start1 + 9), .alreadyClaimed)
         reinstalled.observe(profile, today: start1 + 9)
         XCTAssertEqual(reinstalled.xp, 900)
-        XCTAssertEqual(reinstalled.tier, 6)
+        XCTAssertEqual(reinstalled.tier, 12)
         var other = try state()
         other.update { s, _, _ in PlayerLevel.adopt(&s, profile: profile) }
         XCTAssertEqual(PlayerLevel.seasonXP(other.state, season: 1), 900, "a new device gets the season's points with the profile")
@@ -208,7 +213,7 @@ final class SeasonProgressTests: XCTestCase {
     }
 
     func testExpiredSeasonRewardsCannotBeClaimed() {
-        var p = SeasonPass(today: start1 + 100)
+        var p = SeasonPass(today: start1 + 80)
         p.earned = SeasonPass.maxXP
         XCTAssertEqual(p.claim(.free, tier: 1, isPlus: true, today: start2), .seasonEnded)
         XCTAssertTrue(p.claimAll(isPlus: true, today: start2).isEmpty)
@@ -241,7 +246,7 @@ final class SeasonProgressTests: XCTestCase {
         XCTAssertEqual(e.playerLevel.xp, 0)
         award(&e, 180, day: start1 + 2)
         p.observe(PlayerLevel.profile(of: e.state), today: start1 + 2)
-        XCTAssertEqual(p.tier, 4)
+        XCTAssertEqual(p.tier, 5)
     }
 
     func testSeasonDaysFollowTheServerDayInEveryTimeZone() {

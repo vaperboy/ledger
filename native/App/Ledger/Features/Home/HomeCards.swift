@@ -36,23 +36,17 @@ struct HomeTopBar: View {
     }
 
     private static let circle = LookTone.scrimColour.color.opacity(0.55)
+    private static let profileRoom: CGFloat = 128
 
     var body: some View {
         Group {
             if type.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    profile
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: MB.Space.s) { trailing }
-                        VStack(alignment: .leading, spacing: MB.Space.s) { trailing }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                stacked
             } else {
-                HStack(spacing: MB.Space.s) {
-                    profile
-                    Spacer(minLength: MB.Space.s)
-                    trailing
+                ViewThatFits(in: .horizontal) {
+                    row(showsLook: true)
+                    row(showsLook: false)
+                    stacked
                 }
             }
         }
@@ -70,6 +64,25 @@ struct HomeTopBar: View {
         }
     }
 
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            profile
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MB.Space.s) { trailing(showsLook: true) }
+                VStack(alignment: .leading, spacing: MB.Space.s) { trailing(showsLook: true) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func row(showsLook: Bool) -> some View {
+        HStack(spacing: MB.Space.s) {
+            profile
+            Spacer(minLength: 0)
+            trailing(showsLook: showsLook)
+        }
+    }
+
     private var profile: some View {
         Button {
             MBHaptics.play(.tick)
@@ -82,7 +95,7 @@ struct HomeTopBar: View {
                     levelLine
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+            .frame(idealWidth: Self.profileRoom, maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
@@ -108,15 +121,17 @@ struct HomeTopBar: View {
         }
     }
 
-    @ViewBuilder private var trailing: some View {
+    @ViewBuilder private func trailing(showsLook: Bool) -> some View {
         if OnlineLink.shared.quality == .offline || OnlineLink.shared.quality == .reconnecting {
             MBLinkMark()
         }
         FeedbackHeaderButton(place: "Home", model: $feedback)
         if showsGold { MBGoldPill(id: "home", showsPlus: false, short: true) }
-        round(.edit, "Change background and card", "home-look") {
-            WardrobeFocus.shared.part = .appLook
-            store.push(.customise)
+        if showsLook {
+            round(.edit, "Change background and card", "home-look") {
+                WardrobeFocus.shared.part = .appLook
+                store.push(.customise)
+            }
         }
         round(.bell, "Inbox", "home-bell") { store.openApp(.inbox) }
             .overlay(alignment: .topTrailing) {

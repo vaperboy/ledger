@@ -32,7 +32,7 @@ begin
   if (r #>> '{0,growth}')::numeric <> 0.05 then raise exception 'the race compares growth per game week: %', r; end if;
   r := public.read_goal_units(wk);
   if (r ->> 0)::numeric <> 200 then raise exception 'the shared goal counts units per game week: %', r; end if;
-  if private.challenge_score(a, 'growth', wk) <> 0.05 or private.challenge_score(b, 'growth', wk) <> 0.1 then raise exception 'challenge growth per game week'; end if;
+  if private.challenge_score(a, 'growth', wk) <> 0.05 or private.challenge_score(b, 'growth', wk) <> 0.025 then raise exception 'challenge growth per game week'; end if;
   if private.challenge_score(a, 'sales', wk) <> 200 or private.challenge_score(b, 'sales', wk) <> 300 then raise exception 'challenge sales per game week'; end if;
   if public.claim_friend_goal(wk) then raise exception 'a fast presser alone must not fill the shared goal'; end if;
 end $$;
