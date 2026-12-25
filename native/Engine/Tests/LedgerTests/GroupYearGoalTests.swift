@@ -54,6 +54,21 @@ final class GroupYearGoalTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
+    func testAClosedGoalRemembersWhereYouGot() throws {
+        var e = try group()
+        XCTAssertTrue(e.setYearGoals([.grow, .country]))
+        open(&e, cafes: 2)
+        e.closeYearGoals()
+        let goals = try XCTUnwrap(e.groupYearGoals().result).goals
+        XCTAssertEqual(goals.first { $0.kind == .grow }?.got, 4)
+        XCTAssertEqual(goals.first { $0.kind == .country }?.got, 0)
+    }
+
+    func testAGoalRecordFromAnOldSaveStillLoads() throws {
+        let old = Data(#"{"kind":"grow","title":"Run 4 companies","target":4,"done":true}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(YearGoalRecord.self, from: old).got)
+    }
+
     func testAnOldSaveHasNoYearGoals() throws {
         var e = try group()
         e.update { s, _, _ in s.rest["gyg"] = nil }
