@@ -45,6 +45,7 @@
 |---|---|---|
 | before: batch 39 (`28b0cc7e3`) | 2 crashes in 2 finished tries (1 more never got past the start menu) | 0 of 2 got past the start menu (UI query timed out; no crash report) |
 | after: batch 41 (`b5dbcb16b`) | 5 of 5 reach Home, no crash report | 5 of 5 reach Home, no crash report |
+| after: batch 42 (`7e519a843`) | 5 of 5 reach Home, no crash report | 5 of 5 reach Home, no crash report |
 
 In the second Release try on batch 39 the app sat on the start screen at 100% CPU with 1.1 GB, the main thread combining `CoachAnchorKey` over and over (`sample`). That was under heavy machine load, so it is a sign, not a count.
 
