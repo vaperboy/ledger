@@ -97,9 +97,11 @@ struct BuildingFloorPage: View {
         OwnBuildingChoice(title: "Let it through AirStay", detail: "\(OwnBuildingWords.use(unit.use)) space here goes for about \(store.buildingMoney(Double(unit.fairRent)))", selected: pick == .stay) { pick = .stay }
             .accessibilityIdentifier("floor-stay")
         if pick == .stay { stayTerms(unit) }
-        OwnBuildingChoice(title: "Leave it empty", detail: "No rent.", selected: pick == .empty) { pick = .empty }
+        OwnBuildingChoice(title: "Leave it empty", detail: read.units.contains(where: { $0.holder != nil }) && unit.upkeep > 0 ? "No rent. Upkeep \(store.buildingMoney(Double(unit.upkeep))) a month." : "No rent.", selected: pick == .empty) { pick = .empty }
             .accessibilityIdentifier("floor-empty")
+        if unit.level == 0 && read.closedWeeks > 0 { BuildNote(text: "Closed for works for \(read.closedWeeks) more \(read.closedWeeks == 1 ? "week" : "weeks").") }
         action(unit, read: read, own: own)
+            .disabled(unit.level == 0 && read.closedWeeks > 0)
     }
 
     private func asked(_ unit: FloorUnitRead) -> Int {
@@ -129,7 +131,7 @@ struct BuildingFloorPage: View {
                 let premises = store.engine?.state.premises(ofBusiness: id)
                 let paid: Double = premises.map { $0.owned ? 0 : $0.monthlyRent } ?? 0
                 if paid > 0 {
-                    OwnBuildingStats(items: [(store.buildingMoney(paid), "\(company.name) pays elsewhere now"), (store.buildingMoney(paid - own), "you save each month"), ("\(unit.squareMetres) m\u{00B2}", "it moves into")])
+                    OwnBuildingStats(items: [(store.buildingMoney(paid), "\(company.name) pays elsewhere now"), (store.buildingMoney(paid - own), "you save each month"), ("1 week", "to move")])
                 }
                 Button("Move \(company.name) in") {
                     pending = PendingAction(title: "Move \(company.name) in", message: paid > 0 ? "It leaves the place it rents now." : "", button: "Move in", alwaysAsk: paid > 0,
@@ -184,7 +186,7 @@ struct BuildingFloorPage: View {
                 .accessibilityIdentifier("floor-notice")
             }
         case .company(_, let rent):
-            OwnBuildingRow(title: unit.companyName ?? "Your business", detail: "Pays your building", value: store.buildingMoney(rent))
+            OwnBuildingRow(title: unit.companyName ?? "Your business", detail: unit.movingWeeks.map { $0 == 1 ? "Moves in next week" : "Moves in in \($0) weeks" } ?? "Pays your building", value: store.buildingMoney(rent))
             Button("Move it out") {
                 _ = store.floorAction { (e: inout GameEngine) -> Result<Void, FloorRefusal> in e.clearFloor(placeID: placeID, level: level, part: part) }
             }
