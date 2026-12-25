@@ -1,0 +1,1 @@
+SKIPPED A16-tutorial-price: no product row on Sales
