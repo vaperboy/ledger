@@ -64,6 +64,12 @@ public extension GameEngine {
 
     var news: [NewsItem] { readMemo.value(stateStamp, "news") { newsFresh() } }
 
+    func newsThisWeek(_ limit: Int) -> [NewsItem] {
+        Array(news.filter { (n: NewsItem) -> Bool in n.week == state.week && !n.text.hasPrefix("Tip: ") }
+            .sorted { (a: NewsItem, b: NewsItem) -> Bool in a.id > b.id }
+            .prefix(limit))
+    }
+
     private func newsFresh() -> [NewsItem] {
         let all: [NewsItem] = state.newsMessages.map { (m: Message) -> NewsItem in
             NewsItem(id: m.id, week: m.week, text: localized(m.title, companyID: m.companyID), tone: m.tone, companyID: m.companyID, body: localized(m.body, companyID: m.companyID))
