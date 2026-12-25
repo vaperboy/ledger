@@ -116,6 +116,7 @@ final class ScenarioTests: XCTestCase {
     func testFranchisorGetsUnitsAndRoyalties() throws {
         var e = try Self.engine()
         let id = Self.start(&e, "cafe")
+        for _ in 0..<2 { Self.hire(&e, id, role: "barista") }
         Self.season(&e, id)
         e.update { s, _, _ in
             if let i = s.companyIndex(id) {
@@ -123,7 +124,8 @@ final class ScenarioTests: XCTestCase {
             }
         }
         var signed = false
-        for _ in 0..<(150 * 7) where !signed {
+        for day in 0..<(150 * 7) where !signed {
+            if day % 7 == 0 { e.markOwnerAction(id) }
             e.nextDay()
             for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
             if let a = e.franchiseApplicants(companyID: id).first {
