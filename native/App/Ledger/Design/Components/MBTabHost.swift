@@ -175,9 +175,7 @@ private struct TabPageMotion: ViewModifier {
         content
             .clipShape(MBTabStage(turn: turn, insets: insets))
             .visualEffect { (view, proxy) in
-                view
-                    .scaleEffect(1 - 0.05 * turn * turn * (3 - 2 * turn))
-                    .offset(x: lane * proxy.size.width)
+                view.offset(x: lane * proxy.size.width)
             }
             .opacity(shown ? 1 : 0)
             .animation(slides ? nil : MBMotion.fade, value: shown)
@@ -199,7 +197,8 @@ struct MBTabStage: Shape {
         guard turn > 0 else { return Path(rect.insetBy(dx: -Self.slack, dy: -Self.slack)) }
         let page: CGRect = CGRect(x: rect.minX - insets.leading, y: rect.minY - insets.top,
                                   width: rect.width + insets.leading + insets.trailing, height: rect.height + insets.top + insets.bottom)
-        return Path(roundedRect: page, cornerRadius: MB.Radius.stage * 1.5 * turn, style: .continuous)
+        let shrink: CGFloat = 0.025 * turn * turn * (3 - 2 * turn)
+        return Path(roundedRect: page.insetBy(dx: page.width * shrink, dy: page.height * shrink), cornerRadius: MB.Radius.stage * 1.5 * turn, style: .continuous)
     }
 }
 

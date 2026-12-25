@@ -29,9 +29,10 @@ final class NavigationCostTests: XCTestCase {
         XCTAssertTrue(resting.contains(CGPoint(x: 1, y: -46)))
         XCTAssertTrue(resting.contains(CGPoint(x: 1, y: 796)))
         let moving: Path = MBTabStage(turn: 1, insets: insets).path(in: page)
-        XCTAssertTrue(moving.contains(CGPoint(x: 195, y: -46)))
-        XCTAssertTrue(moving.contains(CGPoint(x: 195, y: 796)))
-        XCTAssertFalse(moving.contains(CGPoint(x: 1, y: -46)))
+        XCTAssertTrue(moving.contains(CGPoint(x: 195, y: -20)))
+        XCTAssertTrue(moving.contains(CGPoint(x: 195, y: 770)))
+        XCTAssertFalse(moving.contains(CGPoint(x: 1, y: 390)))
+        XCTAssertFalse(moving.contains(CGPoint(x: 195, y: -46)))
     }
 
     func testEveryTabIsBuiltWhileIdleSoNoneIsBuiltDuringASlide() {
