@@ -256,12 +256,15 @@
     "0113_computer_player_week.sql",
     "0114_computer_players_job.sql",
     "0115_retire_server_bots.sql",
-    "0141_admin_computer_players.sql"
+    "0141_admin_computer_players.sql",
+    "047*_townsfolk*.sql",
+    "0480_townsfolk_bidding_and_hours.sql"
    ],
    "sqltests": [
     "bots_retired.sql",
     "computer_players.sql",
-    "admin_computer_players.sql"
+    "admin_computer_players.sql",
+    "townsfolk*.sql"
    ]
   },
   "Contracts and tenders (discussions)": {

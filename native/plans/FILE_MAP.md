@@ -11,7 +11,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 2.
 - Files read: app 996, engine 1040, tours 80, migrations 291, server functions 12, SQL tests 205.
 - Shared infrastructure files (design system, core, test kits; not a feature): 349.
-- Orphans (match no feature and no shared group): 11.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -57,7 +57,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Group chain (own farm, factory, shops supply each other; gaps and three ways to close them) | system | 0 | 1 | 0 | 0 |
 | Head office and directors (seats past 10 companies, own or rented office) | system | 0 | 2 | 0 | 0 |
 | Goals for the year | system | 0 | 1 | 0 | 0 |
-| Computer players | system | 0 | 22 | 13 | 0 |
+| Computer players | system | 0 | 22 | 18 | 0 |
 | Average price now (places, buildings, rents, businesses, card resale) | system | 1 | 1 | 2 | 0 |
 | Auctions (gold, cash) | system | 2 | 1 | 6 | 1 |
 | Report and block another player's text (exchange, map place, shopping centre and unit, pop-up, funding, rent and sale listing, warehouse, venture, player group, franchise offer, estate agent) | system | 1 | 0 | 3 | 0 |
@@ -473,8 +473,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:ComputerPlayers/`: BusinessPolicy, ComputerPlayerAction, ComputerPlayerHoldings, ComputerPlayerPlanner, ComputerPlayerProfile, ComputerPlayerRole, ComputerPlayerSeeder, CountryMarketView, DecisionGuard, EquipmentPolicy, LandlordPolicy, ListingMaintenance, PlanContext, PriceSetting, ProducerRecipe, RestockPolicy, SellerPolicy, StableHash, Temperament
   - `E:Simulation/`: ComputerPlayerExecutor, ComputerPlayerView, ComputerPlayerWorld
-- Server migrations: 0017_world_jobs_bots, 0071_company_offers_from_bots, 0072_bot_companies, 0074_bot_buyers_pay, 0076_admin_bots, 0078_bot_buyers, 0111_computer_player_data, 0112_computer_players, 0113_computer_player_week, 0114_computer_players_job, 0115_retire_server_bots, 0141_admin_computer_players, 0475_townsfolk
-- Server SQL tests: admin_computer_players, bots_retired, computer_players
+- Server migrations: 0017_world_jobs_bots, 0071_company_offers_from_bots, 0072_bot_companies, 0074_bot_buyers_pay, 0076_admin_bots, 0078_bot_buyers, 0111_computer_player_data, 0112_computer_players, 0113_computer_player_week, 0114_computer_players_job, 0115_retire_server_bots, 0141_admin_computer_players, 0475_townsfolk, 0476_townsfolk_money, 0477_townsfolk_profiles, 0478_townsfolk_services, 0479_townsfolk_renting, 0480_townsfolk_bidding_and_hours
+- Server SQL tests: admin_computer_players, bots_retired, computer_players, townsfolk, townsfolk_bidding, townsfolk_money, townsfolk_profiles, townsfolk_renting, townsfolk_services
 
 ### Average price now (places, buildings, rents, businesses, card resale) (system)
 - Screens and app logic:
@@ -821,12 +821,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server migrations (5)**
-- `S:./`: 0476_townsfolk_money.sql, 0477_townsfolk_profiles.sql, 0478_townsfolk_services.sql, 0479_townsfolk_renting.sql, 0480_townsfolk_bidding_and_hours.sql
-
-**Server SQL tests (6)**
-- `supabase/tests/./`: townsfolk.sql, townsfolk_bidding.sql, townsfolk_money.sql, townsfolk_profiles.sql, townsfolk_renting.sql, townsfolk_services.sql
+- None.
 
 ## Duplicates and dead code
 
