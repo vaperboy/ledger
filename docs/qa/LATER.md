@@ -76,3 +76,6 @@ Written by the builders as they went. Each line is a small feature to build full
 ## Found by the tests of batch 44 (for build 77)
 - Money goals for a tiny company: a one-person tutoring or car cleaning company with no ads gets about 2 customers a week, some weeks none, yet can be asked for a "Today" money goal (`MissionPaceTests.testEveryDailyMoneyGoalOfAStarterShopIsFinishedWithinSevenPlayedDays` is red because of it). Ask for money only when the company sells most days.
 - `StoreOldSaveTests`: an old café save takes in about 25% more than the figure written down on 24 December. Players lose nothing; find which balance change did it, then decide the figure.
+- Company page: the Team page says "4 customers found it sold out, order more stock" while a manager orders everything and stock shows 7 days left. Find which item was sold out.
+- Supplier page: the header card and the band behind "Buy here" are black on the brown company page.
+- `ScreenShotsTests`: C44, C48, C49, C50, C59, C60 and B13 look for names that the redesign changed; give them the new names.
