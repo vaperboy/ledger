@@ -110,6 +110,10 @@ One line each. The number points to the dated entry below. Entries marked **[...
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see". **[Probably overtaken: the company pages were redrawn and approved on 24 Dec. Please confirm and close.]**
 
 ## Decided
+- **D126** 25 Dec 2026, owner, how the game is built:
+  - Everything a player sees is real. A feature that is only half built is hidden until it works, and stays on the open list; it is never shown with made-up content.
+  - No dead ends: every feature has one home, its rules in the engine, its data in one place and a thin screen on top, so it can grow, be reworked or be removed without a rewrite and without reading whole files.
+  - The file map is updated with every added, moved or removed file. No comments, prompts or helper text in code. No tangled code: files over 600 lines are split by subject when they are next worked on, the largest first.
 - **D125** 25 Dec 2026, owner, the plan to Apple, chosen item by item from docs/qa/FULL_PLAN.md:
   - Order wins over the date: "Wait until it's all in". This replaces the date in D124; nothing goes to Apple before every item below is finished and tested. Usage left on 25 Dec is saved for serious faults in build 77.
   - Always first: faults the owner finds in build 77, pictures that copy real brands. The owner adds OpenArt credits.
