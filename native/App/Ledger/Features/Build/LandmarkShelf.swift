@@ -75,6 +75,15 @@ enum LandmarkWords {
     private static let goods: ProductionCatalogue? = try? ProductionCatalogue.bundled()
 
     static func good(_ id: String) -> String { goods?.good(GoodID(rawValue: id))?.name ?? id.capitalized }
+
+    static func unit(_ id: String) -> (one: String, many: String) {
+        switch goods?.good(GoodID(rawValue: id))?.unit {
+        case .tonne?: return ("tonne", "tonnes")
+        case .kilogram?: return ("kg", "kg")
+        case .cubicMetre?: return ("m\u{00B3}", "m\u{00B3}")
+        default: return ("unit", "units")
+        }
+    }
 }
 
 @MainActor @Observable
