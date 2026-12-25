@@ -322,6 +322,7 @@ struct MarketHomesSection: View {
     @State private var filter: MarketHomesFilter = .ready
     @State private var city = ""
     @State private var listings: [HomeListingRow] = []
+    @State private var failure: String?
 
     var body: some View {
         VStack(spacing: MB.Space.m) {
@@ -331,6 +332,7 @@ struct MarketHomesSection: View {
                         .accessibilityIdentifier("mk-homes-" + f.rawValue)
                 }
             }
+            if let failure { MBEmptyState.error(title: failure, retry: { Task { await loadListings() } }) }
             switch filter {
             case .ready: ready
             case .players: players
@@ -345,7 +347,17 @@ struct MarketHomesSection: View {
         .accessibilityIdentifier("homes-browse")
         .task(id: country) {
             await HomeUpkeep.run(store: store, online: online)
-            if online.isSignedIn { listings = await HomeSales.forSale(country: country, service: online.service) }
+            await loadListings()
+        }
+    }
+
+    private func loadListings() async {
+        guard online.isSignedIn else { return }
+        do {
+            listings = try await HomeSales.read(country: country, service: online.service)
+            failure = nil
+        } catch {
+            failure = OnlineWords.friendly(error)
         }
     }
 
@@ -396,18 +408,27 @@ struct MarketHomeListings: View {
     @Environment(OnlineSession.self) private var online
     @State private var rows: [HomeListingRow] = []
     @State private var places: [PlaceSaleRow] = []
+    @State private var failure: String?
 
     var body: some View {
         VStack(spacing: MB.Space.s) {
+            if let failure { MBEmptyState.error(title: failure, retry: { Task { await load() } }) }
             placeSection("Your places for sale", places.filter { $0.mine == true && $0.status != "sold" })
             placeSection("Places you want", places.filter { $0.mine != true && $0.status != "sold" })
             section("Your homes for sale", rows.filter { $0.mine && $0.status != "sold" })
             section("Homes you want", rows.filter { !$0.mine && $0.status != "sold" })
         }
-        .task {
-            guard online.isSignedIn else { return }
-            rows = (try? await online.service.myHomeListings()) ?? []
-            places = (try? await online.service.myPlaceSales()) ?? []
+        .task { await load() }
+    }
+
+    private func load() async {
+        guard online.isSignedIn else { return }
+        do {
+            rows = try await online.service.myHomeListings()
+            places = try await online.service.myPlaceSales()
+            failure = nil
+        } catch {
+            failure = OnlineWords.friendly(error)
         }
     }
 

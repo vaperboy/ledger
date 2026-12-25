@@ -44,6 +44,7 @@ struct GivingView: View {
     @State private var placeKey = ""
     @State private var foundationOpen = false
     @State private var sponsorships: SponsorshipsRead?
+    @State private var sponsorshipsFailure: String?
     @Environment(OnlineSession.self) private var online: OnlineSession?
 
     var body: some View {
@@ -63,10 +64,16 @@ struct GivingView: View {
 
     private func loadSponsorships() async {
         guard let online, online.isSignedIn else { return }
-        sponsorships = try? await online.service.sponsorships()
+        do {
+            sponsorships = try await online.service.sponsorships()
+            sponsorshipsFailure = nil
+        } catch {
+            sponsorshipsFailure = OnlineWords.friendly(error)
+        }
     }
 
     @ViewBuilder private var sponsorshipSection: some View {
+        if let sponsorshipsFailure { MBEmptyState.error(title: sponsorshipsFailure, retry: { Task { await loadSponsorships() } }) }
         if let s = sponsorships, !s.given.isEmpty || !s.received.isEmpty {
             MBCardSection("Sponsorships") {
                 VStack(alignment: .leading, spacing: 0) {

@@ -21,6 +21,7 @@ struct ContractDealScreen: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var paying = false
+    @State private var cityRetry: (() -> Void)?
     @State private var pay: ContractPayChoice = .contract
     @State private var signing = ContractSigning()
     @State private var signingSheet = false
@@ -45,6 +46,7 @@ struct ContractDealScreen: View {
     var body: some View {
         let s: ContractDealSummary = summary ?? ContractDealSummary()
         ContractDesk(title: onPaper ? "Sign the contract" : s.desk) {
+            if let cityRetry { MBEmptyState.error(title: CityWords.unreachable, retry: cityRetry) }
             if let why = s.failure {
                 MBEmptyState.nothingFound(title: why)
             } else if onPaper {
@@ -153,10 +155,11 @@ struct ContractDealScreen: View {
         }
         guard !paying else { return }
         paying = true
+        cityRetry = nil
         Task { @MainActor in
             defer { paying = false }
             if let why = await store.cityPermit(plot: plot, kind: kind, floors: floors) {
-                store.show(why, tone: "warn")
+                if why == CityWords.unreachable { cityRetry = { permitThenSign() } } else { store.show(why, tone: "warn") }
                 return
             }
             signingSheet = true
@@ -198,6 +201,7 @@ struct ContractDealScreen: View {
     private func buyFromCity(_ choice: CityPlaceChoice) {
         guard !paying else { return }
         paying = true
+        cityRetry = nil
         Task { @MainActor in
             defer { paying = false }
             switch await store.cityDeal(.buy, at: choice, online: online) {
@@ -205,6 +209,7 @@ struct ContractDealScreen: View {
                 MBHaptics.play(.outcomeGood)
                 store.show("\(choice.address) is yours.", tone: "good")
                 if let ref { land(ref.kind == .plot ? .plot(ref.id) : .building(ref.id)) }
+            case .refused(let why) where why == CityWords.unreachable: cityRetry = { buyFromCity(choice) }
             case .refused(let why): store.show(why, tone: "warn")
             }
         }

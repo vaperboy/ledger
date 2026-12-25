@@ -10,9 +10,11 @@ struct AirStayFloors: View {
     @State private var mine: [BuildingFloorOffer] = []
     @State private var sending = false
     @State private var pending: PendingAction?
+    @State private var failure: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
+            if let failure { MBEmptyState.error(title: failure, retry: { Task { await load() } }) }
             if !mine.isEmpty {
                 Text("Floors you rent").mbText(.cardTitle)
                 ForEach(mine) { (f: BuildingFloorOffer) in row(f, rented: true) }
@@ -22,7 +24,7 @@ struct AirStayFloors: View {
                 ForEach(offers) { (f: BuildingFloorOffer) in row(f, rented: false) }
             }
         }
-        .padding(.horizontal, mine.isEmpty && offers.isEmpty ? 0 : MB.Space.page)
+        .padding(.horizontal, mine.isEmpty && offers.isEmpty && failure == nil ? 0 : MB.Space.page)
         .accessibilityIdentifier("stay-floors")
         .mbConfirm($pending)
         .task { await load() }
@@ -54,8 +56,13 @@ struct AirStayFloors: View {
         guard let service = store.buildingService, let state = store.engine?.state, let company = state.companies.first else {
             return
         }
-        mine = (try? await service.buildingMine()) ?? []
-        offers = (try? await service.buildingOffers(country: company.countryCode, city: company.cityID)) ?? []
+        do {
+            mine = try await service.buildingMine()
+            offers = try await service.buildingOffers(country: company.countryCode, city: company.cityID)
+            failure = nil
+        } catch {
+            failure = OnlineWords.friendly(error)
+        }
     }
 
     private func take(_ f: BuildingFloorOffer, rented: Bool) {
