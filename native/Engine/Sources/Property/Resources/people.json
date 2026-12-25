@@ -17,7 +17,7 @@
 "shopping":{"errands":2,"standoutLead":1.005},
 "regulars":{"share":0.2,"shown":12,"queueTolerance":[0.08,0.4],"priceTolerance":[1.02,1.35],"qualityFloor":[20,60],"happyQueueShare":0.5,"happyPriceMargin":0.05,"happyQualityMargin":15},
 "reasons":{"closed":"Closed","queue":"Queue too long","price":"Too expensive","quality":"Quality too low","cheapest":"Cheapest","busyStreet":"On a busy street","nearShops":"Other shops next door","transport":"By the stop","closest":"Closest","onlyOne":"Only one nearby","handy":"On the way","commute":"Long way to work","rent":"Rent too high"},
-"staff":{"walkLimit":600,"walkPerMinute":80,"transitPerMinute":300,"transitWait":8,"distanceScale":800,"freeMinutes":20,"percentPerMinute":0.3,"fairRentShare":0.3,"percentPerRentPoint":0.5,"mostPercent":20,"lookElsewherePercent":6,"lookElsewhereChance":0.5},
+"staff":{"walkLimit":600,"walkPerMinute":80,"transitPerMinute":300,"transitWait":8,"distanceScale":800,"freeMinutes":20,"percentPerMinute":0.3,"fairRentShare":0.3,"percentPerRentPoint":0.5,"mostPercent":20,"lookElsewherePercent":6,"lookElsewhereChance":0.5,"flatPerkPercent":3},
 "tenants":{"offers":3,"kinds":[
 {"id":"family","name":"Safe family","stage":"family","rentPercent":100,"wearPerWeek":0.2,"complaintsPerYear":0.3,"stayMonths":[24,72],"weight":1.0},
 {"id":"couple","name":"Older couple","stage":"older","rentPercent":96,"wearPerWeek":0.0,"complaintsPerYear":0.5,"stayMonths":[36,96],"weight":0.8},
