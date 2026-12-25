@@ -48,7 +48,6 @@ struct ManagerPage: View {
                 .mbBack(page == .main ? nil : { stepBack() })
             }
         }
-        .swipeBackEnabled(canStep: { page != .main }, step: { page = .main })
         .modifier(CompanyColours(companyID: companyID))
         .environment(\.openHire, { (r: HireRequest) -> Void in
             talkRequest = r
