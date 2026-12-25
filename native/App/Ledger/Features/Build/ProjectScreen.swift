@@ -36,7 +36,7 @@ struct ProjectScreen: View {
                 }
             }
         }
-        .buildPage(print: true)
+        .buildPage()
         .mbSheet(isPresented: $showingCrew, title: "Builder crew", detent: .page) { BuilderCrewSheet() }
     }
 

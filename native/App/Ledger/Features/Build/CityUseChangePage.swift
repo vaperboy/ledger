@@ -53,7 +53,6 @@ struct CityUseChangeScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buildPage()
-        .mbDayNightLook()
         .mbConfirm($pending)
         .task { await load() }
         .accessibilityIdentifier("city-use-page")

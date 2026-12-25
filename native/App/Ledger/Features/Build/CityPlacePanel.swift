@@ -556,7 +556,6 @@ struct CityPlaceScreen: View {
             }
         }
         .buildPage()
-        .mbDayNightLook()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("city-place-page")
     }
@@ -600,7 +599,6 @@ struct CityPlaceScreen: View {
             }
         }
         .buildPage()
-        .mbDayNightLook()
         .mbBack(showsMore ? { showsMore = false } : nil)
         .swipeBackEnabled(canStep: { showsMore }, step: { showsMore = false })
         .accessibilityIdentifier("city-place-page")

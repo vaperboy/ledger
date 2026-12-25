@@ -175,7 +175,18 @@ public enum PlayMissions {
 
     static func available(_ p: Period, _ s: GameState, _ data: GameData) -> [Def] {
         let live: [Company] = openCompanies(s)
-        return pool(p).filter { (d: Def) -> Bool in fits(d, s, data, live: live, days: p.days) }
+        return pool(p).filter { (d: Def) -> Bool in fits(d, s, data, live: live, days: p.days) && isWorthAsking(d, s, data) }
+    }
+
+    static let smallestAmount: Double = 50
+
+    static func isWorthAsking(_ d: Def, _ s: GameState, _ data: GameData) -> Bool {
+        switch d.metric {
+        case "rev": return d.days * dailyTakings(s, data, d.scope) * headroom(d) >= smallestAmount
+        case "profit": return d.days * dailyProfit(s, data, d.scope) * 0.6 >= smallestAmount
+        case "nw": return Valuation.netWorth(s, trades: data.catalog).total * d.target / 100 >= smallestAmount
+        default: return true
+        }
     }
 
     struct Rng {

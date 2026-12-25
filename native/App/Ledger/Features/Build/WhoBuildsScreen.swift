@@ -96,7 +96,7 @@ struct WhoBuildsScreen: View {
                 }
             }
         }
-        .buildPage(print: true)
+        .buildPage()
     }
 
     private func contractor(_ s: WhoBuildsSummary) -> some View {

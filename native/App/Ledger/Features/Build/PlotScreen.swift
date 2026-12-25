@@ -70,7 +70,6 @@ struct PlotScreen: View {
             }
         }
         .buildPage()
-        .mbDayNightLook()
         .accessibilityIdentifier("plot-page")
         .task(id: spot?.placeID ?? "") { if let spot { await CityShared.shared.load(spot.key) } }
         .mbSheet(isPresented: $selling, title: "Sell it", detent: .page) {

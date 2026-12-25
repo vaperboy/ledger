@@ -27,4 +27,20 @@ final class OneFloorHouseTests: XCTestCase {
             XCTAssertTrue(first.allSatisfy { $0.storeys == 2 }, country)
         }
     }
+
+    func testAHouseIsNeverDrawnMuchLargerThanItIs() {
+        for country in ["NO", "GB", "US", "ES"] {
+            for index in 0..<40 {
+                let first: CityHomePictures.Choice? = CityHomePictures.ranked(country: country, floorM2: 200, floors: 2, id: "\(country).a.\(index)").first
+                XCTAssertLessThanOrEqual(first?.level ?? 0, 4, "\(country) \(index)")
+            }
+        }
+    }
+
+    func testEveryBuildingPageHasTheDayAndNightLook() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger/Features/Build/BuildKit.swift")
+        let text: String = try String(contentsOf: folder, encoding: .utf8)
+        let start = try XCTUnwrap(text.range(of: "struct BuildPageModifier"))
+        XCTAssertTrue(text[start.lowerBound...].prefix(400).contains(".mbDayNightLook()"))
+    }
 }

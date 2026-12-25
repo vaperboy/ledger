@@ -36,7 +36,7 @@ struct ExtendBuildingScreen: View {
                 }
             }
         }
-        .buildPage(print: true)
+        .buildPage()
     }
 
     @ViewBuilder private func content(_ engine: GameEngine, _ building: BuildBuildingRead) -> some View {
