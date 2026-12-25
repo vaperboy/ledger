@@ -54,7 +54,7 @@ struct BrandPage: View {
                 HStack(alignment: .top, spacing: MB.Space.m) {
                     FranchiseHalfTile(label: "to join", value: line.entryText)
                     FranchiseHalfTile(label: "of all sales", value: Figures.percent(b.royalty + b.marketingFund, decimals: 1))
-                    FranchiseHalfTile(label: "\(b.termYears == 1 ? "year" : "years")", value: "\(b.termYears)")
+                    FranchiseHalfTile(label: b.termYears == 1 ? "year" : "years", value: "\(b.termYears)")
                 }
                 door("Brand or your own name?", "See the money side by side", id: "franchise-compare") { BrandComparePage(brandID: brandID) }
                 door("What \(b.name) decides", "You run it. The brand sets the look.", id: "franchise-decides") { BrandDecidesPage(brandID: brandID) }
