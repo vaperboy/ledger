@@ -183,6 +183,7 @@ struct DealScreen: View {
                       rightLabel: d.isBuyer ? "They ask" : "You ask", right: money(ask, d))
             MBRowStack(inset: 0) {
                 MBRow(title: d.title, subtitle: "Listed at \(money(d.listingPrice, d))", leading: { MarketThumb(source: MarketPictures.deal(d, listings: model.listings), icon: .cart) }) { EmptyView() }
+                    .leadingPicture()
                 MBRow(title: "Money", subtitle: "Held until there is an answer") { Text(money(offer, d)).mbText(.rowFigure) }
                 if let special = d.specialPrice { MBRow(title: "Price just for this deal") { Text(money(special, d)).mbText(.rowFigure) } }
             }

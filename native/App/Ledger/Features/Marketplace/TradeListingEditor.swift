@@ -28,6 +28,7 @@ struct TradeListingEditor: View {
     var startShare: Int? = nil
     @Environment(GameStore.self) private var store
     @Environment(\.popupClose) private var popupClose
+    @Environment(\.dynamicTypeSize) private var type
     @State private var price: Double?
     @State private var quantity: Double?
     @State private var sharePercentValue: Double?
@@ -142,9 +143,9 @@ struct TradeListingEditor: View {
                 }
                 Text("Market price \(store.unitPrice(spec.band.referencePrice)). You can ask \(store.unitPrice(range.lowerBound)) to \(store.unitPrice(range.upperBound)).").mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
-                if !hasMarketStrip { TradeBand(band: spec.band, price: each) }
                 MBSlider(value: Binding(get: { each }, set: { (v: Double) in price = min(max((v * 100).rounded() / 100, range.lowerBound), range.upperBound) }), range: range,
-                         step: max(0.01, (range.upperBound - range.lowerBound) / 200), marks: [], label: spec.isRent ? "Monthly rent" : "Asking price")
+                         step: max(0.01, (range.upperBound - range.lowerBound) / 200),
+                         marks: [MBSliderMark(value: min(max(spec.band.referencePrice, range.lowerBound), range.upperBound), label: "Market")], label: spec.isRent ? "Monthly rent" : "Asking price")
                     .accessibilityIdentifier("trade-price")
                 HStack {
                     Text(isBusiness ? "Sells fast" : store.unitPrice(range.lowerBound)).mbText(.micro, color: MB.inkSoft)
@@ -183,8 +184,9 @@ struct TradeListingEditor: View {
             if let reason { Text(reason).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("trade-why-not") }
         }
         .mbSheetFooter {
+            if !type.isAccessibilitySize { listingLength(spec) }
             Button(sending ? "Listing..." : (spec.isRent ? "List for \(store.unitPrice(each)) a month" : "List for \(store.unitPrice(total))")) { submit(spec, each: each, count: count) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(spec.block != nil || sending)
                 .accessibilityIdentifier("trade-list")
         }
@@ -283,7 +285,7 @@ struct TradeListingEditor: View {
             }
             if tax > 0 { TradeFigure(label: "Capital gains tax", value: "\u{2212}" + store.unitPrice(tax)) }
             TradeFigure(label: spec.paidTo != nil ? "The company gets each month" : (spec.isRent ? "You get each month" : "You get"), value: store.unitPrice(total - fee - tax), tint: MB.gain)
-            listingLength(spec)
+            if type.isAccessibilitySize { listingLength(spec) }
         }
     }
 

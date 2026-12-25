@@ -840,6 +840,7 @@ struct ListingCard: View {
         let preview = AuctionRules.listingPreview(startPrice: startPrice, reserve: useReserve ? reserve : nil, buyNow: useBuyNow ? buyNow : nil, duration: duration, value: marketValue)
         VStack(alignment: .leading, spacing: MB.Space.m) {
             MBRow(title: AuctionLook.title(item), subtitle: ArtifactCatalog.label(item), leading: { AuctionArt(item: item, size: 48) })
+                .leadingPicture(width: 48, height: 48)
             Text("Market value \(session.money(marketValue)). The most you can ask is \(session.money(maxAsk)).").mbText(.caption, color: MB.inkSoft)
             field("Start price", $startPrice, id: "list-start")
             switchRow("Set a reserve", $useReserve)

@@ -40,6 +40,7 @@ enum MarketOwnWrite {
 struct MarketMyListings: View {
     var open: (MarketItem) -> Void
     var sellSomething: () -> Void
+    var openDeliveries: () -> Void
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
@@ -50,17 +51,14 @@ struct MarketMyListings: View {
         let players: [MarketItem] = store.engine.map { (e: GameEngine) -> [MarketItem] in
             MarketBrowse.playerItems(model.state.listings, e, now: Date().timeIntervalSince1970)
         } ?? []
-        let items: [MarketItem] = (summary?.items ?? []) + players
+        let items: [MarketItem] = MarketMineOrder.newestFirst((summary?.items ?? []) + players, daysListed: { (i: MarketItem) -> Int in i.daysListed }, number: { (i: MarketItem) -> Int in i.rowID ?? 0 })
         let deliveries: [MarketDeliveryRow] = summary?.deliveries ?? []
         MBScroll {
-            if !deliveries.isEmpty {
-                onTheWay(deliveries)
-                deliveryCard(deliveries)
-            }
             listingsCard(items)
             heldGoodsCard
             MarketHomeListings(open: openHome)
             LookMineSection()
+            if !deliveries.isEmpty { deliveriesRow(deliveries) }
             Button("List something") { sellSomething() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("trade-new-listing")
@@ -87,6 +85,71 @@ struct MarketMyListings: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("mk-held-goods")
+        }
+    }
+
+    private func deliveriesRow(_ rows: [MarketDeliveryRow]) -> some View {
+        let next: Int = rows.map { (d: MarketDeliveryRow) -> Int in d.daysLeft }.min() ?? 0
+        return Button {
+            MBHaptics.play(.tick)
+            openDeliveries()
+        } label: {
+            MBRow(title: MarketMineOrder.deliveriesTitle(rows.count), subtitle: MarketMineOrder.deliveriesNext(count: rows.count, when: GameDaysWords.after(max(1, next))), chevron: true,
+                  leading: { MBIconWell(icon: .truck) })
+                .subtitleClock(.game)
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("mk-deliveries")
+        .padding(.vertical, -MB.Space.xs)
+        .mbCard()
+    }
+
+    private func listingsCard(_ items: [MarketItem]) -> some View {
+        MBCardSection(title: "Your listings", trailing: {
+            Text("\(items.count)").mbText(.caption, color: MB.inkSoft)
+        }) {
+            if items.isEmpty {
+                MBEmptyState.nothingYet(title: "You have nothing for sale. List a machine, a vehicle, a building, a plot or a whole business.")
+            } else {
+                MBRowStack {
+                    ForEach(items) { (item: MarketItem) in
+                        Button { open(item) } label: {
+                            MBRow(title: item.title, subtitle: item.daysLeft > 0 ? TradeWords.listingLife(days: item.daysLeft, realDays: item.realDaysLeft, onServer: item.onServer).text : item.chip, chevron: true, isNew: MarketMineOrder.isNew(daysListed: item.daysListed),
+                                  leading: {
+                                      ArtImage(source: item.photo, size: CGSize(width: 56, height: 44), shape: .rounded(0.22)) {
+                                          MBIconWell(icon: MarketCard.icon(item.category))
+                                      }
+                                  }) {
+                                Text(store.unitPrice(item.amount)).mbText(.rowFigure)
+                            }
+                            .subtitleClock(item.daysLeft > 0 ? TradeWords.listingLife(days: item.daysLeft, realDays: item.realDaysLeft, onServer: item.onServer).mark : nil)
+                            .leadingPicture()
+                        }
+                        .buttonStyle(MBRowButtonStyle())
+                        .accessibilityValue(MarketMineOrder.isNew(daysListed: item.daysListed) ? "New" : "")
+                        .mbPending(item.playerListingID.map { (id: String) -> Bool in model.sending.contains(id) } ?? false)
+                        .accessibilityIdentifier("mk-mine-\(item.id)")
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("mk-my-listings")
+    }
+}
+
+struct MarketDeliveriesPage: View {
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        let rows: [MarketDeliveryRow] = store.summary("mk.mine.all") { MarketMyListingsSummary.make($0) }?.deliveries ?? []
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            if rows.isEmpty {
+                MBEmptyState.nothingYet(title: "Nothing is on the way.")
+            } else {
+                onTheWay(rows)
+                deliveryCard(rows)
+            }
         }
     }
 
@@ -120,37 +183,6 @@ struct MarketMyListings: View {
         let from: String = "From " + (store.engine?.marketCountryName(d.fromCountryCode) ?? d.fromCountryCode)
         guard let rate: Double = d.exchangeRate else { return from }
         return from + ", 1 \(d.originCurrency) = \(rate.formatted(.number.precision(.significantDigits(3)))) \(d.homeCurrency)"
-    }
-
-    private func listingsCard(_ items: [MarketItem]) -> some View {
-        MBCardSection(title: "Your listings", trailing: {
-            Text("\(items.count)").mbText(.caption, color: MB.inkSoft)
-        }) {
-            if items.isEmpty {
-                MBEmptyState.nothingYet(title: "You have nothing for sale. List a machine, a vehicle, a building, a plot or a whole business.")
-            } else {
-                MBRowStack {
-                    ForEach(items) { (item: MarketItem) in
-                        Button { open(item) } label: {
-                            MBRow(title: item.title, subtitle: item.daysLeft > 0 ? TradeWords.listingLife(days: item.daysLeft, realDays: item.realDaysLeft, onServer: item.onServer).text : item.chip, chevron: true,
-                                  leading: {
-                                      ArtImage(source: item.photo, size: CGSize(width: 56, height: 44), shape: .rounded(0.22)) {
-                                          MBIconWell(icon: MarketCard.icon(item.category))
-                                      }
-                                  }) {
-                                Text(store.unitPrice(item.amount)).mbText(.rowFigure)
-                            }
-                            .subtitleClock(item.daysLeft > 0 ? TradeWords.listingLife(days: item.daysLeft, realDays: item.realDaysLeft, onServer: item.onServer).mark : nil)
-                        }
-                        .buttonStyle(MBRowButtonStyle())
-                        .mbPending(item.playerListingID.map { (id: String) -> Bool in model.sending.contains(id) } ?? false)
-                        .accessibilityIdentifier("mk-mine-\(item.id)")
-                    }
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("mk-my-listings")
     }
 }
 
