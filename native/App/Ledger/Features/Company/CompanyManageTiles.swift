@@ -51,7 +51,7 @@ struct ManageTilesSummary: ScreenSummary {
     }
 
     private static func team(_ e: GameEngine, _ co: Company, _ page: CompanyDashboardSummary) -> ManageTile {
-        let count: Int = e.state.staff(of: co).count
+        let count: Int = e.state.staff(of: co).count + (co.managerID == nil ? 0 : 1)
         let trouble: CompanyDashboardSummary.Issue? = page.issues.first { (i: CompanyDashboardSummary.Issue) -> Bool in
             i.target == .tab(.team)
         }

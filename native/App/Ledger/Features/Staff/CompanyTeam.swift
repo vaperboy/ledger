@@ -100,6 +100,7 @@ struct TeamNeedSummary: ScreenSummary {
         var name: String
         var count: Int
         var pay: Double
+        var suggested: Bool = false
     }
 
     struct Candidate: Equatable, Sendable, Identifiable {
@@ -114,17 +115,20 @@ struct TeamNeedSummary: ScreenSummary {
     var roles: [Role]
     var candidates: [Candidate]
     var lost: Int
+    var soldOut: Int
     var block: String?
 
-    static func openRoles(_ e: GameEngine, companyID: Int, options: [RoleOption]) -> [Role] {
-        var open: [(id: String, name: String, count: Int)] = e.staffingPlan(companyID: companyID)
-            .filter { (r: StaffingPlan.Row) -> Bool in r.vacancies > 0 && !r.seasonal && r.role != StaffingPlan.managerRole }
-            .map { (r: StaffingPlan.Row) -> (id: String, name: String, count: Int) in (r.role, r.roleName, r.vacancies) }
-        if open.isEmpty {
-            open = options.filter { (o: RoleOption) -> Bool in o.isCore && !o.filled }.map { (o: RoleOption) -> (id: String, name: String, count: Int) in (o.id, o.name, 1) }
-        }
-        return open.map { (r: (id: String, name: String, count: Int)) -> Role in
-            Role(id: r.id, name: r.name, count: r.count, pay: e.goingRate(for: .worker(role: r.id), companyID: companyID))
+    var reason: String {
+        if lost > 0 { return "\(lost.countText("customer")) gave up waiting on the last day." }
+        if soldOut > 0 { return "\(CompanyHourWords.soldOut(soldOut)) on the last day. Order more stock." }
+        return Self.plainReason
+    }
+
+    static let plainReason = "Hire people to cover the work."
+
+    static func openRoles(_ e: GameEngine, companyID: Int) -> [Role] {
+        e.teamOpenings(companyID: companyID).map { (r: TeamOpening) -> Role in
+            Role(id: r.role, name: r.name, count: r.count, pay: e.goingRate(for: .worker(role: r.role), companyID: companyID), suggested: r.suggested)
         }
     }
 
@@ -135,9 +139,10 @@ struct TeamNeedSummary: ScreenSummary {
                       roleName: options.first(where: { (o: RoleOption) -> Bool in o.id == a.role })?.name ?? (a.role.prefix(1).uppercased() + a.role.dropFirst()),
                       ask: e.applicantAskPreview(personID: a.personID, companyID: companyID)?.ask ?? a.marketMonthly)
         }
+        let hours = e.customerHours(companyID: companyID)
         return TeamNeedSummary(
-            roles: openRoles(e, companyID: companyID, options: options),
-            candidates: waiting, lost: e.customerHours(companyID: companyID)?.turnedAway ?? 0, block: e.hireBlock(companyID: companyID))
+            roles: openRoles(e, companyID: companyID),
+            candidates: waiting, lost: hours?.turnedAway ?? 0, soldOut: hours?.soldOut ?? 0, block: e.hireBlock(companyID: companyID))
     }
 }
 
@@ -154,7 +159,7 @@ private struct TeamEmpty: View {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text("No staff yet").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text(s.map { (n: TeamNeedSummary) -> String in n.lost > 0 ? "\(n.lost.countText("customer")) gave up waiting on the last day." : "Hire people to cover the work." } ?? "Hire people to cover the work.")
+                Text(s?.reason ?? TeamNeedSummary.plainReason)
                     .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             if let s {
@@ -231,7 +236,7 @@ private struct TeamHeadline: View {
                     .coachAnchor(.teamHire, enabled: summary.hireBlock == nil)
                     .accessibilityIdentifier("team-hire-workers")
             }
-            Text(PayWords.team(summary.headcount, inAll: currency.compact(summary.monthlyCost)))
+            Text(PayWords.team(summary.people, inAll: currency.compact(summary.monthlyCost)))
                 .mbText(.caption, color: MB.inkSoft)
                 .accessibilityIdentifier("people-cost-card")
             if let block = summary.hireBlock {
@@ -249,7 +254,10 @@ private struct TeamOpenPlaces: View {
     var onHire: (String) -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
+            if roles.allSatisfy(\.suggested) {
+                Text("Could help you").mbText(.caption, color: MB.inkSoft).padding(.bottom, MB.Space.s)
+            }
             ForEach(roles) { (r: TeamNeedSummary.Role) in
                 MBHairline()
                 HStack(spacing: MB.Space.m) {

@@ -99,6 +99,7 @@ struct HireWorkersView: View {
     @State private var talk: WorkerRef?
     @State private var typedFee: Double?
     @State private var pickedID: Int?
+    @State private var scrolled = false
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.dismiss) private var dismiss
     @Environment(\.mbBack) private var back
@@ -108,6 +109,13 @@ struct HireWorkersView: View {
         self.companyID = companyID
         self.startRole = startRole
         self.onHired = onHired
+    }
+
+    static let roleCardMinimum: CGFloat = 120
+    static let titleAir: CGFloat = MB.Space.l
+
+    static func headline(_ lost: Int) -> String {
+        lost > 0 ? "\(lost.countText("customer")) gave up waiting" : "Who do you need?"
     }
 
     enum Method: String, CaseIterable, Hashable { case ad = "Job ad", agency = "Agency" }
@@ -159,6 +167,7 @@ struct HireWorkersView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 CompanyTitle(face: look)
+                    .padding(.top, Self.titleAir)
                 content(s, cur, shown, pick?.id)
             }
             .padding(.horizontal, MB.Space.page)
@@ -168,6 +177,7 @@ struct HireWorkersView: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
+        .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > 4 } action: { (_: Bool, now: Bool) in scrolled = now }
         .safeAreaInset(edge: .top, spacing: 0) { topBar(style) }
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick, style.ground).coachAnchor(.hireActions, enabled: s.applicants.isEmpty && s.runs.isEmpty && pick != nil) }
         .mbClearsTabBar { CompanyHeaderGround(face: look, dimmed: false) }
@@ -199,7 +209,7 @@ struct HireWorkersView: View {
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.xs)
-        .background { style.ground.ignoresSafeArea(edges: .top) }
+        .background { style.ground.opacity(scrolled ? 1 : 0).ignoresSafeArea(edges: .top) }
     }
 
     @ViewBuilder private func content(_ s: HireScreenSummary, _ cur: Currency, _ shown: [ApplicantCardSummary], _ role: String?) -> some View {
@@ -234,7 +244,7 @@ struct HireWorkersView: View {
     @ViewBuilder private func problem(_ s: HireScreenSummary) -> some View {
         let lost: Int = s.hours?.turnedAway ?? 0
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(lost > 0 ? "\(lost.countText("customer")) gave up waiting" : "Who do you need?")
+            Text(Self.headline(lost))
                 .mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             if let hours = s.hours { CompanyHoursCard(hours: hours) }
         }
@@ -366,7 +376,7 @@ struct HireWorkersView: View {
     private func roleBlock(_ s: HireScreenSummary, _ cur: Currency) -> some View {
         let picked: HireScreenSummary.Role? = typing ? nil : s.roles.first(where: { (r: HireScreenSummary.Role) -> Bool in r.id == activeRole })
         let one = GridItem(.flexible(), spacing: MB.Space.s, alignment: .top)
-        let small = GridItem(.adaptive(minimum: 96), spacing: MB.Space.s, alignment: .top)
+        let small = GridItem(.adaptive(minimum: Self.roleCardMinimum), spacing: MB.Space.s, alignment: .top)
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             LazyVGrid(columns: type.isAccessibilitySize ? [one] : [small], spacing: MB.Space.s) {
                 ForEach(s.roles) { (r: HireScreenSummary.Role) in
@@ -375,9 +385,9 @@ struct HireWorkersView: View {
                 }
             }
             if let picked, !picked.effect.isEmpty { Text(picked.effect).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
-            Text("Another role, in words").mbText(.caption, color: MB.inkSoft)
-            MBField(text: $custom)
-                .accessibilityLabel("Another role, in words")
+            Text(HireWords.otherJob).mbText(.caption, color: MB.inkSoft)
+            MBField(text: $custom, placeholder: HireWords.otherJobHint)
+                .accessibilityLabel(HireWords.otherJob)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
