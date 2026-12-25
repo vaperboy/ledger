@@ -133,6 +133,7 @@ struct MarketBargainsPage: View {
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var read: CityBargainRead?
     @State private var loaded = false
+    @State private var failure: String?
     @State private var problem: String?
     @State private var pending: PendingAction?
     @State private var picked: CityBargainRead.Item?
@@ -171,7 +172,9 @@ struct MarketBargainsPage: View {
                     .buttonStyle(MBRowButtonStyle())
                     .accessibilityIdentifier("bargains-mine")
                 }
-                if sellers.isEmpty {
+                if let failure {
+                    MBEmptyState.error(title: failure, retry: { Task { await load() } })
+                } else if sellers.isEmpty {
                     if loaded {
                         MBEmptyState.nothingYet(title: read == nil ? "Bargains are not available yet." : "No business is clearing out right now.")
                     } else {
@@ -198,7 +201,14 @@ struct MarketBargainsPage: View {
     }
 
     private func load() async {
-        if let online, online.isSignedIn { read = try? await online.service.cityBargains(country: country) }
+        if let online, online.isSignedIn {
+            do {
+                read = try await online.service.cityBargains(country: country)
+                failure = nil
+            } catch {
+                failure = OnlineWords.friendly(error)
+            }
+        }
         loaded = true
     }
 

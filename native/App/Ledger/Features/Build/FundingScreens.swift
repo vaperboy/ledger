@@ -10,6 +10,7 @@ struct FundProjectScreen: View {
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var pending: PendingAction?
     @State private var lend = 0
+    @State private var ventureFailure: String?
     @State private var venture: CityVenture?
 
     init(ref: String) { _model = State(initialValue: FundingModel(ref: ref)) }
@@ -43,10 +44,16 @@ struct FundProjectScreen: View {
 
     private func loadVenture() async {
         guard let f = model.funding, f.mine, f.status == .funded, let id = f.ventureID else { return }
-        venture = try? await OnlineBackend.shared.ventureMine().first { $0.id == id }
+        do {
+            venture = try await OnlineBackend.shared.ventureMine().first { $0.id == id }
+            ventureFailure = nil
+        } catch {
+            ventureFailure = FundingWords.refusal(error)
+        }
     }
 
     @ViewBuilder private var ownerDeals: some View {
+        if let ventureFailure { MBEmptyState.error(title: ventureFailure, retry: { Task { await loadVenture() } }) }
         if let venture, venture.role == .owner, venture.status == .built {
             if venture.canBuyOut, let price = venture.buyOut {
                 FundingButton(label: "Buy the others out, \(money(price))", id: "funding-buy-out") {

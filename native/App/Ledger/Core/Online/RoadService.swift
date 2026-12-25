@@ -213,7 +213,9 @@ extension SupabaseOnlineService {
 
     func night(companyID: Int, on: Bool, store: GameStore) async {
         store.act { (e: inout GameEngine) in e.setNightDelivery(companyID: companyID, on) }
-        try? await ServerWorldStore.shared.service?.roadNight(companyKey: "own.\(companyID)", on: on)
+        do { try await ServerWorldStore.shared.service?.roadNight(companyKey: "own.\(companyID)", on: on) } catch {
+            store.show(RoadStore.refusal(error), tone: "warn")
+        }
     }
 
     static func refusal(_ error: Error) -> String {

@@ -404,6 +404,7 @@ struct AirStayApp: View {
     @Environment(OnlineSession.self) private var online
 
     @State private var homeRentals: [HomeRentRow] = []
+    @State private var rentalsFailure: String?
     @State private var openedRental: String?
 
     private enum StayTab: String, CaseIterable, Hashable { case explore = "Explore", rented = "Rented", lettings = "Let out" }
@@ -466,7 +467,7 @@ struct AirStayApp: View {
             .task(id: store.engine?.state.week ?? 0) {
                 guard online.isSignedIn, let country = store.engine?.homeCountry.code else { return }
                 await HomeUpkeep.run(store: store, online: online)
-                homeRentals = (try? await online.service.browseHomeRentals(country: country)) ?? []
+                await loadRentals(country)
             }
             .mbConfirm($pending)
             .navigationDestination(item: $moving) { (m: StayPick) in
@@ -563,6 +564,15 @@ struct AirStayApp: View {
         }
     }
 
+    private func loadRentals(_ country: String) async {
+        do {
+            homeRentals = try await online.service.browseHomeRentals(country: country)
+            rentalsFailure = nil
+        } catch {
+            rentalsFailure = OnlineWords.friendly(error)
+        }
+    }
+
     private var tabs: some View {
         AirStayTabCapsule(selection: $tab, items: StayTab.allCases, title: { (t: StayTab) -> String in t.rawValue },
                           receipt: { (t: StayTab) -> String? in t == .rented ? "stay-tab-rented" : nil })
@@ -584,6 +594,9 @@ struct AirStayApp: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, MB.Space.page)
                 .padding(.top, MB.Space.m)
+            if let rentalsFailure, let country = store.engine?.homeCountry.code {
+                MBEmptyState.error(title: rentalsFailure, retry: { Task { await loadRentals(country) } })
+            }
             if let s {
                 exploreList(s)
             } else {

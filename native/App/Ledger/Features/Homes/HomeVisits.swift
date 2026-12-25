@@ -5,8 +5,12 @@ import Simulation
 @MainActor
 enum HomeSales {
     static func forSale(country: String, service: any HomesOnlineService) async -> [HomeListingRow] {
-        let open: [HomeListingRow] = (try? await service.browseHomes(country: country)) ?? []
-        let mine: [HomeListingRow] = (try? await service.myHomeListings()) ?? []
+        (try? await read(country: country, service: service)) ?? []
+    }
+
+    static func read(country: String, service: any HomesOnlineService) async throws -> [HomeListingRow] {
+        let open: [HomeListingRow] = try await service.browseHomes(country: country)
+        let mine: [HomeListingRow] = try await service.myHomeListings()
         let bidding = mine.filter { row in !row.mine && row.status != "sold" && !open.contains { $0.id == row.id } }
         return bidding + open
     }
@@ -116,6 +120,7 @@ struct HomeListControl: View {
     @State private var price: Double = 0
     @State private var message: String?
     @State private var pending: PendingAction?
+    @State private var failure: String?
 
     var body: some View {
         let key: String = homeKey
@@ -137,6 +142,7 @@ struct HomeListControl: View {
                 Button("Offer to players") { confirm(range.clamp(price)) }.buttonStyle(MBSecondaryButtonStyle())
             }
             HomeNotice(text: message)
+            if let failure { MBEmptyState.error(title: failure, retry: { Task { await load() } }) }
         }
         .mbConfirm($pending)
         .task { await load() }
@@ -146,10 +152,15 @@ struct HomeListControl: View {
 
     private func load() async {
         let id: Int = HomeKey.buildingID(homeKey) ?? 0
-        listing = (try? await online.service.myHomeListings())?.first { $0.mine && ($0.status == "open" || $0.status == "agreed") && $0.buildingID == id }
-        guard listing == nil, let home = store.engine?.home(homeKey) else { return }
-        terms = try? await online.service.homeTerms(buildingID: id, design: home.designID, country: home.countryCode)
-        if price == 0 { price = terms?.value ?? 0 }
+        do {
+            listing = try await online.service.myHomeListings().first { $0.mine && ($0.status == "open" || $0.status == "agreed") && $0.buildingID == id }
+            failure = nil
+            guard listing == nil, let home = store.engine?.home(homeKey) else { return }
+            terms = try await online.service.homeTerms(buildingID: id, design: home.designID, country: home.countryCode)
+            if price == 0 { price = terms?.value ?? 0 }
+        } catch {
+            failure = OnlineWords.friendly(error)
+        }
     }
 
     private func confirm(_ asked: Double) {
@@ -171,8 +182,13 @@ struct HomeListControl: View {
     private func withdraw() {
         guard let id = listing?.id else { return }
         Task {
-            try? await online.service.withdrawHome(id)
-            listing = nil
+            do {
+                try await online.service.withdrawHome(id)
+                listing = nil
+            } catch {
+                store.show(OnlineWords.friendly(error), tone: "warn")
+                return
+            }
             await load()
         }
     }
@@ -186,6 +202,7 @@ struct HomeListingPage: View {
     @Environment(OnlineSession.self) private var online
     @State private var listing: HomeListingRow?
     @State private var loaded = false
+    @State private var failure: String?
 
     var body: some View {
         MBScroll {
@@ -199,6 +216,8 @@ struct HomeListingPage: View {
                     Button("Take it off the market") { withdraw(l.id) }.buttonStyle(MBQuietButtonStyle())
                 }
                 HomeListingRooms(package: l.package)
+            } else if let failure {
+                MBEmptyState.error(title: failure, retry: { Task { await load() } })
             } else if loaded {
                 MBEmptyState.nothingFound(title: HomeRefusal.gone.message)
             }
@@ -208,18 +227,26 @@ struct HomeListingPage: View {
     }
 
     private func load() async {
-        let mine: [HomeListingRow] = (try? await online.service.myHomeListings()) ?? []
-        if let found = mine.first(where: { $0.id == listingID }) {
-            listing = found
-        } else {
-            listing = await HomeSales.forSale(country: country, service: online.service).first { $0.id == listingID }
+        do {
+            let mine: [HomeListingRow] = try await online.service.myHomeListings()
+            if let found = mine.first(where: { $0.id == listingID }) {
+                listing = found
+            } else {
+                listing = try await HomeSales.read(country: country, service: online.service).first { $0.id == listingID }
+            }
+            failure = nil
+        } catch {
+            failure = OnlineWords.friendly(error)
         }
         loaded = true
     }
 
     private func withdraw(_ id: String) {
         Task {
-            try? await online.service.withdrawHome(id)
+            do { try await online.service.withdrawHome(id) } catch {
+                store.show(OnlineWords.friendly(error), tone: "warn")
+                return
+            }
             await load()
         }
     }

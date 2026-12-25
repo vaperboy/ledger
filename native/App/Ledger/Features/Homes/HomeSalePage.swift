@@ -146,7 +146,14 @@ struct HomeSaleSection: View {
 
     private func choose(_ method: String) {
         if method == "private" {
-            Task { friends = (try? await online.service.friends().friends) ?? [] }
+            Task {
+                do {
+                    friends = try await online.service.friends().friends
+                    problem = nil
+                } catch {
+                    problem = OnlineWords.friendly(error)
+                }
+            }
         } else {
             friends = []
             send(.choose(method: method, friendID: nil))

@@ -116,7 +116,9 @@ final class Entitlements {
 
     func manageSubscription() async {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
-        try? await AppStore.showManageSubscriptions(in: scene)
+        do { try await AppStore.showManageSubscriptions(in: scene) } catch {
+            if let page = URL(string: "https://apps.apple.com/account/subscriptions") { await UIApplication.shared.open(page) }
+        }
     }
 
     func grantPass(until end: Date) {

@@ -361,6 +361,7 @@ struct MarketOrderTicket: View {
     @State private var model: MarketOrderModel
     @State private var book: LiveBook?
     @State private var bookLoading: Bool = false
+    @State private var bookFailure: String?
     @State private var amountText: String = ""
     var kind: MarketOrderKind
     var live: ExchangeLiveModel?
@@ -399,14 +400,23 @@ struct MarketOrderTicket: View {
         .task {
             guard case .live(let id) = kind, let live else { return }
             bookLoading = true
-            book = try? await live.service.book(id)
+            await loadBook(live, id)
             bookLoading = false
         }
         .mbLive(topics: liveTopics, screen: .marketOrExchange) {
             guard case .live(let id) = kind, let live else { return }
-            book = try? await live.service.book(id)
+            await loadBook(live, id)
         }
         .onChange(of: model.phase) { _, new in settle(new) }
+    }
+
+    private func loadBook(_ live: ExchangeLiveModel, _ id: String) async {
+        do {
+            book = try await live.service.book(id)
+            bookFailure = nil
+        } catch {
+            if book == nil { bookFailure = OnlineWords.friendly(error) }
+        }
     }
 
     private var cur: Currency? { store.engine?.homeCurrency }
@@ -532,6 +542,7 @@ struct MarketOrderTicket: View {
                 AuthorSafetyButton(author: .player(l.ownerID, l.ownerName, about: l.name))
             }
             if case .live = kind, let c = priceCurrency(p) {
+                if let bookFailure, book == nil, case .live(let id) = kind, let live { MBEmptyState.error(title: bookFailure, retry: { Task { await loadBook(live, id) } }) }
                 OrderBookLadder(book: book, loading: bookLoading, currency: c) { (v: Double) in
                     model.limitText = NumberStyle.home.number(v, decimals: 2)
                     model.market = false

@@ -194,7 +194,10 @@ extension GameStore {
         var hold: CityMineRead.Hold?
         if let spot, await cityTown(spot.key) != nil { hold = await cityHold(spot.placeID) }
         if let spot, let hold, hold.tenure == "lease" {
-            guard (try? await cityHandBack(spot.placeID)) != nil else { return }
+            do { try await cityHandBack(spot.placeID) } catch {
+                show("The old place is still rented. " + CityWords.refusal(error), tone: "warn")
+                return
+            }
             if hold.source != "saved" {
                 act { (e: inout GameEngine) in _ = e.releaseCityDeed(placeID: spot.placeID) }
                 return
@@ -212,7 +215,7 @@ extension GameStore {
         guard let held else { return act({ (e: inout GameEngine) -> Bool in e.giveUpPremises(companyID: companyID) }) == true }
         if held.source == "saved" {
             guard act({ (e: inout GameEngine) -> Bool in e.giveUpPremises(companyID: companyID) }) == true else { return false }
-            try? await cityHandBack(held.placeID)
+            do { try await cityHandBack(held.placeID) } catch { show("You left, but the city still lists you there. " + CityWords.refusal(error), tone: "warn") }
         } else {
             do { try await cityHandBack(held.placeID) } catch {
                 show(CityWords.refusal(error), tone: "warn")

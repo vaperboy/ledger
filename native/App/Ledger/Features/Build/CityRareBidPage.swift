@@ -18,6 +18,8 @@ struct CitySealedScreen: View {
     @State private var pending: PendingAction?
     @State private var requestID = UUID().uuidString
 
+    @State private var failure: String?
+
     private enum LoadState { case loading, ready, unavailable }
 
     private var rare: [CityRarePlace] { CityNeighbours.shared.rare[town] ?? [] }
@@ -32,6 +34,8 @@ struct CitySealedScreen: View {
                     detail(current)
                 } else if state == .loading {
                     BuildNote(text: "Looking for rare places.")
+                } else if let failure {
+                    MBEmptyState.error(title: failure, retry: { Task { await load() } })
                 } else if state == .unavailable {
                     MBEmptyState.nothingYet(title: "Sealed bids are not available yet.")
                 } else {
@@ -51,10 +55,12 @@ struct CitySealedScreen: View {
         guard let online, online.isSignedIn else { state = .unavailable; return }
         await CityShared.shared.load(town)
         await CityNeighbours.shared.load(town, service: online.service)
-        if let found = try? await online.service.stateLand(country: town.countryCode) {
-            rows = found
+        do {
+            rows = try await online.service.stateLand(country: town.countryCode)
+            failure = nil
             state = .ready
-        } else {
+        } catch {
+            failure = OnlineWords.friendly(error)
             state = .unavailable
         }
     }

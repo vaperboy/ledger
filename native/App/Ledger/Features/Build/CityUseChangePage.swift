@@ -14,6 +14,7 @@ struct CityUseChangeScreen: View {
     @State private var state: LoadState = .loading
     @State private var chosen: BuildingKind?
     @State private var problem: String?
+    @State private var failure: String?
     @State private var sending = false
     @State private var pending: PendingAction?
 
@@ -35,6 +36,8 @@ struct CityUseChangeScreen: View {
                     choices
                 } else if state == .loading {
                     BuildNote(text: "Asking the town what it allows.")
+                } else if let failure {
+                    MBEmptyState.error(title: failure, retry: { Task { await load() } })
                 } else {
                     MBEmptyState.nothingYet(title: "Changing a building is not available yet.")
                 }
@@ -50,9 +53,15 @@ struct CityUseChangeScreen: View {
 
     private func load() async {
         await CityShared.shared.load(town)
-        guard let online, online.isSignedIn, let found = try? await online.service.cityUseQuotes(placeID: placeID) else { state = .unavailable; return }
-        quotes = found
-        state = .ready
+        guard let online, online.isSignedIn else { state = .unavailable; return }
+        do {
+            quotes = try await online.service.cityUseQuotes(placeID: placeID)
+            failure = nil
+            state = .ready
+        } catch {
+            failure = OnlineWords.friendly(error)
+            state = .unavailable
+        }
     }
 
     private func money(_ value: Double) -> String { store.engine?.homeCurrency.amount(value) ?? "" }

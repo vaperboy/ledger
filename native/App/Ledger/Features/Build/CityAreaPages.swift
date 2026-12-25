@@ -31,7 +31,7 @@ struct CityStreetScreen: View {
                     if loading {
                         BuildNote(text: "Fetching the votes.")
                     } else if read == nil {
-                        BuildNote(text: "Voting opens when the city is online.")
+                        MBEmptyState.error(title: "Voting opens when the city is online.", retry: { Task { read = await store.loadCityStreet(key); chosen = read?.mine } })
                     } else if streets.isEmpty {
                         BuildNote(text: "No street to vote for yet.")
                     }
