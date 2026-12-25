@@ -24,7 +24,7 @@ final class LoanLengthTests: XCTestCase {
     }
 
     func testTheStartLoanHasOneLengthEverywhere() throws {
-        var e = try ScenarioTests.engine("GB")
+        var e = try ScenarioTests.engine("UK")
         let id = try XCTUnwrap(e.state.loans.first { $0.kind == "start" }?.id)
         try play(&e, loan: id, weeks: 30)
     }

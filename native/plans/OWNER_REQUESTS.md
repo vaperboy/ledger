@@ -1552,3 +1552,10 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 - 11 The price page of an item opens with its name, picture and figures; only the crowd curve comes after.
 - 12 A perk nobody gets yet says when it starts to matter and what each person costs.
 - 25 Dec 2026, claude/w-f-tutorial (not compiled on a Mac): the first company picks its place on the city map (own page, "Show as a list", back to founding with monthly cost and what is paid at signing; guests too). Fixed: choosing Buy at founding disabled "Take this place". Not done: a signed-in player's founding place is not claimed on the city server.
+
+## 25 Dec: money screens and faults (branch claude/w-m-money, app not compiled, in no build)
+- Typed amounts are read in the player's currency everywhere (TypedMoneyTests). Group and company pages show the same money for the same 30 days; loan length is the same on every page (LoanLengthTests).
+- Bank > Tax and Insurance > a company step one page back (NavigationBackPhoneTests).
+- Fault packages bank, insurance, records, invest, auctions, group, places and partners: see docs/built/money.md.
+- Loan pages rebuilt from the approved bank-loan sheet; Group first page, More page and name page from the group sheet. Boardroom, Owners, Offer and Meeting result pages from that sheet are not built.
+

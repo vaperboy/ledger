@@ -1,13 +1,13 @@
 import XCTest
 import GameCore
-import Finance
+@testable import Finance
 import Businesses
 import Investments
 @testable import Simulation
 
 final class MoneyPageFaultsTests: XCTestCase {
     func testWhereTheMoneyGoesAddsUpToWhatWentOut() throws {
-        var e = try ScenarioTests.engine("GB")
+        var e = try ScenarioTests.engine("UK")
         _ = ScenarioTests.start(&e, "cafe")
         for _ in 0..<15 { _ = e.nextDay() }
         let statement = try XCTUnwrap(e.bankStatement(.personal, kind: .week))
