@@ -271,11 +271,37 @@ public enum Hiring {
         staff.append(m)
         s[staffAt: ci] = staff
         for d in terms.promises { StaffPromises.make(&s, companyID: companyID, personID: personID, draft: d) }
-        if chargesRecruitment(s.companies[ci]) { Payments.companyPays(&s, companyID: companyID, amount: recruitmentFee(monthlyWage: wage0), category: "oth", label: "Recruitment and onboarding") }
+        if chargesRecruitment(s.companies[ci]) {
+            if useFreeReplacement(&s.companies[ci], role: n.role) { s.note("\(n.name) is a free replacement under the recruiter's guarantee.", tone: "good", companyID: companyID) }
+            else { Payments.companyPays(&s, companyID: companyID, amount: recruitmentFee(monthlyWage: wage0), category: "oth", label: "Recruitment and onboarding") }
+        }
         return .ok
     }
 
     public static let recruitmentWeeks = 6.0
+
+    static let freeReplacementKey = "freeRepl"
+    static let quitWeekKey = "qw"
+
+    public static func freeReplacements(_ co: Company, role: String) -> Int { co.value(freeReplacementKey)[role].int }
+
+    static func guaranteeIfEarlyLeaver(_ co: inout Company, member m: StaffMember, week: Int, data: GameData) {
+        let resigned = m.raw[quitWeekKey].map { $0.isNull ? week : $0.int } ?? week
+        guard resigned - m.hiredWeek < data.balance.replacementGuaranteeWeeks else { return }
+        var owed = co.value(freeReplacementKey)
+        if owed.isNull { owed = .object([:]) }
+        owed[m.role] = .number(Double(freeReplacements(co, role: m.role) + 1))
+        co.set(freeReplacementKey, owed)
+    }
+
+    static func useFreeReplacement(_ co: inout Company, role: String) -> Bool {
+        let owed = freeReplacements(co, role: role)
+        guard owed > 0 else { return false }
+        var all = co.value(freeReplacementKey)
+        all[role] = .number(Double(owed - 1))
+        co.set(freeReplacementKey, all)
+        return true
+    }
 
     public static func chargesRecruitment(_ co: Company) -> Bool { co.status != .setup }
 

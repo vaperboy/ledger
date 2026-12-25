@@ -60,6 +60,7 @@ public enum StaffTalks {
             m.happyUntilWeek = max(m.happyUntilWeek, s.week + (percent >= need * 1.6 ? 52 : 30))
             if m.noticeWeeks > 0 {
                 m.noticeWeeks = 0
+                m.raw.removeValue(forKey: Hiring.quitWeekKey)
                 s.note("\(n.name) will stay after the raise.", tone: "good", companyID: s.companies[i].id)
             }
         } else {
