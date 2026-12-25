@@ -59,4 +59,75 @@ final class FoundingPaybackTests: XCTestCase {
         XCTAssertNotNil(estimator.cached(e, chosen, city))
         XCTAssertLessThanOrEqual(estimator.done.count, StartWarm.most)
     }
+
+    private func source(_ path: String) throws -> String {
+        let app: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
+        return try String(contentsOf: app.appendingPathComponent("Features/Founding/" + path), encoding: .utf8)
+    }
+
+    func testEveryStepAfterTheFirstHasTheHeaderArrowAndTheSwipe() throws {
+        let screen: String = try source("FoundCompanyScreen.swift")
+        XCTAssertTrue(screen.contains("showsBack: true)"))
+        XCTAssertTrue(screen.contains(".mbBack(backMove == .leave ? nil : { back() })"))
+        XCTAssertTrue(screen.contains(".swipeBackEnabled(canStep: { backMove != .leave }, step: { back() })"))
+        for step in [FoundCompanyScreen.Step.about, .place, .look, .ready, .sign] {
+            XCTAssertNotEqual(FoundingBack.from(step, seeingAll: false, hasFirstChoices: false), .leave)
+        }
+    }
+
+    func testEveryStepHasOneLookAndTheBarBelongsToThePage() throws {
+        let screen: String = try source("FoundCompanyScreen.swift")
+        XCTAssertTrue(screen.contains(".mbPageLook(MBAppLook.city)"))
+        XCTAssertFalse(screen.contains("MB.groundDeep"))
+        XCTAssertFalse(screen.contains("MBHairline()"))
+    }
+
+    func testOnlyABusinessWithPremisesIsAskedForAShopSign() {
+        XCTAssertFalse(ShopLook.asksForSign("home"))
+        XCTAssertFalse(ShopLook.asksForSign("none"))
+        XCTAssertFalse(ShopLook.asksForSign(nil))
+        XCTAssertTrue(ShopLook.asksForSign("shop"))
+    }
+
+    func testThePreviewIsAPictureWithTheCompanySign() throws {
+        let steps: String = try source("FoundCompanySteps.swift")
+        XCTAssertTrue(steps.contains("CompanySign("))
+        XCTAssertTrue(steps.contains("MBPictureBand("))
+        XCTAssertFalse(steps.contains("Rectangle().fill(MB.well)"))
+        XCTAssertTrue(steps.contains("Text(\"Colour\")"))
+        XCTAssertTrue(steps.contains("Text(\"Sign\")"))
+        XCTAssertFalse(steps.contains("Text(\"Make it yours\")"))
+        XCTAssertFalse(steps.contains("Text(\"Ready to open\")"))
+    }
+
+    func testTheOpeningChoicesSayWhatTheyGive() {
+        XCTAssertEqual(OpeningOptions.teamLine(heads: 3, monthly: "12 000 kr", hiredLater: false), "3 people, 12 000 kr a month")
+        XCTAssertEqual(OpeningOptions.teamLine(heads: 0, monthly: "0 kr", hiredLater: false), "Only you")
+        XCTAssertEqual(OpeningOptions.stockLine(.half, amount: "450 kr"), "Half shelves: 450 kr, bought the day you open.")
+        XCTAssertEqual(OpeningOptions.stockLine(.none, amount: "0 kr"), "Nothing to sell until you buy goods.")
+        XCTAssertEqual([SetupChoices.Stock.full, .half, .none].map(OpeningOptions.next), [.half, .none, .full])
+    }
+
+    func testARowWithNothingToChooseIsNotShown() throws {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .fresh, tutorial: true)
+        let draft = NewCompanyDraft(tradeID: "tutor", cityID: e.state.player.cityID, name: "", pick: nil)
+        let plan = try XCTUnwrap(draft.plan(e))
+        let options = OpeningOptions(plan)
+        XCTAssertEqual(options.stock, plan.estimate.stock > 0)
+        XCTAssertEqual(options.equipment, options.equipmentCost > 0)
+        XCTAssertEqual(options.team, plan.estimate.firstPayroll > plan.estimate.minimumPayroll)
+    }
+
+    func testTheSignStepIsOneSheetWithThePadAndNoRiskEssay() throws {
+        let sheet: String = try source("FoundingTotalCard.swift")
+        XCTAssertTrue(sheet.contains("MBSignaturePad("))
+        XCTAssertTrue(sheet.contains("Sign here"))
+        XCTAssertTrue(sheet.contains("You pay each month"))
+        XCTAssertFalse(sheet.contains(".displayFigure"))
+        XCTAssertFalse(sheet.contains("To open"))
+        let steps: String = try source("FoundCompanySteps.swift")
+        XCTAssertFalse(steps.contains("Text(\"Risks\")"))
+        XCTAssertFalse(steps.contains("MBSignaturePad("))
+        XCTAssertTrue(try source("FoundingDetailsSheet.swift").contains("MBCardSection(\"Risks\")"))
+    }
 }

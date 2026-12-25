@@ -11,6 +11,8 @@ struct FoundingDetailsSheet: View {
     var useAll: () -> Void
     var useReserve: () -> Void
     var apply: (PlanAlternative) -> Void
+    var premises: String
+    var channel: String
 
     private struct Part: Identifiable {
         var id: String
@@ -69,6 +71,8 @@ struct FoundingDetailsSheet: View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let quote = plan.firstRun { firstRunTotals(quote) } else { setupParts }
             monthlySection
+            businessSection
+            riskSection
             if !plan.alternatives.isEmpty {
                 MBCardSection("Cheaper ways to start") {
                     ForEach(Array(plan.alternatives.enumerated()), id: \.element.id) { (n: Int, a: PlanAlternative) in
@@ -103,9 +107,27 @@ struct FoundingDetailsSheet: View {
         }
     }
 
+    private var businessSection: some View {
+        MBCardSection("Your business") {
+            detailRow("Premises", nil) { Text(premises).mbText(.body, color: MB.ink).multilineTextAlignment(.trailing) }
+            MBHairline()
+            detailRow("How you sell", nil) { Text(channel).mbText(.body, color: MB.ink).multilineTextAlignment(.trailing) }
+        }
+    }
+
+    @ViewBuilder private var riskSection: some View {
+        if !plan.risks.isEmpty {
+            MBCardSection("Risks") {
+                ForEach(Array(plan.risks.enumerated()), id: \.offset) { (_: Int, r: String) in
+                    Text(r).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
     @ViewBuilder private var monthlySection: some View {
         if let m = summary.monthly {
-                MBCardSection("Each month after opening") {
+                MBCardSection("You pay each month") {
                     ForEach(Array(m.lines.enumerated()), id: \.element.id) { (n: Int, l: FinanceLine) in
                         if n > 0 { MBHairline() }
                         detailRow(l.id == "wages" ? "Wages for \(m.staffCount) \(m.staffCount == 1 ? "person" : "people")" : l.label, nil) {
@@ -145,7 +167,7 @@ struct FoundingDetailsSheet: View {
             }
             MBCardSection("In total") {
                 detailRow("You pay now", nil) { MBMoney(amount: plan.payToday, currency: currency, role: .cardFigure, kind: .cost) }
-                FoundingOpenCost(toOpen: summary.trades.first { $0.id == plan.tradeID }?.cost, payNow: plan.payToday, staysWithYou: plan.firstRun == nil, currency: currency)
+                FoundingPayParts(plan: plan, currency: currency)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 MBHairline()
                 detailRow("You have now", nil) { MBMoney(amount: plan.available, currency: currency, role: .rowFigure, kind: .amount) }
