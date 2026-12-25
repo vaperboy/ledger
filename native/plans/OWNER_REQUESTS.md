@@ -980,3 +980,5 @@ Branch claude/w-o-nav-store (parse check and guards only; app not compiled, test
 - "Show me" on a reward card in a box opening closes the card and the box, then opens the place.
 - An ad that does not load or finish now says so, and one that did not load no longer counts as a decline.
 - The wardrobe keeps the chosen business and sub-tabs while you look at another part.
+- 25 Dec 2026, pictures: 116 pictures redrawn and put in place of ones that showed real brand marks, real banknotes, protected emblems or copies of real products (rounds 2 and 3 of the picture check: 49 and 68 redrawn, each looked at beside the one it replaces; two watch cells among them had already been removed as unused). Same file names and sizes. Seven trade pictures (car cleaning, casino, dental, fund, game studio, law, taxi) are now full pictures instead of inset ones; the money mountain matches the green of the other money packs. Still open: 86 pictures with holes or edge lines and 124 that only resemble something real (docs/qa lists).
+
