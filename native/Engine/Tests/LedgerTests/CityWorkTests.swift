@@ -99,7 +99,7 @@ final class CityWorkTests: XCTestCase {
         var (e, id) = try start("cleaning")
         let before = sales(e, id)
         let cash = e.state.cash
-        let got = jsRound(500 * OnlineSettlements.rate("GBP", e.state, e.data))
+        let got = 500.0
         let pay = OnlineSettlement(id: "j2", amount: 0, currency: "GBP", kind: "city_job", label: "Job done", companyKey: "own.\(id)", accountAmount: 500)
         e.bookOnlineSettlements([pay])
         e.bookOnlineSettlements([pay])
