@@ -52,6 +52,7 @@ enum CityAdditions {
     static let park = "park"
     static let tramPassengers = 2000
     static let shopTaxKey = "cityShopTax"
+    static let shopTaxPaidKey = "cityShopTaxPaid"
     static let countsKey = "cityJobCounts"
     static let shopTaxMostPermille = 80
     static let smallShopM2 = 200
@@ -105,10 +106,29 @@ extension GameState {
         let amount = (profit * Double(cityShopPermille(town)) / 1000).rounded()
         guard amount > 0 else { return }
         Payments.companyPays(&self, companyID: companies[i].id, amount: amount, category: "oth", label: "City small shop tax")
+        var paid: [String: JSONValue] = [:]
+        if case .object(let held)? = rest[CityAdditions.shopTaxPaidKey] { paid = held }
+        paid[String(companies[i].id)] = .object(["town": .string(town), "amount": .number(amount)])
+        rest[CityAdditions.shopTaxPaidKey] = .object(paid)
     }
 }
 
+public struct CityShopTaxPayment: Equatable, Sendable {
+    public var companyID: Int
+    public var town: String
+    public var amount: Int
+}
+
 public extension GameEngine {
+    func cityShopTaxPayments() -> [CityShopTaxPayment] {
+        guard case .object(let held)? = state.rest[CityAdditions.shopTaxPaidKey] else { return [] }
+        return held.compactMap { (key: String, value: JSONValue) -> CityShopTaxPayment? in
+            guard let id = Int(key), state.company(id)?.status.isLive == true, !value["town"].string.isEmpty else { return nil }
+            return CityShopTaxPayment(companyID: id, town: value["town"].string, amount: Int(value["amount"].double))
+        }
+        .sorted { $0.companyID < $1.companyID }
+    }
+
     mutating func rememberCityShopTax(_ town: String, permille: Int) {
         var towns: [String: JSONValue] = [:]
         if case .object(let held)? = state.rest[CityAdditions.shopTaxKey] { towns = held }
