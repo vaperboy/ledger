@@ -92,9 +92,13 @@ struct CardThumb: View {
     var def: CardDef
     var width: CGFloat = 64
 
+    static func art(_ def: CardDef) -> ArtSource? { ArtLibrary.catalogueSource(.artifact, def.id) }
+
     var body: some View {
         ZStack {
             CardFace(def: def, radius: MB.Radius.thumb, live: false)
+            ArtImage(source: CardThumb.art(def), size: CGSize(width: width, height: width * 0.62), shape: .rounded(0)) { Color.clear }
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
             if !def.logo.isEmpty {
                 MBSymbolView(def.logo, size: width * 0.3, weight: .semibold).foregroundStyle(MB.glint.opacity(0.92))
             }
