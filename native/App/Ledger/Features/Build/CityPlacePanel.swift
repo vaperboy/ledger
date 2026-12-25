@@ -304,7 +304,7 @@ struct CityPlaceScreen: View {
             if status.canSurvey {
                 Button("Survey for \(store.engine?.homeCurrency.amount(Double(status.surveyCost)) ?? "")") {
                     if store.act({ (e: inout GameEngine) in e.surveyLand(ref) }) != true { store.show("Not enough cash for the survey.", tone: "warn") }
-                    else if let service = online?.service as? any CityWorkService { Task { try? await service.citySurvey(place: place.id) } }
+                    else if let service = online?.service { Task { try? await service.citySurvey(place: place.id) } }
                 }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("city-survey")
