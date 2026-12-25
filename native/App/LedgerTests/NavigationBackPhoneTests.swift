@@ -111,7 +111,7 @@ final class NavigationBackPhoneTests: XCTestCase {
     }
 
     func testTheStepsInsideAPageAreWiredToTheHeaderBack() throws {
-        XCTAssertTrue(try source("Features/Homes/HouseScreen.swift").contains(".mbBack(choosing ?"))
+        XCTAssertTrue(try source("Features/Marketplace/MarketplaceApp.swift").contains("chooseCountry: { open(.trade(.country)) }"))
         XCTAssertTrue(try source("Features/Market/MarketApp.swift").contains(".mbBack(trade == nil ?"))
         XCTAssertTrue(try source("Features/Bank/BankAccountView.swift").contains(".mbBack(stepsToAccount ?"))
         XCTAssertTrue(try source("Features/News/NewsView.swift").contains(".mbBack(selection.stepsBackToInbox ?"))

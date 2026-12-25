@@ -26,7 +26,7 @@ final class HomeInboxFaultTests: XCTestCase {
     }
 
     func testTheWeatherLineOpensTheWeatherPage() throws {
-        XCTAssertEqual(PhoneApp.requested(by: .newsWeather), .news)
+        XCTAssertEqual(PhoneTab.requested(by: .newsWeather), .news)
         XCTAssertTrue(try source("Features/Home/HomeToday.swift").contains("openApp(.inbox, tab: .news, request: .newsWeather)"))
         XCTAssertTrue(try source("Features/News/NewsView.swift").contains("takeNewsWeatherRequest() { section = .weather }"))
     }
