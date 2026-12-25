@@ -11,7 +11,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 2.
 - Files read: app 959, engine 1018, tours 77, migrations 226, server functions 12, SQL tests 138.
 - Shared infrastructure files (design system, core, test kits; not a feature): 344.
-- Orphans (match no feature and no shared group): 1.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -33,7 +33,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 20 | 0 | 7 | 1 |
 | Found a business, trades (72) | system | 18 | 272 | 10 | 9 |
-| Run a business (sales, prices, products, customers, marketing) | system | 89 | 281 | 4 | 9 |
+| Run a business (sales, prices, products, customers, marketing) | system | 90 | 281 | 4 | 9 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
@@ -269,7 +269,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
-  - `A:Features/Company/`: BreakRiskLine, CarDealerBrand, CarDealerSection, CompanyCloseForGood, CompanyComplaints, CompanyCostsCard, CompanyCustomers, CompanyDashboard, CompanyDetailView, CompanyEnergy, CompanyEquipment, CompanyHours, CompanyInventorySection, CompanyManageTiles, CompanyManagement, CompanyOfferedItems, CompanyOperations, CompanyOperationsSheets, CompanyOwnership, CompanyPageSummary, CompanyPerformance, CompanyProjects, CompanyProperties, CompanyPublic, CompanyRename, CompanySales, CompanySectionScreen, CompanySellSheet, CompanySettings, CompanySettingsScreen, CompanySetupScreen, CompanySoftware, CustomersRegulars, DealerAddonsView, DividendPolicySheet, DocumentSignSheet, EntityAbroad, EntityExpansion, EquipmentDetailScreen, EquipmentKit, GivingView, GrowthBrandResearch, ItemPriceControls, ItemPricePages, ItemPriceSheet, ItemSourceWords, NewItemSheet, PaperSignSheet, ProjectTimelineViews, ProjectsTabs, PromiseMaker, StoreForecastPanel, UsedCarPageView, UsedCarYardView, VehiclePhotos
+  - `A:Features/Company/`: BreakRiskLine, CarDealerBrand, CarDealerSection, CompanyCloseForGood, CompanyComplaints, CompanyCostsCard, CompanyCustomers, CompanyDashboard, CompanyDetailView, CompanyEnergy, CompanyEquipment, CompanyHours, CompanyInventorySection, CompanyManageTiles, CompanyManagement, CompanyOfferedItems, CompanyOperations, CompanyOperationsSheets, CompanyOwnership, CompanyPageSummary, CompanyPerformance, CompanyProjects, CompanyProperties, CompanyPublic, CompanyRename, CompanySales, CompanySectionScreen, CompanySellSheet, CompanySettings, CompanySettingsScreen, CompanySetupScreen, CompanySoftware, CustomersNearby, CustomersRegulars, DealerAddonsView, DividendPolicySheet, DocumentSignSheet, EntityAbroad, EntityExpansion, EquipmentDetailScreen, EquipmentKit, GivingView, GrowthBrandResearch, ItemPriceControls, ItemPricePages, ItemPriceSheet, ItemSourceWords, NewItemSheet, PaperSignSheet, ProjectTimelineViews, ProjectsTabs, PromiseMaker, StoreForecastPanel, UsedCarPageView, UsedCarYardView, VehiclePhotos
   - `A:Features/Franchise/`: CompanyFranchise
   - `A:Features/Group/`: CompaniesView, EmpireKit, OneNameCard, OwnerStakes, TreemapLayout
   - `A:Features/JointVentures/`: PartnersPage
@@ -783,9 +783,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**App (1)**
-- `A:Features/Company/`: CustomersNearby
+- None.
 
 ## Duplicates and dead code
 
