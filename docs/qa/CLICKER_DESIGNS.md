@@ -83,3 +83,11 @@ Nine testers, 25 Dec 2026. Every item was seen by a second reader. Pictures are 
 ## Settled 25 Dec 2026
 - Homes: the simpler second round is the approved one. The four older pictures in homes-people were a saving mistake and are replaced; 5 and 6 are added. For the map itself the map folder wins.
 - Plot and building (D116): ONE set of pages, structure of plot-to-building (your plot, then What, How big, Pay) with Rent out, Sell and Dress as quick buttons on the first page (from places-cities 1a). Colours: cream from 07:00 to 19:00, dark (as in places-cities 1a to 3d) from 19:00 to 07:00, by the clock of the player's own phone.
+
+## Going back, confirmed on the simulator (25 Dec 2026, next-build b789dc565; the walk is not finished)
+Each needs a test that fails before the fix. Back button and edge swipe both go one step back.
+- company: Manage, Customers: Back lands on Home, not on Manage.
+- places: "Choose a city": the edge swipe does nothing.
+- map: a free place opened from the Map's list: closing lands on the map, not on the list. The same for your own place.
+- money: Bank, Tax tab: Back lands on the Phone's first page, not on the Bank's first tab.
+- money: Insurance, a company, its page: Back lands on the Phone's first page, not on the list of companies.
