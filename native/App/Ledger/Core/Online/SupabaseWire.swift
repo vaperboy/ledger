@@ -126,6 +126,7 @@ enum SupabaseWire {
             return .rejected(ConflictVoice.voice(serverKey: key, amount: amount, context: .none).text)
         case "text_not_allowed": return .rejected("Those words are not allowed. Change them and try again.")
         case "suspended": return .rejected("Moderators have paused this for your account. Contact support if you think that is wrong.")
+        case _ where LookMarketWords.problems[key] != nil: return .rejected(LookMarketWords.problems[key] ?? key)
         case "reason_required": return .rejected("Give a reason of at least three characters.")
         case "outside_hard_limits": return .rejected("That value is outside the fixed limits of this rule.")
         case "rules_conflict": return .rejected("That would make two rules contradict each other.")
