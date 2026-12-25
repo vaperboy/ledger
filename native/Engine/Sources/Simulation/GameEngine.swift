@@ -238,6 +238,7 @@ public struct GameEngine: Sendable {
             completed = true
         }
         state.transient.dayFacts = [:]
+        state.transient.dayCosts = [:]
         runWeekday()
         var gross: [Int: Double] = [:]
         if !state.isGameOver {
@@ -313,11 +314,12 @@ public struct GameEngine: Sendable {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
             DayAccrual.reverse(&state, companyIndex: i)
             let booked: [String: Double] = state.companies[i].activity.total
+            let named: [GameState.DayCost] = state.transient.dayCosts[state.companies[i].id] ?? []
             UsedCarMarketBuying.run(&state, companyIndex: i, data: data)
             SupplierRestock.run(&state, companyIndex: i, data: data)
             CompanyWeek.run(&state, companyIndex: i, data: data, marketing: marketing)
             state.chargeCityShopTax(companyIndex: i, before: booked, data: data)
-            DayAccrual.noteWeek(&state, companyIndex: i, before: booked)
+            DayAccrual.noteWeek(&state, companyIndex: i, before: booked, named: named)
             VentureBackerPayoutWeek.settle(&state, companyIndex: i, data: data)
             state.supplierUpdateStanding(companyIndex: i, data: data)
             if state.companies[i].status == .open, let bd = data.catalog[state.companies[i].type], CompanyWeek.isSupported(bd) {

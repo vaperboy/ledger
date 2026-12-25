@@ -133,7 +133,7 @@ public extension GameEngine {
                     contract.companyID = id
                     ContractPayments.payDeposit(&s, contract: contract)
                     s.storeContract(contract)
-                    Payments.book(&s, companyID: id, category: "oth", amount: contract.cashPrice)
+                    Payments.book(&s, companyID: id, category: "oth", amount: contract.cashPrice, note: "Franchise joining price")
                 } else {
                     Payments.companyPays(&s, companyID: id, amount: t.fee, category: "oth", label: "Franchise entry fee: \(b.name)")
                 }

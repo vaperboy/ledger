@@ -8,6 +8,7 @@ public struct DayAccrualMark: Sendable {
     var totals: [Int: [String: Double]] = [:]
     var dayEnds: [Int: [Double]] = [:]
     var monthEnds: [Int: [[String: Double]]] = [:]
+    var parts: [Int: [GameState.DayCost]] = [:]
 }
 
 public enum DayAccrual {
@@ -35,6 +36,7 @@ public enum DayAccrual {
         var days: [Double] = []
         var dayEnds: [Double] = []
         var monthEnds: [[String: Double]] = []
+        var parts: [GameState.DayCost] = []
 
         init(_ v: JSONValue) {
             weekly = v["wk"].object.mapValues { $0.double }
@@ -46,6 +48,7 @@ public enum DayAccrual {
             days = v["dp"].array.map { $0.double }
             dayEnds = v["pe"].array.map { $0.double }
             monthEnds = v["me"].array.map { (e: JSONValue) -> [String: Double] in e.object.mapValues { $0.double } }
+            parts = v["fp"].array.map { GameState.DayCost(book: $0["b"].string, name: $0["n"].string, amount: $0["a"].double) }
         }
 
         var json: JSONValue {
@@ -56,6 +59,7 @@ public enum DayAccrual {
             if !days.isEmpty { o["dp"] = .array(days.map { .number($0) }) }
             if !dayEnds.isEmpty { o["pe"] = .array(dayEnds.map { .number($0) }) }
             if !monthEnds.isEmpty { o["me"] = .array(monthEnds.map { (e: [String: Double]) -> JSONValue in .object(e.mapValues { .number($0) }) }) }
+            if !parts.isEmpty { o["fp"] = .array(parts.map { .object(["b": .string($0.book), "n": .string($0.name), "a": .number($0.amount)]) }) }
             return .object(o)
         }
     }
@@ -120,6 +124,7 @@ public enum DayAccrual {
             m.totals[co.id] = settled
             m.dayEnds[co.id] = dayEndsNow(co)
             m.monthEnds[co.id] = Array(monthPoints(co, week: s.week, day: s.day).suffix(monthDays))
+            m.parts[co.id] = weeklyParts(store(co))
         }
         return m
     }
@@ -156,7 +161,35 @@ public enum DayAccrual {
         s.companies[i].set(key, st.json)
     }
 
-    static func noteWeek(_ s: inout GameState, companyIndex i: Int, before: [String: Double]) {
+    static let costBooks: [String] = PeriodTotals.expenseCategories.filter { $0 != "cogs" && $0 != "int" }
+    static let weeklyCostBooks: [String] = costBooks.filter { !oneOffs.contains($0) }
+
+    static func named(_ totals: [String: Double], from costs: [GameState.DayCost], books: [String] = costBooks) -> [GameState.DayCost] {
+        var out: [GameState.DayCost] = []
+        for book in books {
+            let total = totals[book] ?? 0
+            var left = total
+            for c in costs where c.book == book && abs(c.amount) >= 0.005 {
+                out.append(c)
+                left -= c.amount
+            }
+            if abs(left) >= 0.5 { out.append(GameState.DayCost(book: book, name: "", amount: left)) }
+        }
+        return out
+    }
+
+    static func costs(_ after: [GameState.DayCost], since before: [GameState.DayCost]) -> [GameState.DayCost] {
+        after.compactMap { c in
+            let amount = c.amount - (before.first { $0.book == c.book && $0.name == c.name }?.amount ?? 0)
+            return abs(amount) < 0.005 ? nil : GameState.DayCost(book: c.book, name: c.name, amount: amount)
+        }
+    }
+
+    static func weeklyParts(_ st: Store) -> [GameState.DayCost] {
+        st.parts.isEmpty ? named(st.weekly, from: [], books: weeklyCostBooks) : st.parts
+    }
+
+    static func noteWeek(_ s: inout GameState, companyIndex i: Int, before: [String: Double], named earlier: [GameState.DayCost]) {
         let after: [String: Double] = s.companies[i].activity.total
         func delta(_ k: String) -> Double { Self.cents((after[k] ?? 0) - (before[k] ?? 0)) }
         var st = store(s.companies[i])
@@ -164,6 +197,7 @@ public enum DayAccrual {
             if delta(k) != 0 { out[k] = delta(k) }
         }
         st.slotInterest = delta("int")
+        st.parts = named(st.weekly, from: costs(s.transient.dayCosts[s.companies[i].id] ?? [], since: earlier), books: weeklyCostBooks)
         s.companies[i].set(key, st.json)
     }
 
@@ -214,7 +248,6 @@ public enum DayAccrual {
             st.days = Array((st.days + [jsRound(made)]).suffix(daysKept))
             var facts = s.transient.dayFacts[co.id] ?? GameState.DayCompanyFacts()
             facts.daily = daily
-            facts.slotDay = slotToday
             facts.gross = (shares["rev"] ?? 0) - (shares["cogs"] ?? 0)
             facts.fixed = shares.reduce(0) { $0 + (["rev", "cogs", "int"].contains($1.key) ? 0 : $1.value) }
             facts.interest = interestShare + (shares["int"] ?? 0)
@@ -223,6 +256,17 @@ public enum DayAccrual {
                 out[pair.key] = pair.value - (earlier[pair.key] ?? 0)
             }
             facts.booked = booked
+            facts.week = weeklyParts(st)
+            facts.earlierWeek = mark.parts[co.id] ?? []
+            let ran: Bool = co.value("slotRun").int == today
+            var outside = booked
+            var todays = s.transient.dayCosts[co.id] ?? []
+            if ran {
+                for part in st.parts { outside[part.book, default: 0] -= part.amount }
+                todays = costs(todays, since: st.parts)
+            }
+            facts.today = named(outside, from: todays)
+            facts.slotDay = ran
             s.transient.dayFacts[co.id] = facts
             s.companies[i].set(key, st.json)
             total += jsRound(made) * context.currency(co.countryCode, s).rate / homeRate
