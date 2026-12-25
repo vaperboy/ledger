@@ -405,6 +405,9 @@ frames 236 longest repeating block: 15 frames, period 3
 
 ## Brand-new game on `6273c0100`, three runs
 - Each run uses a new simulator. Run 1: finished to the last picture (fresh-phone-grid), no crash report, 27 pictures.
-- Run 1 skipped three tutorial pictures: no product row on Sales, no Equipment card on Manage, no Suppliers card on Manage.
-- Runs 2 and 3: still running.
+- Each run skipped the same three tutorial pictures: no product row on Sales, no Equipment card on Manage, no Suppliers card on Manage.
+- Runs 2 and 3: the same, to the last picture, 27 pictures each, no crash report. So 3 of 3 reach the end.
 - Pictures: `claude/mac-shots`, `screens/batch45/firstday`.
+
+## `3c541a4f8` (build 76) merged into `claude/mac-fixes`
+- Compile: 0 errors. CoachDirectorTests, MacShotFaultTests and CityNeighbourTests: 39 tests, 0 failures.
