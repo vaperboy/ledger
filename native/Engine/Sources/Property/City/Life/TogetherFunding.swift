@@ -53,7 +53,7 @@ public struct CityFunding: Codable, Equatable, Sendable, Identifiable {
     }
 
     public var id: String { ref }
-    public var ref: String { !owned ? "\(kind).\(countryCode ?? "").\(cityID ?? "")" : (fundingID ?? kind) }
+    public var ref: String { !owned ? [kind, countryCode, cityID].compactMap { $0 }.joined(separator: ".") : (fundingID ?? kind) }
     public var remaining: Int { max(0, target - max(raised, stateShare)) }
     public var smallestPledge: Int { min(minPledge, remaining) }
     public var myPledge: Int { funders.filter(\.mine).reduce(0) { $0 + $1.amount } }
