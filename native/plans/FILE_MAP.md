@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 65 (tabs 5, phone apps 12, systems 46, screens 2).
 - Features with no files: 3.
-- Files read: app 812, engine 915, tours 78, migrations 167, server functions 12, SQL tests 95.
+- Files read: app 812, engine 915, tours 78, migrations 168, server functions 12, SQL tests 95.
 - Shared infrastructure files (design system, core, test kits; not a feature): 325.
-- Orphans (match no feature and no shared group): 4.
+- Orphans (match no feature and no shared group): 5.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -657,8 +657,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Orphans
 
 
-**Server migrations (2)**
-- `S:./`: 0280_world_economy.sql, 0281_trade_between_countries.sql
+**Server migrations (3)**
+- `S:./`: 0280_world_economy.sql, 0281_trade_between_countries.sql, 0282_trade_export_indexes.sql
 
 **Server SQL tests (2)**
 - `supabase/tests/./`: trade_between_countries.sql, world_economy.sql
