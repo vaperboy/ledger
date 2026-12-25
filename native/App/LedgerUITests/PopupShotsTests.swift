@@ -43,7 +43,7 @@ final class PopupShotsTests: FeatureTourCase {
     }
 
     private func tapDownTheStore(door: String, _ pred: (Hit) -> Bool) -> Bool {
-        guard goTab("Store"), tapID("store-door-" + door, wait: 4, search: true) else { return false }
+        guard goTab("Store"), tapID(door == "gold" ? "gold-pill-store" : "store-door-" + door, wait: 4, search: door != "gold") else { return false }
         var drags = 0
         while drags < 40 {
             if let h = find(pred), h.frame.midY > win().minY + 100, h.frame.midY < win().maxY - 120 { break }

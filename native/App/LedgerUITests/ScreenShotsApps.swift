@@ -77,7 +77,7 @@ extension ScreenShotsTests {
         for door in ["cards", "looks", "offers", "boxes", "gold", "plans"] {
             screen("store-shelf-" + door) {
                 guard storeTop() else { return "no Store tab" }
-                return ok(tapID("store-door-" + door, wait: 3, search: true), "no door for " + door)
+                return ok(tapID(door == "gold" ? "gold-pill-store" : "store-door-" + door, wait: 3, search: door != "gold"), "no way to " + door)
             }
         }
         act { _ = storeTop() }

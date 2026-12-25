@@ -73,7 +73,7 @@ final class StoreOneWayInTests: XCTestCase {
                 XCTAssertNotNil(SeasonRewards.item(look.id) ?? GoldCosmetics.cosmetic(look.id)?.item, look.id)
             }
         }
-        for card in StoreLooks.bankCards + StoreLooks.backgrounds { XCTAssertNotNil(SeasonRewards.item(card.id), card.id) }
+        for card in StoreLooks.bankCards + StoreLooks.backgrounds { XCTAssertNotNil(SeasonRewards.item(card.id) ?? GoldCosmetics.cosmetic(card.id)?.item, card.id) }
     }
 
     func testMoreLooksNeverShowsTheLookOnThePage() throws {
