@@ -204,6 +204,7 @@
    ],
    "sqltests": [
     "city_*.sql",
+    "funding_friend_towns.sql",
     "late_game.sql",
     "museum_loans.sql",
     "shared_land.sql",
