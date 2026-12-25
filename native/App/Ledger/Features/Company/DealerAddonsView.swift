@@ -150,7 +150,7 @@ struct DealerAddonsView: View {
             case .notStarted, .rejected:
                 Button("Apply") { ask(a, setup, s.currency) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                    .fixedSize()
+                    .mbFixedUnlessLarge()
                     .disabled(!setup.canStart)
                     .accessibilityIdentifier("addon-apply-\(a.rawValue)")
             }

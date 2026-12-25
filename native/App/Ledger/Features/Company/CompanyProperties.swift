@@ -262,7 +262,7 @@ private struct PropertyPage: View {
                     } else {
                         Button("Let") { MBHaptics.play(.tick); store.openApp(.airStay, request: .airStayLetting(AirStayLettingsPage.placeFocus(p.id))) }
                             .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                            .fixedSize()
+                            .mbFixedUnlessLarge()
                             .accessibilityIdentifier("property-let")
                     }
                 })
