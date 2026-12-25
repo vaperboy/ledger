@@ -229,7 +229,7 @@ struct CompanyDashboardSummary: ScreenSummary {
         var out: [Issue] = []
         let short: LineStaffShortage? = e.lineStaffShortage(companyID: co.id)
         if let short {
-            let title: String = short.stopped == 1 ? "A production line stopped" : "\(short.stopped) production lines stopped"
+            let title: String = short.stopped == 1 ? "A production line is short of staff" : "\(short.stopped) production lines are short of staff"
             let sub: String = "Not enough staff. \(short.missing) more needed: \(short.roleName.lowercased())"
             out.append(Issue(id: "line-staff", icon: .warning, tone: .loss, title: title, sub: sub, action: "Hire", target: .hire))
         }

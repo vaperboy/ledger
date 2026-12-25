@@ -59,3 +59,5 @@ Zero supply gives the top of the range. Zero demand gives the bottom.
 ## Farm and factory companies
 
 A farm or factory company has no sales of its own. It earns when a good from one of its production lines is sold: by auto-sell at the market price, by a listing or by a supply contract. Lines stop when the company holds about one and a half weeks of the country's demand. A missing input is bought for the line at the import price.
+
+A farm or factory line with fewer workers than its recipe asks for is not idle: the crew's work is carried from week to week and a batch is made each time it is complete. Only a line with no worker at all stands still.

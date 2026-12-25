@@ -25,14 +25,14 @@ extension BuildRules {
             }
             let placeName = runsForCompany ? company.name : (s.building(record.buildingRef)?.kind.rawValue ?? company.name)
             let workers = s.lineWorkers(record, business: business, hoursPerWeek: production.workerHoursPerWeek)
-            if workers.count < record.workerCount && (!runsForCompany || workers.count >= (production.recipe(record.recipeID)?.workers ?? 0)) {
+            if workers.count < record.workerCount && (!runsForCompany || !workers.isEmpty) {
                 s.note("A worker left the \(placeName). The line carries on with \(workers.count).", tone: "bad")
             }
             let line = ProductionLine(id: record.id, building: record.buildingRef, machines: s.machines(inLine: record.id), workers: workers, recipeID: record.recipeID)
             let wanted = runsForCompany ? wantedBatches(s, recipeID: record.recipeID, countryCode: country, data: data) : Int.max
-            supplyInputs(&s, line: line, countryCode: country, business: business, buys: runsForCompany, wanted: wanted)
+            supplyInputs(&s, line: line, countryCode: country, business: business, buys: runsForCompany, wanted: wanted, carry: record.carry ?? 0)
             let before = s.warehouse(at: record.buildingRef, tuning: property) ?? warehouse
-            var run = ProductionRun.week(line: line, warehouse: before, week: s.week, catalogue: production, wanted: wanted)
+            var run = ProductionRun.week(line: line, warehouse: before, week: s.week, catalogue: production, wanted: wanted, carry: runsForCompany ? record.carry ?? 0 : nil)
             if runsForCompany {
                 let old = Set(before.lots.map(\.id))
                 for k in run.warehouse.lots.indices where !old.contains(run.warehouse.lots[k].id) { run.warehouse.lots[k].makerID = business }
@@ -46,6 +46,7 @@ extension BuildRules {
             var updated = record
             updated.lastBatches = run.batches
             updated.lastLimit = run.limit
+            updated.carry = run.carry > 0 ? run.carry : nil
             updated.workerCount = workers.count
             results[record.id] = updated
             for notice in run.effects.notices {
@@ -78,11 +79,14 @@ extension BuildRules {
         }.max() ?? 0
     }
 
-    private func supplyInputs(_ s: inout GameState, line: ProductionLine, countryCode: String, business: Int, buys: Bool, wanted: Int) {
-        guard let recipe = line.recipeID.flatMap({ production.recipe($0) }), !recipe.inputs.isEmpty, recipe.workers > 0, line.workers.count >= recipe.workers else { return }
+    private func supplyInputs(_ s: inout GameState, line: ProductionLine, countryCode: String, business: Int, buys: Bool, wanted: Int, carry: Double) {
+        guard let recipe = line.recipeID.flatMap({ production.recipe($0) }), !recipe.inputs.isEmpty, recipe.workers > 0 else { return }
+        let part = buys ? ProductionCapacity.partCrew(line: line, recipe: recipe, catalogue: production) : nil
+        guard part != nil || line.workers.count >= recipe.workers else { return }
         let machineHours = Double(line.workingMachines(of: recipe.machine).count) * production.machineHoursPerWeek
         let workerHours = Double(line.workers.count) * production.workerHoursPerWeek
-        let possible = min(machineHours / recipe.hoursPerBatch, workerHours / (Double(recipe.workers) * recipe.hoursPerBatch)).rounded(.down)
+        let crew = part.map { carry + $0 } ?? workerHours / (Double(recipe.workers) * recipe.hoursPerBatch)
+        let possible = min(machineHours / recipe.hoursPerBatch, crew + 0.000001).rounded(.down)
         let batches = min(possible, Double(wanted))
         for input in recipe.inputs {
             let ref = line.building

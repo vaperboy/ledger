@@ -29,8 +29,12 @@ final class PlaceLettingTests: XCTestCase {
         var (e, building) = try lettable()
         let rent = try fairRent(e, building)
         let id = try XCTUnwrap(e.letPlace(building: building, monthlyRent: rent * 0.8, termMonths: 12).listingID)
-        for _ in 0..<(70 * 7) where e.state.leases.isEmpty { e.nextDay() }
-        let lease = try XCTUnwrap(e.state.leases.first)
+        var trail: [String] = []
+        for _ in 0..<(70 * 7) where e.state.leases.isEmpty {
+            e.nextDay()
+            if trail.count < 12, e.state.marketToday % 7 == 0 { trail.append("\(e.state.week):\(e.state.marketWorld.market.listing(id).map { "\($0.listedOnDay)-\($0.expiresOnDay) \($0.unitPrice)" } ?? "gone")") }
+        }
+        let lease = try XCTUnwrap(e.state.leases.first, "listing \(id) rent \(rent) today \(e.state.marketToday) \(trail)")
         XCTAssertEqual(lease.landlord, e.state.playerOwner)
         XCTAssertEqual(lease.monthlyRent, rent * 0.8, accuracy: 0.01)
         XCTAssertNil(e.state.marketWorld.market.listing(id))

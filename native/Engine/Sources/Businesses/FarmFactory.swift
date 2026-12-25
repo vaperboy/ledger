@@ -12,6 +12,7 @@ public struct ProductionLineRecord: Codable, Equatable, Sendable, Identifiable {
     public var lastLimit: ProductionLimit
     public var workerCount: Int
     public var company: Int?
+    public var carry: Double?
 
     public init(id: Int, building: Int, recipeID: String, lastBatches: Int = 0, lastLimit: ProductionLimit = .noMachines, workerCount: Int = 0, company: Int? = nil) {
         self.id = id

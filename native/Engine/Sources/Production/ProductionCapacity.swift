@@ -8,12 +8,13 @@ public struct ProductionCapacity: Sendable, Equatable {
     public var byInputs: Int
     public var byStorage: Int
 
-    public static func assess(line: ProductionLine, recipe: ProductionRecipe, warehouse: Warehouse, catalogue: ProductionCatalogue, season: ProductionSeason, wanted: Int = .max) -> ProductionCapacity {
+    public static func assess(line: ProductionLine, recipe: ProductionRecipe, warehouse: Warehouse, catalogue: ProductionCatalogue, season: ProductionSeason, wanted: Int = .max, carry: Double? = nil) -> ProductionCapacity {
         let machineCount = line.workingMachines(of: recipe.machine).count
         let machineHours = Double(machineCount) * catalogue.machineHoursPerWeek
         let byMachines = Int((machineHours / recipe.hoursPerBatch).rounded(.down))
         let workerHours = Double(line.workers.count) * catalogue.workerHoursPerWeek
-        let byWorkers = line.workers.count < recipe.workers ? 0 : recipe.workers > 0 ? Int((workerHours / (Double(recipe.workers) * recipe.hoursPerBatch)).rounded(.down)) : Int.max
+        let part = carry.flatMap { done in partCrew(line: line, recipe: recipe, catalogue: catalogue).map { done + $0 } }
+        let byWorkers = part.map { Int(($0 + 0.000001).rounded(.down)) } ?? (line.workers.count < recipe.workers ? 0 : recipe.workers > 0 ? Int((workerHours / (Double(recipe.workers) * recipe.hoursPerBatch)).rounded(.down)) : Int.max)
         let byInputs = recipe.inputs.map { Int((warehouse.quantity(of: $0.good) / $0.quantity).rounded(.down)) }.min() ?? Int.max
         let byStorage = storageBatches(recipe: recipe, warehouse: warehouse, catalogue: catalogue, season: season)
         let ranked: [(Int, ProductionLimit)] = [(byMachines, .machines), (byWorkers, .workers), (byInputs, .inputs), (byStorage, .storage), (wanted, .demand)]
@@ -21,11 +22,16 @@ public struct ProductionCapacity: Sendable, Equatable {
         let batches = max(0, tightest.0)
         let limit: ProductionLimit
         if batches == 0 {
-            limit = machineCount == 0 ? .noMachines : (byWorkers == 0 ? .noWorkers : (wanted == 0 ? .demand : (byInputs == 0 ? .noInputs : .noStorage)))
+            limit = machineCount == 0 ? .noMachines : (byWorkers == 0 ? (part == nil ? .noWorkers : .workers) : (wanted == 0 ? .demand : (byInputs == 0 ? .noInputs : .noStorage)))
         } else {
             limit = tightest.1
         }
         return ProductionCapacity(batches: batches, limit: limit, byMachines: byMachines, byWorkers: byWorkers, byInputs: byInputs, byStorage: byStorage)
+    }
+
+    public static func partCrew(line: ProductionLine, recipe: ProductionRecipe, catalogue: ProductionCatalogue) -> Double? {
+        guard !line.workers.isEmpty, line.workers.count < recipe.workers, recipe.hoursPerBatch > 0 else { return nil }
+        return Double(line.workers.count) * catalogue.workerHoursPerWeek / (Double(recipe.workers) * recipe.hoursPerBatch)
     }
 
     private static func storageBatches(recipe: ProductionRecipe, warehouse: Warehouse, catalogue: ProductionCatalogue, season: ProductionSeason) -> Int {
