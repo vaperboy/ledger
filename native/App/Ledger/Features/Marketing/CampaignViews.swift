@@ -8,23 +8,23 @@ struct CampaignPoster: View {
     var name: String
     var colour: Int
     var art: MBArtKey
-    var height: CGFloat = 150
+    var height: CGFloat = 300
 
     var body: some View {
         let pair = PosterColours.pair(at: colour)
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(headline).mbText(.screenTitle, color: .white).fixedSize(horizontal: false, vertical: true)
+            Text(headline).mbText(.pageTitle, color: .white).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: MB.Space.s)
-            MBArt(art)
+            MBArt(art, contentMode: .fit)
                 .frame(maxWidth: .infinity)
-                .frame(height: height * 0.42)
+                .frame(height: height * 0.5)
                 .accessibilityHidden(true)
             Spacer(minLength: MB.Space.s)
             Text(name).mbText(.caption, color: .white)
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
-        .background(LinearGradient(colors: [pair.0, pair.1], startPoint: .top, endPoint: .bottom))
+        .background(pair.1)
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
         .accessibilityElement(children: .combine)
     }
@@ -33,6 +33,7 @@ struct CampaignPoster: View {
 private struct CampaignFigures: View {
     var campaign: Agencies.Campaign
     var currency: Currency
+    var interest: Double? = nil
 
     var body: some View {
         HStack(alignment: .top, spacing: MB.Space.m) {
@@ -46,6 +47,15 @@ private struct CampaignFigures: View {
                 Text("after the cost").mbText(.caption, color: MB.inkSoft)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if let interest {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(interest < 0.75 ? "Getting old" : "Fresh").mbText(.cardFigure, color: interest < 0.75 ? MB.caution : MB.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text("\(Figures.percent(interest, decimals: 0)) interest").mbText(.caption, color: MB.inkSoft)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -75,18 +85,34 @@ struct CampaignRunning: View {
     var week: Int
     var currency: Currency
     var channels: [String]
+    var weekly: Double
+    var daysToNumbers: Int
     var onExtend: () -> Void
     var onStop: () -> Void
+
+    static func headline(_ campaign: Agencies.Campaign, week: Int) -> String {
+        campaign.weeks.isEmpty ? "It is running" : campaign.reason(week: week)
+    }
+
+    static func agencyLine(_ agency: String, channels: [String]) -> String {
+        channels.isEmpty ? "\(agency) is running your campaign" : "\(agency) is running: \(channels.joined(separator: " and "))"
+    }
+
+    static func firstNumbers(inDays days: Int) -> String {
+        days <= 1 ? "First numbers tomorrow." : "First numbers in \(days) days."
+    }
+
+    static func extendTitle(_ weekly: String) -> String { "One more week, \(weekly)" }
 
     var body: some View {
         let top: Double = max(1, campaign.weeks.map(\.newCustomers).max() ?? 1)
         VStack(alignment: .leading, spacing: MB.Space.l) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("Week \(max(1, week - campaign.start)) of \(campaign.end - campaign.start)").mbText(.cardTitle)
-                Text("\(campaign.agency). \(channels.joined(separator: " and "))").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text(Self.headline(campaign, week: week)).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
+                Text("Week \(campaign.weekNumber(at: week)) of \(campaign.end - campaign.start). \u{201C}\(campaign.headline)\u{201D}").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             if campaign.weeks.isEmpty {
-                Text("The first numbers come when the week is over.").mbText(.body, color: MB.inkSoft)
+                Text(Self.firstNumbers(inDays: daysToNumbers)).mbText(.body)
             } else {
                 HStack(alignment: .bottom, spacing: MB.Space.xs) {
                     ForEach(campaign.weeks.indices, id: \.self) { (i: Int) in
@@ -94,16 +120,15 @@ struct CampaignRunning: View {
                     }
                 }
                 .accessibilityHidden(true)
-                CampaignFigures(campaign: campaign, currency: currency)
-                CampaignInterest(value: campaign.interest(week: week))
-                Text(campaign.reason(week: week)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                CampaignFigures(campaign: campaign, currency: currency, interest: campaign.interest(week: week))
             }
-            HStack(spacing: MB.Space.s) {
-                Button("Run one more week") { MBHaptics.play(.tick); onExtend() }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+            Text(Self.agencyLine(campaign.agency, channels: channels)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: MB.Space.s) {
+                Button(Self.extendTitle(currency.amount(weekly))) { MBHaptics.play(.tick); onExtend() }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("marketing-extend")
                 Button("Stop it") { MBHaptics.play(.tick); onStop() }
-                    .buttonStyle(MBQuietButtonStyle(role: .cancel))
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
                     .accessibilityIdentifier("marketing-stop")
             }
         }
@@ -123,7 +148,7 @@ struct CampaignResult: View {
         let last: Int = campaign.weeks.last?.week ?? week
         VStack(alignment: .leading, spacing: MB.Space.l) {
             Text("How it went").mbText(.cardTitle)
-            CampaignPoster(headline: campaign.headline, name: companyName, colour: campaign.colour, art: art, height: 220)
+            CampaignPoster(headline: campaign.headline, name: companyName, colour: campaign.colour, art: art)
             if !campaign.weeks.isEmpty {
                 Text(campaign.net >= 0 ? "Worth it" : "Cost more than it brought").mbText(.name, color: campaign.net >= 0 ? MB.gain : MB.loss)
                 CampaignFigures(campaign: campaign, currency: currency)
