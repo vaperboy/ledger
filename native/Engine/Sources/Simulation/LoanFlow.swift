@@ -60,6 +60,10 @@ public struct LoanRecord: Equatable, Sendable, Identifiable {
     public var thisMonthSettled: Bool
     public var arrangementFee: Double
     public var payoutAccount: String
+    public var toLoan: Double = 0
+    public var toInterest: Double = 0
+    public var boughtName: String? = nil
+    public var usedAt: String? = nil
 }
 
 public extension GameEngine {
@@ -139,6 +143,15 @@ public extension GameEngine {
         return rows
     }
 
+    static func machineName(of loanName: String) -> String? {
+        let prefix = "Machine finance: "
+        return loanName.hasPrefix(prefix) ? String(loanName.dropFirst(prefix.count)) : nil
+    }
+
+    func paymentShortfall() -> Double {
+        loanRecords().filter { !$0.thisMonthSettled }.map { jsRound($0.instalment) - state.cash }.max().map { max(0, $0) } ?? 0
+    }
+
     func loanRecords() -> [LoanRecord] {
         state.loans.compactMap { l in
             guard l.balance > 0 else { return nil }
@@ -153,7 +166,9 @@ public extension GameEngine {
                               principal: l.originalAmount, balance: l.balance, yearlyRate: inst.yearlyRate, termMonths: l.termMonths, monthsLeft: loanMonthsLeft(loanID: l.id) ?? inst.monthsLeft,
                               startWeek: l.startWeek, startDateText: GameCalendar.dateString(week: l.startWeek), instalment: inst.total,
                               nextInstalmentText: GameCalendar.dateString(week: next.week, dayOffset: next.day), thisMonthSettled: settled,
-                              arrangementFee: app["fee"].double, payoutAccount: app["into"].isNull ? "current" : app["into"].string)
+                              arrangementFee: app["fee"].double, payoutAccount: app["into"].isNull ? "current" : app["into"].string,
+                              toLoan: inst.principal, toInterest: inst.interest,
+                              boughtName: Self.machineName(of: l.name), usedAt: l.security.flatMap { state.holdings.record($0)?.usedBy }.flatMap { state.company($0)?.name })
         }
     }
 }

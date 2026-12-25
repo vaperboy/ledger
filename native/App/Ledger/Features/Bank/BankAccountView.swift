@@ -40,7 +40,7 @@ struct BankAccountScreen: View {
         .mbBack(stepsToAccount ? { tab = .account } : nil)
         .swipeBackEnabled(canStep: { tabActive && stepsToAccount }, step: { tab = .account })
         .navigationDestination(item: $repaying) { (item: LoanSheetItem) in
-            MBTaskPage(title: "Loan") { LoanDetailSheet(loanID: item.id) }
+            LoanDetailSheet(loanID: item.id)
                 .environment(\.popupClose, { repaying = nil })
                 .mbPhoneStyle(PhoneApp.bank.look)
         }

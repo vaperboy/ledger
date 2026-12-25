@@ -2,6 +2,7 @@ import Foundation
 import GameCore
 import Finance
 import PlayerMarket
+import Businesses
 
 extension GameState {
     func marketCash(of owner: OwnerRef, world: MarketWorld) -> Double {
