@@ -17,7 +17,7 @@ extension EnvironmentValues {
     }
 }
 
-enum MBEdge {
+enum MBScreenEdge {
     static let width: CGFloat = 32
 
     static func belongsToBack(startX: CGFloat) -> Bool { startX < width }
@@ -38,7 +38,7 @@ private struct MBHorizontalDragModifier: ViewModifier {
             .simultaneousGesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { (drag: DragGesture.Value) in
-                    if MBEdge.belongsToBack(startX: left + drag.startLocation.x) { return }
+                    if MBScreenEdge.belongsToBack(startX: left + drag.startLocation.x) { return }
                     if origin != drag.startLocation {
                         origin = drag.startLocation
                         horizontal = nil
@@ -53,7 +53,7 @@ private struct MBHorizontalDragModifier: ViewModifier {
                     if horizontal == true { onMove(drag.location.x) }
                 }
                 .onEnded { (drag: DragGesture.Value) in
-                    if MBEdge.belongsToBack(startX: left + drag.startLocation.x) { return }
+                    if MBScreenEdge.belongsToBack(startX: left + drag.startLocation.x) { return }
                     let tapped: Bool = horizontal == nil
                     let claimed: Bool = horizontal != false
                     origin = nil
