@@ -141,12 +141,12 @@ public enum CityLots {
                 var most: Double = mostSpare
                 for other in others { most = min(most, freeGround(room, other.turn, shape, other.shape)) }
                 var out = room
-                out.side = max(room.side * leastShare, room.side + 2 * most)
+                out.side = max(0, room.side + 2 * most)
                 return out
             }
             var best: CityLotRoom = grown(mine)
-            if mine.side <= tightSide {
-                let wanted: Double = mine.side * roomy
+            let wanted: Double = mine.side <= tightSide ? mine.side * roomy : leastRoom
+            if widest(in: best) < wanted {
                 for step in nudges where widest(in: best) < (step.far > nearNudge ? leastRoom : wanted) {
                     let angle: Double = Double(mine.turn + step.turn) * Double.pi / 180
                     var moved = mine
@@ -202,7 +202,6 @@ public enum CityLots {
     }
 
     private static let mostSpare = 0.6
-    private static let leastShare = 0.4
     private static let railHalf = 0.21
     private static let shoreHalf = 0.05
     private static let tileSide = 10.0
@@ -256,7 +255,7 @@ public enum CityLots {
     }
 
     private static func freeGround(_ mine: CityLotRoom, _ theirTurn: Int?, _ a: Shape, _ b: Shape) -> Double {
-        var best: Double = -1
+        var best: Double = -Double.greatestFiniteMagnitude
         func spread(_ turn: Int, _ axis: CityLotPoint) -> Double {
             let angle: Double = Double(turn) * Double.pi / 180
             return abs(axis.x * cos(angle) + axis.y * sin(angle)) + abs(axis.y * cos(angle) - axis.x * sin(angle))

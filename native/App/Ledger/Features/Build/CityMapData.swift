@@ -165,6 +165,15 @@ extension CityMapOwn {
 
     static func scene(_ key: CityKey) -> CityMapScene? { held[key.text]?.scene }
 
+    static func drawn(_ read: CityPlaceRead) -> ArtShape? {
+        guard let made = scene(CityKey(countryCode: read.countryCode, cityID: read.cityID)), let at = made.index[read.id] else { return nil }
+        return made.items[at].art
+    }
+
+    static func art(_ read: CityPlaceRead, engine: GameEngine) -> ArtShape? {
+        drawn(read) ?? CityMapPictures.art(read, slot: ArtSlot(side: CityPlan.footprint(read.place.side)), engine: engine)
+    }
+
     private static var running: [String: Task<CityMapScene, Never>] = [:]
 
     static func early(_ key: CityKey, job: CitySceneJob) async -> CityMapScene? {
