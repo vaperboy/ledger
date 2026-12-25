@@ -176,7 +176,7 @@ struct MBTabBar: View {
                     .symbolEffect(.bounce, value: motion.reduceMotion ? 0 : count)
                     .symbolEffect(.bounce, value: motion.reduceMotion || tab != .custom ? 0 : MBRewardFlight.shared.storeLandings)
                     .frame(width: MBTabBarMetrics.icon, height: MBTabBarMetrics.icon)
-                    .overlay(alignment: .topTrailing) { badge(count) }
+                    .overlay(alignment: .topTrailing) { badge(count, dot: tab == .phone) }
                 if !type.isAccessibilitySize {
                     label(tab.title, tint: tint, bold: lit)
                 }
@@ -262,9 +262,9 @@ struct MBTabBar: View {
             .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
-    @ViewBuilder private func badge(_ count: Int) -> some View {
+    @ViewBuilder private func badge(_ count: Int, dot: Bool = false) -> some View {
         if count > 0 {
-            if type.isAccessibilitySize {
+            if dot || type.isAccessibilitySize {
                 Circle().fill(MB.badge).frame(width: 10, height: 10).offset(x: 5, y: -4)
             } else {
                 MBBadge(count: count).fixedSize().offset(x: 14, y: -11)

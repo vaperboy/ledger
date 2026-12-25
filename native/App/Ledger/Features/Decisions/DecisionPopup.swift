@@ -138,7 +138,7 @@ struct DecisionPopupCard: View {
             HStack {
                 Button {
                     MBHaptics.play(.tick)
-                    store.postponeDecision(item)
+                    store.backFromDecision(item)
                 } label: {
                     MBIconView(.back, size: MB.Icon.m, color: MB.ink)
                         .frame(width: MB.Space.touch, height: MB.Space.touch)
@@ -156,7 +156,7 @@ struct DecisionPopupCard: View {
 
     private func later(_ line: String) -> some View {
         VStack(spacing: MB.Space.xxs) {
-            Button("Decide later") { store.postponeDecision(item) }
+            Button("Decide later") { store.decideLater(item) }
                 .buttonStyle(MBQuietButtonStyle(textOnly: true))
                 .frame(minHeight: MB.Space.touch)
                 .accessibilityIdentifier("popup-close")

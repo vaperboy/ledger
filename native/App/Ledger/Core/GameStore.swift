@@ -116,6 +116,7 @@ final class GameStore {
     var awayReport: WelcomeBackSummary?
     var decisionQueue: [DecisionPopupItem] = []
     var decisionTotal = 0
+    var decisionSkipped: [DecisionPopupItem] = []
     @ObservationIgnored var decisionsBefore: Set<Int> = []
     @ObservationIgnored var dayClock: DayClock?
     private(set) var revision: Int = 0

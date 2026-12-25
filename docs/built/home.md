@@ -24,7 +24,6 @@ Next day, the date turning and the report closing are unchanged; "Day report" re
 - Delivery and weather rows use icons, not the drawn pictures. "?" is the info mark.
 - Season row keeps "Next reward: ... N real days left".
 - "Day report" shows only for a report seen since the app started (reports are not saved).
-- The Phone badge on the bottom bar is unchanged.
 - The offer is also a row in the Inbox, so "waits in your Inbox" is true.
 - The team row is the newest message a hired person handled today.
 
@@ -42,3 +41,23 @@ Engine: HomeWordsTests, DayReport, DayPayoff, DayMoves, DayLoop, Season and Cosm
 
 ## Likeliest compile errors
 `Features/Home/HomeCards.swift`, `HomeToday.swift`, `HomeResultsPage.swift`, `Features/Reports/DayReportScreen.swift`, `Features/Decisions/DecisionPopup.swift`, `Design/Charts/MBDayBars.swift`.
+
+## Player testers' list (CLICKER_DESIGNS "home")
+1. What runs out and when to order: done. First row of Today, and the company banner's second line. Uses supplyAlerts(); the engine commit 2e70968c of claude/w-m-supplies is cherry-picked here. Tap opens the company's Suppliers page (the order step itself is that package's). Test testHomeSaysWhatToOrderAndWhen.
+2. Money line: done ("Bank: ... in, ... out. ... was contracts, not part of the loss."). Test testBankFiguresSayWhatTheyAre.
+3. Losers first among the four companies: done. Test testTheWorstLoserIsNeverPushedOffHomeByWinners.
+4. Home currency: done for Home cards and day report company rows (rows add up to the day total; test testCompanyRowsOfTheDayReportAddUpInHomeMoney). The company list already used home currency. For the money builder: with a company abroad the day report total converts each company's money and the 7-day Home total does not; not changed here.
+5. Back on the choice and offer pages: done (back to the one put off before, else as Decide later; an answered choice cannot be reopened). No test. Plain fade; the motion builder has not been told about move 8.
+6. More than four companies on the day report: done (worst three, best one, All N companies). Test testTheDayReportShowsTheWorstThreeAndTheBestOfManyCompanies.
+
+## Owner screenshot leftovers (OWNER_SHOTS_LEFT, day report and Home)
+- 38 values on the week chart: done. No test.
+- 41 running costs breakdown: taken from the base's named money lines; not checked on a screen.
+- 45 "Profit today" rows gone: done. "Running costs" keeps its name.
+- 47 report fits one page: the first page is short by design; not measured.
+- 50 "In N hours" line on the first page: done. No test.
+- 103 header fade: solid to the header's edge, then fades. Not seen on a screen. No test.
+- 109 money against loss: done with tester item 2.
+- 126 Phone tab count: now a dot. No test.
+- 281 bell opens the Inbox itself, not the remembered News tab: done. No test. News still sits among the filter chips (Phone package).
+- 282 white Inbox: not done, needs the owner's answer.

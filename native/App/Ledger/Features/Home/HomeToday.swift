@@ -26,7 +26,7 @@ extension HomeSummary {
 }
 
 struct HomeTodaySummary: Equatable, Sendable {
-    enum Kind: String, Sendable { case trading, weather, delivery, team }
+    enum Kind: String, Sendable { case supply, trading, weather, delivery, team }
 
     struct Line: Equatable, Sendable, Identifiable {
         var kind: Kind
@@ -47,7 +47,7 @@ struct HomeTodaySummary: Equatable, Sendable {
     var cashIn: Double = 0
     var cashOut: Double = 0
     var bankDate: String = ""
-    var contracts: Bool = false
+    var contractsPaid: Double = 0
 
     static let shownDeliveries = 3
 
@@ -56,18 +56,42 @@ struct HomeTodaySummary: Equatable, Sendable {
         let trade: Line? = trading(e)
         let last: Double = e.recentDayProfits.last ?? 0
         let before: DayBefore? = e.dayBefore
-        return HomeTodaySummary(lines: [delivery(e), weather(e), team(e)].compactMap { (line: Line?) -> Line? in line },
+        return HomeTodaySummary(lines: [supply(e), delivery(e), weather(e), team(e)].compactMap { (line: Line?) -> Line? in line },
                                 trade: trade, profit: last, mood: HomeWords.dayMood(profit: last, before: before?.profit),
                                 change: before?.change ?? 0, dayText: e.shortDay,
-                                cashIn: moved.moneyIn, cashOut: moved.moneyOut, bankDate: bankDate(e), contracts: paidContracts(e))
+                                cashIn: moved.moneyIn, cashOut: moved.moneyOut, bankDate: bankDate(e), contractsPaid: paidContracts(e))
     }
 
-    static func moneyWords(cashIn: String, cashOut: String, contracts: Bool) -> String {
-        "Money in " + cashIn + " \u{00B7} Money out " + cashOut + (contracts ? " with contracts" : "")
+    static func moneyWords(cashIn: String, cashOut: String, contracts: String?, lost: Bool) -> String {
+        let moved: String = "Bank: " + cashIn + " in, " + cashOut + " out."
+        guard let contracts else { return moved }
+        return moved + " " + contracts + " was contracts, not part of the " + (lost ? "loss." : "result.")
     }
 
-    private static func paidContracts(_ e: GameEngine) -> Bool {
-        e.state.paymentContracts.contains { (c: PaymentContract) -> Bool in c.paidOnDay == e.state.contractDay && c.paidThatDay > 0 }
+    private static func paidContracts(_ e: GameEngine) -> Double {
+        e.state.paymentContracts.filter { (c: PaymentContract) -> Bool in c.paidOnDay == e.state.contractDay }
+            .reduce(0) { (sum: Double, c: PaymentContract) -> Double in sum + max(0, c.paidThatDay) }
+    }
+
+    static func dayWords(_ days: Int) -> String { days <= 0 ? "today" : (days == 1 ? "tomorrow" : "in \(days) days") }
+
+    static func orderTitle(_ short: [(name: String, orderByDays: Int)]) -> String? {
+        guard let first = short.min(by: { $0.orderByDays < $1.orderByDays }) else { return nil }
+        let when: String = dayWords(first.orderByDays)
+        return short.count == 1 ? "Order " + first.name.lowercased() + " " + when : "\(short.count) things to order " + when
+    }
+
+    static func orderTitle(_ alerts: [SupplyOutlook]) -> String? {
+        orderTitle(alerts.flatMap(\.short).map { (l: SupplyLine) -> (name: String, orderByDays: Int) in (name: l.name, orderByDays: l.orderByDays) })
+    }
+
+    static func supply(_ e: GameEngine) -> Line? {
+        let alerts: [SupplyOutlook] = e.supplyAlerts()
+        guard let title: String = orderTitle(alerts), let first = alerts.first,
+              let line = first.short.min(by: { $0.runsOutInDays < $1.runsOutInDays }) else { return nil }
+        let what: String = alerts.flatMap(\.short).count == 1 ? "it" : line.name.lowercased()
+        return Line(kind: .supply, title: title, detail: first.companyName + ": " + what + " runs out " + dayWords(line.runsOutInDays),
+                    tone: -1, icon: .warning, companyID: first.companyID)
     }
 
     private static func newestBankLine(_ e: GameEngine) -> StatementLine? {
@@ -345,7 +369,8 @@ struct HomeTodayCard: View {
                 MBHaptics.play(.tick)
                 store.openApp(.bank)
             } label: {
-                Text(HomeTodaySummary.moneyWords(cashIn: currency.amount(summary.cashIn), cashOut: currency.amount(summary.cashOut), contracts: summary.contracts))
+                Text(HomeTodaySummary.moneyWords(cashIn: currency.amount(summary.cashIn), cashOut: currency.amount(summary.cashOut),
+                                                 contracts: summary.contractsPaid > 0 ? currency.amount(summary.contractsPaid) : nil, lost: summary.profit < -0.5))
                     .mbText(.caption, color: look.soft)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
@@ -387,6 +412,7 @@ struct HomeTodayCard: View {
 
     private func open(_ line: HomeTodaySummary.Line) {
         switch line.kind {
+        case .supply: store.openCompany(line.companyID, section: .suppliers)
         case .trading: store.openApp(.profile, request: .stats)
         case .weather: store.openApp(.inbox, tab: .news)
         case .delivery: store.push(.company(line.companyID))

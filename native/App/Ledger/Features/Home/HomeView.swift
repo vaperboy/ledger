@@ -73,10 +73,13 @@ struct HomeScreen: View {
         }
     }
 
-    private func headerFade(_ look: PlayerLook) -> LinearGradient {
+    private func headerFade(_ look: PlayerLook) -> some View {
         let tone: Color = look.isDark ? look.solid : LookTone.scrimColour.color
-        return LinearGradient(stops: [.init(color: tone, location: 0), .init(color: tone, location: 0.7), .init(color: tone.opacity(0), location: 1)],
-                              startPoint: .top, endPoint: .bottom)
+        return VStack(spacing: 0) {
+            tone
+            LinearGradient(colors: [tone, tone.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: MB.Space.xl)
+        }
     }
 
     private var worthCard: some View {
@@ -155,7 +158,7 @@ struct HomeScreen: View {
 
     private func openBell() {
         guard let waiting = summary.waitingDecisions else {
-            if summary.dayOffer != nil { store.reopenOffer() } else { store.openApp(.inbox) }
+            if summary.dayOffer != nil { store.reopenOffer() } else { store.openApp(.inbox, tab: .inbox) }
             return
         }
         if waiting.onlyJobs && summary.dayOffer == nil {
@@ -163,7 +166,7 @@ struct HomeScreen: View {
         } else if let id = waiting.messageID, waiting.count == 1, summary.dayOffer == nil {
             store.openMessage(id)
         } else {
-            store.openApp(.inbox)
+            store.openApp(.inbox, tab: .inbox)
         }
     }
 

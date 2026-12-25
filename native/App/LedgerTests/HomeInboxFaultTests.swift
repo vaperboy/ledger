@@ -89,8 +89,9 @@ final class HomeInboxFaultTests: XCTestCase {
     func testBankFiguresSayWhatTheyAre() throws {
         let e = try played()
         XCTAssertFalse(HomeTodaySummary.make(e).bankDate.isEmpty)
-        XCTAssertEqual(HomeTodaySummary.moneyWords(cashIn: "1 kr", cashOut: "2 kr", contracts: true), "Money in 1 kr \u{00B7} Money out 2 kr with contracts")
-        XCTAssertEqual(HomeTodaySummary.moneyWords(cashIn: "1 kr", cashOut: "2 kr", contracts: false), "Money in 1 kr \u{00B7} Money out 2 kr")
+        XCTAssertEqual(HomeTodaySummary.moneyWords(cashIn: "1 kr", cashOut: "9 kr", contracts: "6 kr", lost: true),
+                       "Bank: 1 kr in, 9 kr out. 6 kr was contracts, not part of the loss.")
+        XCTAssertEqual(HomeTodaySummary.moneyWords(cashIn: "1 kr", cashOut: "2 kr", contracts: nil, lost: false), "Bank: 1 kr in, 2 kr out.")
     }
 
     func testDeliveriesNameACompanyOnce() {
@@ -142,6 +143,34 @@ final class HomeInboxFaultTests: XCTestCase {
         XCTAssertTrue(try source("Features/Goals/MissionsPage.swift").contains("centre: \"\\(info.level)\""))
         XCTAssertTrue(try source("Design/Components/MBRow.swift").contains("leadingSize.width"))
         XCTAssertTrue(try source("Design/Look/WorthCard.swift").contains("type.isAccessibilitySize"))
+    }
+
+    func testHomeSaysWhatToOrderAndWhen() {
+        XCTAssertEqual(HomeTodaySummary.orderTitle([(name: "Milk", orderByDays: 0)]), "Order milk today")
+        XCTAssertEqual(HomeTodaySummary.orderTitle([(name: "Milk", orderByDays: 0), (name: "Cups", orderByDays: 2)]), "2 things to order today")
+        XCTAssertNil(HomeTodaySummary.orderTitle([(name: String, orderByDays: Int)]()))
+        XCTAssertEqual(HomeTodaySummary.dayWords(1), "tomorrow")
+    }
+
+    func testTheWorstLoserIsNeverPushedOffHomeByWinners() {
+        let week: [Double] = [900, 800, -5, 700, 600, -300, 500, 400, 100, 200, 300, 50, 60, 70, 80, 90, 1000, 1100, 1200, -1]
+        let shown = Array(week.sorted { HomeSummary.comesFirst($0, $1) }.prefix(HomeSummary.maxCompanies))
+        XCTAssertEqual(shown, [-300, -5, -1, 1200])
+    }
+
+    func testCompanyRowsOfTheDayReportAddUpInHomeMoney() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        let before = e
+        let out = e.nextDay()
+        let r = e.dayReport(from: before, fresh: out.newMessages)
+        let rows: Double = r.companies.reduce(0) { $0 + DayReportWords.homeProfit($1, report: r) }
+        XCTAssertEqual(rows, r.profit, accuracy: 0.51)
+    }
+
+    func testTheDayReportShowsTheWorstThreeAndTheBestOfManyCompanies() {
+        let all: [Double] = (0..<20).map { Double($0) }
+        XCTAssertEqual(DayReportWords.shownCompanies(all, profit: { $0 }), [0, 1, 2, 19])
+        XCTAssertEqual(DayReportWords.shownCompanies(Array(all.prefix(4)), profit: { $0 }).count, 4)
     }
 
     func testTheBestFigureNeverReadsAsAnOldFigureAgo() {

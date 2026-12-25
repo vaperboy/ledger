@@ -299,7 +299,7 @@ struct HomeCompanyTile: View, Equatable {
         a.summary == b.summary && a.first == b.first && a.flash == b.flash
     }
 
-    private var line: String { summary.payback.isEmpty ? summary.reason : summary.payback }
+    private var line: String { summary.payback.isEmpty || summary.reason.hasPrefix("Order ") || summary.reason.contains(" to order ") ? summary.reason : summary.payback }
 
     private func flashColor(_ colours: CompanyLook) -> Color? {
         switch flash {
@@ -366,7 +366,7 @@ struct HomeCompanyTile: View, Equatable {
                 .fixedSize(horizontal: false, vertical: true)
             Text(line).mbText(.caption, color: .white).lineLimit(type.isAccessibilitySize ? 4 : 2)
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier(summary.payback.isEmpty ? "home-company-line-\(summary.id)" : "home-company-payback-\(summary.id)")
+                .accessibilityIdentifier(line == summary.reason ? "home-company-line-\(summary.id)" : "home-company-payback-\(summary.id)")
         }
         .multilineTextAlignment(.leading)
         .mbPictureText()

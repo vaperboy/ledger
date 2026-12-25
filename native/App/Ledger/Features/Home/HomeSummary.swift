@@ -210,12 +210,14 @@ struct HomeSummary: Equatable, Sendable {
         make(e, local: HomeLocal.current(e), cards: cards, seasonReady: seasonReady)
     }
 
+    static func comesFirst(_ a: Double, _ b: Double) -> Bool { a < 0 || b < 0 ? a < b : a > b }
+
     static func make(_ e: GameEngine, local: HomeLocal, cards: [MBEvent], seasonReady: Int) -> HomeSummary {
         let live: [Company] = e.state.liveCompanies
         let companies: [CompanyCardSummary] = live.map { (co: Company) -> CompanyCardSummary in makeCompany(co, e, cards: cards) }
             .sorted { (a: CompanyCardSummary, b: CompanyCardSummary) -> Bool in
                 if a.attention != b.attention { return a.attention > b.attention }
-                if abs(a.weekProfit) != abs(b.weekProfit) { return abs(a.weekProfit) > abs(b.weekProfit) }
+                if a.weekProfit != b.weekProfit { return comesFirst(a.weekProfit, b.weekProfit) }
                 return a.id < b.id
             }
         return HomeSummary(
@@ -337,7 +339,7 @@ struct HomeSummary: Equatable, Sendable {
     }
 
     static func makeCompany(_ co: Company, _ e: GameEngine, cards: [MBEvent]) -> CompanyCardSummary {
-        let currency: Currency = e.currency(for: co)
+        let currency: Currency = e.homeCurrency
         let results: BusinessResults? = e.businessResults(companyID: co.id)
         let weekProfit: Double = results?.lastSevenDays.estimatedProfit ?? 0
         let weekSales: Double = results?.lastSevenDays.sales ?? 0
@@ -358,7 +360,8 @@ struct HomeSummary: Equatable, Sendable {
         let named: Bool = cards.contains { (ev: MBEvent) -> Bool in ev.companyID == co.id }
         let attention: Int = alert ? 100 : falling ? 60 : named ? 10 : 0
         let staffText: String = staffCount == 1 ? "1 staff" : "\(staffCount) staff"
-        let reason: String = plainLine(co, e)
+        let order: String? = e.supplyOutlook(companyID: co.id).flatMap { (o: SupplyOutlook) -> String? in o.byHand ? HomeTodaySummary.orderTitle([o]) : nil }
+        let reason: String = order ?? plainLine(co, e)
         let faces: [String] = Array(e.state.staff(ofBusiness: co.id).compactMap { (m: StaffMember) -> String? in e.state.people[m.id]?.faceKey }.prefix(3))
         let sales: String = MBMoneyFormat.parts(weekSales, currency: currency, signed: false, short: false).spoken
         let profit: String = MBMoneyFormat.parts(weekProfit, currency: currency, signed: true, short: false).spoken
