@@ -131,6 +131,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | World: elections, president | Admin app only | `A:Features/World` | elections, election_* | admin |
 
 Late game (stages in `docs/LATE_GAME_PLAN.md`): landmarks have one home, Map > Landmarks (`A:Features/Build/LandmarkPages.swift`, `LandmarkShelf.swift`, engine `E:Simulation/CityLandmarks.swift`), funded only through city funding. Sponsorship, hosted events, museum and Most helpful have their server calls and read models in `A:Core/Online/LateGameService.swift` and `LateGameActions.swift` (engine `E:Simulation/Museum.swift`); their pages wait for approved mockups. Phone alerts: `S:migrations/0360_late_game_pushes.sql`.
+Funding any big project has one page, `A:Features/Build/FundingScreens.swift` (`NavRoute.funding`, link `ledger://fund/<ref>`): reached from a map place and the owner's plot page, Map > Landmarks, the Profile funder badge (`A:Features/Profile/FunderBadgeViews.swift`) and invitations. Pledge, invite and plaque pages sit beside it; server `S:migrations/0306-0308, 0340`, all money on the server.
 
 ## 4. Money rules
 

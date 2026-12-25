@@ -13,6 +13,7 @@ struct LedgerApp: App {
     @State private var online = OnlineSession()
 
     init() {
+        LandmarkShelf.fundingPage = { (key: CityKey, kind: String) -> AnyView in AnyView(FundProjectScreen(ref: "\(kind).\(key.countryCode).\(key.cityID)")) }
         #if DEBUG
         MainThreadWatchdog.startIfAsked()
         #endif

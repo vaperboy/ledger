@@ -787,3 +787,7 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 
 ## 24 Dec: map and listings show the same places
 - Coded on branch b-maphooks (not compiled on a Mac, in no build): chosen building look drawn on the map and shown on the Places page, Group company page and AirStay/Marketplace listings; renovation houses worn on the map; home listings use the picture of their design; unused place published for rent opens its AirStay listing; free city buildings open in AirStay under the map's ids; facts on other players' places; own vans and residents on the streets. Missing: other players do not see your look (the server holds no look), landmarks and event footfall.
+
+## 25 Dec: any big project can be funded (b-funding)
+- Owner (24 Dec): any big project collects from friends and invited people; government share on state land; plaque by share; bronze, silver or gold badge, looks only. Coded on b-funding, not compiled on a Mac, in no build.
+- Decision: a private round is a loan with profit share; public funding never pays income; a stadium may be a public project; a company card shows its owner's funder badge.
