@@ -204,7 +204,8 @@
     "045*_city_service*.sql",
     "0431_goods_deal_fee_game_money.sql",
     "0432_city_link_holding.sql",
-    "0516_city_surveys.sql"
+    "0516_city_surveys.sql",
+    "0531_server_says_who_is_new.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -221,7 +222,8 @@
     "funding_pages.sql",
     "together_phone_reads.sql",
     "cheat_city_*.sql",
-    "goods_deal_fee_abroad.sql"
+    "goods_deal_fee_abroad.sql",
+    "who_is_new.sql"
    ],
    "engine": [
     "LateGame"
@@ -485,7 +487,8 @@
     "0189_wallet_amounts_are_game_money.sql",
     "0205_market_item_prices.sql",
     "0404_market_buyer_pays.sql",
-    "0406_market_listing_privacy.sql"
+    "0406_market_listing_privacy.sql",
+    "0530_listed_goods_are_held_back.sql"
    ],
    "sqltests": [
     "supply_*.sql",
@@ -498,7 +501,8 @@
     "market_item_prices.sql",
     "market_averages.sql",
     "cheat_market_*.sql",
-    "cheat_follow_machine_model.sql"
+    "cheat_follow_machine_model.sql",
+    "listed_goods_held_back.sql"
    ],
    "tours": [
     "FeatureToursMarket.swift"
