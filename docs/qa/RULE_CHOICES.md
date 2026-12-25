@@ -74,7 +74,6 @@
 ## 25 Dec: Home (package w-m-home)
 - "The day before" is only the calendar day before; if that day was not reported, no comparison is shown.
 - The week headline names the company that lost or earned most in the last 7 days.
-- A loss sentence keeps the joined wording of w-r-day-report-lines (money out, money in, biggest cost); the shorter "biggest bill" sentence of w-o-day-report is not used.
 - The season uses one word, "step", everywhere. The names "Battle Pass" (page) and "Season Pass" (product) are unchanged until the owner picks one.
 ## 25 Dec, package map-calm
 - **Where names, tags and marks live.** In one layer above the map tiles (`CityMapTagLayer`), fed by one plan (`CityMapContent.callouts`). Tiles are drawn at a rounded zoom and cannot know the selection, so sizes, limits and "only the selected place" could not be right there.

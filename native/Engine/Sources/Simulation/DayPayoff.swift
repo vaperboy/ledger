@@ -146,7 +146,8 @@ enum DayPayoff {
         "marketing": "marketing was the biggest bill", "equipment": "equipment wear was the biggest cost",
         "insurance": "insurance was the biggest bill", "interest": "loan interest was the biggest bill",
         "other": "running costs were the biggest bill", "oneoff": "one-off payments were the biggest bill",
-        "fines": "fines were the biggest bill", "losses": "refunds and losses were the biggest cost"
+        "fines": "fines were the biggest bill", "losses": "refunds and losses were the biggest cost",
+        "settled": "last week\u{2019}s final count was the biggest cost"
     ]
 
     static func biggestBill(_ report: DayReport) -> String? {
