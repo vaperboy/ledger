@@ -104,6 +104,17 @@ final class StoreOneWayInTests: XCTestCase {
         XCTAssertTrue(try source("Features/Goals/GoalsApp.swift").contains("store.push(.storePage(.pass)"))
     }
 
+    func testThePassPageShowsWhatWaitsBeforeAndAfterBuying() throws {
+        let shelf = try source("Features/Store/StorePassShelf.swift")
+        for words in ["gifts(\"Yours right now\")", "gifts(claimable ? \"Waiting for you\" : \"Yours right now\")"] { XCTAssertTrue(shelf.contains(words), words) }
+    }
+
+    func testAnItemThatCostsTooMuchStillPointsAtFreeGold() throws {
+        let page = try source("Features/Store/StoreLookPage.swift")
+        XCTAssertTrue(page.contains("onFree: freeGold"))
+        XCTAssertTrue(page.contains("store.push(.storePage(.freeGold))"))
+    }
+
     func testClothesAreWordsAndTheRaceIsInRankings() throws {
         let pages = try source("Features/Store/StorePages.swift")
         for word in [".customise", "FriendsScreen", "case friends"] { XCTAssertFalse(pages.contains(word), word) }

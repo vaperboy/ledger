@@ -166,6 +166,7 @@ struct StorePassShelf: View {
     private var summary: SeasonSummary { SeasonSummary.make(pass: season.pass, premium: claimable, today: season.today, settled: nil) }
 
     @ViewBuilder private var standing: some View {
+        gifts(claimable ? "Waiting for you" : "Yours right now")
         if claimable {
             MBStatusPill(text: "Premium is yours", state: .ok)
                 .frame(maxWidth: .infinity)
@@ -178,11 +179,13 @@ struct StorePassShelf: View {
         }
     }
 
-    @ViewBuilder private var opening: some View {
+    private func gifts(_ title: String) -> some View {
         let now: [PassPiece] = PassPiece.unlockedNow(summary)
-        if !now.isEmpty {
-            StorePassGifts(title: "Yours right now \u{00B7} \(now.count)", pieces: now, identifier: "store-pass-now")
-        }
+        return StorePassGifts(title: title + " \u{00B7} \(now.count)", pieces: now, identifier: "store-pass-now")
+    }
+
+    @ViewBuilder private var opening: some View {
+        gifts("Yours right now")
         Text(PlanPerks.premiumUnlockLine(season: season.pass.seasonNumber, ownsPro: ent.ownsPro))
             .storeText(.note, MBStoreTone.soft)
             .fixedSize(horizontal: false, vertical: true)

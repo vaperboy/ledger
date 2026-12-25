@@ -59,8 +59,6 @@ enum TryOnStage {
         return "Use it"
     }
 
-    static func wornTitle(_ r: SeasonReward) -> String { r.isWearable ? "Wearing" : "In use" }
-
     static func rarityLine(_ kind: SeasonReward.Kind, _ rarity: MBRarity) -> String {
         switch kind {
         case .bankCard: return rarity.title + " card"

@@ -62,7 +62,7 @@ struct StoreLookPage: View {
         .cosmeticTryOn($tryOn)
         .mbConfirm($pending)
         .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) {
-            ShortOfGoldCard(needed: StorePrices().price(r.id) ?? 0, what: r.title, onPacks: {
+            ShortOfGoldCard(needed: StorePrices().price(r.id) ?? 0, what: r.title, onFree: freeGold, onPacks: {
                 shortOfGold = false
                 StorePurchase.afterPopup { if nested { showPacks = true } else { store.openStoreGold() } }
             })
@@ -233,6 +233,14 @@ struct StoreLookPage: View {
         MBHaptics.play(.select)
         MBSound.play(.tap)
         LookSync.push(online)
+    }
+
+    private var freeGold: (() -> Void)? {
+        guard !nested else { return nil }
+        return {
+            shortOfGold = false
+            StorePurchase.afterPopup { store.push(.storePage(.freeGold)) }
+        }
     }
 
     private func buy(_ good: GoldGood) {

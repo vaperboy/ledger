@@ -26,6 +26,8 @@ struct MBGoldPill: View {
         _shown = State(initialValue: StoreSession.shared.gold)
     }
 
+    private var opens: Bool { showsPlus || open != nil }
+
     var body: some View {
         Button(action: tapped) {
             HStack(spacing: MB.Space.s) {
@@ -46,12 +48,13 @@ struct MBGoldPill: View {
             .contentShape(Capsule())
         }
         .buttonStyle(MBPressStyle())
+        .allowsHitTesting(opens)
         .onAppear { shown = session.gold }
         .onChange(of: session.gold) { old, new in roll(from: old, to: new) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(session.adminPowers ? "Unlimited gold" : StoreText.gold(session.gold))
-        .accessibilityHint(showsPlus ? "Opens the Gold page" : "")
-        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(opens ? "Opens the Gold page" : "")
+        .accessibilityAddTraits(opens ? .isButton : [])
         .accessibilityIdentifier("gold-pill-\(id)")
         .modifier(GoldPillPacks(on: showsPlus && open == nil, shown: $showPacks))
     }

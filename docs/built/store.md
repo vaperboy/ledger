@@ -27,6 +27,8 @@ Changed for the player: a tap on Today only, Season picks or a collection opens 
 
 Tests: StoreOneWayInTests, NavStoreTests, BoxOddsShownTests, StoreShelfTests. Written or changed, not run.
 
+Second check (by reading the code, not run): what the removed pages could do was looked up again. Put back: "Get free gold" when an item costs too much, and the premium rewards that wait, shown after buying the pass too (before, only while it was not bought). LookTests still named the removed member card, so the app tests would not have compiled; that test is gone. The gold amount no longer acts as a button on the three places where it opens nothing (box opening, set offer, Gold page).
+
 ## First stage, screen by screen
 
 | Screen | State |
