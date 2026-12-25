@@ -171,7 +171,7 @@
     "0204_city_replaces_land_claims.sql",
     "0207_city_zones_rules.sql",
     "0208_city_live.sql",
-    "0516_city_raw_goods_land.sql",
+    "0516_city_surveys.sql",
     "0300_together_base.sql",
     "0301_together_centres.sql",
     "0302_together_joint_building.sql",
@@ -188,8 +188,8 @@
     "0315_late_game_calls.sql",
     "0316_museum_visits.sql",
     "0460_museum_loans.sql",
-    "0495_museum_likes.sql",
-    "0497_company_first_seen.sql",
+    "0518_museum_likes.sql",
+    "0569_company_first_seen.sql",
     "0360_late_game_pushes.sql",
     "0320_city_services.sql",
     "0361_late_game_app_reads.sql",
@@ -846,7 +846,7 @@
   },
   "Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look": {
    "migrations": [
-    "0485_place_looks.sql"
+    "0517_place_looks.sql"
    ],
    "sqltests": [
     "place_looks.sql",
@@ -864,7 +864,7 @@
   },
   "Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup)": {
    "migrations": [
-    "0502_warehouse_floor_area.sql",
+    "0519_warehouse_floor_area.sql",
     "0543_supply_real_days.sql"
    ]
   },
