@@ -54,7 +54,7 @@ struct PartnersSummary: ScreenSummary {
                                  friends: friends, invited: invited,
                                  myPercent: stakes.first { (s: JointVenture.Stake) -> Bool in s.isYou }?.pct ?? 100,
                                  value: Valuation.companyValue(co, state: e.state, trades: e.data.catalog),
-                                 monthProfit: e.businessResults(companyID: co.id)?.month.estimatedProfit ?? 0,
+                                 monthProfit: e.businessResults(companyID: co.id)?.lastThirtyDays.estimatedProfit ?? 0,
                                  waitingVotes: waiting))
         }
         shared.sort { (a: Shared, b: Shared) -> Bool in (a.friends.isEmpty ? 1 : 0, a.id) < (b.friends.isEmpty ? 1 : 0, b.id) }
@@ -218,7 +218,7 @@ struct PartnersPage: View {
                            headline: PartnersSummary.headline(friends: c.friends.count, thing: c.trade), name: c.name,
                            line: "You run it, you hold \(PartnerShareText.percent(c.myPercent))", people: ["You"] + c.friends,
                            figures: [MBFigureItem(label: "Worth", value: cur.amount(c.value)),
-                                     MBFigureItem(label: "This month", value: cur.change(c.monthProfit, compact: true), tint: MB.change(c.monthProfit)),
+                                     MBFigureItem(label: "Last 30 days", value: cur.change(c.monthProfit, compact: true), tint: MB.change(c.monthProfit)),
                                      MBFigureItem(label: "Next meeting", value: weekday(e.jvNextMeeting()))],
                            target: .company(c.id))
         }
