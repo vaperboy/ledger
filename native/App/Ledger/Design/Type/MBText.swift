@@ -25,7 +25,7 @@ private struct MBTextModifier: ViewModifier {
             .lineSpacing(spacing)
             .textCase(role == .overline ? .uppercase : nil)
             .foregroundStyle(palette.ink(color ?? role.defaultColor, accent))
-            .modifier(MBTextFit(shrinks: role.isFigure, accessibilitySize: type.isAccessibilitySize, oneFigure: role == .dashFigure))
+            .modifier(MBTextFit(shrinks: role.isFigure, accessibilitySize: type.isAccessibilitySize, oneFigure: role == .dashFigure || role == .pageFigure))
     }
 }
 
