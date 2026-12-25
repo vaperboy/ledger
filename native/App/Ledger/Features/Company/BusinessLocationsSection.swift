@@ -158,7 +158,7 @@ struct BusinessLocationsSection: View {
         VStack(spacing: 0) {
             ForEach(summary.rows) { (r: PlaceRow) in
                 MBHairline()
-                Button { MBHaptics.play(.tick); store.push(.businessPlace(companyID, r.line.building.id)) } label: { row(r) }
+                Button { MBHaptics.play(.tick); open(r.line) } label: { row(r) }
                     .buttonStyle(MBRowButtonStyle())
                     .accessibilityIdentifier("location-\(r.id)")
             }
@@ -169,6 +169,14 @@ struct BusinessLocationsSection: View {
                     .padding(.vertical, MB.Space.s)
                     .accessibilityIdentifier("location-payback")
             }
+        }
+    }
+
+    private func open(_ line: BusinessLocations.Line) {
+        if let spot = store.cityKey(of: line.building) {
+            store.push(.cityPlace(countryCode: spot.key.countryCode, cityID: spot.key.cityID, placeID: spot.placeID))
+        } else {
+            store.push(.businessPlace(companyID, line.building.id))
         }
     }
 

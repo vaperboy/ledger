@@ -276,6 +276,7 @@ struct CityOwnedFacts {
     var worth: Double
     var rentIn: Double = 0
     var company: String?
+    var companyID: Int?
     var owned = true
     var lived = false
     var rented = false
@@ -288,6 +289,8 @@ struct CityPlaceScreen: View {
     var placeID: String
     var full = false
     @State private var showsMore = false
+    @State private var improving: Int?
+    @State private var selling: PlotToDress?
     @Environment(GameStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @Environment(OnlineSession.self) private var online: OnlineSession?
@@ -348,6 +351,10 @@ struct CityPlaceScreen: View {
         }
         .task { await CityShared.shared.load(key) }
         .navigationDestination(item: $renovating) { (id: String) in HomeFlipPage(flipID: id, country: countryCode) }
+        .navigationDestination(item: $improving) { (company: Int) in CompanyBuildingLookPage(companyID: company) }
+        .mbSheet(item: $selling, title: { (_: PlotToDress) -> String in "Sell it" }, detent: .page) { (p: PlotToDress) in
+            TradeListingEditor(target: .property(p.plot), listed: {}).environment(store)
+        }
         .closesOnRetap(of: .build) { renovating = nil; showsMore = false }
     }
 
@@ -383,9 +390,17 @@ struct CityPlaceScreen: View {
             CityReasonList(reasons: Array(store.cityWhy(read, placeID: placeID).prefix(3)))
         }
         VStack(spacing: 0) {
-            if let mine, let ref = mine.ref, ref.kind != .plot {
+            if let mine, let ref = mine.ref, ref.kind != .plot, store.engine?.buildBuilding(ref.id) != nil {
                 PlaceLinkRow(icon: .building, title: "Open the property", detail: "Floors, who works here, sell it", identifier: "city-open-property") {
                     openProperty(ref)
+                }
+            }
+            if let company = mine?.companyID {
+                PlaceLinkRow(icon: .edit, title: "Improve this place", detail: "Walls, roof, tables and lights", identifier: "place-improve") {
+                    improving = company
+                }
+                PlaceLinkRow(icon: .exchange, title: "Move or buy", detail: "Find another place, or ask to buy this one", identifier: "places-move") {
+                    store.openAirStay(companyID: company)
                 }
             }
             if place.place.residents() > 0 {
@@ -423,6 +438,9 @@ struct CityPlaceScreen: View {
             CityReputationRows(read: reputation)
         }
         if place.status == .taken { CityPlaceStory(read: read, place: place, currency: held.currency) }
+        if let company = mine?.companyID, let ref = mine?.ref, ref.kind == .building {
+            PlaceContractSection(companyID: company, buildingID: ref.id)
+        }
         renovation(read, key: key)
         if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: read.cityName) }
         marketStrips(place)
@@ -458,7 +476,10 @@ struct CityPlaceScreen: View {
             out.lived = built.usage == .livedIn
             out.rented = out.rentIn > 0
         }
-        if let company = e.state.holdings.record(ref)?.usedBy { out.company = e.state.company(company)?.name }
+        if let company = e.state.holdings.record(ref)?.usedBy {
+            out.companyID = company
+            out.company = e.state.company(company)?.name
+        }
         out.owned = place.holder?.tenure != .lease
         let status = e.areaStatus(ref)
         let fitted: Int = status?.measures.filter { $0.fitted }.count ?? 0
@@ -607,6 +628,11 @@ struct CityPlaceScreen: View {
                 Button("Let it out in AirStay") { letting = true }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
                     .accessibilityIdentifier("city-let")
+                if ref.kind == .building {
+                    Button("Sell it") { selling = PlotToDress(plot: ref) }
+                        .buttonStyle(BuildButtonStyle(kind: .outline))
+                        .accessibilityIdentifier("premises-sell")
+                }
             }
             if place.holder?.askPrice != nil {
                 Button("Stop selling") { stopSelling(ref) }

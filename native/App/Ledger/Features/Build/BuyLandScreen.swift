@@ -98,8 +98,8 @@ struct BuyLandScreen: View {
             guard let home = store.engine?.state.homeCountryCode else { return }
             await CityTowns.shared.load([home])
         }
-        .mbSheet(isPresented: $choosingCity, title: "Choose a city", detent: .fit) {
-            BuildCityPicker(cities: summary.cities, chosen: summary.city) { (id: String) in cityID = id }
+        .mbSheet(isPresented: $choosingCity, title: "Cities", detent: .page) {
+            CitiesPage(chosen: summary.city, settle: true) { (id: String) in cityID = id }
         }
     }
 

@@ -405,3 +405,5 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testEveryLookPartKeepsItsIdentifierAndPageTitle`: D114 and D115. Now testCompanyLookHasThreePartsAndNoColourPart.
 - `test testEditorPreviewStaysSmallEnoughForTheRows`: D115, the fixed preview editor is replaced by scrolling pages.
 - `test testTheWardrobeHoldsTheChosenCompanyAndTabs`: D115 rebuild. Now testTheWardrobeAsksForThePageThatHoldsTheThing.
+- `CityPersonPage` (in CityPersonCard.swift): owner, 25 Dec 2026 (D121, D122). One card for a person, `CityPersonCard`, opened from the map, Customers and Who lives here.
+- `BuildCityPicker` (in BuildTabView.swift): owner, 25 Dec 2026 (D122). One city chooser, `CitiesPage`, also used by Buy land.
