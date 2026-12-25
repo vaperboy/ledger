@@ -26,6 +26,7 @@ final class MissionPaceTests: XCTestCase {
     private func play(_ e: inout GameEngine, days: Int) {
         for _ in 0..<days {
             if let c = e.dayCard { e.answerDecision(messageID: c.id, option: 0) }
+            e.orderWhatIsShort()
             e.nextDay()
         }
     }
