@@ -350,6 +350,8 @@ struct BuildPropertyList: View {
 
     private var header: some View {
         HStack(spacing: MB.Space.s) {
+            MBAppBack()
+                .environment(\.mbBack, showMap)
             Text("Your property")
                 .mbFace(19, 800, MB.ink, .title)
                 .lineLimit(1)

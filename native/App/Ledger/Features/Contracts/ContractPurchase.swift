@@ -277,7 +277,7 @@ struct ContractDealSummary: ScreenSummary {
     }
 
     private static func costLines(_ q: ContractQuote, _ cur: Currency) -> [ContractRowLine] {
-        q.lines.map { (line: ContractCostLine) -> ContractRowLine in ContractRowLine(ContractWords.lineTitle(line), cur.amount(line.amount)) }
+        zip(q.lines, cur.shownParts(q.lines.map(\.amount), total: q.cashPrice)).map { (line: ContractCostLine, amount: Double) -> ContractRowLine in ContractRowLine(ContractWords.lineTitle(line), cur.amount(amount)) }
     }
 
     private static func cityName(_ e: GameEngine, _ id: String) -> String {

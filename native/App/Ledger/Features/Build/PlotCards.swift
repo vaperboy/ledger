@@ -47,8 +47,8 @@ enum PlotWords {
         let fence: String = pieces.first { $0.slot == .fence }?.id ?? ""
         let signed: Bool = pieces.contains { $0.slot == .sign }
         return [PlotFigure(value: lawn == "lawn.mown" ? "Mown" : lawn == "lawn.meadow" ? "Meadow" : lawn == "lawn.flowering" ? "Flowers" : "Grass", label: "Lawn"),
-                PlotFigure(value: fence == "fence.hedge" ? "Hedge" : fence == "fence.wood" ? "Wood fence" : "None", label: "Around it"),
-                PlotFigure(value: signed ? "Sign" : "None", label: signed ? "Your logo" : "No sign")]
+                PlotFigure(value: fence == "fence.hedge" ? "Hedge" : fence == "fence.wood" ? "Wood" : "None", label: "Fence"),
+                PlotFigure(value: signed ? "Your logo" : "None", label: "Sign")]
     }
 
     static func street(_ address: String) -> String {

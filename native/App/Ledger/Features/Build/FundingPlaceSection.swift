@@ -165,8 +165,8 @@ struct FundingStartScreen: View {
             MBScroll {
                 if let started {
                     BuildNote(text: "Your project is collecting. Invite people. The work starts when the money is in.")
-                    NavigationLink { FundProjectScreen(ref: started) } label: { FundingFace(label: "Open the project") }
-                        .buttonStyle(MBScalePressStyle(scale: 0.97))
+                    NavigationLink { FundProjectScreen(ref: started) } label: { Text("Open the project") }
+                        .buttonStyle(BuildButtonStyle())
                         .accessibilityIdentifier("funding-open")
                 } else {
                     form

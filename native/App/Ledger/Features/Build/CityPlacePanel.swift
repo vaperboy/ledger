@@ -188,7 +188,7 @@ struct CityOwnPlotTop: View {
                 if let progress, plot.projectID != nil {
                     BuildNote(text: CityPlaceWords.built(progress))
                 } else {
-                    BuildNote(text: "\(BuildText.size(plot.sizeM2)) of land. \(letting == nil ? "Looks only, it earns nothing." : "")")
+                    BuildNote(text: "\(BuildText.size(plot.sizeM2)) of land. \(letting == nil ? "This land earns nothing yet. Rent it out or build on it." : "")")
                 }
                 if let letting {
                     Text("Let as \(letting.use.buildTitle.lowercased()), +\(store.buildMoney(letting.monthlyRent)) a month").mbFace(13, 700, MB.gain)

@@ -207,7 +207,7 @@ struct BuildHereScreen: View {
             }
         }
         .buildPage()
-        .mbBack(step == .what ? nil : { back() })
+        .mbBack(stepBack)
         .swipeBackEnabled(canStep: { step != .what }, step: { back() })
         .mbSheet(isPresented: $styling, title: "Style", detent: .page) {
             DesignStylePicker(plotID: plotID, chosen: look).environment(store)
@@ -219,6 +219,11 @@ struct BuildHereScreen: View {
     private var styleName: String {
         let choices = store.engine?.buildStyleChoices(plot: ref) ?? []
         return (choices.first { $0.id == look } ?? choices.first)?.name ?? ""
+    }
+
+    private var stepBack: (() -> Void)? {
+        guard step != .what else { return nil }
+        return { back() }
     }
 
     private func back() {
@@ -462,9 +467,9 @@ struct BuildHereScreen: View {
             NavigationLink {
                 FundingStartScreen(countryCode: spot.key.countryCode, cityID: spot.key.cityID, placeID: spot.placeID, wantedKind: chosen, wantedFloors: count)
             } label: {
-                FundingFace(label: "Collect money")
+                Text("Collect money")
             }
-            .buttonStyle(MBScalePressStyle(scale: 0.97))
+            .buttonStyle(BuildButtonStyle())
             .accessibilityIdentifier("build-continue")
         } else {
             Button("Go to signing") {

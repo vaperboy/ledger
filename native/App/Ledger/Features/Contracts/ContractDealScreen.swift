@@ -95,11 +95,6 @@ struct ContractDealScreen: View {
         HStack(spacing: MB.Space.s) {
             Text("Draw your signature").mbFace(14, 600, MB.ink, .title)
             Spacer(minLength: MB.Space.s)
-            Button("Start over") { signing.ink = SignatureInk() }
-                .mbFace(13, 600, MB.brass)
-                .frame(minHeight: MB.Space.touch)
-                .disabled(sealed != nil)
-                .accessibilityIdentifier("contract-sign-clear")
         }
         if sealed == nil {
             MBSignaturePad(ink: $signing.ink)

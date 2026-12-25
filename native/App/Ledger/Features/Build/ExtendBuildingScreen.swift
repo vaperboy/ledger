@@ -46,7 +46,12 @@ struct ExtendBuildingScreen: View {
             let work: UpgradeWork = work(chosen, building)
             let target: Int? = chosen == .finish ? max(finish, building.luxury + 1) : nil
             let why: String? = ContractWords.worksRefusal(engine, building: ref, scope: work.scope, luxury: target)
-            TowerDrawing(floors: building.floors + (chosen == .floors ? Int(count.rounded()) : 0), look: .design(finish: target ?? building.luxury))
+            let storeys: Int = building.floors + (chosen == .floors ? Int(count.rounded()) : 0)
+            if building.kind == .house || building.kind == .mansion, let art = store.buildingPicture(ref, kind: building.kind, floors: storeys) {
+                BuildingPicture(art: art)
+            } else {
+                TowerDrawing(floors: storeys, look: .design(finish: target ?? building.luxury))
+            }
             quoteNumbers(engine, work: work, luxury: target)
             HStack(spacing: MB.Space.s) {
                 ForEach(open, id: \.self) { (k: ExtendKind) in

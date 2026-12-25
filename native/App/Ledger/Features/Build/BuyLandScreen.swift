@@ -218,10 +218,18 @@ struct BuyLandScreen: View {
 
     private func landLeft(_ summary: BuyLandSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBProgressBar(fraction: summary.landShare, tint: MB.brass, height: 6)
-            Text("\(Figures.percent(summary.landShare, decimals: 0)) of \(summary.countryName)'s building land is on sale now").mbFace(12, 500, MB.inkSoft)
+            if !BuyLandWords.plenty(summary.landShare) { MBProgressBar(fraction: summary.landShare, tint: MB.brass, height: 6) }
+            Text(BuyLandWords.landLeft(summary.landShare, country: summary.countryName)).mbFace(12, 500, MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("land-left")
         }
+    }
+}
+
+enum BuyLandWords {
+    static func plenty(_ share: Double) -> Bool { share > 0.95 }
+
+    static func landLeft(_ share: Double, country: String) -> String {
+        plenty(share) ? "Plenty of land left in \(country)" : "Land left: \(Figures.percent(share, decimals: 0))"
     }
 }
