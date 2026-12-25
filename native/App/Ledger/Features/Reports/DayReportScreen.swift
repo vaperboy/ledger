@@ -60,6 +60,7 @@ struct DayReportTable: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             head
+            if !r.yours.isEmpty { yoursCard }
             if !summary.news.isEmpty { newsCard }
             if r.recentProfits.count > 1 { DayReportWeek(profits: r.recentProfits, currency: homeCurrency) }
             if hasReasons { reasons }
@@ -74,6 +75,18 @@ struct DayReportTable: View {
             await MBMotion.sleep(0.9)
             totalPulse.toggle()
         }
+    }
+
+    private var yoursCard: some View {
+        VStack(spacing: 0) {
+            ForEach(r.yours) { (line: DayOwnLine) in
+                reasonRow(line.text, detail: "", amount: nil, currency: homeCurrency, tone: line.good ? MB.gain : MB.loss)
+                if line.id != r.yours.last?.id { MBHairline() }
+            }
+        }
+        .mbCard(lift: .flat)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("day-report-yours")
     }
 
     private var newsCard: some View {
