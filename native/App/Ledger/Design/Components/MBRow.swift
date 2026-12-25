@@ -130,6 +130,7 @@ struct MBRowButtonStyle: ButtonStyle {
             .modifier(MBRowPressFill(pressed: configuration.isPressed))
             .scaleEffect(configuration.isPressed ? 0.99 : 1)
             .animation(configuration.isPressed ? MBMotion.pressDown : MBMotion.release, value: configuration.isPressed)
+            .mbPressSource(configuration.isPressed)
     }
 }
 

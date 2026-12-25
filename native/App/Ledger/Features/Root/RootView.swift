@@ -325,6 +325,7 @@ struct SidebarShell: View {
             ZStack {
                 TabContent(tab: store.tab).id(store.tab).transition(.opacity)
             }
+            .mbZoomScope()
             .animation(MBMotion.fade, value: store.tab)
         }
     }

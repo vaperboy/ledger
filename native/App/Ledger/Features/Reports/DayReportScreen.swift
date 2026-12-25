@@ -598,9 +598,10 @@ struct DayReportHost: ViewModifier {
                                        onRival: { (place: String?) in finish(nil, then: { if let place { store.openRivalPlace(place) } else { store.openApp(.market) } }) })
                             .mbPlayerStyle(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
                             .id(s.id)
-                            .opacity(leavingID == s.id ? 0 : 1)
-                            .animation(MBMotion.reveal, value: leavingID)
-                            .transition(.asymmetric(insertion: .opacity, removal: .identity))
+                            .opacity(leavingID == s.id && reduceMotion ? 0 : 1)
+                            .mbRise(from: MBOrigin.nextDay, open: leavingID != s.id || reduceMotion)
+                            .animation(reduceMotion ? MBMotion.fade : MBMotion.exit, value: leavingID)
+                            .transition(.mbRise(from: MBOrigin.nextDay))
                             .task(id: s.id) { MBHaptics.play(.figureLand) }
                         if leavingID == s.id {
                             Color.clear
@@ -611,7 +612,7 @@ struct DayReportHost: ViewModifier {
                         }
                     }
                 }
-                .animation(MBMotion.reveal, value: current?.id)
+                .animation(MBMotion.enter, value: current?.id)
             }
     }
 
@@ -621,7 +622,7 @@ struct DayReportHost: ViewModifier {
         store.holdNextDay()
         MBHaptics.play(.close)
         Task { @MainActor in
-            await MBMotion.sleep(reduceMotion ? 0.15 : 0.25)
+            await MBMotion.sleep(reduceMotion ? 0.15 : 0.28)
             store.finishDayReport(ads: ads)
             if let step { store.go(popup: step) }
             after?()

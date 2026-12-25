@@ -125,7 +125,7 @@ struct MBTabBar: View {
         return ZStack {
             TabBarShape(width: width, drop: drop, raised: raised, shades: shades)
             ForEach(Array(tabs.enumerated()), id: \.element) { (i: Int, tab: AppTab) in
-                let lit: Bool = abs(position - Double(i)) < 0.5
+                let lit: Bool = i == min(max(Int(position.rounded()), 0), tabs.count - 1)
                 if tab == .company {
                     homeItem(width: width, raised: raised, lit: lit, shades: shades)
                 } else {
@@ -242,6 +242,9 @@ struct MBTabBar: View {
         .disabled(home.atHome && (home.running || home.over))
         .opacity(home.atHome && home.over ? 0.4 : 1)
         .coachAnchor(home.atHome ? CoachStop.nextDay : CoachStop.tabItem(AppTab.company.rawValue))
+        .onGeometryChange(for: CGRect.self) { (g: GeometryProxy) -> CGRect in g.frame(in: .global) } action: { (frame: CGRect) in
+            MBOrigin.nextDay = CGRect(x: frame.midX - 30, y: frame.midY - 30, width: 60, height: 60)
+        }
         .accessibilityShowsLargeContentViewer {
             MBIconView(home.atHome ? symbol : .home, size: 22, color: MB.ink)
             Text(name)

@@ -21,6 +21,7 @@ On claude/w-q-market-bank (app not compiled, app tests and tours not run on a Ma
 - Two cars and two vans in Browse shared a picture: each shows the picture of its model or body. No drawing exists for them: docs/qa/MARKET_PICTURES_MISSING.md. Test MarketTourFaultsTests.
 ## 25 Dec: ways back, second round
 On claude/w-o-nav2 (app not compiled, tests not run on a Mac, in no build).
+- 25 Dec 2026, D115 movement ("Yes, everywhere"), on claude/w-m-motion (syntax checked, app not compiled, not merged, in no build): what is pressed grows into its page and closes from the left edge only; tapped tabs cross over; the day report grows from Next day; numbers count only when changed. Not built: map house lift, shelf-to-stage, founding push, decision page fold, placeholders. Details docs/built/motion.md.
 - Item 1, tab tapped again on Map: every Map local page closes (head start, landmarks, garage, renovation, road). Test NavSecondRoundTests.
 - Item 2, company switcher: the new company page keeps the old page's in-company steps, so Back from Team or Sales goes to Manage. Test NavSecondRoundTests.
 - Item 3, VoiceOver escape: first the page's own step, then the shown page (path or local), then the path, then the previous tab. Test NavSecondRoundTests. Which handler VoiceOver reaches is not run.

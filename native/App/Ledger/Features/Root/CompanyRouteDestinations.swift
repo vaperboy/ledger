@@ -115,6 +115,7 @@ struct CompanyRouteDestination: View {
         .onAppear { ScreenOpenTimer.end(route.key) }
         .environment(\.mbCompanyBackdrop, companyGround)
         .environment(\.mbTrail, route.trail)
+        .environment(\.mbZoomRouted, true)
         .environment(\.mbPhoneHome, phoneHome)
         .environment(\.mbPlaceGround, route.placeGround)
         .mbArea(route.area)
@@ -131,6 +132,7 @@ private struct RouteDestinations: ViewModifier {
         content
             .navigationDestination(for: NavRoute.self) { route in
                 CompanyRouteDestination(route: route)
+                    .modifier(MBZoomPage(source: MBZoomTaps.shared.claimed(route)))
             }
     }
 }
