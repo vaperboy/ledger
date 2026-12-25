@@ -7,7 +7,7 @@ import Events
 import Simulation
 
 enum CompanySettingsPage: String, Identifiable, Hashable {
-    case documents, owners, manager, closing, sale, closeForGood, companies, running
+    case documents, name, owners, manager, closing, sale, closeForGood, companies, running
     var id: String { rawValue }
 }
 
@@ -73,27 +73,30 @@ struct CompanySettings: View {
     }
 
     private func rows(_ s: CompanySettingsSummary) -> some View {
-        MBRowStack(inset: 0) {
-            if s.isClosed {
-                MBMoreRow(icon: .edit, title: "Company look", value: "Name, colours and logo", id: "settings-look") { store.push(.wardrobeBusiness(company.id)) }
+        VStack(spacing: 0) {
+            if s.isLive || s.isClosed {
+                MBPageRow(icon: .edit, title: "Look", detail: "Logo, banner and building", id: "settings-look") { store.push(.wardrobeBusiness(company.id)) }
             }
-            MBMoreRow(icon: .document, title: "Papers and licences", value: s.papersLine, id: "settings-papers") { open(.documents) }
             if s.isLive {
-                MBMoreRow(icon: .tag, title: "Name and owners", value: "You own \(Figures.percentPoints(s.ownership, decimals: 0))", id: "settings-owners") { open(.owners) }
+                MBPageRow(icon: .tag, title: "Name", detail: s.name, id: "settings-name") { open(.name) }
+            }
+            MBPageRow(icon: .document, title: "Papers and licences", detail: s.papersLine, id: "settings-papers") { open(.documents) }
+            if s.isLive {
+                MBPageRow(icon: .team, title: "Owners and dividends", detail: "You own \(Figures.percentPoints(s.ownership, decimals: 0))", id: "settings-owners") { open(.owners) }
                 if let manager = s.manager { managerRow(manager) }
             }
             if s.isOpen {
-                MBMoreRow(icon: .hourglass, title: "Close for a while", value: "Opens again by itself", id: "settings-close") { open(.closing) }
+                MBPageRow(icon: .hourglass, title: "Close for a while", detail: "Reopens by itself", id: "settings-close") { open(.closing) }
             }
             if s.isClosed { closedRow(s) }
-            if s.saleValue != nil {
-                MBMoreRow(icon: .exchange, title: "Sell the company", value: "Set your price", id: "settings-sell") { open(.sale) }
+            if let value = s.saleValue {
+                MBPageRow(icon: .exchange, title: "Sell the company", detail: "Worth about " + store.compact(value, in: company), id: "settings-sell") { open(.sale) }
             }
             if s.isLive {
-                MBMoreRow(icon: .close, title: "Close for good", value: "Get back what is left", id: "settings-wind-up") { open(.closeForGood) }
+                MBPageRow(icon: .close, title: "Close for good", detail: "Get back what is left", id: "settings-wind-up") { open(.closeForGood) }
             }
             if s.isClosed && !CompanyRunningPage.line(engine, company).isEmpty {
-                MBMoreRow(icon: .document, title: "Still running", value: CompanyRunningPage.line(engine, company), id: "settings-running") { open(.running) }
+                MBPageRow(icon: .document, title: "Still running", detail: CompanyRunningPage.line(engine, company), id: "settings-running") { open(.running) }
             }
         }
     }
@@ -101,22 +104,30 @@ struct CompanySettings: View {
     @ViewBuilder private func managerRow(_ manager: CompanySettingsSummary.Manager) -> some View {
         if let authority = manager.authority, let name = manager.name {
             let first: String = name.split(separator: " ").first.map(String.init) ?? "the manager"
-            HStack(spacing: MB.Space.m) {
-                Button { MBHaptics.play(.select); open(.manager) } label: {
-                    HStack(spacing: MB.Space.m) {
-                        MBIconView(.team, size: MB.Icon.m, color: MB.brass)
-                        Text("Let \(first) decide").mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: MB.Space.s)
+            VStack(spacing: 0) {
+                MBHairline()
+                HStack(spacing: MB.Space.m) {
+                    Button { MBHaptics.play(.select); open(.manager) } label: {
+                        HStack(spacing: MB.Space.m) {
+                            MBIconView(.settings, size: MB.Icon.m, color: MB.brass).frame(width: MB.Icon.m + MB.Space.s)
+                            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                                Text("Let \(first) decide").mbText(.name, color: MB.ink)
+                                Text("Orders, repairs, hiring").mbText(.caption, color: MB.inkSoft)
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: MB.Space.s)
+                        }
+                        .padding(.vertical, MB.Space.s)
+                        .frame(minHeight: MB.Space.touch)
+                        .contentShape(Rectangle())
                     }
-                    .frame(minHeight: MB.Space.touch + MB.Space.s)
-                    .contentShape(Rectangle())
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityIdentifier("settings-manager-decides")
+                    MBSwitch(isOn: Binding(get: { authority.actsAlone }, set: { (on: Bool) in decide(on) }), label: "Let \(first) decide")
                 }
-                .buttonStyle(MBRowButtonStyle())
-                .accessibilityIdentifier("settings-manager-decides")
-                MBSwitch(isOn: Binding(get: { authority.actsAlone }, set: { (on: Bool) in decide(on) }), label: "Let \(first) decide")
             }
         } else {
-            MBMoreRow(icon: .team, title: "Manager", value: "No manager yet", id: "settings-manager") { open(.manager) }
+            MBPageRow(icon: .team, title: "Manager", detail: "No manager yet", id: "settings-manager") { open(.manager) }
         }
     }
 
@@ -234,13 +245,11 @@ struct CompanyOwnersPage: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     @State private var page: OwnerPage?
-    @State private var renaming = false
 
     var body: some View {
-        MBTaskPage(title: "Name and owners", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
+        MBTaskPage(title: "Owners and dividends", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
             if let e = store.engine, let co = e.state.company(companyID) {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    MBMoreRow(icon: .tag, title: "Name", value: co.name, id: "settings-name") { renaming = true }
                     CompanyOwnershipSection(engine: e, company: co) { (p: OwnerPage) in page = p }
                     if e.isListed(companyID: co.id) || co.ownership < 99.99 { dividends(e, co) }
                     if co.ownership < 99.99 { board(co) }
@@ -249,7 +258,6 @@ struct CompanyOwnersPage: View {
         }
         .modifier(CompanyColours(companyID: companyID))
         .navigationDestination(item: $page) { (p: OwnerPage) in OwnerPageView(page: p).environment(store) }
-        .navigationDestination(isPresented: $renaming) { CompanyNamePage(companyID: companyID).environment(store) }
     }
 
     private func board(_ co: Company) -> some View {
