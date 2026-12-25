@@ -74,7 +74,7 @@ struct CompanyCloseForGoodPage: View {
         let canSell: Bool = CompanySale.canSell(e.state, companyID: co.id)
         let refusal: String? = e.windUpRefusal(companyID: co.id)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            CompanyPageHero(engine: e, company: co)
+            CompanyPageArt(height: 240) { MBArt(.file("moment.exit")) }
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text("Say goodbye to \(co.name)?").mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 Text(canSell ? "This cannot be undone. You could also sell it." : "This cannot be undone.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

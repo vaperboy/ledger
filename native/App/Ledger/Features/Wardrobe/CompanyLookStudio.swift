@@ -389,7 +389,7 @@ struct CompanyShowsPage: View {
         return MBScroll(lazy: false) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 CompanyHeroPicture(company: co, look: look, neighbours: e.state.companies.filter { (c: Company) -> Bool in c.status.isLive && c.id != co.id }.map { (c: Company) -> Int in c.id })
-                Text("One look, everywhere").mbText(.momentTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+                Text("One look, everywhere").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
                     ForEach(CompanyShowPlace.allCases) { (place: CompanyShowPlace) in
                         MBHairline()

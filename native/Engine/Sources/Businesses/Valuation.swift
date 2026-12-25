@@ -126,7 +126,7 @@ public enum Valuation {
         companies += s.holdings.idle(of: s.playerOwner, kind: .building).reduce(0) { $0 + ($1.detail[BuildingDetail.value]?.double ?? $1.detail["val"]?.double ?? 0) }
         let buildAssets = s.holdings.held(by: s.playerOwner).filter { isBuildAsset($0) }
         let stockInLots = buildAssets.filter { $0.ref.kind == .stockLot }.reduce(0) { $0 + ($1.detail[BuildingDetail.value]?.double ?? 0) }
-        let stockInCompanies = s.companies.filter { $0.status.isLive }.reduce(0) { $0 + $1.inventory * $1.ownership / 100 }
+        let stockInCompanies = s.stockCountedInCompanies(buildAssets)
         companies += buildAssets.filter { $0.ref.kind != .stockLot }.reduce(0) { $0 + ($1.detail[BuildingDetail.value]?.double ?? 0) } + stockInLots - stockInCompanies
         let lux = (s.rest[StateKey.luxury]?.array ?? []).filter { $0["co"].isNull || $0["co"].double == 0 }.reduce(0) { $0 + $1["val"].double }
         let debt = s.loans.reduce(0) { $0 + $1.balance } + s.contractDebt

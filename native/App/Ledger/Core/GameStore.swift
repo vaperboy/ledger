@@ -75,8 +75,10 @@ final class GameStore {
     @ObservationIgnored var postedSerious: Set<Int> = []
     @ObservationIgnored var errorIsSave = false
 
+    private(set) var hasEngine: Bool = false
     var engine: GameEngine? {
         didSet {
+            if hasEngine != (engine != nil) { hasEngine = engine != nil }
             memoBox.removeAll(keepingCapacity: true)
             revision &+= 1
             if let e = engine, !isShowcase {
@@ -271,7 +273,7 @@ final class GameStore {
             try? saves.save(e.state, summary: saves.summary(of: e.state, trades: e.data.catalog))
         }
         #endif
-        if isShowcase, !Self.has("-showcase-no-game"), let e = Self.makeShowcase() { engine = e }
+        if isShowcase, !Self.has("-showcase-no-game"), let e = Self.makeShowcase() { engine = e; hasEngine = true }
         else if let saves, saves.hasSave() { isLoadingSave = true }
         writer?.onFailure = { [weak self] (message: String) -> Void in self?.errorIsSave = true; self?.errorText = message }
         ConfirmThreshold.delegated = { [weak self] () -> (limit: Double, rate: Double) in self?.engine?.delegatedSpendLimit() ?? (limit: 0, rate: 0) }

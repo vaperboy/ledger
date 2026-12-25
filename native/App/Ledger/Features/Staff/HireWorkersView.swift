@@ -155,7 +155,7 @@ struct HireWorkersView: View {
         let filtered: [ApplicantCardSummary] = typing ? s.applicants : s.applicants.filter { (a: ApplicantCardSummary) -> Bool in pick.map { $0.id == a.role } ?? true }
         let shown: [ApplicantCardSummary] = ordered(filtered)
         return ScrollView {
-            VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
                 CompanyTitle(face: look)
                 content(s, cur, shown, pick?.id)
             }
@@ -167,7 +167,7 @@ struct HireWorkersView: View {
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) { topBar(style) }
-        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick, style.ground).coachAnchor(.hireActions, enabled: s.applicants.isEmpty) }
+        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick, style.ground).coachAnchor(.hireActions, enabled: s.applicants.isEmpty && s.runs.isEmpty && pick != nil) }
         .mbClearsTabBar { CompanyHeaderGround(face: look, dimmed: false) }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
@@ -214,6 +214,7 @@ struct HireWorkersView: View {
                 MBEmptyState(drawing: .emptyApplicants, title: "Your search is out. Replies arrive over the next days.")
                     .mbCard()
                     .accessibilityIdentifier("empty-applicants")
+                    .coachAnchor(.hireWait)
             }
             MBHairline()
             methodBlock()
@@ -232,7 +233,7 @@ struct HireWorkersView: View {
         let lost: Int = s.hours?.turnedAway ?? 0
         VStack(alignment: .leading, spacing: MB.Space.m) {
             Text(lost > 0 ? "\(lost.countText("customer")) gave up waiting" : "Who do you need?")
-                .mbText(.screenTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                .mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             if let hours = s.hours { CompanyHoursCard(hours: hours) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -303,7 +304,6 @@ struct HireWorkersView: View {
                                 onToggle: { openID = openID == a.id ? nil : a.id },
                                 onTrial: { pending = ApplicantTrial.ask(store, a, companyID: companyID, cur) },
                                 onTalk: { talk = WorkerRef(id: a.id) })
-                    .coachAnchor(.hireApplicant)
             }
         }
     }
@@ -311,10 +311,12 @@ struct HireWorkersView: View {
     private func roleBlock(_ s: HireScreenSummary, _ cur: Currency) -> some View {
         let picked: HireScreenSummary.Role? = typing ? nil : s.roles.first(where: { (r: HireScreenSummary.Role) -> Bool in r.id == activeRole })
         let one = GridItem(.flexible(), spacing: MB.Space.s, alignment: .top)
+        let small = GridItem(.adaptive(minimum: 96), spacing: MB.Space.s, alignment: .top)
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            LazyVGrid(columns: type.isAccessibilitySize ? [one] : [one, one], spacing: MB.Space.s) {
+            LazyVGrid(columns: type.isAccessibilitySize ? [one] : [small], spacing: MB.Space.s) {
                 ForEach(s.roles) { (r: HireScreenSummary.Role) in
                     roleCard(r, cur, isOn: !typing && r.id == activeRole)
+                        .coachAnchor(.hireRole, enabled: r.id == s.roles.first?.id && picked == nil && !typing && s.applicants.isEmpty && s.runs.isEmpty)
                 }
             }
             if let picked, !picked.effect.isEmpty { Text(picked.effect).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }

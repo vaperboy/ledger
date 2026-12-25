@@ -4,6 +4,7 @@ import Businesses
 import Simulation
 @testable import Ledger
 
+@MainActor
 final class GroupBoardPagesTests: XCTestCase {
     private func choice(_ id: String, _ preview: String, _ group: String) -> OwnerMeetings.Choice {
         OwnerMeetings.Choice(id: id, label: id, preview: preview, group: group)
@@ -24,6 +25,8 @@ final class GroupBoardPagesTests: XCTestCase {
         XCTAssertEqual(BoardReviewSummary.when(0), "now")
         XCTAssertEqual(BoardReviewSummary.when(1), "in 1 week")
         XCTAssertEqual(BoardReviewSummary.when(9), "in 9 weeks")
+        XCTAssertEqual(BoardReviewSummary.when(0, date: "1 Mar 2027"), "now")
+        XCTAssertEqual(BoardReviewSummary.when(2, date: "1 Mar 2027"), "in 2 weeks \u{00B7} 1 Mar 2027")
     }
 
     func testTheReviewHeadlineFollowsTheQuarter() {

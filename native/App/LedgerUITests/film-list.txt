@@ -174,5 +174,6 @@ testF8bF_Haggle 8 2
 testF8bF_HaggleBuy 9 1
 testF8bG_Ladder 8 1
 testF8bG_BuyNow 9 1
+testF8bG_ProfileSectionsStayClearOfTheBottomBar 8 1
 testF130_StartMenu 24 1
 testF131_StartMenuNotAfterBackground 14 1

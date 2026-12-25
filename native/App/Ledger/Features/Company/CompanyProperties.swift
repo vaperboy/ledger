@@ -194,15 +194,17 @@ private struct PropertyPage: View {
     @State private var seal: String?
     @State private var saleNet: Double?
 
+    private var portfolio: PropertyPortfolio? { store.memo("portfolio.\(companyID)") { $0.propertyPortfolio(companyID: companyID) } ?? nil }
+
     private var row: PropertyRow {
-        store.engine?.propertyPortfolio(companyID: companyID)?.rows.first(where: { $0.id == snapshot.id }) ?? snapshot
+        portfolio?.rows.first(where: { $0.id == snapshot.id }) ?? snapshot
     }
 
     var body: some View {
         let p: PropertyRow = row
         let company: Company? = store.engine?.state.company(companyID)
         MBScroll(lazy: false) {
-            if let e = store.engine, let company, let pf = e.propertyPortfolio(companyID: companyID) {
+            if let e = store.engine, let company, let pf = portfolio {
                 let currency: Currency = e.currency(for: company)
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     picture(p, company, currency)
@@ -260,7 +262,7 @@ private struct PropertyPage: View {
                     } else {
                         Button("Let") { MBHaptics.play(.tick); store.openApp(.airStay, request: .airStayLetting(AirStayLettingsPage.placeFocus(p.id))) }
                             .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                            .fixedSize()
+                            .mbFixedUnlessLarge()
                             .accessibilityIdentifier("property-let")
                     }
                 })

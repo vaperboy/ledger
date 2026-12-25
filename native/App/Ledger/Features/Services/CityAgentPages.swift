@@ -140,6 +140,12 @@ struct CityAgentProfilePage: View {
             MBArtCover(key: .file("home." + h.design + ".photo"))
                 .frame(height: 86)
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous))
+                .overlay(alignment: .topLeading) {
+                    Text("For sale").mbText(.micro, color: MB.ink)
+                        .padding(.horizontal, MB.Space.s).padding(.vertical, MB.Space.xxs)
+                        .background(Capsule().fill(MB.cardTop))
+                        .padding(MB.Space.xs)
+                }
             Text("\(h.price.formatted(.number.precision(.fractionLength(0)))) \(h.currency)").mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
             Text(h.title).mbText(.micro, color: MB.inkSoft).lineLimit(2)
         }

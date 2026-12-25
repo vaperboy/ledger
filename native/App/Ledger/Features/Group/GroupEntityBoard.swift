@@ -59,7 +59,7 @@ struct BoardRound: View {
     }
 
     static func voteNote(_ seat: MBBoardSeat) -> String {
-        let share: String = Figures.percentPoints(seat.percent, decimals: 0)
+        let share: String = roomNote(seat)
         switch seat.vote {
         case .yes: return share + ", for"
         case .no: return share + ", against"
@@ -122,6 +122,7 @@ struct BoardRound: View {
                 }
             }
             .frame(height: Self.height)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             if more > 0 {
                 Text("\(more) more \(more == 1 ? "owner" : "owners")").mbText(.caption, color: MB.inkSoft)
             }

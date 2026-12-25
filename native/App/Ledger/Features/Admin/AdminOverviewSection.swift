@@ -24,6 +24,7 @@ struct AdminOverviewSection: View {
             }
             AdminTile(label: "Event now", value: s.eventNow)
             maintenance(s)
+            AdminHealthSection(model: model)
             latest
         }
         .accessibilityElement(children: .contain)

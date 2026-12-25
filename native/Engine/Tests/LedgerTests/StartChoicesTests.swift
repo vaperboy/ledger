@@ -108,6 +108,31 @@ final class StartChoicesTests: XCTestCase {
         }
     }
 
+    func testEveryOfferedTradeOpensOnDayOneWithOnlyTheSavingsInEveryCountry() throws {
+        for country in GameEngine.countriesBySize() {
+            for seed in 1...3 {
+                let fresh = try newcomer(country.code, seed: seed)
+                let four = fresh.startChoices(day: Self.day)
+                XCTAssertFalse(four.isEmpty, "\(country.code): a new player is offered nothing")
+                let savings: Double = fresh.state.cash
+                for id in four {
+                    var trial = fresh
+                    let size = try trial.affordableStartSize(tradeID: id, cityID: trial.openCityID)
+                        ?? CompanySetup.recommendedSize(XCTUnwrap(trial.data.catalog[id]), city: TradeSupplyBook.openCity(trial.homeCountry))
+                    let choices = trial.suggestedChoices(tradeID: id, cityID: trial.openCityID, size: size)
+                    let plan = try XCTUnwrap(trial.newCompanyPlan(tradeID: id, cityID: trial.openCityID, size: size, choices: choices, withAlternatives: false))
+                    let quote = try XCTUnwrap(plan.firstRun, "\(country.code) \(id): the bank quotes no first opening")
+                    XCTAssertNil(quote.refusal, "\(country.code) \(id)")
+                    XCTAssertLessThanOrEqual(quote.loan, quote.loanCap, "\(country.code) \(id)")
+                    let result = trial.startCompanyChoosingPremises(tradeID: id, cityID: trial.openCityID, size: size, name: nil, pick: nil, choices: choices)
+                    guard case .success(let out) = result else { XCTFail("\(country.code) \(id) with \(savings): \(result)"); continue }
+                    XCTAssertEqual(trial.state.company(out.companyID)?.status, .open, "\(country.code) \(id)")
+                    XCTAssertGreaterThanOrEqual(trial.state.cash, 0, "\(country.code) \(id)")
+                }
+            }
+        }
+    }
+
     func testTheFourStayForTheDayWhateverTheServerSaysLater() throws {
         var e = try newcomer()
         let first = e.holdStartChoices(day: Self.day)

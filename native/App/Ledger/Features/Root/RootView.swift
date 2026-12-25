@@ -57,8 +57,8 @@ struct RootView: View {
         @Bindable var store = store
         return ZStack {
             Group {
-                if let e = store.engine, !store.isLoadingSave, LaunchState.shared.hasGame(store) {
-                    if store.showsGameOverPage { GameOverView(engine: e).transition(.opacity) } else { GameShell() }
+                if !store.isLoadingSave, LaunchState.shared.hasGame(store) {
+                    if store.showsGameOverPage { GameOverPage().transition(.opacity) } else { GameShell() }
                 } else {
                     MB.ground
                 }
@@ -120,7 +120,7 @@ private struct PopupPlace: ViewModifier {
 private struct StartStateSync: ViewModifier {
     @Environment(GameStore.self) private var store
 
-    private var noSavedGame: Bool { !store.isLoadingSave && store.engine == nil }
+    private var noSavedGame: Bool { !store.isLoadingSave && !store.hasEngine }
     private var startShown: Bool { LaunchState.shared.surface(store) != .game }
 
     func body(content: Content) -> some View {
@@ -135,6 +135,14 @@ private struct StartStateSync: ViewModifier {
             .onChange(of: LaunchState.shared.menuOpen, initial: true) { _, open in
                 if !open { store.finishWelcomeBack() }
             }
+    }
+}
+
+private struct GameOverPage: View {
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        if let e = store.engine { GameOverView(engine: e) }
     }
 }
 

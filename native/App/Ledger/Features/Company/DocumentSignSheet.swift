@@ -185,7 +185,7 @@ struct CompanyLicences: View {
             } else if LicenceWords.canApply(l.form.status) {
                 Button(price) { signing = l.id }
                     .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                    .fixedSize()
+                    .mbFixedUnlessLarge()
                     .accessibilityLabel("\(l.form.status == "" ? "Apply" : "Apply again") for \(l.form.name), \(price)")
                     .accessibilityIdentifier("licence-apply-\(l.id)")
             } else {

@@ -65,12 +65,12 @@ struct BuildingShopPage: View {
             }
             Text(divided ? "One large shop again" : "Two small shops pay more").mbFace(17, 800, MB.ink, .title)
             let let_: Bool = shops.contains { $0.holder != nil }
-            if let_ { OwnBuildingRow(title: "The shop is let", detail: "Give notice on the floor first, then come back.") ; MBHairline() }
-            OwnBuildingRow(title: divided ? "Take the wall down" : "New wall and second door", value: store.buildingMoney(Double(read.divideFee)))
+            if let_ { OwnBuildingRow(title: "The shop is let", detail: "Give notice on the floor first, then come back.", icon: .group) ; MBHairline() }
+            OwnBuildingRow(title: divided ? "Take the wall down" : "New wall and second door", value: store.buildingMoney(Double(read.divideFee)), icon: .wrench)
             if !divided {
                 MBHairline()
                 let more: Int = halfRent - fair
-                OwnBuildingRow(title: "More rent a month", detail: more > 0 ? "Paid back in \(max(1, Int((Double(read.divideFee) / Double(more * 12)).rounded(.up)))) years" : "", value: "+\(store.buildingMoney(Double(more)))", tint: MB.gain)
+                OwnBuildingRow(title: "More rent a month", detail: more > 0 ? "Paid back in \(max(1, Int((Double(read.divideFee) / Double(more * 12)).rounded(.up)))) years" : "", value: "+\(store.buildingMoney(Double(more)))", tint: MB.gain, icon: .chartUp)
             }
             Button(divided ? "Make it one shop" : "Divide the shop") {
                 pending = PendingAction(title: divided ? "Make it one shop" : "Divide the shop", message: "", button: "Pay \(store.buildingMoney(Double(read.divideFee)))", alwaysAsk: true,
@@ -89,7 +89,7 @@ struct BuildingShopPage: View {
                 Spacer(minLength: MB.Space.s)
                 Button("See") { change = .join }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
-                    .fixedSize()
+                    .mbFixedUnlessLarge()
                     .accessibilityIdentifier("shop-see-join")
             }
         }

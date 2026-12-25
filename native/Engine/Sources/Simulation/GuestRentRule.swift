@@ -42,6 +42,10 @@ public struct GuestRentRule: Equatable, Sendable {
         return Self.weeklyLook * min(1, max(0, share))
     }
 
+    public func chanceOfTen(_ rent: Double, weeks: Int) -> Int {
+        Int(((1 - pow(1 - weeklyChance(rent), Double(max(0, weeks)))) * 10).rounded())
+    }
+
     public func outlook(_ rent: Double) -> GuestOutlook {
         guard accepts(rent) else { return .never }
         let chance = weeklyChance(rent)

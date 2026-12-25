@@ -33,6 +33,10 @@ extension SupabaseOnlineService {
                          funnel: try decode(AdminFunnel.self, try await rpcData("admin_analytics_funnel", ["p_days": 30], read: true)))
     }
 
+    func adminHealth() async throws -> AdminHealth { try decode(AdminHealth.self, try await rpcData("admin_health", ["p_days": 30], read: true)) }
+
+    func adminActivity() async throws -> AdminActivity { try decode(AdminActivity.self, try await rpcData("admin_activity", ["p_days": 30], read: true)) }
+
     func adminConsole() async throws -> AdminConsole { try decode(AdminConsole.self, try await rpcData("admin_console")) }
 
     func adminSetLimit(kind: String, id: String, cap: Int?, period: String?) async throws -> Data {

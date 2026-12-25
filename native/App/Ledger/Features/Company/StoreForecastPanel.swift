@@ -16,7 +16,7 @@ enum StoreForecastWords {
         return "You have your money back after \(month == 1 ? "1 month" : "\(month) months")."
     }
 
-    static func after(_ month: Int) -> String { "after \(month == 1 ? "1 month" : "\(month) months"), an estimate" }
+    static func after(_ month: Int) -> String { "after \(month == 1 ? "1 month" : "\(month) months") if team, menu, prices and ads stay as they are. An estimate." }
 
     static func readiness(machines: Bool, team: Bool, knownAfter weeks: Int) -> String {
         let first: String

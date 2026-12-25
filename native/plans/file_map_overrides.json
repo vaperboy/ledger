@@ -57,7 +57,8 @@
     "0049_grant_notices.sql",
     "0390_text_filter.sql",
     "0391_moderation.sql",
-    "0392_game_name.sql"
+    "0392_game_name.sql",
+    "0397_deleted_words.sql"
    ],
    "sqltests": [
     "admin_app.sql",
@@ -467,11 +468,17 @@
    ],
    "migrations": [
     "0180_push_categories.sql",
-    "0270_new_feature_pushes.sql"
+    "0270_new_feature_pushes.sql",
+    "0420_event_pushes.sql",
+    "0421_owner_health.sql",
+    "0422_project_pushes.sql"
    ],
    "sqltests": [
     "push_categories.sql",
-    "new_feature_pushes.sql"
+    "new_feature_pushes.sql",
+    "event_pushes.sql",
+    "project_pushes.sql",
+    "owner_health.sql"
    ]
   },
   "Phone": {

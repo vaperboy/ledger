@@ -28,9 +28,9 @@ final class PlaceLettingTests: XCTestCase {
     func testAComputerGuestRentsAFairlyPricedPlaceAndPaysEveryMonth() throws {
         var (e, building) = try lettable()
         let rent = try fairRent(e, building)
-        let id = try XCTUnwrap(e.letPlace(building: building, monthlyRent: rent * 0.8, termMonths: 12).listingID)
+        var id = try XCTUnwrap(e.letPlace(building: building, monthlyRent: rent * 0.8, termMonths: 12).listingID)
         for _ in 0..<(70 * 7) where e.state.leases.isEmpty {
-            e.renewMarketListing(id)
+            if e.state.marketWorld.market.listing(id) == nil { id = try XCTUnwrap(e.letPlace(building: building, monthlyRent: rent * 0.8, termMonths: 12).listingID) }
             e.nextDay()
         }
         let lease = try XCTUnwrap(e.state.leases.first)

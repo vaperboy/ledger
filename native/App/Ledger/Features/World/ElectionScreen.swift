@@ -339,6 +339,13 @@ struct ElectionScreen: View {
                               shownVotes: barsShown > i, sealed: sealShown && s.phase == .decided && (c.isMe && s.winnerIsMe || c.name == s.winnerName),
                               onPick: { pick = pick == c.id ? nil : c.id })
                         .accessibilityIdentifier("ballot-row-\(i)")
+                    if s.live && !c.isMe {
+                        NavigationLink { PlayerProfileView(playerID: c.id, knownName: c.name) } label: {
+                            Text("Profile, report or block").mbText(.caption, color: MB.brass).frame(minHeight: MB.Space.touch, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("ballot-profile-\(i)")
+                    }
                 }
             }
         }

@@ -16,6 +16,7 @@ private struct InboxKey: Hashable {
 
 struct InboxView: View {
     @Environment(GameStore.self) var store
+    @Environment(\.mbTabActive) private var tabActive
     @DayKept("inbox") private var tab: InboxFilter = .all
     @State private var query = ""
     @State private var companyFilter: Int? = nil
@@ -120,7 +121,7 @@ struct InboxView: View {
 
     var body: some View {
         inbox
-            .task(id: key) { await build() }
+            .task(id: tabActive ? key : nil) { if tabActive { await build() } }
             .onAppear { takeRequest() }
             .onChange(of: store.appRequest) { _, _ in takeRequest() }
             .onChange(of: query) { _, _ in limit = Self.page }

@@ -39,6 +39,26 @@ struct MBTabLiveModifier: ViewModifier {
     }
 }
 
+@MainActor @Observable
+final class MBScrollEdge {
+    private(set) var passed = false
+
+    func note(_ now: Bool) {
+        if passed != now { passed = now }
+    }
+}
+
+struct MBScrollEdgeReveal: ViewModifier {
+    let edge: MBScrollEdge
+    var shown: Double = 1
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(edge.passed ? shown : 0)
+            .animation(MBMotion.fade, value: edge.passed)
+    }
+}
+
 struct MBBarBackingKey: PreferenceKey {
     static let defaultValue: Color? = nil
 

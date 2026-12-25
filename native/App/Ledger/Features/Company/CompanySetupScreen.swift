@@ -82,6 +82,7 @@ struct SetupChecklistSummary: ScreenSummary {
 
 struct CompanySetupScreen: View {
     @Environment(GameStore.self) var store
+    @Environment(\.mbTabActive) private var tabActive
     var engine: GameEngine
     var company: Company
     @State private var summary: SetupChecklistSummary?
@@ -98,7 +99,7 @@ struct CompanySetupScreen: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .task(id: store.revision) { build() }
+        .task(id: tabActive ? store.revision : -1) { if tabActive { build() } }
         .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), detent: .page) {
             if let id = signing { DocumentSignSheet(companyID: company.id, documentID: id) { signing = nil }.presentationBackground(.clear) }
         }

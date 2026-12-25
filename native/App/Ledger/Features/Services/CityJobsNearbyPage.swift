@@ -40,11 +40,11 @@ struct CityJobsNearbyPage: View {
         if serves {
             let jobs: [CityServiceJob] = Array(CityServiceReads.nearby(model.jobs[key] ?? [], trade: company.type, inbox: model.inbox).prefix(12))
             let streets: [CityServiceStreetRead] = CityServiceReads.streets(companyID: company.id, trade: company.type, rows: rows)
-            if !jobs.isEmpty { CityJobSketch(jobs: jobs) }
-            areas(company, streets)
-            CityServiceHeading(title: "Jobs near you", trailing: "\(jobs.count) open")
-            if jobs.isEmpty { CityServiceNote(text: "No open jobs for you right now. New ones appear as buildings need service.") }
             let map: CityNeighbourhood? = store.cityMapSummary(key)?.read?.neighbourhood()
+            if !jobs.isEmpty { CityJobSketch(jobs: jobs, map: map, streets: streets) }
+            areas(company, streets)
+            CityServiceHeading(title: "Jobs near you", trailing: engine.cityServiceTradeName(company.type))
+            if jobs.isEmpty { CityServiceNote(text: "No open jobs for you right now. New ones appear as buildings need service.") }
             VStack(spacing: 0) {
                 ForEach(Array(jobs.enumerated()), id: \.element.id) { (index: Int, job: CityServiceJob) in
                     let minutes: Int? = map.flatMap { CityServiceReads.minutesAway(placeID: job.placeID, company: company, engine: engine, map: $0) }
@@ -75,9 +75,16 @@ struct CityJobsNearbyPage: View {
         let mine: [CityServiceStreetRead] = streets.filter(\.mine)
         if !mine.isEmpty {
             let percent: Int = CityServiceReads.travelPercent(companyID: company.id, trade: company.type, rows: rows)
-            CityServiceHeading(title: mine.count == 1 ? "1 street is yours" : "\(mine.count) streets are yours",
-                               trailing: percent < 100 ? "Trips there cost \((Double(100 - percent) / 100).formatted(.percent.precision(.fractionLength(0)))) less" : "")
-            CityServiceNote(text: mine.map(\.street).joined(separator: ", "))
+            HStack(spacing: MB.Space.s) {
+                Capsule().fill(MB.gain).frame(width: 18, height: 7).accessibilityHidden(true)
+                Text(mine.count == 1 ? "1 street is yours" : "\(mine.count) streets are yours").mbText(.name, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                if percent < 100 {
+                    Text("Trips there cost \((Double(100 - percent) / 100).formatted(.percent.precision(.fractionLength(0)))) less")
+                        .mbText(.caption, color: MB.inkSoft)
+                }
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -89,7 +96,7 @@ struct CityJobsNearbyPage: View {
             open = open == job.id ? nil : job.id
         } label: {
             HStack(spacing: MB.Space.m) {
-                Text("\(number)").mbText(.smallFigure, color: MB.brass).frame(width: 26, height: 26).background(Circle().fill(MB.well))
+                Text("\(number)").mbText(.smallFigure, color: MB.brass).frame(width: 26, height: 26).background(Circle().fill(MB.well)).dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(job.address).mbText(.name, color: MB.ink).lineLimit(2)
                     let place: String = job.government ? "Town hall, first offer wins" : yours ? "Your street" : area
@@ -131,24 +138,100 @@ struct CityJobsNearbyPage: View {
 
 struct CityJobSketch: View {
     var jobs: [CityServiceJob]
+    var map: CityNeighbourhood? = nil
+    var streets: [CityServiceStreetRead] = []
 
     var body: some View {
         GeometryReader { (g: GeometryProxy) in
-            let left: Int = jobs.map(\.x).min() ?? 0
-            let top: Int = jobs.map(\.y).min() ?? 0
-            let width = Double(max((jobs.map(\.x).max() ?? 0) - left, 1))
-            let height = Double(max((jobs.map(\.y).max() ?? 0) - top, 1))
-            ForEach(Array(jobs.enumerated()), id: \.element.id) { (index: Int, job: CityServiceJob) in
-                Text("\(index + 1)").mbText(.smallFigure, color: MB.ground)
-                    .frame(width: 24, height: 24)
-                    .background(Circle().fill(MB.brass))
-                    .position(x: 20 + Double(job.x - left) / width * Double(max(g.size.width - 40, 1)),
-                              y: 20 + Double(job.y - top) / height * Double(max(g.size.height - 40, 1)))
+            let spots: [CGPoint] = jobs.map { point($0) }
+            let fit = CityJobFit(spots: spots, size: g.size)
+            let shown: [CGPoint] = spots.map { fit.place($0) }
+            let names: [String] = jobs.map { CityServiceText.street($0.address) }
+            ZStack {
+                Canvas { (context: inout GraphicsContext, size: CGSize) in draw(&context, fit) }
+                ForEach(Array(jobs.enumerated()), id: \.element.id) { (index: Int, job: CityServiceJob) in
+                    if names.firstIndex(of: names[index]) == index {
+                        Text(names[index]).mbText(.micro, color: MB.ink).position(x: shown[index].x, y: shown[index].y - 20)
+                    }
+                    Text("\(index + 1)").mbText(.smallFigure, color: MB.ground)
+                        .frame(width: 24, height: 24)
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                        .background(Circle().fill(MB.brass))
+                        .position(shown[index])
+                }
             }
         }
-        .frame(height: 140)
+        .frame(height: 190)
         .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
         .accessibilityHidden(true)
+    }
+
+    private func draw(_ context: inout GraphicsContext, _ fit: CityJobFit) {
+        guard let map else { return }
+        for ground in map.plan.grounds where ground.kind == .water {
+            var path = Path()
+            path.addLines(ground.outline.map { fit.place(CGPoint(x: $0.x, y: $0.y)) })
+            path.closeSubpath()
+            context.fill(path, with: .color(MB.brass.opacity(0.18)))
+        }
+        let edges: [CityStreetEdge] = map.plan.edges(in: fit.area)
+        for edge in edges {
+            context.stroke(line(edge, fit), with: .color(MB.inkSoft.opacity(edge.main ? 0.45 : 0.25)), lineWidth: edge.main ? 6 : 3)
+        }
+        for street in streets where street.mine {
+            for edge in street.places.compactMap({ nearest(map.plan.spots[$0], edges) }) {
+                context.stroke(line(edge, fit), with: .color(MB.gain), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+            }
+        }
+    }
+
+    private func point(_ job: CityServiceJob) -> CGPoint {
+        guard let spot = map?.plan.spots[job.placeID] else {
+            return CGPoint(x: job.x * CityPlan.cell, y: job.y * CityPlan.cell)
+        }
+        let half: Int = spot.side * CityPlan.cell / 2
+        return CGPoint(x: spot.x + half, y: spot.y + half)
+    }
+
+    private func line(_ edge: CityStreetEdge, _ fit: CityJobFit) -> Path {
+        var path = Path()
+        path.move(to: fit.place(CGPoint(x: edge.from.x, y: edge.from.y)))
+        path.addQuadCurve(to: fit.place(CGPoint(x: edge.to.x, y: edge.to.y)), control: fit.place(CGPoint(x: edge.bend.x, y: edge.bend.y)))
+        return path
+    }
+
+    private func nearest(_ spot: CityPlanSpot?, _ edges: [CityStreetEdge]) -> CityStreetEdge? {
+        guard let spot else { return nil }
+        let x: Int = spot.x + spot.side * CityPlan.cell / 2
+        let y: Int = spot.y + spot.side * CityPlan.cell / 2
+        func away(_ edge: CityStreetEdge) -> Int { abs((edge.from.x + edge.to.x) / 2 - x) + abs((edge.from.y + edge.to.y) / 2 - y) }
+        return edges.min { away($0) < away($1) }
+    }
+}
+
+private struct CityJobFit {
+    var middle: CGPoint
+    var centre: CGPoint
+    var scale: CGFloat
+    var area: CityPlanRect
+
+    init(spots: [CGPoint], size: CGSize) {
+        let left: CGFloat = spots.map(\.x).min() ?? 0
+        let top: CGFloat = spots.map(\.y).min() ?? 0
+        let width: CGFloat = max((spots.map(\.x).max() ?? 0) - left, CGFloat(CityPlan.cell * 4))
+        let height: CGFloat = max((spots.map(\.y).max() ?? 0) - top, CGFloat(CityPlan.cell * 4))
+        let inset: CGFloat = 28
+        scale = max(min((size.width - inset * 2) / width, (size.height - inset * 2) / height), 0.0001)
+        middle = CGPoint(x: (left + (spots.map(\.x).max() ?? 0)) / 2, y: (top + (spots.map(\.y).max() ?? 0)) / 2)
+        centre = CGPoint(x: size.width / 2, y: size.height / 2)
+        let wide: CGFloat = size.width / scale
+        let deep: CGFloat = size.height / scale
+        area = CityPlanRect(x: Int(middle.x - wide / 2), y: Int(middle.y - deep / 2), width: Int(wide), depth: Int(deep))
+    }
+
+    func place(_ p: CGPoint) -> CGPoint {
+        CGPoint(x: centre.x + (p.x - middle.x) * scale, y: centre.y + (p.y - middle.y) * scale)
     }
 }
 

@@ -188,7 +188,14 @@ struct PlayerNewsSection: View {
             context = PlayerNewsContext(viewerTrades: Set(e.state.companies.filter { $0.status == .open }.map { e.tradeName($0) }),
                                         country: e.state.homeCountryCode)
         }
+        let account: String? = online.accountID
+        if !loaded, let held = feed.kept, held.account == account {
+            events = held.events
+            rebuild(animated: false)
+            loaded = true
+        }
         events = await feed.service.events(now: Date())
+        feed.kept = (account, events)
         rebuild(animated: loaded)
         loaded = true
         if online.isSignedIn {

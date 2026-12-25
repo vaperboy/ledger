@@ -110,7 +110,10 @@ enum StorePurchase {
     }
 
     static func boxText(_ b: SeasonBundle) -> String {
-        b.boxes.map { "\($0.count) \($0.kind.title)\($0.count == 1 ? "" : "es")" }.joined(separator: " and ")
+        let named: String = b.boxes.map { "\($0.count) \($0.kind.title)\($0.count == 1 ? "" : "es")" }.joined(separator: " and ")
+        guard !StoreGate.paidBoxesAllowed else { return named }
+        let worth: Int = b.boxes.reduce(0) { $0 + $1.count * $1.kind.price }
+        return StoreText.gold(worth) + " in place of " + named
     }
 
     static func boxText(_ s: StarterPack) -> String {

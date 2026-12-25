@@ -95,6 +95,37 @@ struct LuxuryHeroPlate: View {
 
 enum LuxuryTitle {
     static func lines(_ title: String) -> Int { max(1, title.split(separator: " ").count) }
+
+    static func call(_ category: String) -> String {
+        switch category {
+        case "Cars": return "View the car"
+        case "Homes": return "View the house"
+        case "Yachts": return "View the yacht"
+        case "Private jets": return "View the jet"
+        case "Estates": return "View the estate"
+        default: return "View the piece"
+        }
+    }
+}
+
+struct LuxuryBrandHeading: View {
+    var name: String
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(name)
+                .font(MBFont.custom(size: 22, weight: 400, figure: false, relativeTo: .title2, type: type, family: .bodoni))
+                .foregroundStyle(palette.look.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Rectangle().fill(accent.color).frame(height: MB.Stroke.hair)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
 }
 
 struct LuxuryCover: View {
@@ -141,9 +172,9 @@ struct LuxuryCover: View {
     private var foot: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: MB.Space.l) {
-                Text(price).mbText(.heroFigure).fixedSize()
+                Text(price).mbText(.heroFigure).mbFixedUnlessLarge()
                 Spacer(minLength: MB.Space.s)
-                call.fixedSize()
+                call.mbFixedUnlessLarge()
             }
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 Text(price).mbText(.heroFigure)
@@ -153,7 +184,7 @@ struct LuxuryCover: View {
     }
 
     private var call: some View {
-        Text("View the piece").mbText(.body, color: MB.brass)
+        Text(LuxuryTitle.call(line)).mbText(.body, color: MB.brass)
             .padding(.horizontal, MB.Space.xl)
             .frame(minHeight: MB.Space.touch)
             .overlay { Rectangle().strokeBorder(accent.color, lineWidth: MB.Stroke.hair) }

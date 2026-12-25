@@ -804,7 +804,7 @@ extension ScreenShotsTests {
         }
         screen("build-own-plot") {
             guard landContract(), tapID("contract-pay-cash", wait: 4, search: true), tapID("contract-continue", wait: 3, search: true) else { return "could not buy a plot for cash" }
-            return ok(has("plot-build", wait: 8), "the plot page did not open")
+            return ok(has("plot-ways", wait: 8), "the plot page did not open")
         }
         screen("build-rent-plot") {
             ok(tapID("plot-rent", wait: 3, search: true) && has("plot-let-apply", wait: 6), "the plot letting page did not open")

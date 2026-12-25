@@ -29,11 +29,23 @@ private struct CityVanBadge: View {
     }
 }
 
+private struct CityVanEnd: View {
+    var icon: MBIcon
+
+    var body: some View {
+        MBIconView(icon, size: MB.Icon.m, color: CityMapGlass.dark)
+            .frame(width: 34, height: 34)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(CityMapGlass.card))
+            .overlay(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).strokeBorder(CityMapGlass.lit, lineWidth: 2))
+    }
+}
+
 final class CityVanLayer: UIView {
     private var shown: [CityVan] = []
     private var serial = -1
     private var routes: [CAShapeLayer] = []
     private var badges: [(tripID: String, view: UIImageView)] = []
+    private var ends: [UIImageView] = []
 
     func show(_ vans: [CityVan], scene: CityMapScene) {
         if vans.map(\.trip.id) == shown.map(\.trip.id) && serial == scene.serial { return }
@@ -41,12 +53,26 @@ final class CityVanLayer: UIView {
         serial = scene.serial
         for route in routes { route.removeFromSuperlayer() }
         for held in badges { held.view.removeFromSuperview() }
+        for end in ends { end.removeFromSuperview() }
+        ends = []
         routes = []
         badges = []
         let renderer = ImageRenderer(content: CityVanBadge())
         renderer.scale = UIScreen.main.scale
         guard let image = renderer.uiImage else { return }
+        let from = ImageRenderer(content: CityVanEnd(icon: .factory))
+        let to = ImageRenderer(content: CityVanEnd(icon: .store))
+        from.scale = UIScreen.main.scale
+        to.scale = UIScreen.main.scale
+        var marked: Set<String> = []
         for van in vans {
+            for (placeID, picture) in [(van.trip.fromPlaceID, from.uiImage), (van.trip.toPlaceID, to.uiImage)] where marked.insert(placeID).inserted {
+                guard let centre = scene.centre(placeID), let picture else { continue }
+                let end = UIImageView(image: picture)
+                end.center = centre
+                addSubview(end)
+                ends.append(end)
+            }
             let points: [CGPoint] = scene.drive(from: van.trip.fromPlaceID, to: van.trip.toPlaceID)
             guard points.count > 1 else { continue }
             let route = CAShapeLayer()
@@ -94,6 +120,7 @@ final class CityVanLayer: UIView {
     func settle(zoom: CGFloat) {
         let scale: CGFloat = 1 / max(zoom, 0.2)
         for held in badges { held.view.transform = CGAffineTransform(scaleX: scale, y: scale) }
+        for end in ends { end.transform = CGAffineTransform(scaleX: scale, y: scale) }
         for route in routes {
             route.lineWidth = 4 * scale
             route.lineDashPattern = [NSNumber(value: Double(10 * scale)), NSNumber(value: Double(8 * scale))]

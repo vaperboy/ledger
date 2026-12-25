@@ -64,7 +64,7 @@ struct SupplierProfileScreen: View {
 
     @ViewBuilder private func delivery(_ e: GameEngine, _ good: GoodID) -> some View {
         if let chosen = e.deliveryOptions(companyID: companyID, good: good, sellerID: route.sellerID).first(where: { (o: DeliveryOptionRead) -> Bool in o.chosen }) {
-            NavigationLink { DeliverySpeedScreen(companyID: companyID, good: route.good, sellerID: route.sellerID) } label: {
+            NavigationLink { DeliverySpeedScreen(companyID: companyID, good: route.good, sellerID: route.sellerID).modifier(CompanyColours(companyID: companyID)) } label: {
                 MBRow(title: "Delivery speed", subtitle: DeliveryWords.arrives(days: chosen.days), chevron: true) { Text(DeliveryWords.speed(chosen.speed)).mbText(.rowFigure) }
             }
             .buttonStyle(MBPressStyle())

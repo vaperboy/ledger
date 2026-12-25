@@ -160,7 +160,7 @@ struct CityUseChangeScreen: View {
                 let ready: Double = done.raw["readyAt"].double
                 store.act { (e: inout GameEngine) in _ = e.beginCityUseChange(placeID: placeID, kind: kind, cost: charged, readyAt: ready) }
                 problem = nil
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
             } catch {
                 problem = CityNeighbourWords.refusal(error)
                 MBHaptics.play(.refuse)

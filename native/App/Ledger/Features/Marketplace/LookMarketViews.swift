@@ -60,7 +60,7 @@ struct LookListingCard: View {
                     AuctionClock(endsAt: listing.endsAt, role: .caption)
                 }
             } else {
-                Text(listing.mine ? "You" : seller).marketType(13, 400, MB.inkSoft).lineLimit(1)
+                Text(listing.mine ? "You" : seller).marketType(13, 400, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)

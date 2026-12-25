@@ -147,7 +147,7 @@ struct ManagerPage: View {
             }
         }
         VStack(spacing: MB.Space.xs) {
-            Text(Self.headline(onTrack: desk.onTrack, questions: desk.asks.count)).mbText(.cardTitle).multilineTextAlignment(.center)
+            Text(Self.headline(onTrack: desk.onTrack, questions: desk.asks.count)).mbText(.pageTitle).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("manager-headline")
             if !desk.managerLine.isEmpty {
@@ -295,7 +295,11 @@ struct ManagerPage: View {
 
     private func header(_ s: ManagerSheetSummary, _ desk: ManagerDesk, _ cur: Currency) -> some View {
         VStack(spacing: MB.Space.xs) {
-            SeatPortrait(personID: s.managerID, face: s.face, mood: desk.mood, size: .hero)
+            if let face = s.face, FaceKey(face) != nil {
+                PersonCutout(key: .face(face), name: s.managerName, leaving: s.notice != nil)
+            } else {
+                SeatPortrait(personID: s.managerID, face: s.face, mood: desk.mood, size: .hero)
+            }
             Text(s.managerName).mbText(.screenTitle).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             Text("\(s.role) at \(s.companyName)").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

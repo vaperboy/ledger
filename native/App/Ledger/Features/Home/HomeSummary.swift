@@ -80,13 +80,14 @@ struct GoalsTileSummary: Equatable, Sendable {
 enum HomeProfitRange: String, CaseIterable, Sendable, Identifiable {
     case week, month, year
     var id: String { rawValue }
-    var title: String { rawValue.capitalized }
-    var caption: String { "This " + rawValue }
-    var period: BookPeriod {
+    var title: String { self == .week ? "7 days" : rawValue.capitalized }
+    var caption: String { self == .week ? "Last 7 days" : "This " + rawValue }
+    var heading: String { self == .week ? "Profit, last 7 days" : "Profit by " + rawValue }
+    func profit(_ e: GameEngine) -> Double {
         switch self {
-        case .week: return .week
-        case .month: return .month
-        case .year: return .year
+        case .week: return e.playerLastSevenDays.estimatedProfit
+        case .month: return e.state.books.profit(.month)
+        case .year: return e.state.books.profit(.year)
         }
     }
     var kind: ReportKind {
@@ -109,7 +110,7 @@ enum HomeProfitRange: String, CaseIterable, Sendable, Identifiable {
     }
     var emptyText: String {
         switch self {
-        case .week: return "Your line starts when this week closes"
+        case .week: return "Your line starts when the first week closes"
         case .month: return "Your line starts when this month closes"
         case .year: return "Your line starts when this year closes"
         }
@@ -125,9 +126,10 @@ struct HomeProfitSeries: Equatable, Sendable {
 struct HomeProfitSummary: Equatable, Sendable {
     var currency: Currency
     var series: [HomeProfitRange: HomeProfitSeries]
+    var days: [Double] = []
 
     static func == (a: HomeProfitSummary, b: HomeProfitSummary) -> Bool {
-        a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate && a.series == b.series
+        a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate && a.series == b.series && a.days == b.days
     }
 
     func of(_ range: HomeProfitRange) -> HomeProfitSeries {
@@ -173,6 +175,7 @@ struct HomeSummary: Equatable, Sendable {
     var today: HomeTodaySummary = HomeTodaySummary()
     var goal: HomeGoalSummary? = nil
     var season: HomeSeasonSummary? = nil
+    var needs: HomeNeedsSummary = HomeNeedsSummary()
 
     static let maxCompanies = 4
 
@@ -204,7 +207,7 @@ struct HomeSummary: Equatable, Sendable {
             header: makeHeader(e, local: local), card: makeCard(e), goalsTile: makeGoalsTile(e, seasonReady: seasonReady),
             companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e),
             firstSteps: HomeFirstStepsSummary.make(e), groupName: e.groupName, waitingDecisions: HomeWaitingSummary.make(e),
-            today: HomeTodaySummary.make(e), goal: HomeGoalSummary.make(e), season: local.season)
+            today: HomeTodaySummary.make(e), goal: HomeGoalSummary.make(e), season: local.season, needs: HomeNeedsSummary.make(e))
     }
 
     private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {
@@ -269,14 +272,14 @@ struct HomeSummary: Equatable, Sendable {
         let currency: Currency = e.homeCurrency
         var out: [HomeProfitRange: HomeProfitSeries] = [:]
         for range in HomeProfitRange.allCases {
-            let current: Double = e.state.books.profit(range.period)
+            let current: Double = range.profit(e)
             let closed: [Double] = e.reports(range.kind).suffix(range.shown - 1).map { (r: PeriodReport) -> Double in r.group.pnl.profitBeforeTax }
             let points: [Double] = closed + [current]
             let spoken: String = range.caption + ", " + MBMoneyFormat.parts(current, currency: currency, signed: true, short: false).spoken
                 + (closed.last.map { (p: Double) -> String in ", last " + range.rawValue + " " + MBMoneyFormat.parts(p, currency: currency, signed: true, short: false).spoken } ?? "")
             out[range] = HomeProfitSeries(points: points, total: current, spoken: spoken)
         }
-        return HomeProfitSummary(currency: currency, series: out)
+        return HomeProfitSummary(currency: currency, series: out, days: Array(e.recentDayProfits.suffix(7)))
     }
 
     static func kindLine(_ co: Company, _ e: GameEngine) -> String {
@@ -288,8 +291,8 @@ struct HomeSummary: Equatable, Sendable {
     static func makeCompany(_ co: Company, _ e: GameEngine, cards: [MBEvent]) -> CompanyCardSummary {
         let currency: Currency = e.currency(for: co)
         let results: BusinessResults? = e.businessResults(companyID: co.id)
-        let weekProfit: Double = results?.week.estimatedProfit ?? 0
-        let weekSales: Double = results?.week.sales ?? 0
+        let weekProfit: Double = results?.lastSevenDays.estimatedProfit ?? 0
+        let weekSales: Double = results?.lastSevenDays.sales ?? 0
         let staffCount: Int = results?.staffCount ?? 0
         let history: [Double] = e.dayHistory.perCompany[co.id] ?? []
         let logo: String = e.companyLogoID(companyID: co.id)
@@ -325,8 +328,8 @@ struct HomeSummary: Equatable, Sendable {
             picture: .cell(sheet: "premises", cell: ArtLibrary.premisesKey(kind: e.data.catalog[co.type]?.premisesKind, squareMetres: nil, variant: co.id)),
             crest: TradeArt.crest(logoID: logo, tradeID: co.type),
             status: status.1, statusText: status.0, weekProfit: weekProfit, weekSales: weekSales, staffCount: staffCount,
-            weekSpoken: "sales \(sales) this week, estimated profit \(profit), \(staffText)",
-            weekProfitSpoken: profit + " estimated profit this week",
+            weekSpoken: "last 7 days: sales \(sales), estimated profit \(profit), \(staffText)",
+            weekProfitSpoken: profit + " estimated profit in the last 7 days",
             currency: currency, spark: Array(history.suffix(14)), attention: attention, isOpen: co.status == .open, mark: e.businessMark(co),
             identity: CompanyIdentity.make(e, co, ownerName: ""),
             logoID: logo, hue: e.companyStyle(companyID: co.id).theme, styleMark: e.companyStyle(companyID: co.id).badge,

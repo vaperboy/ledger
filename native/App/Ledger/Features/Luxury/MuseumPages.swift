@@ -35,6 +35,7 @@ struct MuseumItem: Identifiable {
 
 struct MuseumScene: View {
     var things: [MuseumItem]
+    var emptySpot = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -50,6 +51,15 @@ struct MuseumScene: View {
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(t.title)
+                }
+                if emptySpot {
+                    VStack(spacing: MB.Space.xxs) {
+                        MBIconView(.plus, size: MB.Icon.l, color: LateGameTones.gold)
+                        Text("Empty spot").mbText(.caption, color: LateGameTones.gold)
+                    }
+                    .frame(width: 130, height: 100)
+                    .overlay { RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(LateGameTones.gold, style: StrokeStyle(lineWidth: 2, dash: [6, 4])) }
+                    .accessibilityHidden(true)
                 }
             }
             .padding(MB.Space.page)
@@ -105,6 +115,7 @@ struct MuseumPage: View {
                     .accessibilityIdentifier("museum-browse")
             }
         }
+        .mbPageLook(MBAppLook.museum)
         .task { visitors = try? await online.service.museumVisitors() }
         .navigationDestination(isPresented: $arranging) { MuseumArrangePage() }
         .navigationDestination(isPresented: $showingVisitors) { MuseumVisitorsPage(visitors: visitors) }
@@ -127,31 +138,34 @@ struct MuseumPage: View {
     private func content(_ read: MuseumRead) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             MBSegmented(selection: $tab, items: MuseumRoomTab.allCases, title: { (t: MuseumRoomTab) -> String in t.title }, style: .tabs, label: "Room")
-            switch tab {
-            case .gallery:
-                if read.pieces.isEmpty {
-                    MBEmptyState.nothingYet(title: "Nothing on the wall yet")
-                } else {
-                    MuseumScene(things: read.pieces.map { (t: HomeThing) -> MuseumItem in
-                        MuseumItem(id: t.id, title: t.title, source: HomePictures.thing(t), framed: t.kind == .art)
-                    })
-                }
-            case .garage:
-                if read.cars.isEmpty {
-                    MBEmptyState.nothingYet(title: "No cars parked at this home")
-                } else {
-                    ForEach(Array(read.cars.enumerated()), id: \.offset) { (_: Int, title: String) in
-                        MBRow(title: title, subtitle: "In the garage")
-                        MBHairline()
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                switch tab {
+                case .gallery:
+                    if read.pieces.isEmpty {
+                        MBEmptyState.nothingYet(title: "Nothing on the wall yet")
+                    } else {
+                        MuseumScene(things: read.pieces.map { (t: HomeThing) -> MuseumItem in
+                            MuseumItem(id: t.id, title: t.title, source: HomePictures.thing(t), framed: t.kind == .art)
+                        })
+                    }
+                case .garage:
+                    if read.cars.isEmpty {
+                        MBEmptyState.nothingYet(title: "No cars parked at this home")
+                    } else {
+                        ForEach(Array(read.cars.enumerated()), id: \.offset) { (_: Int, title: String) in
+                            MBRow(title: title, subtitle: "In the garage")
+                            MBHairline()
+                        }
+                    }
+                case .trophies:
+                    if read.trophies.isEmpty { MBEmptyState.nothingYet(title: "No trophies yet") }
+                    ForEach(read.trophies) { (t: MuseumTrophy) in
+                        MBChoiceRow(title: t.name, subtitle: t.shown ? "On show" : "In the cabinet", selected: t.shown) { toggle(t) }
+                            .accessibilityIdentifier("museum-trophy-\(t.id)")
                     }
                 }
-            case .trophies:
-                if read.trophies.isEmpty { MBEmptyState.nothingYet(title: "No trophies yet") }
-                ForEach(read.trophies) { (t: MuseumTrophy) in
-                    MBChoiceRow(title: t.name, subtitle: t.shown ? "On show" : "In the cabinet", selected: t.shown) { toggle(t) }
-                        .accessibilityIdentifier("museum-trophy-\(t.id)")
-                }
             }
+            .mbSectionSlide(tab, in: MuseumRoomTab.allCases, spacing: MB.Space.m)
             MBFigureGrid(items: [
                 MBFigureItem(label: "visitors this month", value: visitors.map { "\($0.count)" } ?? "-"),
                 MBFigureItem(label: "pieces shown", value: "\(read.shownCount)"),
@@ -217,9 +231,7 @@ struct MuseumArrangePage: View {
         let chosen: HomeThing? = things.first { $0.id == picked }
         MBTaskPage(title: "Place a piece", subtitle: "Gallery wall") {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                if !shown.isEmpty {
-                    MuseumScene(things: shown.map { (t: HomeThing) -> MuseumItem in MuseumItem(id: t.id, title: t.title, source: HomePictures.thing(t), framed: t.kind == .art) })
-                }
+                MuseumScene(things: shown.map { (t: HomeThing) -> MuseumItem in MuseumItem(id: t.id, title: t.title, source: HomePictures.thing(t), framed: t.kind == .art) }, emptySpot: true)
                 HStack {
                     Text("Your things").mbText(.name)
                     Spacer()
@@ -239,6 +251,7 @@ struct MuseumArrangePage: View {
                 Text("A piece on show cannot be sold until you take it down.").mbText(.caption, color: MB.inkSoft)
             }
         }
+        .mbPageLook(MBAppLook.museum)
     }
 
     private func tile(_ t: HomeThing, museum key: String) -> some View {
@@ -307,6 +320,7 @@ struct MuseumVisitorsPage: View {
                 }
             }
         }
+        .mbPageLook(MBAppLook.museum)
     }
 }
 
@@ -340,6 +354,7 @@ struct MuseumBrowsePage: View {
                 }
             }
         }
+        .mbPageLook(MBAppLook.museum)
         .task { await load() }
         .navigationDestination(item: $chosen) { (m: MuseumListing) in MuseumVisitPage(owner: m.owner) }
     }
@@ -383,6 +398,7 @@ struct MuseumVisitPage: View {
                 if listing != nil, let problem { Text(problem).mbText(.caption, color: MB.loss) }
             }
         }
+        .mbPageLook(MBAppLook.museum)
         .task { await load() }
     }
 
