@@ -858,6 +858,31 @@ final class HomesTests: XCTestCase {
         }
     }
 
+    func testSellingSaysWhichCarsReallyMoveAndMovesThemToAHomeWhereTheyFit() throws {
+        var e = try game()
+        _ = try buy(&e, .flat)
+        let villas = try offers(e).filter { $0.classID == .villa }
+        let first = try e.buyHome(offerID: villas[0].id).get()
+        addVehicle(&e, "limo", ref: "c12")
+        try e.parkCar("ilimo", in: first, onDrive: true).get()
+        XCTAssertEqual(try XCTUnwrap(e.homeSaleQuote(first)).carsThatMove, 0)
+        let second = try e.buyHome(offerID: villas[1].id).get()
+        XCTAssertEqual(try XCTUnwrap(e.homeSaleQuote(first)).carsThatMove, 1)
+        _ = try e.sellHome(first).get()
+        XCTAssertEqual(e.cars().first { $0.id == "ilimo" }?.homeID, second)
+    }
+
+    func testHomesInThreeCountriesEarnThePlaqueWhenBought() throws {
+        var e = try game()
+        let countries = e.data.countries.countries.map(\.code).filter { !e.homeCities(countryCode: $0).isEmpty }.prefix(3)
+        for code in countries {
+            let city = try XCTUnwrap(e.homeCities(countryCode: code).first)
+            let o = try XCTUnwrap(e.homeOffers(countryCode: code, cityID: city.id).first)
+            _ = try e.buyHome(offerID: o.id).get()
+        }
+        XCTAssertTrue(e.state.homesRecord.plaques.contains(HomeCollectionID.abroad.rawValue))
+    }
+
     func testAGarageRefusesWhatDoesNotFit() {
         let short = HomeParking.short
         XCTAssertEqual(HomeParking.verdict(.hatchback, short), .fits)

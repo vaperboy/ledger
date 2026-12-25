@@ -64,7 +64,7 @@ struct WorldTradeSummary: ScreenSummary {
             .map { (r: GoodsRowRead) -> Short in
                 Short(id: r.id, name: r.name, line: "\(r.made.buildQuantity) made, \(r.wanted.buildQuantity) wanted a week", price: r.price, change: r.monthChange)
             }
-        let rules: TradeRules = TradeRoutes.rules
+        let rules: Businesses.TradeRules = TradeRoutes.rules
         let kinds: [(String, String)] = [("raw", "Customs on raw goods"), ("processed", "Customs on processed goods"), ("finished", "Customs on finished goods")]
         var duties: [Duty] = kinds.compactMap { (kind: (String, String)) -> Duty? in
             rules.duty[kind.0].map { (share: Double) -> Duty in Duty(id: kind.0, label: kind.1, value: Figures.percent(share, decimals: 0)) }

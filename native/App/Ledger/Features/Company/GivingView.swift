@@ -43,6 +43,8 @@ struct GivingView: View {
     @State private var pending: PendingAction?
     @State private var placeKey = ""
     @State private var foundationOpen = false
+    @State private var sponsorships: SponsorshipsRead?
+    @Environment(OnlineSession.self) private var online: OnlineSession?
 
     var body: some View {
         let places: [Giving.Place] = store.engine?.givingPlaces ?? []
@@ -56,6 +58,34 @@ struct GivingView: View {
         }
         .navigationDestination(isPresented: $foundationOpen) { GivingFoundationPage().environment(store) }
         .mbConfirm($pending)
+        .task { await loadSponsorships() }
+    }
+
+    private func loadSponsorships() async {
+        guard let online, online.isSignedIn else { return }
+        sponsorships = try? await online.service.sponsorships()
+    }
+
+    @ViewBuilder private var sponsorshipSection: some View {
+        if let s = sponsorships, !s.given.isEmpty || !s.received.isEmpty {
+            MBCardSection("Sponsorships") {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(s.received) { (r: SponsorshipRow) in sponsorshipRow((r.sponsor ?? "A player") + " sponsored " + r.company, r.amount) }
+                    ForEach(s.given) { (r: SponsorshipRow) in sponsorshipRow("You sponsored " + r.company, r.amount) }
+                }
+            }
+            .accessibilityIdentifier("giving-sponsorships")
+        }
+    }
+
+    private func sponsorshipRow(_ title: String, _ amount: Double) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: MB.Space.s)
+            Text(store.compact(amount)).mbText(.bodyStrong)
+        }
+        .padding(.vertical, MB.Space.s)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func page(_ places: [Giving.Place], _ place: Giving.Place?) -> some View {
@@ -82,6 +112,7 @@ struct GivingView: View {
                 }
                 if let f = e.foundation { foundationFigures(e, capital: f.capital, given: f.given) }
                 marksSection(e)
+                sponsorshipSection
             }
         }
     }

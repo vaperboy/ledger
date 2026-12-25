@@ -395,6 +395,9 @@ begin
      or exists (select 1 from public.player_market_listings where seller_id not in (select user_id from private.computer_players)) then
     raise exception 'check failed: the new world holds rows of someone who is not a computer player';
   end if;
+  if to_regclass('private.listing_worths') is not null and exists (select 1 from private.listing_worths w where not exists (select 1 from public.player_market_listings l join private.computer_players c on c.user_id = l.seller_id where l.id = w.listing_id)) then
+    raise exception 'check failed: a worth is kept for an offer that is gone';
+  end if;
   if (select count(*) from auth.users) < b.players then raise exception 'check failed: a player account is gone'; end if;
   if (select count(*) from public.profiles where not is_bot and id not in (select user_id from private.computer_players)) <> b.players then raise exception 'check failed: the number of players changed'; end if;
   if (select coalesce(sum(balance), 0) from public.gold_wallets) <> b.gold then raise exception 'check failed: gold changed'; end if;

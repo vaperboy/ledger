@@ -301,9 +301,12 @@ struct DayReportStage: View {
     }
 
     private var foot: some View {
-        Button("Continue") { finish() }
-            .buttonStyle(MBPrimaryButtonStyle(size: .large))
-            .accessibilityIdentifier("report-continue")
+        VStack(spacing: MB.Space.s) {
+            DoubleGrantLink()
+            Button("Continue") { finish() }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("report-continue")
+        }
             .padding(.horizontal, MB.Space.page)
             .padding(.vertical, MB.Space.m)
             .frame(maxWidth: .infinity)

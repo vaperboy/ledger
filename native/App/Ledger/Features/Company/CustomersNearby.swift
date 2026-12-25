@@ -73,7 +73,7 @@ struct CustomersNearby: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        let held: WalkingCircleSummary? = store.summary("nearby.\(company.id).\(CityShared.shared.revision)") { (e: GameEngine) -> WalkingCircleSummary in
+        let held: WalkingCircleSummary? = store.summary("nearby.\(company.id)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> WalkingCircleSummary in
             WalkingCircleSummary(circle: e.whoLivesNearby(companyID: company.id))
         }
         if let circle = held?.circle, !circle.groups.isEmpty {
@@ -94,7 +94,7 @@ struct PlaceWalkingCircle: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        let held: WalkingCircleSummary? = store.summary("circle.\(companyID).\(placeID).\(CityShared.shared.revision)") { (e: GameEngine) -> WalkingCircleSummary in
+        let held: WalkingCircleSummary? = store.summary("circle.\(companyID).\(placeID)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> WalkingCircleSummary in
             WalkingCircleSummary(circle: e.walkingCircle(placeID: placeID, trade: e.state.company(companyID)?.type))
         }
         if let circle = held?.circle, !circle.groups.isEmpty {

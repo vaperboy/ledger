@@ -244,7 +244,8 @@ struct HomePage: View {
             ForEach(read.figures, id: \.self) { (f: [String]) in HomeFigure(label: f[0], value: f[1]) }
         }
         VStack(spacing: 0) {
-            link("Garage and driveway", id: "home-garage", to: .garage)
+            let outside: Int = read.cars.filter(\.onDrive).count
+            link("Garage and driveway", subtitle: "\(read.cars.count - outside) inside, \(outside) on the drive", id: "home-garage", to: .garage)
             link("All homes, renovations and new builds", id: "home-all", to: .all)
             if online.isSignedIn && store.engine?.isHomeShown(homeKey) == true { link("Visitors and guest book", id: "home-visitors", to: .visitors) }
             if let building = HomeKey.buildingID(homeKey), !h.isRented {
@@ -289,8 +290,8 @@ struct HomePage: View {
         if let s = store.summary("homes.yours", HomesYoursSummary.make) { HomeCollections(plaques: s.plaques) }
     }
 
-    @ViewBuilder private func link(_ title: String, id: String, to target: HousePart) -> some View {
-        Button { part = target } label: { MBRow(title: title, chevron: true) }
+    @ViewBuilder private func link(_ title: String, subtitle: String? = nil, id: String, to target: HousePart) -> some View {
+        Button { part = target } label: { MBRow(title: title, subtitle: subtitle, chevron: true) }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier(id)
         MBHairline()
@@ -420,7 +421,7 @@ struct HomeRoomPage: View {
                 HomeNotice(text: problem)
                 if !bare {
                 let slots: [HomeStyleSlot] = HomeCatalog.slots(for: room)
-                let names: [String] = slots.map(\.title) + [room == .cellar ? "Wine" : "Art"]
+                let names: [String] = slots.map(\.title) + [room == .cellar ? "Wine" : (room == .dock ? "Boat" : "Art")]
                 let shown: String = names.contains(tab) ? tab : (names.first ?? "")
                 MBSegmented(selection: Binding(get: { shown }, set: { (v: String) in tab = v; preview = nil }), items: names, title: { $0 }, label: room.title)
                 if let slot = slots.first(where: { $0.title == shown }) {
