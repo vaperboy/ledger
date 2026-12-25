@@ -231,7 +231,7 @@ struct TabDock: View {
             var map: TabPalette = TabPalette(look: .land)
             map.floor = MBAppLook.land.raised
             return map
-        case .phone: return TabPalette(look: .phoneHome)
+        case .phone: return store.phonePath.isEmpty ? own : TabPalette(look: .phoneHome)
         case .custom: return .store
         case .company, .group: return own
         }
