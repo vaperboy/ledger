@@ -1032,6 +1032,13 @@ Branch claude/w-o-nav-store (parse check and guards only; app not compiled, test
 - An ad that does not load or finish now says so, and one that did not load no longer counts as a decline.
 - The wardrobe keeps the chosen business and sub-tabs while you look at another part.
 - 25 Dec 2026, pictures: 116 pictures redrawn and put in place of ones that showed real brand marks, real banknotes, protected emblems or copies of real products (rounds 2 and 3 of the picture check: 49 and 68 redrawn, each looked at beside the one it replaces; two watch cells among them had already been removed as unused). Same file names and sizes. Seven trade pictures (car cleaning, casino, dental, fund, game studio, law, taxi) are now full pictures instead of inset ones; the money mountain matches the green of the other money packs. Still open: 86 pictures with holes or edge lines and 124 that only resemble something real (docs/qa lists).
+## 25 Dec: game-rule faults from the owner's screenshots
+On claude/w-r-manager-prices (engine tests run, app not compiled, in no build).
+- [IMG_3904] Manager behind target offered nothing: the page now offers more money, more time and an easier target, each with a real effect, plus Change targets and budget.
+- [IMG_3905] "Use this price" showed with nothing changed: it now shows only when the price was changed (and in the tutorial's set-price step).
+- [IMG_3905] No reason for the loss: the price page now says "Why it loses money" when each sale pays for its materials but not wages and rent, naming the biggest cost.
+- [IMG_3911] Stop ended advertising at once: it now asks "Stop <name>?" once and says what is lost.
+- [IMG_3907] The campaign said "Week 1 of 2" before and after its first week: it now counts the week it is in.
 
 ## 25 Dec: Missions, Battle Pass and long goals (branch claude/w-v-goals2, app not compiled, in no build)
 - Owner: a "Today" goal takes one game week at most and the page shows the time left. Daily money goals now ask for 2 to 3 days of takings (profit 5 days at 60%), takings count day by day, and the target is read from what the shop really takes. A goal can still be missed when a shop's takings are falling. Weekly goals are unchanged.
@@ -1077,8 +1084,6 @@ Branch claude/w-q-redtests (not on main, app not compiled, the six tests not run
 - `testEveryLibraryEventHasAFamilyIcon`: the 57 events of the newer trades have a family icon.
 - `testHomeFits`: where the Home header does not fit (320 points), the change-background button is left out; "Change your look" in the profile still opens it.
 ## 25 Dec: game-rule faults from the owner's screenshots
-On claude/w-r-manager-prices (engine tests run, app not compiled, in no build).
-- [IMG_3904] Manager behind target offered nothing: the page now offers more money, more time and an easier target, each with a real effect, plus Change targets and budget.
 - 25 Dec 2026, owner: "Something's are cheaply made like logos and colors when backdrops exist and properly made logos." CAUSE FOUND for the backdrops: no painted backdrop has loaded since 24 Dec 18:53 (d9abc3ecf, in build 75). The view that waits for the picture became an empty view, and SwiftUI never starts the loading task of an empty view, so Home, every screen, the Store previews and the company banners all kept the stand-in drawing of hills and a moon. Fixed: the waiting view is clear, not empty; a background with only a tall picture uses it in small previews too. Tests: PictureLoadTests.testABackdropStartsLoadingWithNothingCached (fails on the old code), testEveryBackdropHasItsPaintedPicture. Still to draw: 14 screen backgrounds have no tall picture and are stretched from small ones.
 - 25 Dec 2026, on claude/w-x-setup (engine tests on Linux, app not compiled, in no build): the bad year of the store forecast now counts replacing new staff at three times the usual rate, and the page states the bad-to-good range. Open: over eight kiosk seeds (16 openings) the normal forecast is 13% too optimistic on average, 11 of 16 within 25%, worst 53%.
 - 25 Dec 2026, coordinator: the 10-gold race stake stays. On claude/w-g-apps2: the server pays or hands back a finished pot by itself (0571, numbered 0513 on the branch), a tie or no score hands it back, the host leaving keeps the others' stakes, money bought with gold no longer counts in the race score, the rule is one sentence above the button, and docs/appstore/risks.md lists the stake. The score is still the phone's figure.
