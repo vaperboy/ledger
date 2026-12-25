@@ -29,3 +29,8 @@ Films and result bundles stay on the Mac in ~/ledger-live/night-1798238679.
 - film FilmTests.testF04_TabSwitch: passed
 - film FilmTests.testF26_SheetInOut: failed
 - film FilmTests.testF28_TabKeepsPlace: passed
+- film FilmTests.testAtlasMatchesTheMockupWithOneHeaderLineAndNoTabs: failed
+- film FilmTests.testEveryTabPairSlidesWithoutAJump: passed
+- film FilmTests.testF00_Warm: passed
+- film FilmTests.testF03_Trophy: passed
+- film FilmTests.testF05_TrophyReduced: passed
