@@ -132,3 +132,11 @@ Mini games, politics and city votes for players (2.0), themed seasons, role chan
 5. Rules added after build 74 change balance: hardware stores earned above the limit and a first boutique or kiosk almost nothing (owner log, 24 Dec); three balance tests were failing on the area branch (run 51729502582).
 
 The 19 Dec audit (supplier needs per trade, duplicate code, event inventory) is in git history; current duplicates and dead code are tracked in `native/plans/file_map_findings.md` and `FILE_MAP.md`, supplier needs in `goods_use.json` and `overhead_shape.json`.
+
+## Business money
+- Business money: one store (checked 24 Dec). The second store was a retained-cash number on every business (`act.retained`); it was deleted on 20 Dec with save step 22 (`one-store-for-business-money`). What is left is not a copy, and `BusinessMoneyStoresTests` keeps it so:
+    - `GameState.cash`: the only spendable money of the player. No business has a balance. A joint venture (`Venture.cash`) and computer players (`computerCash`) have their own money; it moves to or from the player only through `Ledger`.
+    - `cash0` and `flow`: opening money and the sum of all moves, read only by `Ledger.gaps` to report cash changed outside the ledger.
+    - `led` (`AccountingLedger`): exact money moved per business, per week, for 104 weeks. `log` (`statement`): whole-number bank lines per day with the balance after, for all money, last 600 lines.
+    - `Company.activity`: the results of one business, with costs that move no money (wear) or are paid later. `PlayerBooks`: the player's own results, with homes and buildings, without the past of a bought business; its stored week starts on day 0, a business week on that business's own day, so neither is shown as "this week": Home and the business cards show the last 7 days from `lastSevenDays(_:)` and `playerLastSevenDays` (sum of the live businesses, without homes and buildings).
+    Rivals vs computer players is now one (done 20 Dec). Selling a business (Marketplace only) and renting out places (AirStay only) are now one each.
