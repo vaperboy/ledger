@@ -143,3 +143,10 @@ Not compiled and not run.
 Changed outside the map's files, because the list needs it first: `AirStay/AirStayApp.swift` (from the city filter, how many fit). The places builder's newest head (265c4429) had not changed that file.
 
 Not compiled and not run. UI tours were rewritten for the new ways in and have not been run.
+
+## Not done, at the stop on 25 Dec
+
+- Nothing is half moved: each way in that was removed has its replacement in the same commit.
+- The unticked rows above stay not done.
+- The app has not been compiled; app tests and UI tours have not been run; no screen pictures have been looked at.
+- Most likely to fail a compile: `CityMyPlaces.swift`, `CityMyProperty.swift`, `CityPlaceCard.swift`, `AirStayApp.swift`.
