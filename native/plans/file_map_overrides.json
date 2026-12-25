@@ -294,12 +294,14 @@
     "0061_player_directory.sql",
     "0181_friends_play.sql",
     "0413_social_abuse.sql",
-    "0414_social_text.sql"
+    "0414_social_text.sql",
+    "0442_friend_weeks_from_the_engine.sql"
    ],
    "sqltests": [
     "chat_presence.sql",
     "friends_play.sql",
-    "cheat_social_*.sql"
+    "cheat_social_*.sql",
+    "friend_weeks_engine.sql"
    ],
    "tours": [
     "FilmTests+Online.swift"
