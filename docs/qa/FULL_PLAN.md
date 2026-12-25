@@ -1,0 +1,425 @@
+# The full plan, checked against the code of build 76
+
+25 December 2026. Sources: the request log since 13 December, decisions D001 to D124, the saved chat of 25 December, 16 saved summaries and the task list. Checked by reading the code at 3c541a4f8, not by playing.
+
+## Must be right before Apple sees it (build 77)
+
+- **Characters:** Put the 18 new people, hairstyles, outfits, hats, glasses and masks into My look. They are drawn, but not in the game (not made)
+- **Characters:** Four moods from real results: calm, happy, proud, worried (not made)
+- **Pictures:** Redraw what still copies real brands, products, money or emblems. Apple can refuse the game for it (half done)
+- **Names:** Take out real organisation names that are still in the game data (half done)
+- **Bugs:** Whatever you find when you play 76
+- **Bugs:** House style must change the house you see (not proven)
+- **Bugs:** Crash when starting a company: three clean runs since the fix, still to be seen on your phone (not proven)
+- **Tutorial:** Map step: tests pass, still to be played on a phone, then the whole tutorial from start to end (not proven)
+- **Next day:** Must never loop after the day report. Likely causes are fixed, but the real one was never proven (not proven)
+- **Home and Group:** Two white lines at the top: painted out, you haven't confirmed it (not proven)
+- **Submenus:** Profile submenu and AirStay bar must never cover the bottom bar (not proven)
+- **Store:** Old popups and pages: buy, it is yours, chances, auctions, failures, one prize, set complete (half done)
+- **Store:** Founder roof, Founder card and Starter Pack look have no pictures, though people pay for them (not made)
+- **Store:** Plus icon that can't be worn, and logos that say "In boxes" though no box gives one (half done)
+- **Manager:** Page like its approved picture (half done)
+- **One way in:** Last doubles: buying land, owners and papers, growing a company, giving back, staffing plan, Inbox question (half done)
+- **Screenshots:** Faults still open from your 52 pictures of build 75: map tags that overlap, blurry pictures, wrong tab lit (half done)
+- **What's new:** No pages were written for 76, so players won't see what changed (not made)
+- **Testing:** Engine and app tests green on the final version. Some old tests still fail (half done)
+- **Testing:** Animation films and pictures of the pages that have none (half done)
+- **Testing:** Speed and 120 frames a second have never been measured on a real phone (not proven)
+- **Testing:** Sign in with Apple and a test purchase on a real phone (not proven)
+- **Testing:** Small iPhone and largest text size on the final version (not proven)
+- **Apple:** Screenshots for the store page, and 13 purchase pictures (not made)
+- **Apple:** Submit build 77 (not made)
+
+## Approved or asked for, but skipped or only half built
+
+- **Money:** All costs charged every day. The numbers show daily, but company bills are still taken once a week (half done)
+- **Money:** Balance: some shops earn far too much, others lose money. Starting shops in Norway and Poland are the worst (half done)
+- **Money:** Goods from the government clearly dearer than from players (half done)
+- **Money:** Exports are paid at once instead of when the goods arrive (half done)
+- **Money:** Market price box in every place where you buy, sell or rent (half done)
+- **Characters:** Beards, eyebrows, eye colour, make-up, freckles, scars and tattoos as choices in My look (not made)
+- **Characters:** The other 18 people and the remaining outfits (not made)
+- **Movement:** Five special moves from the preview are missing, such as the house lifting off the map and items flying from shelf to stage (half done)
+- **Map:** Nightlife street with neon buildings. The rule exists, but there is no picture and no street to see (half done)
+- **Map:** Your building style, height and joined places seen by other players (half done)
+- **Map:** A second own business on another floor of your building (not made)
+- **Map:** Planned road drawn on the map, head office marker, walking circle, plot width and depth (not made)
+- **Map:** Events that bring you new regular customers (not made)
+- **Map:** Buy out or sell a funded place, and faces of the funders (not made)
+- **Map:** How well liked an area is, 5-day weather, how often a person visits (not made)
+- **Map:** Warning before an empty place of yours is taken back (half done)
+- **Map:** Townspeople moving home when their life changes (not made)
+- **Map:** New land released step by step (half done)
+- **Homes:** Pictures of a worn house and a house being fixed (not made)
+- **Homes:** Floors, walls and lights in a room, and furniture shelves in the Store (not made)
+- **Homes:** Museum ticket income and lending a piece to a friend (not made)
+- **Company:** Open another store: used or new machines, and circles showing which customers overlap (half done)
+- **Company:** Jobs, Bid and Development pages as drawn (half done)
+- **Company:** Set up the country desk when you go abroad (not made)
+- **Company:** Customer facts: days since last visit, who told whom, add a barista at 8:00 (not made)
+- **Supplies:** Follow a machine on its way to you (not made)
+- **Supplies:** Local and imported goods side by side, with country and exchange rate (half done)
+- **Supplies:** The day report says why goods got dearer or cheaper (half done)
+- **Staff:** Wage history chart, a flat offered before hiring, the team page right after hiring (half done)
+- **Start:** Franchise papers with stamps and "Sent", and starting under a brand page by page (not made)
+- **Start:** Opening day scene, and your own colours and sign on the shop picture (not made)
+- **Start:** Small, Standard and All in must really differ in every trade (half done)
+- **Group:** Year goal rewards: gold sign, flag and year-end picture. Today it's only a trophy (half done)
+- **Group:** "Buy a maker" names a real company with price and earnings (half done)
+- **Group:** Painted boardroom people and trophy card (not made)
+- **Marketplace:** One page with rent, buy new or buy used, and a receipt (not made)
+- **Marketplace:** Friends' things shown first (not made)
+- **Marketplace:** Change the price on something already listed (half done)
+- **Marketplace:** Sell home styles, furniture and faces too (half done)
+- **Phone:** App icons are painted in colour. The white and brass ones from the 25 December mockup are not used (half done)
+- **Phone:** Faces and fees on private offers, AirStay street picture, arrows in Rankings (not made)
+- **Bank:** Loan talk in plain words (half done)
+- **Goals:** Tiny companies can still get a goal they can't finish (half done)
+- **Goals:** Tell you when you're ready for another shop (not made)
+- **Goals:** Missions and Battle Pass follow your backdrop's colours (half done)
+- **Store:** 18 of the 54 themed boxes (half done)
+- **Pictures:** Sharper pictures and no letters instead of faces (half done)
+- **Mockups:** Many smaller pages have never been compared with their mockup (half done)
+- **Clean-up:** Old unused code (half done)
+- **Online:** Known small cheats that are limited but not fully blocked (half done)
+
+## Older ideas that were never made
+
+- **Store:** Six moving Mythic wallpapers, rarer than Legendary (not made)
+- **Start:** Story tutorial with Mia: 12 pictures and 3 clips (not made)
+- **Pictures:** Painted icon set for goods, menu, goals and ranks (not made)
+- **Apple:** 30-second trailer (not made)
+- **Goals:** Weekly plan with two or three real choices (not made)
+- **Testing:** Film of the first 15 minutes, and a full VoiceOver walk (not made)
+
+## Waiting for you
+
+- **Apple:** Name, Plus prices, new products, renames, remove Pro yearly, texts and App Privacy
+- **Apple:** Paid apps agreement, tax and bank forms, EU trader status
+- **AdMob:** Payment details and the consent message
+- **Website:** magnate.mdpartner.no must be live. The game's links still go to the old address
+- **Discord:** Confirm that the two links for bugs and updates are saved
+- **Question:** Should the daily question disappear when its day has passed? I say yes
+- **Question:** Should the Inbox open on All or on Needs you, and follow your backdrop?
+- **Question:** Should boxes give company logos?
+- **Question:** How do players get hats and masks: Store, boxes or rewards?
+- **Question:** Should small trades, such as a barber, get their first sale on day 1?
+- **Question:** Are the new sounds good?
+- **Question:** Old idea "a business page you can see": still wanted?
+- **World reset:** Wiping the old test world happens only if you say so
+
+## Paused by you
+
+- **Seasons:** Themed seasons
+- **Companies:** Role changes, trade-specific mechanics and life stages
+- **Games:** Trade mini games
+- **Politics:** City votes and president elections, moved to version 2.0
+
+## Done: in the code of build 76
+
+### From your request log
+
+- Swipe back from the edge only; no taps on closing screens; no blank page after selling; one back button; hire talk opens inside the Manager sheet
+- Confirm pop-up animation, one decision card, two-pop-up and loading fixes, quiet offline note, 'taken' name only when checked, no hold buttons
+- Box opening (picture, build-up, video, rarity burst, Kept), sheet black band, Inbox badge, leaderboard row opening, Block and Report
+- Number faults from the playtests: net worth, day report balance and result, listing date, green profit, plurals, one money format, hiring ask/counter, car cleaning stock, promotion rows
+- Layout faults from the playtests: tab bar fade, Bank chart and Phone labels, equipment names, locked rows, one way abroad, founding keyboard, plain Found button
+- Products: main product first, 2 extra per team member, 5% capacity each (30% max), need equipment and staff with a plain reason, top sellers counted
+- Private deals: +15% ask gets a halfway counter, facts on the card, made-up company names, customer never called Mia
+- Suppliers: one list with 'Needs a supplier' and 'Supplied', no Order once, no Pick the cheapest, no power supplier; economy circle with factory vehicles
+- Restart screen after bankruptcy; businesses hold no money of their own
+- Feedback in app (Settings and Home), Admin feedback tab, Reward game tester; build announcement to Discord; Discord server exists
+- Elite boxes Rare or better; season tier 20 box; store save slots removed; sole owner invite card
+- 219 event box items each have a picture
+- Government names for computer sellers, landlords and money; real players first, government last; identical listings grouped
+- Loan officer is 'The bank', tender buyer is the organisation, garage has no person, made-up rich list and Top 50 removed, staff per location removed
+- Land limited per country with 30% released, shown when buying
+- Money exploits found by the probes closed (ventures, sale offers, dividends, claims, loans, plots)
+- Chat answers capped at a third of the screen; no live glass layers covering badges
+- World tab (elections, president) lives in Admin
+- Age 18+ and subtitle in the store text; gift code entry removed for App Review; world reset workflow with dry and restore modes
+- Server: 0001-0066 check and migrations 0118+ apply fixes, live_updates table, account wipe except the owner's
+- App Review note about the tracking prompt; gift codes removed from the note
+- Confirm pop-up: big confirm, small Cancel; one confirm per action
+- Gold purchases one tap up to 500 when the price is on the button
+- Marketplace: sideways swipe through all sections incl. Auctions; setup 'Buy' chip opens the needed item
+- Sell offers spare machines only; a listed machine leaves the company until taken down
+- Reward tester kept for admin only
+- First steps list with rewards; Send feedback (now at the bottom of Home)
+- Engine and SQL checks on every push; dead code cleanup
+- Every trade can buy its machines and goods; government import fallback; buy error shown in the buy bar
+- Suppliers: own company can supply own company; full-screen list, seller page with story, facts, track record, backdrop
+- Folders per system; files moved
+- One health word rule, one tax estimate, one loan rate, one market wage, product prices only
+- Weekly restock, suppliers open from level 1, supplier needs per trade, low-cash buying
+- Selling a business in Marketplace only; renting out in AirStay only; rivals are players
+- One start-a-company flow with supplier tutorial step; first-run choices change loan and grant
+- One message system (Inbox and News); one number style
+- Selling a share of a business; players buy businesses and shares (now by bids), with fees and taxes
+- One Marketplace: search, own listings tagged, quantity picker, saved listings, 2 and 10 minute refresh
+- Overpricing fix, car yard sales pace, events never remove the last worker, balance pass
+- One reward claim path; store purchase checks app id; smaller sizes everywhere
+- Store opens at top; faster payback figures; loan chat taps fixed
+- Managers hire and buy by authority with weekly budget
+- One talk system (TalkScreen) for all talks
+- One event system after the day report, serious ones full screen, ignore outcomes, nothing shown after an answer
+- Daily report by money line with rows that expand
+- Tax bill answers that cannot work are greyed with a reason; smaller lawsuit claims; Next day never blocked by events
+- Company top bar icons and Back taps fixed; dark fade behind text
+- First 10 minutes: one goal, first sale reward, level locks say what they give
+- Sound files, event paintings, one motion timing set
+- Payment contracts with signature for plots, building, premises, franchise, abroad, city places
+- Goods market prices from the server; building materials in Marketplace; production plan screen
+- Push notification categories and phone-planned reminders
+- Analytics, crash reports and admin figures
+- Friends: invite link with QR, compare cities, weekly challenges
+- Contract screens with drawn signature, payment plan and late state; buy a building over time from AirStay
+- Contrast fix, Records/Profile tab bug, Insurance tour ids, demo rent listing, Marketplace listing button ids, serious-event picture crop
+- Open 10 boxes asks before spending; luxury 'Acquired' moment is now posted
+- What's new after an update, with older ones in Settings
+- Notebook deleted; Goals left the phone and opens from Home
+- Every phone app has its own colours, fonts, shapes and fixed background; phone app icons back
+- Bank with tax paid by hand, reminders and tax push
+- Insurance claims, simpler covers, old policies ended
+- Start menu only on a fresh open
+- One 'cash is running low' warning; health word from the business's own results
+- Loan-approved freeze fixed; a refused change shows why
+- Box prize Sell/Auction sheets open over the box; made-up auction sellers stopped
+- Store and card faults: server prices shown, level backdrops can be worn, pictures no longer vanish
+- Backdrops to buy or unlock; full colour sets on pages and popups
+- Mira/assistant card deleted; tabs remember the page until Next day
+- Land, building and contract screens; rent buildings; let out empty plots
+- New Home (fixed order, net worth in slim card), Group, Profile, Company looks with live preview, Store
+- Liquid bottom bar that follows the finger
+- Neck and outfit art fixed; space badge replaces NASA logo
+- Goods market, World economy page, marketing agencies, company money kept in one account
+- Money faults for players abroad and after sync (server files 0189, 0190, 0194)
+- Landmarks, city projects, museum, hosted events, sponsoring, Helpful ranking
+- New-player protection, hoarding fee and land tax, bigger running cost for huge groups
+- City map joined to the game; government places also show in AirStay; landmarks in the Map menu
+- Name filter; rotating first-company trades; missing trades added
+- Other players' places show size, customers and passers-by; city records
+- Width tests for the Store and pages; Auctions is a section of Marketplace
+- 100 squares removed; a second store takes rent/buy, fit-out and time to get known
+- Build renamed Map; company apps open from level 1
+- Homes app with garage for own cars, furnishing choices, visit and invite friends
+- Average market price shown for goods, machines, homes, rents, companies, looks and luxury
+- Screens for hiring, buying, suppliers, equipment and manager
+- Franchise only when starting a company; weekly and yearly reports gone
+- Missions and Battle Pass as two pages in Goals; company sales between players with server rules
+- Push notifications for new features; owner analytics page in Admin
+- Made-up car brands grouped in Luxury
+- Left-outs added later: AirStay kitchens/storage/hotels, text size, admin trades today, price candles with highs and lows, material price changes, building phases
+- 656 Road layout per country (roundabouts and lights), real land (mountains, coast), richer ground (city.json roads/geography)
+- 657 Many building looks and floor counts, country height limits, taller costs more, shorter permits
+- 660-663,670,673,676 Country and company building pictures, true sizes, growth steps, new glass towers
+- 664-665,667 Town zones, height rules, more free plots, next town at 85% taken (CityZones, CityOpenTowns)
+- 668 Guard that stops features being removed by accident (keep-guard.py in native-ios.yml)
+- 669,D-new-store Open another store: choose a place, fit out, hire (OpenStoreFlow)
+- 659,672 Goods market with shared server prices; town buyer gone
+- 661 Apps for running companies open from the start; Build tab is Map
+- 674 Each trade shows its own kind of place
+- 675 'Some companies are run by the game' in help and terms
+- 680,745 Seven insurance covers; company page says how many risks are covered
+- 686-688 Cities and homes not square; 24 natural-shape homes
+- 689-690 Each of 24 homes has its own listing photo (home_art.json photos)
+- 695 House flipping (HomeFlipPages, opened from the house page)
+- 696 Residents, regulars, staff homes, cheap bankruptcy sales, rising areas, change of use, tenants with character, one map layer, reasons
+- 697 Map as the approved first mockup, huge cities that start in the capital
+- 699,702 Tutorial says the right button name
+- 700 Auction menu stays put
+- 701 Economy per country, trade between countries, World page
+- 703-704,706 Homes app removed; house and garage opened from the map; car says when it does not fit (HomeParking)
+- 705,D101 No rearranging on Home; plan buying is a full page
+- 711-712 Week figures are 7 days; shared funding with government, plaque and badge; contests counted by server
+- 713 City service jobs and offers, reminders, advertise on map, manager authority
+- 718 Week ceiling per day, two ranking boards, friend races by average growth
+- 719-720,D094 Magnate name; guest mode; guests can buy plans
+- 722,D081 Looks can be sold or auctioned; blocked in Belgium and the Netherlands
+- 724-726 Traffic jams, night delivery, road tax and tolls, road projects with sell or sue
+- 723,725 Decorate empty and built plots
+- 728-729 Group strategy: chains, head office, yearly goals
+- 737 Manager hires before opening; non-personal ads; report buttons
+- 743-746 Old saves load; friend and player market requests fixed
+- 745 Supplier end fee, pitch money returned on delete, admin ceiling list
+- 747,D107,D109 Day report cause headline, paid-off stamp, payback figure, Next day and real-time lines, clock marks
+- 753,D110 Second location at level 6, weekly goal limit, ambition question removed
+- 754,D111 90-day seasons, 99.99 gold pack, first buy double, Founders' wall, plan perks
+- 760-763 Plot shaped from building, empty place has no residents, player picks what to build
+- D114 Colour tab gone, drawn logos, banner gives colours
+- D115 Order goods yourself unless a manager is hired; whole houses only for sale
+- D116,D122 Cream by day and dark by night; one home for each feature (builder lists)
+- 815 Tutorial map step code, eight logos and painted backdrops
+
+### From your numbered decisions
+
+- D124/D123: Bank, Invest and Goals on Home with a badge on Goals; no brush, More circle, goal row or season row; Feedback at the bottom; Start a business on Home and + in Group
+- D123/D121: older Home top (big net worth, bank card, profit line, company cards), with today, deliveries and goals below
+- D122 (part): Rent a place and Your property merged into AirStay and My places; second building page removed; Records stays beside Results
+- D121: Store front is the lively older one; Map opens close on your own place with no price tags until you search
+- D119/D101/D047/D068: fixed Home order, week figures as last 7 days, events after the day report
+- D116: plot pages cream by day, dark by night (07:00/19:00), three steps What, How big, Pay; open page does not change
+- D115: goods come by themselves only with a manager; one-tap order, Home warning, message for old saves
+- D115: what you tap grows into the next page (shared zoom) and the date turning is kept
+- D115: whole free houses can only be bought
+- D112: full-size city kept, calmer map with no tags far away
+- D114: flat Colour tab and symbol-square logo choices gone; drawn logos used
+- D111: new prices and products (Plus 4.99/39.99, Plus for life, Founder 199.99, 99.99 gold crate, pass + 10 tiers, Pro yearly off sale)
+- D111: starter pack offer, 60 gold a month, supporter 2 gold per ad, first buy of a pack doubled
+- D111: weekly money double without ad for plan holders, three charts free, bought money not counted in friend race
+- D111: season 90 days, Season 1 starts 1 Jan 2027, premium track has 300 gold
+- D110: second location at level 6; Today goals are at most 5 game days with a reset clock; ambition question gone
+- D109: rent follows your own game months, 30-day idle rule, rebuild follows game weeks (server files present)
+- D109: clock and calendar marks, Next day and real-time lines on day report, rankings count own companies only
+- D107: day report headline with See why button, payoff stamp row, second-store payback on Home and Locations
+- D106: website kit made in docs/website-kit
+- D094: gold skyline on navy app icon
+- D104/D028/D029: Goals on Home with Missions and Battle Pass pages
+- D052/D053/D062/D063: one city map, big capitals, no Homes app (Marketplace sells, AirStay rents, Map opens house)
+- D059/D083/D096/D085/D061: irregular plots, plot dressing, zones and town rules, cities differ
+- D084/D086/D102/D099: traffic, road projects and tolls, map layers
+- D064/D097/D098: car parking refusal, own design per home, flipping and sales
+- D008/D002/D058: one start flow, new trades, factories and farms earn from their lines
+- D018/D021/D046, D004/D015: signed contracts with payments, managers with weekly budget
+- D007/D005/D016, D092, D070: one talk and event system, free replacement hire, service jobs
+- D002/D038, D014/D056: marketing agencies, selling companies
+- D091/D093/D052: head office, supply gaps, year goals, large groups pay extra costs
+- D045/D030/D031/D044: phone apps own look, tax paid by hand in Bank, no favourites or light mode
+- D019/D024/D071: one goods market, server economy, game-run players
+- D081/D088: looks can be traded for gold
+- D068-D070/D009/D033: shared building funding and landmarks, untended shops do not earn
+- D071/D075/D050/D052: free Next day, server week ceiling, new player protection, no buying limit
+- D001/D002/D090: gold packs, plans, pass, ads; guests can buy plans
+- D056/D096/D102: name filter and 'some companies are run by the game' in help
+- Name Magnate, gold skyline app icon (picture checked), real space-agency logos gone (D049, D078, D087, D094)
+- Group: chains shown with gaps and three ways to close them, supply deals, directors with property director, year goals (D091, D093)
+- Free replacement when a new hire quits early (D092)
+- Guest mode; guests can buy plans without an account (D076, D090)
+- Earned proofs cannot be sold; looks can be sold or auctioned in Marketplace (D081, D088)
+- Road jams with the drawn numbers, night delivery, switch supplier, vehicle tax and tolls (D084, D086)
+- Road projects: Admin starts them, owner gets notice and price plus 15%, can sell or sue with law firm (D084, D086)
+- Plot dressing by the owner (lawn, trees, flowers, fence, benches, sign), also beside buildings; irregular plots (D083, D085)
+- City service jobs: reminder, call, advertise, offers with fee, daily limit, 3-day wait, mute, manager price limit, ratings (D070)
+- Funding big projects: pledges, government share, computer companies at most half, plaque, bronze/silver/gold badge (D069)
+- Last 7 days everywhere; joint building split; landmarks funded by many players; server counts guests (D068)
+- New rules from mockups: one name for all, given so far, supplier distance, 12-month store forecast, local or imported, who lives nearby (D066)
+- No Homes app: Marketplace sells, AirStay rents, house screen on the Map with rooms, garage, visitors, renovate; friends' homes (D063)
+- Cars keep true size and are refused with the reason if they do not fit (D064)
+- Map starts in the capital, big districts, town zones (D061, D062)
+- Stylised buildings at true size that grow; homes, rooms and roads in the same style (D057, D059, D060)
+- Factories and farms earn from their production lines (D058)
+- Goals: Missions and Battle Pass pages; company sales between players; no weekly or yearly reports; run-by-the-game line in help and terms (D056)
+- Hiring, open another store, buying, suppliers, equipment and manager pages (D055)
+- Insurance with claims, phone app icons, each phone app its own design (D030-range items: D032, D034, D045, D054)
+- City map with renting, buying, building, letting and landmarks, shared on the server; same business from Group and Map (D052)
+- New player protection 60 days or level 10; large group extra costs; decorate rented places (D052)
+- Late game: landmarks, city projects, museum with loans, tickets and likes, hosted events, fairness rules (D050, D051)
+- Map 1.1 features: homes, showrooms, local and import prices, weather, traffic, accidents (D053)
+- Liquid bottom bar (D048)
+- Home backdrop and bank card choice, money warnings stay, Group same look, Profile page and card, company background and logo (D047)
+- Store: player wears the prize, box reveal, chances next to price, only real bank cards (D047)
+- Signed paper contract with daily payments; empty plots let as parking 4%, storage 3.5%, grazing; old Mira day card gone (D046)
+- Background pictures to buy or unlock; player card on own profile (D042, D044)
+- Sound and vibration switches, Admin Overview, Inbox kinds (D041)
+- Business money kept in one place (D040)
+- World and country economy; express delivery 1.5 times (D036, D037)
+- Marketing through agencies (D002 replacing D037/D038)
+- Start menu with away card, player card, Continue, What's new, New game (D035)
+- Unpaid tax steps: penalty, final notice, taking money, payment plan (D034)
+- Start a business payback says 'left alone'; town rent and upkeep numbers (D033, D095)
+- Server week ceiling, two ranking boards, friend races by growth (D075)
+- Working rules followed, not code: pictures made on OpenArt, server only adds, uploads on GitHub Macs, mockup first (D065, D067, D069, D073, D074, D077, D089)
+- D031 tax paid by hand: part or full, 30-day bill, reminders, late penalty, final notice, collection (TaxBills.swift, TaxSettlement.swift, BankTaxTab)
+- D030/D028 insurance claims real; no Notebook; Goals not in phone grid; left-out phone items absent
+- D029 Goals has its own Missions page; phone apps each have own look
+- D027 What's new pages, 5-page limit, history in Settings
+- D025 World and Economy one page
+- D024 server economy per country, recession warnings, reasons beside price moves, freight and customs, wages
+- D024 rivals are real players or one shared set of computer players
+- D023 push: 3 a day, quiet hours, serious first, per-category switches, challenge pushes
+- D022 friend challenges on server with gold limit and account age
+- D021 contract numbers: 4%, 20%, 130/365 days, 3 grace days, 1% late fee; unpaid asset cannot be sold
+- D020 land worked through city places
+- D019 one goods market: server prices, raw goods, factory and farm lines, auto-sell, supply contracts, government imports, plan card
+- D018 contract flow: deposit, daily payments, pay in full, own crew or contractor, frozen when late, mortgage, signature and stamp
+- D017 header fade, First steps, event paintings, sound cues and credits
+- D016/D003/D005 one event system after day report, serious full screen, ignore outcomes, shared banners
+- D015/D004 manager: authority, weekly budget, targets, direction, approve/not now, dismiss
+- D007 one talk system with chips, Send offer, older messages folded
+- D006 day report money lines open to business and item (The whole day page)
+- D008 one version each: health words, market wage, product prices, loan rate, Marketplace selling, AirStay renting, Inbox and News
+- D009/D010 suppliers per trade, low-cash buying, overpricing penalty, used cars, last worker kept
+- D012/D014 players sell businesses and shares, paused while listed, 2/10 minute refresh, pull to refresh
+- D013 government machine quantities, your-listing tags, cached fast Marketplace, one loading screen
+- D011 store purchase checks app id; merged money and rewards systems (spot-checked)
+- D001 matching sets, home collections, architect styles, supporter club
+- D002 19 new trades present; gold unlimited; Admin city tools
+- D097 each home design has own listing photo and fixed cost
+- D098 flipping and selling by offers, bidding round, auction, private sale
+- D099 residents, regulars, staff flats, bargains, rising areas, change of use, tenants, one map layer, three why lines
+- D100 plans, gold and pass are full Store pages
+- D101 Home has a fixed order
+- D102 no web links in titles, road tolls and vehicle tax, box looks tradable (off in Belgium and Netherlands)
+- D103 shared town job counts
+- D104 Missions and Battle Pass are two animated pages in Goals
+
+### From today's chat
+
+- Missions and Battle Pass are two pages inside Goals; a second location opens at level 6 (2)
+- Selling a company is player to player with rules (1)
+- Weekly and yearly reports are gone (1)
+- Day report: one headline with the cause, a 'paid off' line, payback countdown, next-day and real-time lines (3)
+- Two clocks: clock labels, rent by own game months (server file 0520), ranking counts own trading only (3)
+- Paid products in code: new Plus prices and monthly gold, starter pack, 99.99 gold pack, 90-day season, weekly double, Founder's pack (6)
+- Store front rebuilt and calmer, car brands in Luxury, 116 pictures redrawn without real brands (3)
+- Homes: buy, decorate, visit friends, invite, flip, park cars (5)
+- Outside phone notifications and owner analytics/admin (2)
+- Calm map: full city, plot fits the building, you decide what to build, free plot has no residents, one layer at a time (5)
+- Building pages cream by day and dark by night (1)
+- Without a manager you order goods yourself, with delivery-speed choice (1)
+- City houses can only be bought (1)
+- Drawn logos only, Colour tab removed (2)
+- Movement: tapped button grows into its page, Back shrinks it, tabs cross over, bar stays (1)
+- The twelve approved mockups are built as screens: Home, Map, Company, People, Start, Places, Plot, Homes, Phone, Store, My look, Company look (12)
+- Day animation kept; what comes after it follows the mockups (2)
+- Your answers on double pages: Bank/Invest/Inbox/Profile on Home and Phone, My look from Profile, Start a business twice, Results kept, company vs Group split, no goal rows (6)
+- Yesterday's look for Home, Store, Map; today's for My look (4)
+- New tall backdrops are in; Phone front page uses your backdrop (2)
+- Start menu, loading, What's new, tradable looks, daily-payment contracts, server market prices, AirStay rents/Marketplace sells, tax in Bank, World page (9)
+- Mockup posters, moving preview and office picture were sent (3)
+- Game-run companies are stated once in help; renting is AirStay (1)
+- Name Magnate, 120fps switch on, 100 squares removed, no hold-to-buy buttons (4)
+
+### From the task list
+
+- Sweep money and save bugs: auction loan, city job pay, market save wipe, lease buy-out, photo crash (SW1-3, 12, 14)
+- Sweep friends and player market calls now send the right words; stale-row guard; agency rating sent (SW4-11)
+- Sweep map and footfall: neighbours count, event days, stadium dates, city place picker, pan and zoom kept (SW20-29, 55)
+- Sweep layout and new player: bars above tab bar, full-page signing, Buy at founding, price words (SW32-46)
+- Sweep smaller fixes and most tests: plan grace only, Apple token retry on server, service job wear, speed (SW13, 15, 17-19, 30, 31, 42, 49-54, 56-59)
+- Two clocks: rent by game month, listed goods held back, rebuild weeks, road and landmark and supply words in real days (CL1, 3, 4, 9, 11, 12)
+- Two clocks: head start, profit board, race, company age, dividends kept until taken, goals in days (CL5-7, 14, 17, 19)
+- Two clocks: notice, listing, delivery, export, share lock, goals reset, event and arrival words (CL21-25, 27-29, 31, 33-37)
+- Day report: one reason headline, your move and visitor lines, win stamp, Next day and real-time lines, payback countdown (D107, D109, FUN1, 2, 5)
+- Fun: level 6 second shop, Today goals 7 days at most, ambition question gone, quiet country is normal, job market fixed (FUN3, 6, 7, 9)
+- Fun: rivals from real lists, starter pack first offer, charts free, bought money not in race (FUN11, 12)
+- Fun small: first claim, first sale words, week 0 events, day 6 reminder, manager warning, goal XP, trophy bars, year goals, awards, take the job
+- Paid: new prices, Pro is Plus for life, 90-day season from 1 Jan 2027, 99.99 pack, double first buy, 2 gold per ad, founders wall
+- New start pages, franchise, prices, marketing with agencies, first-company choices, name filter
+- 19 new trades, goods market with server prices, World economy and country page
+- City map: list, buy, rent, build, AirStay shows same places, calm map with one layer
+- Living map: services, offers, estate agents (selling and letting), landmarks, events, funding, contests, parties, museum, sponsors
+- Living map: people cards, regulars, noise and parks, raw goods survey, weather days and snow delay, tram notices, run-down pins
+- Company: suppliers, delivery speed, harbour warehouse, equipment, manager, hiring, job market, one name card
+- Company: profit and seats per place, brand actions, sell one now, people looking, spent figures, local or imported
+- Homes: parking with true car sizes, flipping, sales and auctions, Renovate button, museum from the house
+- Shared parts: museum loans and likes, centre shop rents, buy-out and sell to city, raise money from many players
+- Missions and Battle Pass, company sales between players, store looks, box chances page, founder wall
+- Bank, tax by hand, insurance covers, Invest orders, text size, admin overview and city tools
+- Way-back faults fixed in code with tests (41 and second round; tests not run on a Mac)
+- Owner screenshot faults: 267 reported fixed, and of the 38 left: manager button and title, bar values, inbox count, warehouse text, government sellers
+- Tutorial rewritten, notifications for new features, owner usage dashboard, popups follow backdrop colours
+- Costs counted day by day, last 7 days figures, ownership squares removed, pages fold into one (most of D122/D123)
+- One page one way in: My look from Profile, goals only as button, race only in Rankings, one answer page, AirStay is the one rent list
+- Approved mockups built for Home, Store front, Phone, company Today/Manage, map, My look, company look (not all compared)
+- Older pictures: help icons, admin report actions, sue-court busy shop figure, rented next payment, pay-rise reason, museum from house
