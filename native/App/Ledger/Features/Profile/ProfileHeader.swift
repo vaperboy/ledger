@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ProfileHeader: View {
     @Binding var tab: ProfileTab
-    var card: PlayerCardData?
 
     var body: some View {
         VStack(spacing: MB.Space.xxs) {
@@ -21,7 +20,6 @@ struct ProfileHeader: View {
             MBAppBack()
             MBGoldPill(id: "profile")
             Spacer(minLength: spacing)
-            if let card { PlayerCardShareButton(data: card, label: "Share your card") }
             MBAppTools(place: "Profile")
         }
     }

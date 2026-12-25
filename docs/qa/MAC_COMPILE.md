@@ -7,6 +7,7 @@
 | `40c3968d1` (batch 39) | yes, after the fixes below | 28 distinct |
 | `a804abd88` (batch 41, holds batch 40) | **green** at `b5dbcb16b` | 2 in the app (test errors in the first run all followed from these) |
 | `5937e8ce3` (batch 42, last join for build 76) | **green** at `7e519a843` | 23 distinct |
+| `29a60d91b` (batch 44, holds batch 43) | **green** at `7bf0ed0a2` | 1 in batch 43, 22 in batch 44 |
 
 ## Fixes on top of `40c3968d1`
 
@@ -38,6 +39,14 @@
 - `MyLookPages`: `WorthCard` is now `HomeBankCard`.
 - `CompanyRename`: `skipPrice` is nonisolated. `WardrobeView`: `LookTrial` is on the main actor.
 - `PageWidthTests`: `HomeCompaniesSection` no longer has "See all" (REMOVALS.md), so the test stops passing it.
+
+## Fixes on top of `29a60d91b`
+
+- `AirStayApp`: the city centres line used the removed `filterLine`; same condition written out.
+- `GroupBoardStates`: "See your level map" opens Goals, Missions (the pop-up is gone, REMOVALS.md).
+- `MBTalk`: the saved link "market" opens `.app(.market)`; the route `.market` is gone.
+- `MarketItems`: no `places` category any more. `MarketplaceApp`: no deals-only state any more.
+- Tests: `ProfileHeader` has no card; routes use `.app(.market)`; `FoundingPaybackTests` uses `newGame`.
 
 ## Crash tries, old TestFlight save, Continue
 

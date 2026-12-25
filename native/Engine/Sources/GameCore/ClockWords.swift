@@ -43,6 +43,8 @@ public enum RealTimeWords {
 }
 
 public enum GameDaysWords {
+    public static func until(week: Int) -> String { "Open until " + GameCalendar.dateString(week: week) }
+
     public static func count(_ days: Int) -> String { "\(days) of your days" }
 
     public static func left(_ days: Int) -> String { days == 1 ? "1 day left" : "\(days) days left" }

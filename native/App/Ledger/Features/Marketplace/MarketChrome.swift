@@ -125,16 +125,36 @@ private struct MarketHeader<Trailing: View>: View {
     }
 }
 
+struct MarketAuthorKey: PreferenceKey {
+    static var defaultValue: ContentAuthor? { nil }
+    static func reduce(value: inout ContentAuthor?, nextValue: () -> ContentAuthor?) { value = value ?? nextValue() }
+}
+
+extension View {
+    func marketReportable(_ author: ContentAuthor?) -> some View {
+        preference(key: MarketAuthorKey.self, value: author)
+    }
+}
+
 private struct MarketScreen<Pinned: View, Trailing: View>: ViewModifier {
     let title: String
     let subtitle: String
     let pinned: Pinned
     let trailing: Trailing
     @Environment(\.mbTrail) private var trail
+    @State private var author: ContentAuthor?
+    @State private var reporting: ReportTarget?
+
+    private var extra: MBHeaderExtra? {
+        author.map { (a: ContentAuthor) -> MBHeaderExtra in
+            MBHeaderExtra(title: "Report or block " + a.name, identifier: "author-safety", run: { reporting = ReportTarget(id: a.ref, name: a.name) })
+        }
+    }
 
     func body(content: Content) -> some View {
         VStack(spacing: 0) {
             MarketHeader(title: title, subtitle: subtitle, trailing: trailing)
+                .environment(\.mbHeaderExtra, extra)
             pinned.frame(maxWidth: .infinity)
             content
                 .environment(\.mbBack, nil)
@@ -143,6 +163,8 @@ private struct MarketScreen<Pinned: View, Trailing: View>: ViewModifier {
         }
         .mbAppPage()
         .environment(\.mbTrail, trail + [title])
+        .onPreferenceChange(MarketAuthorKey.self) { (a: ContentAuthor?) in author = a }
+        .modifier(AuthorSafetySheets(author: author, reporting: $reporting))
     }
 }
 
@@ -271,24 +293,22 @@ struct MarketSearchBar: View {
     var body: some View {
         if type.isAccessibilitySize {
             VStack(alignment: .trailing, spacing: MB.Space.s) {
-                pill { field }
-                HStack(spacing: MB.Space.s) { tools }
+                pill
+                filterButton
             }
         } else {
-            pill {
-                HStack(spacing: 0) {
-                    field
-                    tools
-                }
+            HStack(spacing: MB.Space.s) {
+                pill
+                filterButton
             }
         }
     }
 
-    private func pill<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        content()
+    private var pill: some View {
+        field
             .padding(.leading, MB.Space.l)
             .padding(.trailing, MB.Space.xs)
-            .frame(minHeight: MBPhoneGlass.searchHeight)
+            .frame(maxWidth: .infinity, minHeight: MBPhoneGlass.searchHeight)
             .background(Capsule().fill(palette.surface))
             .overlay(Capsule().strokeBorder(palette.edge, lineWidth: MB.Stroke.hair))
     }
@@ -321,23 +341,9 @@ struct MarketSearchBar: View {
         }
     }
 
-    @ViewBuilder private var tools: some View {
-        tool(.filter, "Filter", id: "mk-filter", action: filter)
-            .overlay(alignment: .topTrailing) { if filterOn { MBNewDot().padding(MB.Space.s) } }
-    }
-
-    private func tool(_ icon: MBIcon, _ label: String, id: String, action: @escaping () -> Void) -> some View {
-        Button {
-            MBHaptics.play(.tick)
-            action()
-        } label: {
-            MBIconView(icon, size: MB.Icon.m, color: MB.ink)
-                .frame(width: MB.Space.touch, height: MB.Space.touch)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(id)
+    private var filterButton: some View {
+        MBChip(title: "Filter", icon: .filter, isSelected: filterOn) { filter() }
+            .accessibilityIdentifier("mk-filter")
     }
 }
 

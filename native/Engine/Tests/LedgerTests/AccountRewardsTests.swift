@@ -7,7 +7,7 @@ final class AccountRewardsTests: XCTestCase {
 
     private func firstReward(_ kind: SeasonReward.Kind, track: SeasonPass.Track) -> (tier: Int, reward: SeasonReward)? {
         for t in 1...SeasonPass.tierCount {
-            if let r = SeasonRewards.reward(track, tier: t, season: 1), r.kind == kind, r.amount > 0 { return (t, r) }
+            if let r = SeasonRewards.reward(track, tier: t, season: 1, today: SeasonCatalog.startDay(of: 1) ?? SeasonCatalog.today()), r.kind == kind, r.amount > 0 { return (t, r) }
         }
         return nil
     }

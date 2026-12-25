@@ -25,7 +25,7 @@ struct BuildingStylePage: View {
                 MBEmptyState.nothingYet(title: "You no longer own this building.")
             }
         }
-        .mbScreen(title: "Style", subtitle: read.map { "\($0.address), \($0.floors) floors" } ?? "")
+        .mbScreen(title: "Style", subtitle: read.map { "\($0.address), \($0.floors) \($0.floors == 1 ? "floor" : "floors")" } ?? "")
         .mbConfirm($pending)
         .accessibilityIdentifier("building-style")
     }

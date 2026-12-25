@@ -90,6 +90,9 @@ extension GameStore {
     }
 
     func ownBuildingArt(_ read: BuildingFloorsRead, floors: Int, style: String? = nil) -> ArtShape? {
+        if read.ref.kind == .building, let kind = buildBuildingNow(read.ref.id)?.kind, kind == .house || kind == .mansion {
+            return buildingPicture(read.ref, kind: kind, floors: floors, trying: style)
+        }
         guard let composer = BuildingComposer.bundled, let place = engine?.cityPlace(of: read.ref) else { return nil }
         let request = BuildingRequest(country: read.country, style: style ?? ownBuildingStyle(read), floors: floors, floorM2: read.floorM2, side: place.side,
                                       seed: CityHash.text(read.placeID), tenants: [])
@@ -101,7 +104,7 @@ extension GameStore {
         let listed: String? = spot.flatMap { (s: (key: CityKey, placeID: String)) -> String? in
             CityShared.shared.town(s.key)?.browse.holders.first { $0.placeID == s.placeID }?.style
         }
-        return listed ?? engine?.cityPlace(of: read.ref)?.style ?? ""
+        return CityHomePictures.worn(listed: listed, built: engine?.buildStyle(of: read.ref)?.style, base: engine?.cityPlace(of: read.ref)?.style) ?? ""
     }
 
     func buildingMoney(_ value: Double) -> String { engine?.homeCurrency.amount(value) ?? String(Int(saturating: value)) }
@@ -183,6 +186,10 @@ struct OwnBuildingScreen: View {
     var page: OwnBuildingPage
 
     var body: some View {
+        content.mbDayNightLook()
+    }
+
+    @ViewBuilder private var content: some View {
         switch page {
         case .floors: BuildingFloorsPage(placeID: placeID)
         case .floor(let level, let part): BuildingFloorPage(placeID: placeID, level: level, part: part)

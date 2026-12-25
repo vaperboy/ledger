@@ -79,7 +79,7 @@ struct BuildingFloorsPage: View {
                 CityPlaceScreen(countryCode: "", cityID: "", placeID: "", premises: premises.item.ref)
             }
         } else {
-            page(building)
+            page(building).mbDayNightLook()
         }
     }
 
@@ -248,7 +248,7 @@ struct BuildingFloorsPage: View {
         let cap: Int = read.rebuild.last?.floors ?? read.floors
         return HStack(alignment: .top, spacing: MB.Space.m) {
             if let art = store.ownBuildingArt(read, floors: read.floors) {
-                BuildingPicture(art: art, height: 340)
+                BuildingPicture(art: art, height: read.floors > 2 ? 340 : 190)
             }
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 if room > 0 {

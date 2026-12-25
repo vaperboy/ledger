@@ -163,22 +163,7 @@ struct GroupEntityPage: View {
                 GroupEntityManagement(engine: e, entity: entity)
             }
         case .board: GroupBoardroom(engine: e, entity: entity).padding(.top, MB.Space.s)
-        case .owners: GroupEntityOwnersContent(engine: e, entity: entity)
-        }
-    }
-}
-
-struct GroupEntityOwnersContent: View {
-    var engine: GameEngine
-    var entity: GroupEntity
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            GroupEntityOwners(engine: engine, entity: entity)
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                Text("Owners and sales").mbText(.cardTitle, color: MB.inkBright)
-                GroupEntityOwnership(engine: engine, entity: entity)
-            }
+        case .owners: GroupEntityOwners(engine: e, entity: entity)
         }
     }
 }

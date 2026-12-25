@@ -19,11 +19,6 @@ import GameCore
         linked = tab
     }
 
-    func openBoard() {
-        boardHelpful = false
-        tab = .board
-    }
-
     var stepsBackToInbox: Bool { tab == .news && linked != .news }
 
     func memory(_ app: PhoneApp) -> [String: String] {
@@ -68,7 +63,6 @@ struct PhoneTabHost: View {
         switch tab {
         case .buy, .auctions: AppleGate(feature: "the marketplace", openToGuests: true) { MarketplaceApp() }
         case .board: AppleGate(feature: "the rankings") { RankingsApp() }
-        case .reviews: CompetitionApp()
         case .inbox: InboxView()
         case .news: NewsView()
         }
@@ -82,25 +76,5 @@ struct PhoneTabHost: View {
         }
         guard let request = store.appRequest, let tab = PhoneTab.requested(by: request), tab.app == app, tab != selection.tab else { return }
         selection.tab = tab
-    }
-}
-
-struct PhoneTabBar: View {
-    @Environment(GameStore.self) var store
-    @Environment(PhoneTabSelection.self) private var selection
-
-    private var shown: [PhoneTab] {
-        guard let e = store.engine else { return [selection.tab] }
-        return selection.tab.app.tabs.filter { (t: PhoneTab) -> Bool in t == selection.tab || t.visibility(e) == .open }
-    }
-
-    var body: some View {
-        let tabs: [PhoneTab] = shown
-        if tabs.count > 1 {
-            MBSegmented(selection: Binding(get: { selection.tab }, set: { selection.tab = $0 }), items: tabs,
-                        title: { (t: PhoneTab) -> String in t.title }, style: .tabs, label: selection.tab.app.title + " sections",
-                        identifier: { (t: PhoneTab) -> String in "phone-tab-" + t.title })
-                .padding(.horizontal, MB.Space.page)
-        }
     }
 }

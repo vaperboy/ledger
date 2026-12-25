@@ -3,6 +3,7 @@ import GameCore
 import Businesses
 import Simulation
 import Countries
+import Events
 
 enum GroupPage: String, Hashable, CaseIterable {
     case people, work, brand, structure, results, partners, giving
@@ -50,6 +51,7 @@ struct GroupHomeSummary: ScreenSummary {
 }
 
 struct GroupHome: View {
+    @ObservedObject private var partners = PartnerSharesModel.shared
     @Environment(GameStore.self) var store
     @Environment(\.mbTabActive) private var tabActive
     var engine: GameEngine
@@ -82,6 +84,7 @@ struct GroupHome: View {
         let changeText: String = change.map { (c: HistoryChange) -> String in
             ChangeWords.line(currency.compact(abs(c.amount)), amount: c.amount, days: c.days)
         } ?? ""
+        let underValue: String = sum?.companies == 0 ? "No company right now" : changeText
         return HStack(alignment: .bottom, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: 0) {
                 GroupNameButton(name: engine.groupName)
@@ -90,7 +93,7 @@ struct GroupHome: View {
                         .mbText(.pageFigure, color: .white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
-                    if !changeText.isEmpty { Text(changeText).mbText(.caption, color: .white).fixedSize(horizontal: false, vertical: true) }
+                    if !underValue.isEmpty { Text(underValue).mbText(.caption, color: .white).fixedSize(horizontal: false, vertical: true) }
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("group-value")
@@ -118,12 +121,10 @@ struct GroupHome: View {
     private func panel(_ list: [GroupEntity], _ sum: GroupHomeSummary?, _ look: PlayerLook) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             tiles(list, look)
-            if list.count < 2 { growWords(list.isEmpty, look) }
-            if let sum {
-                decisions(sum, look)
-                rows(sum, look)
-            }
+            if list.count < 2 && partners.offers.isEmpty && partners.buybacks.incoming.isEmpty { growWords(list.isEmpty, look) }
+            if let sum { decisions(sum, look) }
             PartnerSharesSection(part: .decisions)
+            if let sum { rows(sum, look) }
         }
     }
 
@@ -149,11 +150,18 @@ struct GroupHome: View {
             MBHaptics.play(.tick)
             onAdd()
         } label: {
-            VStack(spacing: MB.Space.xs) {
-                ArtImage(source: ArtAsset.source("building.site.1"), size: CGSize(width: 96, height: 88), contentMode: .fit) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                ArtImage(source: ArtAsset.source("prop.field"), size: CGSize(width: 96, height: 88), contentMode: .fit) {
                     MBIconView(.building, size: MB.Icon.l, color: look.soft)
                 }
-                Text("+ Add to group").mbText(.name, color: look.ink).multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                Spacer(minLength: 0)
+                HStack(spacing: MB.Space.xs) {
+                    MBIconView(.plus, size: MB.Icon.s, color: look.buttonInk)
+                        .frame(width: 28, height: 28)
+                        .background(Circle().fill(look.button))
+                    Text("Add to group").mbText(.name, color: look.ink).multilineTextAlignment(.leading)
+                }
             }
             .padding(MB.Space.s)
             .frame(maxWidth: .infinity, minHeight: GroupTreemap.height(count: 1))
@@ -161,6 +169,7 @@ struct GroupHome: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
+        .accessibilityLabel("Add to group")
         .accessibilityIdentifier("empty-group")
     }
 
@@ -188,11 +197,13 @@ struct GroupHome: View {
             let style: (theme: String, badge: String) = engine.companyStyle(companyID: g.companyID)
             let tradeID: String = engine.state.company(g.companyID)?.type ?? ""
             let own: LookRGB? = style.theme.isEmpty ? nil : TradeTint.tone(tradeID, hue: style.theme)
+            let alone: Company? = list.count == 1 ? engine.state.company(g.companyID) : nil
             return GroupBlock(id: g.companyID, entityID: g.id, name: g.name, tradeID: tradeID,
                        hue: style.theme, mark: style.badge, logoID: engine.companyLogoID(companyID: g.companyID),
                        backdropID: engine.companyBackdrop(companyID: g.companyID),
                        tint: own ?? tintByID[g.companyID] ?? TradeTint.pale(0x8A93A0),
-                       value: g.yourValue, valueText: (g.ownsPart ? "Your part " : "") + currency.compact(g.yourValue), profit: g.profit, profitText: currency.change(g.profit, compact: true))
+                       value: g.yourValue,
+                       valueText: alone.map { (c: Company) -> String in "\(engine.tradeName(c)) in \(engine.cityName(c))" } ?? (g.ownsPart ? "Your part " : "") + currency.compact(g.yourValue), profit: g.profit, profitText: currency.change(g.profit, compact: true))
         }
     }
 
@@ -242,12 +253,12 @@ struct GroupHome: View {
             GroupLinkRow(icon: .projects, title: "Work", detail: sum.jobs == 0 ? "No jobs going" : (sum.jobs == 1 ? "1 job going" : "\(sum.jobs) jobs going"), look: look,
                          identifier: "group-home-tab-Work") { onPage(.work) }
             GroupLinkRow(icon: .chartUp, title: "Results",
-                         detail: sum.companies > 1 ? currency.change(sum.profit, compact: true) + " in 30 days" : "Profit by month", look: look,
+                         detail: sum.companies == 0 ? "Nothing yet" : (sum.companies > 1 ? currency.change(sum.profit, compact: true) + " in 30 days" : "Profit by month"), look: look,
                          identifier: "group-results") { onPage(.results) }
             GroupLinkRow(icon: .storefront, title: "Brand",
                          detail: sum.companies == 0 ? "No name yet" : (sum.offers == 0 ? sum.brandLabel : (sum.offers == 1 ? "1 offer" : "\(sum.offers) offers")),
-                         look: look, identifier: "group-brand") { onPage(.brand) }
-            GroupLinkRow(title: "More", detail: sum.companies > 1 ? "Chain, goals, partners and more" : "Companies, partners, giving",
+                         look: look, identifier: "group-brand", waits: sum.offers > 0) { onPage(.brand) }
+            GroupLinkRow(title: "More", detail: sum.companies > 1 ? "Chain, goals, partners and 5 more" : "Companies, partners, giving",
                          look: look, identifier: "group-more") { onPage(.more) }
         }
     }
@@ -263,14 +274,18 @@ struct GroupMorePage: View {
         let companies: Int = list.reduce(0) { $0 + $1.members.count }
         let trophies: Int = TrophyList.unlocked(engine).filter { $0.id.hasPrefix("yg_") }.count
         let look: PlayerLook = PlayerLook.current(store)
+        let others: Int = engine.state.companies.filter { (c: Company) -> Bool in c.status.isLive }.reduce(0) { (n: Int, c: Company) -> Int in
+            n + engine.jvStakes(companyID: c.id).filter { (s: JointVenture.Stake) -> Bool in !s.isYou }.count
+        }
+        let partners: Int = others + PartnerSharesModel.shared.held.count
         LookPage(title: "More", detail: engine.groupName) {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Everything else in your group.").mbText(.body, color: look.soft)
                 VStack(spacing: 0) {
                     GroupLinkRow(icon: .building, title: "Companies", detail: "\(companies)", look: look, identifier: "group-companies") { onPage(.companies) }
-                    GroupLinkRow(icon: .handshake, title: "Partners", detail: "", look: look, identifier: "group-partners") { onPage(.partners) }
+                    GroupLinkRow(icon: .handshake, title: "Partners", detail: partners == 0 ? "No partners yet" : "\(partners)", look: look, identifier: "group-partners") { onPage(.partners) }
                     GroupLinkRow(icon: .gift, title: "Giving back", detail: "Help your city", look: look, identifier: "group-giving") { onPage(.giving) }
-                    GroupLinkRow(icon: .star, title: "Year trophies", detail: trophies == 0 ? "None yet" : "\(trophies)", look: look,
+                    GroupLinkRow(icon: .trophy, title: "Year trophies", detail: trophies == 0 ? "None yet" : "\(trophies)", look: look,
                                  identifier: "group-trophies") { store.push(.trophies) }
                 }
                 YearTrophyStrip()
@@ -278,7 +293,7 @@ struct GroupMorePage: View {
                     Text("Comes with your second company").mbText(.cardTitle, color: MB.ink)
                 }
                 VStack(spacing: 0) {
-                    second(.goals, icon: .star, title: "Goals for the year", detail: "Win a year trophy", identifier: "group-goals", companies, look)
+                    second(.goals, icon: .trophy, title: "Goals for the year", detail: "Reach one and win a year trophy", identifier: "group-goals", companies, look)
                     second(.chain, icon: .suppliers, title: "Chain", detail: "They sell to each other", identifier: "group-chain", companies, look)
                     second(.office, icon: .building, title: "Head office", detail: "One team for all", identifier: "group-head-office", companies, look)
                     second(.structure, icon: .group, title: "Who owns what", detail: "The whole picture", identifier: "group-structure", companies, look)
@@ -529,6 +544,7 @@ struct GroupLinkRow: View {
     let detail: String
     let look: PlayerLook
     let identifier: String
+    var waits = false
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var type
 
@@ -543,7 +559,7 @@ struct GroupLinkRow: View {
                 words {
                     Text(title).mbText(.name, color: look.ink).multilineTextAlignment(.leading)
                     if !type.isAccessibilitySize { Spacer(minLength: MB.Space.s) }
-                    Text(detail).mbText(.name, color: look.ink).multilineTextAlignment(type.isAccessibilitySize ? .leading : .trailing)
+                    Text(detail).mbText(.name, color: waits ? look.accent : look.ink).multilineTextAlignment(type.isAccessibilitySize ? .leading : .trailing)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

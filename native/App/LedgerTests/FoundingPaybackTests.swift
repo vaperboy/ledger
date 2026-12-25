@@ -1,6 +1,6 @@
 import XCTest
 import GameCore
-import Simulation
+@testable import Simulation
 import Businesses
 @testable import Ledger
 
@@ -58,6 +58,40 @@ final class FoundingPaybackTests: XCTestCase {
         }
         XCTAssertNotNil(estimator.cached(e, chosen, city))
         XCTAssertLessThanOrEqual(estimator.done.count, StartWarm.most)
+    }
+
+    private func cafePlan(_ choices: SetupChoices = SetupChoices()) throws -> NewCompanyPlan {
+        let e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 4, story: .loan, computerPlayers: .none)
+        let city: String = e.state.player.cityID
+        let size: Double = try XCTUnwrap(e.openingSize(tradeID: "cafe", cityID: city))
+        return try XCTUnwrap(e.newCompanyPlan(tradeID: "cafe", cityID: city, size: size, choices: choices))
+    }
+
+    func testTheRowsUnderToOpenAddUpToToOpen() throws {
+        let plan: NewCompanyPlan = try cafePlan()
+        XCTAssertNil(plan.firstRun)
+        let rows = FoundingPriceWords.openRows(plan)
+        XCTAssertEqual(rows.reduce(0) { $0 + $1.amount }, plan.price, accuracy: 0.5)
+        XCTAssertEqual(rows.first { $0.id == "capital" }?.amount, plan.estimate.shareCapital)
+    }
+
+    func testAWayThatIsNotEnoughCannotBePicked() throws {
+        let plan: NewCompanyPlan = try cafePlan()
+        let usable: Double = plan.usable(keepingReserve: true)
+        let dear = PlanAlternative(id: "dear", title: "Dear", detail: "", needed: usable, saving: 0, price: usable + 1000, size: nil, monthlyRent: nil)
+        let fine = PlanAlternative(id: "fine", title: "Fine", detail: "", needed: 1, saving: 0, price: usable, size: nil, monthlyRent: nil)
+        XCTAssertFalse(FoundingPriceWords.canPick(dear, plan, keepingReserve: true))
+        XCTAssertTrue(FoundingPriceWords.canPick(fine, plan, keepingReserve: true))
+    }
+
+    func testAPlayerWhoCanFundNoTradeIsNotLeftWaitingForPrices() {
+        XCTAssertFalse(TradeListWords.loading([]))
+    }
+
+    func testStartSmallerSendsThePlayerBackToPickAPlace() throws {
+        let screen: String = try source("FoundCompanyScreen.swift")
+        XCTAssertTrue(screen.contains("withAnimation(MBMotion.enter) { step = .place }"))
+        XCTAssertTrue(screen.contains("blockedReason != nil || needsPlacePick"))
     }
 
     private func source(_ path: String) throws -> String {

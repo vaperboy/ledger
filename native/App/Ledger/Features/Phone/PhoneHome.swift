@@ -61,7 +61,7 @@ struct PhoneHome: View {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     if let s { top(s, look: look) }
                     Spacer(minLength: MB.Space.s)
-                    if let s { PhoneWidgetRows(s: s, open: openApp, opened: $moneyOpen) }
+                    if let s { PhoneWidgetRows(s: s, openBill: { store.openBank() }, opened: $moneyOpen) }
                     icons(ordered, states: states, badges: badges, progress: s?.progress ?? [:])
                         .coachAnchor(.phoneHome)
                 }
@@ -93,17 +93,18 @@ struct PhoneHome: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(s.dayTitle + " \u{00B7} " + s.dayLine)
-                    .mbText(.bodyStrong, color: look.ink)
+                    .mbText(.bodyStrong, color: .white)
                     .accessibilityLabel(s.daySpoken)
                 Text(PhoneHomeWords.headline(waiting: waiting))
-                    .mbText(.dashFigure, color: look.ink)
+                    .mbText(.dashFigure, color: .white)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("phone-headline")
                 if !line.isEmpty {
-                    Text(line).mbText(.body, color: look.soft).fixedSize(horizontal: false, vertical: true)
+                    Text(line).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .mbPictureText()
             .padding(.horizontal, MB.Space.xs)
             if let q = s.question { questionCard(q, look: look) }
         }
@@ -223,7 +224,6 @@ private struct PhoneIconLabel: View {
     let unlocking: Bool
     let reduceMotion: Bool
     @Environment(\.dynamicTypeSize) private var type
-    @Environment(\.mbPalette) private var palette
     @State private var grey: Double = 1
     @State private var sheen: CGFloat = -0.4
     @State private var sheenOn = false
@@ -251,7 +251,7 @@ private struct PhoneIconLabel: View {
     }
 
     private var title: some View {
-        Text(app.title).mbText(.caption, color: locked ? palette.player?.soft ?? MB.inkSoft : palette.player?.ink ?? MB.ink)
+        Text(app.title).mbText(.caption, color: .white.opacity(locked ? 0.75 : 1)).mbPictureText()
     }
 
     private var icon: some View {
@@ -315,7 +315,7 @@ private struct PhoneGlass: ViewModifier {
 
 struct PhoneWidgetRows: View {
     let s: PhoneHomeSummary
-    let open: (PhoneApp) -> Void
+    let openBill: () -> Void
     var opened: Binding<Bool> = .constant(false)
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.mbPalette) private var palette
@@ -327,20 +327,21 @@ struct PhoneWidgetRows: View {
     private var gain: Color { palette.player?.gain ?? MB.gain }
     private var loss: Color { palette.player?.loss ?? MB.loss }
 
-    private var showsAll: Bool { opened.wrappedValue || s.bill?.isDue == true }
+    private var isOpen: Bool { opened.wrappedValue }
 
     var body: some View {
         VStack(spacing: 0) {
             balance
-            if showsAll {
-                if let bill = s.bill {
-                    divider
-                    billRow(bill)
-                }
-                if let mover = s.mover {
-                    divider
-                    moverRow(mover)
-                }
+            if let bill = s.bill, bill.isDue {
+                divider
+                dueBill(bill)
+            } else if isOpen {
+                divider
+                nextBill
+            }
+            if isOpen, let mover = s.mover {
+                divider
+                moverRow(mover)
             }
         }
         .padding(.horizontal, MB.Space.l)
@@ -352,7 +353,7 @@ struct PhoneWidgetRows: View {
         Rectangle().fill(palette.player?.line ?? MB.hairFaint).frame(height: MB.Stroke.hair)
     }
 
-    private func line<Trailing: View>(_ title: String, _ detail: Text, titleColor: Color, chevron: MBIcon, @ViewBuilder trailing: () -> Trailing) -> some View {
+    private func line<Trailing: View>(_ title: String, _ detail: Text, titleColor: Color, chevron: Double? = nil, @ViewBuilder trailing: () -> Trailing) -> some View {
         let large: Bool = type.isAccessibilitySize
         let layout: AnyLayout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs)) : AnyLayout(HStackLayout(spacing: MB.Space.m))
         return HStack(spacing: MB.Space.m) {
@@ -365,8 +366,9 @@ struct PhoneWidgetRows: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 trailing().fixedSize(horizontal: !large, vertical: true)
             }
-            MBIconView(chevron, size: MB.Icon.s, color: soft)
-                .rotationEffect(.degrees(chevron == .chevron && !showsAll ? 90 : 0))
+            if let chevron {
+                MBIconView(.chevron, size: MB.Icon.s, color: soft).rotationEffect(.degrees(chevron))
+            }
         }
         .padding(.vertical, MB.Space.s)
         .frame(minHeight: MB.Space.touch)
@@ -380,14 +382,10 @@ struct PhoneWidgetRows: View {
             ? Text("in the bank")
             : Text("in the bank, \(Text(s.bankNote).foregroundStyle(isUp ? gain : loss))")
         return Button {
-            if showsAll || (s.bill == nil && s.mover == nil) {
-                open(.bank)
-            } else {
-                MBHaptics.play(.tick)
-                withAnimation(MBMotion.enter) { opened.wrappedValue = true }
-            }
+            MBHaptics.play(.tick)
+            withAnimation(MBMotion.enter) { opened.wrappedValue.toggle() }
         } label: {
-            line(s.currency.amount(s.balance), note, titleColor: ink, chevron: .chevron) {
+            line(s.currency.amount(s.balance), note, titleColor: ink, chevron: isOpen ? -90 : 90) {
                 if !type.isAccessibilitySize {
                     MBSparkline(points: s.balanceSpark, tone: isUp ? .gain : .loss)
                         .frame(width: Self.sparkWidth)
@@ -398,28 +396,41 @@ struct PhoneWidgetRows: View {
         .buttonStyle(MBRowButtonStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Bank balance, \(spoken)")
+        .accessibilityValue(isOpen ? "Open" : "Closed")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("phone-widget-bank")
     }
 
-    private func billRow(_ bill: PhoneBillLine) -> some View {
+    private func billLine(_ bill: PhoneBillLine, chevron: Double? = nil) -> some View {
         let pays: Text = Text(bill.canPay ? "you can pay it" : "not enough yet").foregroundStyle(bill.canPay ? gain : loss)
-        return Button { open(.bank) } label: {
-            line(bill.title, Text("\(bill.whenText), \(pays)"), titleColor: bill.isDue ? loss : ink, chevron: .chevron) {
-                Text(s.currency.amount(bill.amount)).mbText(.rowFigure, color: bill.isDue ? loss : ink)
+        return line(bill.title, Text("\(bill.whenText), \(pays)"), titleColor: bill.isDue ? loss : ink, chevron: chevron) {
+            Text(s.currency.amount(bill.amount)).mbText(.rowFigure, color: bill.isDue ? loss : ink)
+        }
+    }
+
+    private func dueBill(_ bill: PhoneBillLine) -> some View {
+        Button(action: openBill) { billLine(bill, chevron: 0) }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("phone-widget-bill")
+    }
+
+    private var nextBill: some View {
+        Group {
+            if let bill = s.bill {
+                billLine(bill)
+            } else {
+                line("No bills due", Text("nothing to pay now"), titleColor: ink) { EmptyView() }
             }
         }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("phone-widget-bill")
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("phone-widget-next-bill")
     }
 
     private func moverRow(_ mover: PhoneMoverLine) -> some View {
-        Button { open(.market) } label: {
-            line(mover.title, Text(mover.detail), titleColor: ink, chevron: .chevron) {
-                Text(mover.text).mbText(.rowFigure, color: mover.isGain ? gain : loss)
-            }
+        line(mover.title, Text(mover.detail), titleColor: ink) {
+            Text(mover.text).mbText(.rowFigure, color: mover.isGain ? gain : loss)
         }
-        .buttonStyle(MBRowButtonStyle())
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("phone-widget-market")
     }
 }

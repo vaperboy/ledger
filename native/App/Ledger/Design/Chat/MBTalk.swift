@@ -189,7 +189,7 @@ extension NavRoute: Codable {
         let parts = key.split(separator: ".").map { String($0) }
         guard let head = parts.first else { return nil }
         switch (head, parts.count) {
-        case ("market", 1): return .market
+        case ("market", 1): return .app(.market)
         case ("newCompany", 1): return .newCompany
         case ("customise", 1): return .customise
         case ("gallery", 1): return .gallery

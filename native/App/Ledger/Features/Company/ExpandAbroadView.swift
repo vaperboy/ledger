@@ -67,11 +67,11 @@ struct AbroadSummary: ScreenSummary {
         }
         let liquid = Payments.liquid(e.state)
         let have = Set(Abroad.foreignCountries(e.state))
-        let homePay: Double = e.homeCountry.medianMonthlyWage * e.homeCurrency.rate
+        let homePay: Double = e.homeCountry.medianMonthlyWage
         let options = e.abroadOptions(companyID: companyID).map { (o: Abroad.Option) -> OptionLine in
             let cur = e.context.currency(o.countryCode, e.state)
             let country = e.data.countries[o.countryCode]
-            let pay: Double = (country?.medianMonthlyWage ?? 0) * cur.rate
+            let pay: Double = country?.medianMonthlyWage ?? 0
             return OptionLine(
                 code: o.countryCode,
                 name: o.name,
@@ -114,11 +114,6 @@ struct AbroadOptionsView: View {
     @State private var showsAll = false
     @State private var weekly: [String: Double] = [:]
     @State private var weeklyHome: Double?
-
-    init(companyID: Int, country: String? = nil) {
-        self.companyID = companyID
-        _chosen = State(initialValue: country)
-    }
 
     private var summary: AbroadSummary? {
         store.summary("abroad.\(companyID)") { (e: GameEngine) -> AbroadSummary in AbroadSummary.make(e, companyID: companyID) }
@@ -171,8 +166,6 @@ struct AbroadOptionsView: View {
         let selected: String? = chosen ?? ranked.first?.code
         let picked: AbroadSummary.OptionLine? = s.options.first { (o: AbroadSummary.OptionLine) -> Bool in o.code == selected }
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            CompanyPageArt(height: 250) { MBArt(.file("ground.bank")) }
-
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(headline(ranked, complete: complete)).mbText(.pageTitle, color: MB.ink)
                     .fixedSize(horizontal: false, vertical: true)

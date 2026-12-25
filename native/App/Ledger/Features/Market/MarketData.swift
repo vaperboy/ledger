@@ -390,12 +390,6 @@ enum MarketData {
     static func cities(_ e: GameEngine, country: String, tradeID: String? = nil) -> [MarketCity] {
         e.marketCities(countryCode: country, tradeID: tradeID).sorted { (a: MarketCity, b: MarketCity) -> Bool in a.population > b.population }
     }
-
-    static func expanders(_ e: GameEngine, country: String) -> [Company] {
-        e.state.companies.filter { (co: Company) -> Bool in
-            co.status == .open && e.abroadOptions(companyID: co.id).contains { (o: Abroad.Option) -> Bool in o.countryCode == country }
-        }
-    }
 }
 
 enum MarketFormat {

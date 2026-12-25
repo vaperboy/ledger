@@ -82,6 +82,7 @@ struct StoreLooksPage: View {
     @State private var part: Part
     @State private var shop = StoreShop()
     @Environment(GameStore.self) private var store
+
     @ObservedObject private var season = SeasonModel.shared
     private let session = StoreSession.shared
 
@@ -98,9 +99,10 @@ struct StoreLooksPage: View {
             case .cards: StoreLookShelf(part: .cards, open: show)
             case .offers: offers
             }
-            Text("Clothes and hair are in My look.").storeText(.note, MBStoreTone.soft)
+            Text("Clothes and hair are in My look, on your Profile.").storeText(.note, MBStoreTone.soft)
                 .frame(maxWidth: .infinity)
                 .accessibilityIdentifier("store-looks-clothes")
+
         }
         .storeShop(shop)
     }
@@ -199,6 +201,7 @@ struct StoreFreeGoldPage: View {
             StoreFreeGoldSection(openPass: { store.openGoals(tab: .pass) },
                                  openLevels: { store.openGoals(tab: .missions) },
                                  openRace: { store.openFriendRace() })
+
         }
     }
 }

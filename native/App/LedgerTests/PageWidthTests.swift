@@ -171,7 +171,7 @@ final class PageWidthTests: XCTestCase {
         summary.balance = 9_876_543_210
         summary.bill = PhoneBillLine(title: "Next pay run \u{00B7} " + long, amount: 9_876_543, whenText: "tomorrow", isDue: true)
         summary.mover = PhoneMoverLine(title: long, detail: long, text: "+12.5 pts", isGain: true)
-        assertFits(hosted(page(PhoneWidgetRows(s: summary, open: { _ in })), store), "phone lines")
+        assertFits(hosted(page(PhoneWidgetRows(s: summary, openBill: {}, opened: .constant(true))), store), "phone lines")
     }
 
     func testHeadersFit() throws {
@@ -183,7 +183,7 @@ final class PageWidthTests: XCTestCase {
         assertFits(hosted(InboxTitleBar(title: long) { InboxTextButton(title: "Mark all read", action: {}) }, store), "inbox header")
         assertFits(hosted(LuxuryHeader(title: long, solid: true) { EmptyView() }, store), "luxury header")
         assertFits(hosted(SettingsTitle(title: long), store), "settings title")
-        assertFits(hosted(ProfileHeader(tab: .constant(.profile), card: nil), store), "profile header")
+        assertFits(hosted(ProfileHeader(tab: .constant(.profile)), store), "profile header")
     }
 
     func testWideArtAndRaysTakeNoRoom() {

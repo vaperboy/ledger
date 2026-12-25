@@ -302,20 +302,24 @@ extension FoundCompanyScreen {
 
     private func backdropThumb(_ i: Int, _ id: String) -> some View {
         let chosen: Bool = draft.choices.backdrop == id
+        let title: String = id.isEmpty ? "Your trade" : LookKit.item(id)?.title ?? "Backdrop \(i + 1)"
         return Button {
             MBHaptics.play(.select)
             draft.choices.backdrop = id
             showBackdrops = false
         } label: {
+            VStack(spacing: MB.Space.xxs) {
             CompanyBackdrop(backdropID: id, tradeID: draft.tradeID, still: true)
                 .frame(height: 56)
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous))
                 .overlay { RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(chosen ? MB.selectedEdge : MB.hair, lineWidth: chosen ? 2 : MB.Stroke.hair) }
-                .contentShape(Rectangle())
+                Text(title).mbText(.caption, color: chosen ? MB.ink : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
-        .accessibilityLabel(id.isEmpty ? "Your trade's picture" : LookKit.item(id)?.title ?? "Backdrop \(i + 1)")
+        .accessibilityLabel(id.isEmpty ? "Your trade's picture" : title)
         .accessibilityAddTraits(chosen ? .isSelected : [])
         .accessibilityIdentifier("backdrop-\(i)")
     }
@@ -335,10 +339,10 @@ extension FoundCompanyScreen {
                 if signature.isReal {
                     CityPageHeading(title: "Signed and ready to open", text: "Open the doors when you like.")
                 } else {
-                    CityPageHeading(title: "You can open today", text: "Sign the paper and it is yours.")
-                    if !options.sizes.isEmpty { openingSizes(options) }
-                    if options.any { partsRow(plan, options) }
+                    CityPageHeading(title: "You can open today")
                 }
+                if !options.sizes.isEmpty { openingSizes(options) }
+                if options.any { partsRow(plan, options) }
                 FoundingTotalCard(plan: plan, currency: s.currency, name: shownName, what: whatLine, tradeID: draft.tradeID, hue: draft.choices.colour,
                                   monthly: s.monthly?.total, papers: s.papers, signature: signature,
                                   onDetails: { showDetails = true }, onPapers: { showPapers = true })
@@ -387,7 +391,8 @@ extension FoundCompanyScreen {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 CityPageHeading(title: "Build your own start", text: "Change any part. The price follows.")
                 if options.team {
-                    part("Who does the work?") {
+                    part("Who does the work?", cost: draft.choices.team == .standard
+                         ? "+" + short(max(0, plan.estimate.firstPayroll - plan.estimate.minimumPayroll)) + " a month" : "no extra cost") {
                         MBSegmented(selection: Binding(get: { draft.choices.team == .standard }, set: { draft.choices.team = $0 ? .standard : .minimum }),
                                     items: [false, true], title: { full in
                                         let n: Int = full ? plan.estimate.heads : plan.estimate.coreHeads
@@ -400,23 +405,26 @@ extension FoundCompanyScreen {
                     }
                 }
                 if options.equipment {
-                    part("Extra equipment") {
+                    part("Extra equipment", cost: short(draft.choices.optionalEquipment ? options.equipmentCost : 0) + " now") {
                         MBSegmented(selection: $draft.choices.optionalEquipment, items: [false, true], title: { $0 ? "Buy it now" : "Later" },
                                     label: "Extra equipment", identifier: { "opening-equipment-\($0)" })
                         Text(equipmentNames(plan) + ", " + short(options.equipmentCost)).mbText(.caption, color: MB.inkSoft)
                     }
                 }
                 if options.stock {
-                    part("Opening goods") {
+                    part("Opening goods", cost: short(plan.lines.first { $0.id == "stock" }?.amount ?? 0)) {
                         MBSegmented(selection: $draft.choices.stock, items: [SetupChoices.Stock.full, .half, .none],
                                     title: { $0 == .full ? "All" : $0 == .half ? "Half" : "None" }, label: "Opening goods", identifier: { "opening-stock-\($0)" })
                         Text(OpeningOptions.stockLine(draft.choices.stock, amount: short(plan.lines.first { $0.id == "stock" }?.amount ?? 0))).mbText(.caption, color: MB.inkSoft)
                     }
                 }
-                VStack(spacing: MB.Space.xs) {
-                    FoundingFigure(label: "You pay now", amount: plan.payToday, currency: s.currency)
-                    if let m = s.monthly { FoundingFigure(label: "Each month about", amount: m.total, currency: s.currency) }
+                HStack(alignment: .top, spacing: MB.Space.m) {
+                    fact(short(plan.payToday), "you pay now")
+                    if let m = s.monthly { fact(short(m.total), "each month") }
+                    fact(blockedReason == nil ? "Today" : "Not yet", "you can open")
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
                 Button("Use these choices") { showParts = false }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("opening-parts-done")
@@ -431,9 +439,13 @@ extension FoundCompanyScreen {
         return note.isEmpty ? "Extra equipment" : note
     }
 
-    private func part<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
+    private func part<C: View>(_ title: String, cost: String, @ViewBuilder content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(title).mbText(.name)
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).mbText(.name)
+                Spacer(minLength: MB.Space.s)
+                Text(cost).mbText(.caption, color: MB.inkSoft)
+            }
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)

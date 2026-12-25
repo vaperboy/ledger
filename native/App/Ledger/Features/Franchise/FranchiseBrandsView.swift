@@ -195,28 +195,21 @@ struct FranchiseStepsList: View {
 struct FranchiseBrandRow: View {
     var line: FranchiseShelfSummary.Line
     var onApply: (FranchiseBrands.Brand) -> Void
+    var onOwn: () -> Void
 
     var body: some View {
         let b = line.brand
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack(spacing: MB.Space.m) {
-                CompanyCrest(art: EmpireArt.trade(b.tradeID), size: .s44, label: b.name)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(b.name).mbText(.name, color: MB.ink).lineLimit(2)
-                    Text(b.tierDescription).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-                }
-                Spacer(minLength: 0)
-            }
-            HStack(alignment: .top, spacing: MB.Space.m) {
-                FranchiseHalfTile(label: "Entry", value: line.entryText)
-                FranchiseHalfTile(label: "Royalty", value: line.royaltyText)
-                FranchiseHalfTile(label: "Units", value: "\(b.units)")
-            }
-            FranchiseStepsList(steps: line.steps)
+            if !line.status.isEmpty { FranchiseStepsList(steps: line.steps) }
             next(b)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard(lift: .flat)
+    }
+
+    private var own: some View {
+        Button("Open my own instead") { onOwn() }
+            .buttonStyle(MBSecondaryButtonStyle(size: .large))
+            .accessibilityIdentifier("franchise-own")
     }
 
     private func note(_ text: String, _ tint: Color) -> some View {
@@ -227,10 +220,12 @@ struct FranchiseBrandRow: View {
         switch line.status {
         case "pending":
             note("Application sent. Answer in about \(line.answerWeeks.weeksText).", MB.caution)
+            own
         case "invited":
             note("They want to talk. Open for \(line.openWeeks) more weeks.", MB.gain)
             NavigationLink { BrandMeetingView(brandID: b.id) } label: { Text("Meet the brand") }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
+            own
         case "agreed":
             note(line.agreedText, MB.gain)
             HStack(spacing: MB.Space.s) {
@@ -239,12 +234,17 @@ struct FranchiseBrandRow: View {
                 NavigationLink { StartFranchisedView(brandID: b.id) } label: { Text("Start") }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
             }
+            own
         default:
             if line.status == "refused" { note("They turned you down for now.", MB.loss) }
             else if !line.open { note(line.why, MB.inkFaint) }
-            if line.open {
-                Button("Apply") { onApply(b) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .small))
+            HStack(spacing: MB.Space.s) {
+                own
+                if line.open {
+                    Button("Apply") { onApply(b) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                        .accessibilityIdentifier("franchise-apply")
+                }
             }
         }
     }
@@ -526,14 +526,6 @@ struct StartFranchisedView: View {
     @State private var showRisks = false
     @State private var deal: ContractPurchase?
 
-    private struct StartFigures {
-        var total: Double
-        var fund: Double
-        var short: Double
-        var left: Double
-        var available: Double
-    }
-
     var body: some View {
         Group {
             if let e = store.engine, let b = e.franchiseBrand(brandID), let t = e.franchiseAgreedTerms(brandID) {
@@ -605,34 +597,27 @@ struct StartFranchisedView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func figures(_ e: GameEngine, _ fp: (plan: NewCompanyPlan, fee: Double)) -> StartFigures {
-        let outlay: Double = fp.plan.estimate.personalOutlay
-        let total: Double = fp.plan.total + fp.fee
-        let liquid: Double = Payments.liquid(e.state)
-        let fund: Double = max(0, min(total * 1.15, liquid - outlay))
-        return StartFigures(total: total, fund: fund, short: max(0, total + outlay - liquid), left: max(0, liquid - outlay - fund), available: liquid)
-    }
-
     @ViewBuilder private func plan(_ e: GameEngine, _ b: FranchiseBrands.Brand, _ t: FranchiseBrands.Terms, _ fp: (plan: NewCompanyPlan, fee: Double),
                                    cur: Currency, city: String, pick: NewCompanyPlan.Pick?, needsPlace: Bool) -> some View {
-        let f: StartFigures = figures(e, fp)
+        let need: FranchiseNeed = e.franchiseNeed(brandID: brandID, cityID: city, plan: fp.plan, fee: fp.fee)
+        let usable: Double = fp.plan.usable(keepingReserve: true)
         let why: ContractRefusal? = pick.flatMap { refusal(city: city, pick: $0) }
         PremisesPicker(plan: fp.plan, cur: cur, refusal: why?.message, rentIndex: $rentIndex, buying: $buying)
         MBSegmented(selection: $showRisks, items: [false, true], title: { $0 ? "Risks" : "Cost" }, label: "Cost and risks",
                     identifier: { $0 ? "franchise-risks" : "franchise-cost" })
         if showRisks {
-            risks(b, t, f, cur)
+            risks(b, t, need.missing(usable: usable), cur)
         } else {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                MBHeroFigure(label: "You need", amount: f.total, currency: cur)
-                Text("Estimate plus the price to join, before what the brand covers.").mbText(.caption, color: MB.inkSoft)
-                if f.short > 0 {
-                    Text("You are \(cur.amount(f.short)) short.").mbText(.name, color: MB.caution)
+                MBHeroFigure(label: "You need", amount: need.total, currency: cur)
+                Text("Set-up, the price to join, surprises and registering, before what the brand covers.").mbText(.caption, color: MB.inkSoft)
+                if need.missing(usable: usable) > 0 {
+                    Text("You are \(cur.amount(need.missing(usable: usable))) short.").mbText(.name, color: MB.caution)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
-            costs(t, fp, f, cur)
+            costs(need, usable: usable, cur)
         }
         Button(needsPlace ? "Pick a place first" : "Continue") { proceed(city: city) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
@@ -640,16 +625,18 @@ struct StartFranchisedView: View {
             .accessibilityIdentifier("franchise-continue")
     }
 
-    private func costs(_ t: FranchiseBrands.Terms, _ fp: (plan: NewCompanyPlan, fee: Double), _ f: StartFigures, _ cur: Currency) -> some View {
+    private func costs(_ need: FranchiseNeed, usable: Double, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Start-up cost").mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.xs)
-            MBRow(title: "Start-up estimate", subtitle: "Documents, equipment, the place you picked, stock, first payroll.") { Text(cur.compact(fp.plan.total)).mbText(.rowFigure, color: MB.ink) }
-            MBRow(title: "Price to join") { Text(cur.compact(fp.fee)).mbText(.rowFigure, color: MB.ink) }
-            if t.cover > 0 || t.rent > 0 || t.vehicles != 0 {
-                MBRow(title: "The brand covers", subtitle: "It arrives in your account when you start.") { Text("Part of the set-up").mbText(.rowFigure, color: MB.gain) }
+            MBRow(title: "Setting up the shop", subtitle: "Documents, equipment, the place you picked, stock, first payroll.") { Text(cur.amount(need.setup)).mbText(.rowFigure, color: MB.ink) }
+            MBRow(title: "Price to join") { Text(cur.amount(need.fee)).mbText(.rowFigure, color: MB.ink) }
+            MBRow(title: "For surprises") { Text(cur.amount(need.surprises)).mbText(.rowFigure, color: MB.ink) }
+            MBRow(title: "Registering the company", subtitle: "Fees and the money you put in.") { Text(cur.amount(need.registering)).mbText(.rowFigure, color: MB.ink) }
+            if need.cover > 0 {
+                MBRow(title: "The brand covers", subtitle: "It arrives in your account when you start.") { Text(cur.amount(need.cover)).mbText(.rowFigure, color: MB.gain) }
             }
-            MBRow(title: "You have") { Text(cur.compact(f.available)).mbText(.rowFigure, color: MB.ink) }
-            MBRow(title: "Left afterwards") { Text(cur.compact(f.left)).mbText(.rowFigure, color: f.left > 0 ? MB.gain : MB.caution) }
+            MBRow(title: "You can use", subtitle: "What you keep for yourself is left out.") { Text(cur.amount(usable)).mbText(.rowFigure, color: MB.ink) }
+            MBRow(title: "Left afterwards") { Text(cur.amount(max(0, usable - need.total))).mbText(.rowFigure, color: usable > need.total ? MB.gain : MB.caution) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
@@ -659,13 +646,13 @@ struct StartFranchisedView: View {
         MBRow(title: text, leading: { Circle().fill(tint).frame(width: 8, height: 8) })
     }
 
-    private func risks(_ b: FranchiseBrands.Brand, _ t: FranchiseBrands.Terms, _ f: StartFigures, _ cur: Currency) -> some View {
+    private func risks(_ b: FranchiseBrands.Brand, _ t: FranchiseBrands.Terms, _ short: Double, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Risks").mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.xs)
             risk("You pay \(Figures.percent(t.royalty, decimals: 1)) of sales as royalty and \(Figures.percent(t.marketing, decimals: 0)) to the brand's marketing for \(b.termYears) years. Leaving early means a buyout.", MB.caution)
             risk("The brand sets standards you must keep. The brand approves the place you pick; the equipment is set up with the standard choices.", MB.caution)
-            if f.short > 0 {
-                risk("You are \(cur.compact(f.short)) short of the start-up estimate. The entry fee is signed as a payment contract.", MB.loss)
+            if short > 0 {
+                risk("You are \(cur.amount(short)) short. The entry fee is signed as a payment contract.", MB.loss)
             }
             risk("It earns nothing until it is set up and open.", MB.caution)
         }

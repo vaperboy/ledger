@@ -15,6 +15,7 @@ private struct MarketingLoad: Equatable {
     var logoID: String
     var tradeID: String
     var daysToNumbers: Int
+    var backdropID: String
 
     struct Row: Equatable, Identifiable {
         var id: String
@@ -31,7 +32,8 @@ private struct MarketingLoad: Equatable {
                              budgets: e.agencyBudgets(companyID: companyID),
                              weekRevenue: max(co.lastWeekRevenue, (co.activityHistory.last?.revenue ?? 0) / 4.33),
                              logoID: e.companyLogoID(companyID: companyID),
-                             tradeID: co.type, daysToNumbers: e.daysToMarketingResults(companyID: companyID))
+                             tradeID: co.type, daysToNumbers: e.daysToMarketingResults(companyID: companyID),
+                             backdropID: e.companyBackdrop(companyID: companyID))
     }
 }
 
@@ -48,7 +50,7 @@ struct MarketingPage: View {
     @State private var asking = false
     @State private var open: String?
 
-    static func showsTotal(rows: Int) -> Bool { rows > 1 }
+    static func showsTotal(rows: Int) -> Bool { rows > 0 }
 
     static func rowLine(amount: String, note: String, byManager: Bool) -> String {
         "\(amount) a week. \(note)" + (byManager ? " Started by your manager." : "")
@@ -95,13 +97,13 @@ struct MarketingPage: View {
             offerPage(offers, m)
         } else if let c = active(m) {
             let own: [MarketingLoad.Row] = m.running.filter { c.channels.contains($0.id) }
-            CampaignRunning(campaign: c, week: m.week, currency: m.currency, face: face(m), channels: own.map(\.name),
+            CampaignRunning(campaign: c, week: m.week, currency: m.currency, face: face(m), backdropID: m.backdropID, channels: own.map(\.name),
                             weekly: own.reduce(0) { $0 + $1.weekly }, daysToNumbers: m.daysToNumbers,
                             onExtend: { extend(c, m) }, onStop: { stop(c) })
                 .coachAnchor(.marketingRunning)
             others(m.running.filter { !c.channels.contains($0.id) }, m, title: "Also running")
         } else if let c = m.campaign, !asking {
-            CampaignResult(campaign: c, week: m.week, currency: m.currency, face: face(m), onRate: { stars in rate(stars, c) }) {
+            CampaignResult(campaign: c, week: m.week, currency: m.currency, face: face(m), backdropID: m.backdropID, onRate: { stars in rate(stars, c) }) {
                 goal = c.goal
                 crowd = c.crowd
                 asking = true
@@ -151,7 +153,11 @@ struct MarketingPage: View {
         let step: Int = min(budgetStep, max(0, budgets.count - 1))
         let money: String = budgets.isEmpty ? "" : m.currency.amount(budgets[step])
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            CompanyTradeScene(tradeID: m.tradeID, fallback: .file("trade." + m.tradeID), height: 160)
+            CompanyBackdrop(backdropID: m.backdropID, tradeID: m.tradeID, still: true)
+                .frame(height: 160)
+                .frame(maxWidth: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+                .accessibilityHidden(true)
             CityPageHeading(title: "What should your ad do?", text: "Tap a coloured word to change it.")
             WrapRow(spacing: MB.Space.xs) {
                 word("I want")
@@ -270,19 +276,32 @@ struct MarketingPage: View {
     }
 
     private func offerWords(_ o: Agencies.Offer, _ m: MarketingLoad) -> some View {
-        let names: String = o.channels.keys.sorted().compactMap { store.engine?.marketing.channels[$0]?.name }.joined(separator: " and ")
+        let places: [String] = o.channels.keys.sorted().compactMap { store.engine?.marketing.channels[$0]?.name }
+        let names: String = places.joined(separator: " and ")
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBRow(title: o.agency, subtitle: o.person) { MBIconWell(icon: .feedback) }
-            fact(m.currency.amount(o.price), "for \(o.weeks.weeksText)")
-            fact(names, "where people see it")
-            Text(o.nerve.hint).mbText(.body, color: o.nerve == .risky ? MB.caution : MB.ink).fixedSize(horizontal: false, vertical: true)
+            MBRow(title: o.agency, subtitle: o.person, leading: {
+                MBPortrait(face: nil, name: o.agency, mood: nil, size: .m, label: o.agency, ring: .none)
+            })
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                fact(m.currency.amount(o.price), "for \(o.weeks.weeksText)")
+                fact(places.first ?? names, places.count > 1 ? "and " + places.dropFirst().joined(separator: " and ").lowercased() : "where people see it")
+                fact(Self.boldness(o.nerve).word, Self.boldness(o.nerve).line, tone: o.nerve == .risky ? MB.caution : MB.ink)
+            }
         }
     }
 
-    private func fact(_ value: String, _ label: String) -> some View {
+    static func boldness(_ nerve: Agencies.Nerve) -> (word: String, line: String) {
+        switch nerve {
+        case .safe: return ("Safe", "little can go wrong")
+        case .mixed: return ("Mixed", "could go either way")
+        case .risky: return ("Bold", "can fly or flop")
+        }
+    }
+
+    private func fact(_ value: String, _ label: String, tone: Color = MB.ink) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(value).mbText(.rowFigure).fixedSize(horizontal: false, vertical: true)
-            Text(label).mbText(.caption, color: MB.inkSoft)
+            Text(value).mbText(.rowFigure, color: tone).lineLimit(2).minimumScaleFactor(0.7)
+            Text(label).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

@@ -77,20 +77,19 @@ enum EventGallery {
 
     static func presentDecision(_ summary: DecisionCardSummary?, store: GameStore, ent: Entitlements) {
         guard let summary else { return }
-        GalleryViewPresenter.present(EventGalleryDecisionHost(summary: summary, currencyCode: store.engine?.homeCurrencyCode ?? "GBP"), store: store, ent: ent)
+        GalleryViewPresenter.present(EventGalleryDecisionHost(summary: summary), store: store, ent: ent)
     }
 }
 
 private struct EventGalleryDecisionHost: View {
     let summary: DecisionCardSummary
-    let currencyCode: String
     @State private var open = true
 
     var body: some View {
         MB.cardBottom
             .ignoresSafeArea()
             .mbSheet(isPresented: $open, title: summary.sender, detent: .page) {
-                MBDecisionCard(summary: summary, state: .asked, currencyCode: currencyCode, onAnswer: { _ in }, onOpenInbox: {}, onOpenLink: { _ in })
+                InboxQuestionCard(summary: summary, daysLeft: nil, onAnswer: {})
             }
     }
 }

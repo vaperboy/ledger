@@ -69,10 +69,13 @@ struct BoardAgendaSummary: ScreenSummary {
 }
 
 struct BoardDecisions<Middle: View>: View {
+    enum Part { case all, past, more }
+
     @Environment(GameStore.self) var store
     var keys: [String]
     var tableKey: String
     @Binding var meetingOpen: Bool
+    var part: Part = .all
     @ViewBuilder var middle: () -> Middle
     @State private var open: Set<String> = []
     @State private var showsTable = false
@@ -80,24 +83,28 @@ struct BoardDecisions<Middle: View>: View {
     var body: some View {
         if let s = store.summary("boardAgenda." + keys.joined(separator: ","), { (e: GameEngine) -> BoardAgendaSummary in BoardAgendaSummary.make(e, keys: keys) }) {
             VStack(alignment: .leading, spacing: MB.Space.gutter) {
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    header("To decide", s.points.isEmpty ? "" : "\(s.points.count) waiting")
-                    if s.points.isEmpty {
-                        Text("Nothing waits for the board.").mbText(.caption, color: MB.inkSoft)
-                    }
-                    rows(s.points, s.figures, raised: true)
-                }
-                middle()
-                if !s.past.isEmpty { decided(s.past) }
-                if !s.proposals.isEmpty {
+                if part == .all {
                     VStack(alignment: .leading, spacing: MB.Space.xs) {
-                        header("You can put to the vote", "")
-                        rows(s.proposals, s.figures, raised: false)
+                        header("To decide", s.points.isEmpty ? "" : "\(s.points.count) waiting")
+                        if s.points.isEmpty {
+                            Text("Nothing waits for the board.").mbText(.caption, color: MB.inkSoft)
+                        }
+                        rows(s.points, s.figures, raised: true)
                     }
+                    middle()
                 }
-                if !s.jobs.isEmpty { followUps(s.jobs) }
-                if !tableKey.isEmpty { table }
-                if s.agendaCount > 0 { callMeeting(s.agendaCount) }
+                if part != .more && !s.past.isEmpty { decided(s.past) }
+                if part != .past {
+                    if !s.proposals.isEmpty {
+                        VStack(alignment: .leading, spacing: MB.Space.xs) {
+                            header("You can put to the vote", "")
+                            rows(s.proposals, s.figures, raised: false)
+                        }
+                    }
+                    if !s.jobs.isEmpty { followUps(s.jobs) }
+                    if !tableKey.isEmpty { table }
+                    if s.agendaCount > 0 { callMeeting(s.agendaCount) }
+                }
             }
         }
     }

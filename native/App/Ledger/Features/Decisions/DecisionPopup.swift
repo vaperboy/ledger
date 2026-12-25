@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Countries
+import Businesses
 import Simulation
 import Events
 
@@ -228,6 +229,10 @@ struct DecisionPopupCard: View {
         return weeks <= 1 ? "It waits until next week" : "It waits for \(weeks) weeks"
     }
 
+    static func opensLoans(_ message: Message, option: Int) -> Bool {
+        CashWatch.code(of: message, option: option) == "borrow"
+    }
+
     static func priceWords(cost: Double?, income: Double, currency: Currency) -> String {
         if let cost, cost > 0 { return currency.amount(cost) }
         return income > 0 ? currency.change(income) : ""
@@ -385,7 +390,14 @@ struct DecisionPopupCard: View {
     }
 
     private func commit(_ o: DecisionOptionSummary, _ summary: DecisionCardSummary) {
+        let message: Message? = store.engine?.state.messages.first { (x: Message) -> Bool in x.id == summary.id }
+        let borrows: Bool = message.map { (m: Message) -> Bool in Self.opensLoans(m, option: o.id) } ?? false
         guard let answer = DecisionAnswering.applyOnCard(store, messageID: summary.id, option: o.id), answer.applied else { return }
+        if borrows {
+            store.decisionQueue = []
+            store.openBank(tab: .loans)
+            return
+        }
         store.decisionAnswered = DecisionAnswered(id: summary.id, companyID: summary.companyID, title: o.title, lines: answer.lines,
                                                   good: answer.good, cashChange: answer.cashChange, cash: store.engine?.state.cash ?? 0)
     }

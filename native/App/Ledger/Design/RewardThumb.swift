@@ -378,7 +378,7 @@ struct RewardStage: View {
 }
 
 enum RewardPlace {
-    case shelf, wardrobe, wallet, bank, pass
+    case shelf, wardrobe, company, wallet, bank, pass
 }
 
 private struct RewardPlaceOpenerKey: EnvironmentKey { static let defaultValue: ((RewardPlace) -> Void)? = nil }
@@ -433,6 +433,7 @@ extension GameStore {
         switch place {
         case .shelf: openProfile()
         case .wardrobe: push(.customise)
+        case .company: openCompanyLook()
         case .wallet: openStore()
         case .bank: openApp(.bank)
         case .pass: openGoals(tab: .pass)
@@ -463,7 +464,8 @@ enum RewardUse {
             case .gold: return .kept("Goes to your gold in the Store.", .wallet)
             case .box: return .kept("Waits in the Store, free to open.", .wallet)
             case .xp: return .kept("Moves your pass forward.", .pass)
-            case .profileCard, .companyCard, .bankCard, .screenBackground: return .kept("Goes to your wardrobe.", .wardrobe)
+            case .profileCard, .bankCard, .screenBackground: return .kept("Goes to your wardrobe.", .wardrobe)
+            case .companyCard: return .kept("Goes to your companies.", .company)
             case .artifact: return .kept("Goes to Cards and collectibles.", .shelf)
             case .badge: return .kept("Shows on your profile.", nil)
             case .buildingStyle: return .kept("Choose it on a company's building.", nil)
