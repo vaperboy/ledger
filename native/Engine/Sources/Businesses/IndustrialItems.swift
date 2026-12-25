@@ -228,7 +228,7 @@ public enum IndustrialItems {
                     let n = Int(saturating: (Double(need) / Double(sp.batch)).rounded(.up)) * sp.batch
                     let due = week + Int(saturating: lead.rounded(.up))
                     rec.onOrder += n
-                    rec.plans.append(ItemModels.Plan(kind: "batch:\(n)", text: "Batch of \(n) is ready in week \(due).", week: due))
+                    rec.plans.append(ItemModels.Plan(kind: "batch:\(n)", text: "Batch of \(n) is ready in week \(GameCalendar.weekNumber(due)).", week: due))
                 }
             }
         }

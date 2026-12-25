@@ -72,10 +72,21 @@ private func count(_ x: Double) -> String { "\(Int(x.rounded()))" }
 
 private extension GameEngine {
     func venueGauge(_ co: Company, _ bd: Trade, lw: WeekResult, share: Double, weekly: Bool) -> Reading {
-        let label = bd.id == "hotel" ? "Rooms let" : "Covers served"
+        let label = venueLabel(bd.id)
         if DailyTrade.tradesDaily(co, bd) { return dailyGauge(co, lw: lw, label: label) }
-        return Reading(label: bd.id == "gym" ? "Members" : "Covers served", fraction: share, centre: count(lw.units),
-                       caption: "of \(count(lw.capacity)) last week", hasData: weekly)
+        return Reading(label: label, fraction: share, centre: count(lw.units), caption: "room for \(count(lw.capacity))", hasData: weekly)
+    }
+
+    func venueLabel(_ tradeID: String) -> String {
+        switch tradeID {
+        case "hotel": return "Rooms let"
+        case "gym": return "Members"
+        case "cinema", "theatre": return "Tickets sold"
+        case "nursery": return "Children"
+        case "carehome": return "Residents"
+        case "fun", "skires", "indoorski": return "Visitors"
+        default: return "Customers served"
+        }
     }
 
     func dailyGauge(_ co: Company, lw: WeekResult, label: String) -> Reading {
@@ -88,7 +99,7 @@ private extension GameEngine {
         let dayCap = weekCap / max(1, days)
         r.fraction = dayCap > 0 ? min(1, u / dayCap) : 0
         r.centre = count(u)
-        r.caption = "of \(count(dayCap)) today"
+        r.caption = "room for \(count(dayCap)) today"
         return r
     }
 
