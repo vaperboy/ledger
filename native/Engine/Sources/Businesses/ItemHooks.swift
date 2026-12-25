@@ -16,6 +16,14 @@ public enum ItemHooks {
         if co.status == .open, ItemTradeGroups.food.contains(co.type) { _ = FoodRecipes.apply(&s, companyID: co.id, data: data, trades: ItemTradeGroups.food) }
     }
 
+    public static func opening(_ s: inout GameState, companyID: Int, data: GameData) {
+        RetailItems.install(&s, companyID: companyID, data: data)
+        IndustrialItems.install(&s, companyID: companyID, data: data)
+        AppointmentServices.install(&s, companyID: companyID, data: data)
+        JobContracts.install(&s, companyID: companyID, data: data)
+        _ = FoodRecipes.apply(&s, companyID: companyID, data: data, trades: ItemTradeGroups.food)
+    }
+
     public static func cogsFactor(_ s: GameState, companyID: Int, data: GameData) -> Double {
         RetailItems.cogsFactor(s, companyID: companyID, data: data) * VenueItems.cogsFactor(s, companyID: companyID, data: data)
     }

@@ -67,6 +67,11 @@ enum LuxuryFit {
         return max(box.width * scale / pixels.width, box.height * scale / pixels.height) <= reach
     }
 
+    static func spans(pixels: CGSize?, width: CGFloat, scale: CGFloat) -> Bool {
+        guard let pixels else { return false }
+        return pixels.width * reach / scale >= width
+    }
+
     static func shown(pixels: CGSize?, box: CGSize, scale: CGFloat) -> CGSize {
         guard let pixels, !fills(pixels: pixels, box: box, scale: scale) else { return box }
         let most = CGSize(width: pixels.width * reach / scale, height: pixels.height * reach / scale)

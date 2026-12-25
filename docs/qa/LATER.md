@@ -76,3 +76,17 @@ Written by the builders as they went. Each line is a small feature to build full
 ## Found by the tests of batch 44 (for build 77)
 - Money goals for a tiny company: a one-person tutoring or car cleaning company with no ads gets about 2 customers a week, some weeks none, yet can be asked for a "Today" money goal (`MissionPaceTests.testEveryDailyMoneyGoalOfAStarterShopIsFinishedWithinSevenPlayedDays` is red because of it). Ask for money only when the company sells most days.
 - `StoreOldSaveTests`: an old café save takes in about 25% more than the figure written down on 24 December. Players lose nothing; find which balance change did it, then decide the figure.
+- Company page: the Team page says "4 customers found it sold out, order more stock" while a manager orders everything and stock shows 7 days left. Find which item was sold out.
+- Supplier page: the header card and the band behind "Buy here" are black on the brown company page.
+- `ScreenShotsTests`: C44, C48, C49, C50, C59, C60 and B13 look for names that the redesign changed; give them the new names.
+- Luxury: 14 pictures (jets, homes, watches among them) are only 384 x 384. Redraw them at 1200 or more so the front piece can fill the whole top as in approved-2026-12-25/phone/maison.jpg.
+- Insurance: a cover that costs under half a pound a week reads "From £0 a week".
+- Profile: company names under the logos are cut at both ends when long.
+- Owner to decide: the daily question for one company waits forever by rule (DayLoopTests.testTheCardWaitsForTheAnswerAndNeverLapses). In a real save one from 6 October still waited in February with an old forecast and no new one came. Suggestion: close it when the day it asks about has passed.
+
+## From the engine run on next-build, 25 Dec evening
+- A shop left on its defaults, with goods ordered by hand, ends its first year about 47% down in Norway and 38% down in Poland, but level in the UK and the US. Tune for build 77.
+- Tests that still expect the old rules: goods arriving by themselves, papers left for the player, five gold packs, Pro yearly, commission-only pay. Rewrite each against the decision it belongs to.
+- Harbour at dusk is for the profile only; the server has no backdrop group for both profile and company. Add one if the company look needs it.
+- Wine ageing in barrels shows no sales in the first weeks (FoodRecipesTests).
+- My home draws a larger house than the building page of the same address.

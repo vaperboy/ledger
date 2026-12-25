@@ -38,6 +38,13 @@ final class LuxuryStyleTests: XCTestCase {
         XCTAssertEqual(LuxuryFit.shown(pixels: CGSize(width: 1200, height: 1700), box: box, scale: 3), box)
     }
 
+    func testTheFrontPieceHasAPictureAsWideAsThePhone() {
+        XCTAssertFalse(LuxuryFit.spans(pixels: CGSize(width: 384, height: 384), width: 402, scale: 3))
+        XCTAssertTrue(LuxuryFit.spans(pixels: CGSize(width: 878, height: 655), width: 402, scale: 3))
+        XCTAssertTrue(LuxuryFit.spans(pixels: CGSize(width: 1000, height: 490), width: 440, scale: 3))
+        XCTAssertFalse(LuxuryFit.spans(pixels: nil, width: 402, scale: 3))
+    }
+
     func testTheCategoryTabsUseShortWords() {
         let tabs: [String] = LuxuryShelf.tabs(["cars", "watches", "art", "yachts", "jets", "homes", "estates"])
         XCTAssertEqual(tabs.map { LuxuryShelf.tabTitle($0, name: $0) }, ["All", "Watches", "Cars", "Art", "Homes", "Yachts", "Jets", "Estates"])

@@ -16,6 +16,9 @@ struct FoundingTotalCard: View {
     var onDetails: () -> Void
     var onPapers: () -> Void
 
+    static let stampRoom: CGFloat = 112
+    static let stampHeight: CGFloat = 76
+
     static func plenty(_ plan: NewCompanyPlan) -> Bool {
         (plan.firstRun?.cashAfter ?? plan.accountsAfter) >= max(1, plan.personalReserve) * 3
     }
@@ -60,6 +63,8 @@ struct FoundingTotalCard: View {
                 Text(what).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
         }
+        .padding(.trailing, signature.isReal ? Self.stampRoom : 0)
+        .frame(minHeight: signature.isReal ? Self.stampHeight : nil, alignment: .topLeading)
     }
 
     @ViewBuilder private var warnings: some View {

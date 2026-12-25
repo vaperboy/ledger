@@ -12,11 +12,33 @@ struct CoachTourHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(.top, band)
-            .background { if band > 0 { MBGround().ignoresSafeArea() } }
+            .background { if band > 0 { CoachBandGround() } }
             .overlayPreferenceValue(CoachAnchorKey.self) { (anchors: [CoachStop: Anchor<CGRect>]) in
                 if let host = popupHost { CoachTourGate(host: host, anchors: anchors, band: $band) }
             }
             .animation(MBMotion.enter, value: band)
+    }
+}
+
+private struct CoachBandGround: View {
+    @Environment(GameStore.self) private var store
+
+    private var page: Color? {
+        let path: [NavRoute] = store.path(for: store.tab)
+        guard let last = path.last else { return nil }
+        if case .newCompany = last { return MBAppLook.city.ground }
+        if let id = last.coloursOf, let e = store.engine, let co = e.state.company(id) {
+            return CompanyLook.of(hue: e.companyStyle(companyID: id).theme, tradeID: co.type).ground
+        }
+        return path.compactMap { (r: NavRoute) -> MBAppLook? in r.look }.last?.ground
+    }
+
+    var body: some View {
+        ZStack {
+            MBGround()
+            if let page { page }
+        }
+        .ignoresSafeArea()
     }
 }
 

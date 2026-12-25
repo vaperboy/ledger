@@ -39,7 +39,7 @@ struct BuildingRebuildPage: View {
         } else if let option = read.rebuild.first(where: { $0.floors == floors }) ?? read.rebuild.last {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 HStack(spacing: MB.Space.s) {
-                    picture(read, floors: read.floors, label: "Now, \(read.floors) floors")
+                    picture(read, floors: read.floors, label: "Now, \(read.floors) \(read.floors == 1 ? "floor" : "floors")")
                     Text("\u{203A}").mbFace(24, 800, MB.brassInk).frame(width: 36, height: 36).background(Circle().fill(MB.brass)).accessibilityHidden(true).dynamicTypeSize(...DynamicTypeSize.xxLarge)
                     picture(read, floors: option.floors, label: "New, \(option.floors) floors")
                 }

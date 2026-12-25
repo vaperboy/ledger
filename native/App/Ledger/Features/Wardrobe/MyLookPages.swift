@@ -79,11 +79,11 @@ struct MyCardPage: View {
             }
             VStack(spacing: 0) {
                 row("Name and emblem", local.shown(e.state.player.name) + ", " + (emblemItem?.title ?? "No emblem"), "wardrobe-name", { route = .name(nil) }) {
-                    MyLookThumb(item: emblemItem)
+                    MyLookThumb(item: emblemItem, empty: .crown)
                 }
                 MBHairline()
                 row("Card picture", pictureItem?.title ?? "Your own rooms", "wardrobe-picture", { route = .stage(.profile, nil) }) {
-                    MyLookThumb(item: pictureItem)
+                    MyLookThumb(item: pictureItem, empty: .home)
                 }
             }
             seen(e, data)
@@ -181,11 +181,14 @@ struct LookSellRow: View {
 
 struct MyLookThumb: View {
     var item: WardrobeItem?
+    var empty: MBIcon? = nil
 
     var body: some View {
         ZStack {
             if let item {
                 WardrobeItemArt(item: item)
+            } else if let empty {
+                MBIconView(empty, size: MB.Icon.l, color: MB.brass)
             } else {
                 Color.clear
             }

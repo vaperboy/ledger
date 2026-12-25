@@ -234,7 +234,8 @@ private struct OutlineBody: View {
     private var phone: some View {
         let pressed = configuration.isPressed
         let filled = kind == .main && isEnabled
-        let shape = RoundedRectangle(cornerRadius: palette.look.radii.button, style: .continuous)
+        let height: CGFloat = size == .large ? MBPhoneGlass.largeButtonHeight : size.height
+        let shape = RoundedRectangle(cornerRadius: Self.corner(palette.look.radii.button, height: height), style: Self.isPill(palette.look.radii.button, height: height) ? .circular : .continuous)
         let color: Color = !isEnabled ? palette.look.inkSoft : (filled ? accent.ink : phoneText)
         return ZStack {
             configuration.label
@@ -251,6 +252,10 @@ private struct OutlineBody: View {
         .overlay { if !filled { shape.strokeBorder(palette.edge, lineWidth: MB.Stroke.hair).allowsHitTesting(false) } }
         .accessibilityValue(loading ? "Working" : "")
     }
+
+    static func isPill(_ radius: CGFloat, height: CGFloat) -> Bool { radius * 2 >= height }
+
+    static func corner(_ radius: CGFloat, height: CGFloat) -> CGFloat { min(radius, height / 2) }
 
     private var phoneText: Color {
         switch kind {

@@ -138,6 +138,11 @@ final class NavStoreTests: XCTestCase {
         XCTAssertTrue(try source("Features/Store/AdGoldBubble.swift").contains("Ad did not finish"))
     }
 
+    func testMyLookShowsTheChosenBackdropBehindTheCharacter() {
+        XCTAssertNotNil(SeasonRewards.item(PlayerLook.equippedBackgroundID()), "My look has a picture behind the character")
+        XCTAssertLessThan(LookFigure.height(400), 400 * AvatarArt.aspect, "The empty top of the picture is cut off")
+    }
+
     func testTheWardrobeAsksForThePageThatHoldsTheThing() {
         XCTAssertEqual(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: .card).route, .stage(.card, nil))
         XCTAssertEqual(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: .background).route, .stage(.home, nil))

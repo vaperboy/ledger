@@ -50,19 +50,35 @@ enum CityHomePictures {
         return Array(alike[first...] + alike[..<first]) + close.dropFirst(alike.count)
     }
 
-    static func turn(style: String?, country: String) -> Int {
-        guard let style else { return 0 }
-        return CityTuning.bundled.styles(country: country).firstIndex { $0.id == style } ?? 0
+    static func worn(listed: String?, built: String?, base: String?) -> String? {
+        if let listed, !listed.isEmpty, listed != base { return listed }
+        return built ?? listed ?? base
     }
 
-    static func turned(_ picks: [Choice], by turn: Int) -> [Choice] {
-        guard !picks.isEmpty else { return [] }
+    static func turn(style: String?, base: String?, country: String) -> Int {
+        let styles: [String] = CityTuning.bundled.styles(country: country).map(\.id)
+        guard let style, let at = styles.firstIndex(of: style) else { return 0 }
+        let from: Int = base.flatMap { styles.firstIndex(of: $0) } ?? 0
+        return (at - from + styles.count) % styles.count
+    }
+
+    static func spare(_ picks: [Choice]) -> [Choice] {
+        guard picks.first?.storeys == 1 else { return [] }
+        let small: [Choice] = [Choice(country: "US", level: 2, storeys: 1), Choice(country: "US", level: 1, storeys: 1), Choice(country: "NO", level: 1, storeys: 1),
+                               Choice(country: "ES", level: 2, storeys: 1), Choice(country: "ES", level: 1, storeys: 1)]
+        let drawn: Set<String> = Set(picks.map { BuildingComposer.homeFamily($0.country) + "\($0.level)" })
+        return small.filter { !drawn.contains(BuildingComposer.homeFamily($0.country) + "\($0.level)") }
+    }
+
+    static func turned(_ found: [Choice], by turn: Int) -> [Choice] {
+        guard !found.isEmpty else { return [] }
+        let picks: [Choice] = turn == 0 ? found : found + spare(found)
         let first: Int = max(turn, 0) % picks.count
         return Array(picks[first...] + picks[..<first])
     }
 
-    static func art(country: String, floorM2: Int, floors: Int, id: String, style: String? = nil, slot: ArtSlot, composer: BuildingComposer) -> ArtShape? {
-        turned(ranked(country: country, floorM2: floorM2, floors: floors, id: id), by: turn(style: style, country: country)).lazy
+    static func art(country: String, floorM2: Int, floors: Int, id: String, style: String? = nil, base: String? = nil, slot: ArtSlot, composer: BuildingComposer) -> ArtShape? {
+        turned(ranked(country: country, floorM2: floorM2, floors: floors, id: id), by: turn(style: style, base: base, country: country)).lazy
             .compactMap { composer.home(country: $0.country, floorM2: sizes[$0.level - 1], side: slot.side) }
             .first { slot.holds($0) }
     }
@@ -84,7 +100,8 @@ enum CityMapPictures {
         guard let composer, read.place.floorM2 > 0 || record != nil else { return nil }
         if read.place.kind == .house, CityHomePictures.isHouse(floorM2: read.place.floorM2, floors: floors),
            var home = CityHomePictures.art(country: country, floorM2: read.place.floorM2, floors: floors, id: read.id,
-                                           style: record.flatMap { engine.buildStyle(of: $0.ref)?.style }, slot: slot, composer: composer) {
+                                           style: CityHomePictures.worn(listed: read.holder?.style, built: record.flatMap { engine.buildStyle(of: $0.ref)?.style }, base: read.place.style),
+                                           base: read.place.style, slot: slot, composer: composer) {
             home.wear = flips[read.id] ?? 0
             return home
         }
@@ -110,7 +127,7 @@ enum CityMapPictures {
         let working: String? = read.place.kind == .warehouse ? "wholesale" : read.place.kind == .farm ? "farm" : nil
         let trade: String? = read.status == .free ? working : read.holder?.trade ?? working
         if working != nil, let trade, let key = composer.set.trades[trade]?.firm, let made = firm(slot: slot, { composer.firm(key, side: $0) }) { return made }
-        let request = BuildingRequest(country: country, style: chosen ?? read.style, floors: floors, floorM2: read.place.floorM2, side: slot.side,
+        let request = BuildingRequest(country: country, style: CityHomePictures.worn(listed: read.holder?.style, built: chosen, base: read.place.style) ?? read.style, floors: floors, floorM2: read.place.floorM2, side: slot.side,
                                       seed: CityHash.text(read.id), tenants: trade.map { [$0] } ?? [], toLet: read.status == .free)
         if composer.company(trade: trade, request: request) != nil {
             let made: ArtShape? = firm(slot: slot) { (side: Int) -> ArtShape? in

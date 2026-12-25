@@ -57,6 +57,9 @@ struct LookChoiceRow: View {
                 .onAppear {
                     if let id = Self.ringedID(items, pickedID: pickedID) { proxy.scrollTo(id, anchor: .center) }
                 }
+                .onChange(of: items.map(\.id)) { (_: [String], now: [String]) in
+                    if let id = Self.ringedID(items, pickedID: pickedID), now.contains(id) { proxy.scrollTo(id, anchor: .center) }
+                }
             }
         } else {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: cards ? 132 : 76), spacing: MB.Space.s, alignment: .top)], spacing: MB.Space.s) {
@@ -113,6 +116,10 @@ struct LookChoiceRow: View {
     @ViewBuilder private func art(_ item: WardrobeItem) -> some View {
         if case .skin(let s) = item.art, s.kind == .bankCard {
             BankCardFace(cardID: s.id, balance: "", digits: "", width: 124)
+        } else if tileWidth != nil, case .outfit(let id) = item.art,
+                  let look = LookKit.item(id).flatMap({ (r: SeasonReward) -> AvatarLook? in Wearing.look(ProfileLocal.shared.avatar, wearing: r) }) {
+            HalfBodyAvatar(look: look, width: 112)
+                .frame(height: 84, alignment: .bottom)
         } else {
             WardrobeItemArt(item: item)
         }

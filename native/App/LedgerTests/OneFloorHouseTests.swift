@@ -20,12 +20,33 @@ final class OneFloorHouseTests: XCTestCase {
             XCTAssertGreaterThan(styles.count, 1, country)
             XCTAssertGreaterThan(picks.count, 1, country)
             let first: [CityHomePictures.Choice] = styles.compactMap {
-                CityHomePictures.turned(picks, by: CityHomePictures.turn(style: $0, country: country)).first
+                CityHomePictures.turned(picks, by: CityHomePictures.turn(style: $0, base: nil, country: country)).first
             }
             XCTAssertEqual(Set(first.map(\.level)).count, min(styles.count, picks.count), country)
-            XCTAssertEqual(CityHomePictures.turned(picks, by: CityHomePictures.turn(style: nil, country: country)), picks)
+            XCTAssertEqual(CityHomePictures.turned(picks, by: CityHomePictures.turn(style: nil, base: nil, country: country)), picks)
             XCTAssertTrue(first.allSatisfy { $0.storeys == 2 }, country)
         }
+    }
+
+    func testAOneFloorHouseLooksDifferentInEveryStyle() {
+        for country in ["NO", "GB", "UK", "US", "ES", "FR"] {
+            let styles: [String] = CityTuning.bundled.styles(country: country).map(\.id)
+            for base in styles {
+                let picks: [CityHomePictures.Choice] = CityHomePictures.ranked(country: country, floorM2: 100, floors: 1, id: "\(country).a.1")
+                let shown: [CityHomePictures.Choice] = styles.compactMap {
+                    CityHomePictures.turned(picks, by: CityHomePictures.turn(style: $0, base: base, country: country)).first
+                }
+                XCTAssertEqual(Set(shown.map { BuildingComposer.homeFamily($0.country) + "\($0.level)" }).count, min(styles.count, 5), "\(country) from \(base)")
+                XCTAssertTrue(shown.allSatisfy { $0.storeys == 1 }, country)
+                XCTAssertEqual(CityHomePictures.turn(style: base, base: base, country: country), 0)
+            }
+        }
+    }
+
+    func testAStyleSavedInTheCityIsTheOneDrawn() {
+        XCTAssertEqual(CityHomePictures.worn(listed: "tudor", built: "georgian", base: "victorian"), "tudor")
+        XCTAssertEqual(CityHomePictures.worn(listed: "victorian", built: "georgian", base: "victorian"), "georgian")
+        XCTAssertEqual(CityHomePictures.worn(listed: nil, built: nil, base: "victorian"), "victorian")
     }
 
     func testAHouseIsNeverDrawnMuchLargerThanItIs() {

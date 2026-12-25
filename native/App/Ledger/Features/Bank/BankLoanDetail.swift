@@ -110,7 +110,7 @@ struct LoanRing: View {
 
     private var picture: ArtSource? {
         if let bought, !bought.isEmpty, let own = ArtAsset.source(ArtAsset.equipment(bought.lowercased())) { return own }
-        return ArtAsset.source("building.trade.bank")
+        return ArtAsset.source("trade.bank")
     }
 
     var body: some View {
@@ -227,6 +227,7 @@ struct LoanDetailSheet: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { footer(s) }
+        .preference(key: MBBarBackingKey.self, value: MBAppLook.bankSheet.ground)
     }
 
     @ViewBuilder private func hero(_ s: LoanDetailSummary) -> some View {
@@ -374,10 +375,10 @@ struct LoanDetailSheet: View {
         }
         HStack(spacing: MB.Space.s) {
             Button("Pay back part") { go(.payPart) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .buttonStyle(MBSecondaryButtonStyle(size: .large))
                 .accessibilityIdentifier("loan-pay-part")
             Button("Pay off early") { go(.payOff) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .buttonStyle(MBSecondaryButtonStyle(size: .large))
                 .accessibilityIdentifier("loan-payoff")
         }
     }
