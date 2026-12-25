@@ -160,7 +160,7 @@ final class EnergyPageReadTests: XCTestCase {
 
     func testAFixedPriceRunsForAYearThenEnds() throws {
         var (e, id) = try engine(trade: "power", weeks: 0)
-        e.setKnob(companyID: id, knob: "hedge", option: 2)
+        _ = e.changeKnob(companyID: id, knob: "hedge", option: 2)
         for _ in 0..<7 { e.nextDay() }
         let left = try XCTUnwrap(e.powerFixedWeeksLeft(companyID: id))
         XCTAssertLessThanOrEqual(left, 52)
