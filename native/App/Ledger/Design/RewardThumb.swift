@@ -665,6 +665,7 @@ struct RewardFacts: View {
 
 struct RewardRevealCard: View {
     var reveal: RewardReveal
+    @Environment(\.popupClose) private var popupClose
     @State private var index: Int = 0
     @State private var direction: CGFloat = 0
     @State private var landed: Bool = false
@@ -719,6 +720,10 @@ struct RewardRevealCard: View {
                     if items.count > 1 { Text("\(at + 1) of \(items.count) rewards").mbText(.caption, color: MB.inkSoft) }
                     Text("It stays yours if you close this.").mbText(.caption, color: MB.inkSoft)
                     RewardUseBar(item: item, links: reveal.links, lock: reveal.lock).frame(maxWidth: 320)
+                    Button("Not now") { popupClose?() }
+                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                        .frame(minHeight: MB.Space.touch)
+                        .accessibilityIdentifier("reward-not-now")
                 }
                 .id(at)
                 .transition(reduceMotion ? .opacity : .asymmetric(

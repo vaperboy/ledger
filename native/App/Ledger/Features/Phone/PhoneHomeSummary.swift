@@ -1,4 +1,5 @@
 import Countries
+import Events
 import GameCore
 import Simulation
 import Businesses
@@ -8,6 +9,7 @@ struct PhoneBillLine: Equatable, Sendable {
     var amount: Double
     var whenText: String
     var isDue: Bool
+    var canPay: Bool = true
 }
 
 struct PhoneMoverLine: Equatable, Sendable {
@@ -15,6 +17,40 @@ struct PhoneMoverLine: Equatable, Sendable {
     var detail: String
     var text: String
     var isGain: Bool
+}
+
+struct PhoneQuestion: Equatable, Sendable {
+    var messageID: Int
+    var face: MBArtKey?
+    var crest: MBArtKey?
+    var sender: String
+    var title: String
+}
+
+enum PhoneHomeWords {
+    private static let numbers: [String] = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+
+    static func number(_ n: Int) -> String { numbers.indices.contains(n) ? numbers[n] : String(n) }
+
+    static func headline(waiting: Int) -> String {
+        if waiting <= 0 { return "All quiet today" }
+        return waiting == 1 ? "1 question needs you" : "\(waiting) questions need you"
+    }
+
+    static func line(waiting: Int, dueToday: Int) -> String {
+        guard waiting > 0 else { return "" }
+        if waiting == 1 { return dueToday > 0 ? "It is due today." : "" }
+        let rest: Int = waiting - 1
+        let others: String = rest == 1 ? "The other one is in the Inbox." : "The other \(number(rest)) are in the Inbox."
+        guard dueToday > 0 else { return others }
+        let first: String = number(dueToday)
+        return first.prefix(1).uppercased() + first.dropFirst() + (dueToday == 1 ? " is due today. " : " are due today. ") + others
+    }
+
+    static func bankNote(now: Double, before: Double?) -> (words: String, isUp: Bool?) {
+        guard let before, abs(now - before) >= 1 else { return ("", nil) }
+        return now > before ? ("up this week", true) : ("down this week", false)
+    }
 }
 
 struct PhoneHomeSummary: ScreenSummary {
@@ -28,15 +64,13 @@ struct PhoneHomeSummary: ScreenSummary {
     var mover: PhoneMoverLine?
     var gates: [PhoneApp: GateVisibility]
     var progress: [PhoneApp: Double]
+    var question: PhoneQuestion?
+    var waiting: Int = 0
+    var dueToday: Int = 0
+    var bankNote: String = ""
+    var bankIsUp: Bool?
 
     static func dayLine(_ day: Int) -> String { "Day \(day + 1) of this week" }
-
-    static func moverDetail(_ kind: MarketMover.Kind, _ detail: String) -> String {
-        switch kind {
-        case .marketShare: return "Your share of customers, " + detail
-        case .investment: return "Your investment, " + detail
-        }
-    }
 
     static func make(_ e: GameEngine) -> PhoneHomeSummary {
         let d = GameCalendar.date(week: e.state.week, dayOffset: e.state.day)
@@ -59,7 +93,9 @@ struct PhoneHomeSummary: ScreenSummary {
 
         let bill: PhoneBillLine? = e.financeOverview().upcoming.first.map { (o) -> PhoneBillLine in
             let when: String = o.daysAway <= 0 ? "today" : (o.daysAway == 1 ? "tomorrow" : "in \(o.daysAway) days")
-            return PhoneBillLine(title: o.title, amount: o.amount, whenText: when, isDue: o.daysAway <= 1)
+            let company: String = o.companyID != 0 ? (e.state.company(o.companyID)?.name ?? "") : ""
+            let title: String = company.isEmpty || o.title.contains(company) ? o.title : o.title + ", " + company
+            return PhoneBillLine(title: title, amount: o.amount, whenText: when, isDue: o.daysAway <= 0, canPay: o.amount <= e.state.accountBalance)
         }
 
         var gates: [PhoneApp: GateVisibility] = [:]
@@ -75,13 +111,27 @@ struct PhoneHomeSummary: ScreenSummary {
             let text: String
             switch m.kind {
             case .marketShare:
-                text = NumberStyle.home.number(m.change * 100, decimals: 1, signed: true) + "%"
+                text = NumberStyle.home.number(m.change * 100, decimals: 1, signed: true) + " points"
             case .investment:
                 text = Figures.percentChange(m.relativeChange, decimals: 1)
             }
             let signed: String = text.hasPrefix("-") ? "\u{2212}" + text.dropFirst() : text
-            mover = PhoneMoverLine(title: m.title, detail: moverDetail(m.kind, m.detail), text: signed, isGain: m.isGain)
+            let detail: String = m.kind == .marketShare ? m.detail.replacingOccurrences(of: " \u{00B7} ", with: " in ") + ", market share" : m.detail
+            mover = PhoneMoverLine(title: m.title, detail: detail, text: signed, isGain: m.isGain)
         }
+
+        let today: Int = e.state.week * 7 + e.state.day
+        let waiting: [Message] = e.needsYou
+        let daysLeft: (Message) -> Int = { (m: Message) -> Int in m.expiresWeek.map { $0 * 7 - today } ?? Int.max }
+        let first: Message? = waiting.min { (a: Message, b: Message) -> Bool in daysLeft(a) < daysLeft(b) }
+        let question: PhoneQuestion? = first.map { (m: Message) -> PhoneQuestion in
+            let company: String = m.companyID != 0 ? (e.state.company(m.companyID)?.name ?? "") : ""
+            let name: String = m.senderName.isEmpty ? company : m.senderName
+            let sender: String = company.isEmpty || name == company ? name : name + ", " + company
+            return PhoneQuestion(messageID: m.id, face: m.inboxFace(e).map { MBArtKey.face($0) }, crest: m.senderCrest(e), sender: sender, title: e.displayText(m.title, companyID: m.companyID))
+        }
+        let before: Double? = e.state.statement.first { $0.week * 7 + $0.day <= today - 7 }?.balanceAfter ?? spark.first
+        let note = PhoneHomeWords.bankNote(now: e.state.accountBalance, before: before)
 
         return PhoneHomeSummary(
             dayTitle: "\(shortDays[d.weekday % 7]) \(d.day) \(shortMonths[d.month % 12])",
@@ -93,7 +143,12 @@ struct PhoneHomeSummary: ScreenSummary {
             bill: bill,
             mover: mover,
             gates: gates,
-            progress: progress
+            progress: progress,
+            question: question,
+            waiting: waiting.count,
+            dueToday: waiting.filter { daysLeft($0) <= 1 }.count,
+            bankNote: note.words,
+            bankIsUp: note.isUp
         )
     }
 }

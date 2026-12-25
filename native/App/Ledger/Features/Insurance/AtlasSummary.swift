@@ -11,6 +11,10 @@ struct AtlasCompany: Equatable, Identifiable, Sendable {
     let others: [OtherCoverRow]
     let alarmsFitted: Bool
     let alarmsCost: Double
+    var logoID = ""
+    var tradeID = ""
+    var hue = ""
+    var badge = ""
 
     var covered: [InsurancePolicyRow] { policies.filter { $0.isOn } }
     var uncovered: [InsurancePolicyRow] { policies.filter { !$0.isOn } }
@@ -60,6 +64,16 @@ struct AtlasSummary: ScreenSummary {
         return "\(weekly) a week for all \(covered <= words.count ? words[covered - 1] : String(covered))"
     }
 
+    static func uncoveredText(_ p: InsurancePolicyRow, _ currency: Currency?) -> String {
+        let cheapest = p.options.map(\.weeklyPremium).min()
+        return uncoveredPrice(cheapest, p.blurb, cheapest.flatMap { currency?.amount($0) })
+    }
+
+    static func uncoveredPrice(_ cheapest: Double?, _ blurb: String, _ text: String?) -> String {
+        guard cheapest != nil, let text else { return "Not covered" }
+        return "Not covered. From \(text) a week. \(blurb)"
+    }
+
     static func renewalText(today: Int, day: Int) -> String {
         let days = max(0, day - today)
         if days == 0 { return "renews today" }
@@ -71,7 +85,9 @@ struct AtlasSummary: ScreenSummary {
         let live: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }
         let companies: [AtlasCompany] = live.compactMap { (c: Company) -> AtlasCompany? in
             guard let o = e.coverageOverview(companyID: c.id) else { return nil }
-            return AtlasCompany(id: c.id, name: c.name, policies: o.policies, others: e.coversNotApplying(companyID: c.id), alarmsFitted: o.alarmsFitted, alarmsCost: o.alarmsCost)
+            return AtlasCompany(id: c.id, name: c.name, policies: o.policies, others: e.coversNotApplying(companyID: c.id), alarmsFitted: o.alarmsFitted, alarmsCost: o.alarmsCost,
+                                logoID: e.companyLogoID(companyID: c.id), tradeID: c.type,
+                                hue: e.companyStyle(companyID: c.id).theme, badge: e.companyStyle(companyID: c.id).badge)
         }
         let cur: Currency = e.homeCurrency
         return AtlasSummary(companies: companies, buildings: e.insuredBuildings, claims: e.insuranceClaims(),

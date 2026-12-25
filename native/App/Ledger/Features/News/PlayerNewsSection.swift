@@ -34,8 +34,6 @@ struct PlayerNewsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            Text("Source: public events from other players. Nothing here comes from a player who keeps their profile private.")
-                .mbText(.caption).fixedSize(horizontal: false, vertical: true)
             worthALook
             filterBar
             content
@@ -166,11 +164,13 @@ struct PlayerNewsSection: View {
         }
     }
 
-    private var footer: some View {
-        var text: String = "Only public events, and friends' events as their privacy allows."
-        if let p = online.pulse { text = "\(p.online) of \(p.players) players are online now. " + text }
-        if !OnlineConfig.useServer { text += " This build uses a stand-in server, so other players are samples." }
-        return Text(text).mbText(.caption).fixedSize(horizontal: false, vertical: true)
+    @ViewBuilder private var footer: some View {
+        if let p = online.pulse {
+            Text("\(p.online) of \(p.players) players are online now.").mbText(.caption).fixedSize(horizontal: false, vertical: true)
+        }
+        if !OnlineConfig.useServer {
+            Text("This build uses a stand-in server, so other players are samples.").mbText(.caption).fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func rebuild(animated: Bool) {

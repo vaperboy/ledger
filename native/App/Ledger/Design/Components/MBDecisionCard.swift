@@ -41,12 +41,12 @@ struct MBDecisionCard: View {
                     if !summary.role.isEmpty { Text(summary.role).mbText(.caption, color: MB.inkSoft) }
                 }
                 Spacer(minLength: MB.Space.s)
-                if summary.hasSenderArt, let lead = Self.sideMark(summary.look.lead) { leadView(lead) }
+                if let lead = summary.trailingMark { leadView(lead) }
             }
             if let caption = summary.look.caption {
                 Text(caption).mbText(.micro, color: MB.inkFaint)
             }
-            Text(summary.question).mbText(.body, color: MB.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+            Text(summary.question).mbText(.body, color: MB.ink).lineLimit(answersFirst ? nil : 3).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("home-decision-question")
             if !answersFirst { factsLine }
             answers
@@ -86,7 +86,7 @@ struct MBDecisionCard: View {
 
     @ViewBuilder private var factsLine: some View {
         if !summary.facts.isEmpty {
-            Text(summary.facts).mbText(.caption, color: MB.inkSoft).lineLimit(answersFirst ? 4 : 3).fixedSize(horizontal: false, vertical: true)
+            Text(summary.facts).mbText(.caption, color: MB.inkSoft).lineLimit(answersFirst ? nil : 3).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("home-decision-facts")
         }
     }
@@ -115,7 +115,7 @@ struct MBDecisionCard: View {
                         Text(refusal).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("home-decision-refusal-\(o.id)")
                     } else if !o.effect.isEmpty {
-                        Text(o.effect).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                        Text(o.effect).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer(minLength: MB.Space.s)
@@ -187,6 +187,14 @@ struct MBDecisionCard: View {
 
     static func signed(_ v: Double, code: String) -> String {
         NumberStyle.home.number(v, signed: true) + "\u{00A0}" + (code.isEmpty ? "USD" : code)
+    }
+}
+
+extension DecisionCardSummary {
+    var trailingMark: MBEventLead? {
+        guard hasSenderArt, let lead = look.lead else { return nil }
+        if case .glyph = lead { return nil }
+        return lead
     }
 }
 

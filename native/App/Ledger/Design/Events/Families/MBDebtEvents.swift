@@ -67,8 +67,12 @@ enum MBDebtEvents {
             } else {
                 content.ring = MBAlarmContent.Ring(fraction: 1.0, label: "4 weeks left")
             }
+            content.costLabel = "You are short"
+            content.rows = sellingOrder
             choices = [bank("Open the bank", .primary, .loans)]
+            if id != 0 { choices.append(MBEventChoice(title: "Open the company", style: .secondary, action: .company(id, nil))) }
         case .forcedSale:
+            content.rows = sellingOrder
             choices = [bank("Open the bank", .primary, .loans), MBEventChoice(title: "Understood", style: .secondary, action: .dismiss)]
         case .yearEndTax:
             choices = [bank("Open the bank", .primary, .loans), bank("Set money aside", .secondary, .statements)]
@@ -89,6 +93,11 @@ enum MBDebtEvents {
         e.alarm = content
         return e
     }
+
+    static let sellingOrder: [MBAlarmContent.Row] = [
+        MBAlarmContent.Row(label: "The bank sells first", value: "Things you do not use"),
+        MBAlarmContent.Row(label: "It sells last", value: "Your businesses")
+    ]
 
     private static func glyph(_ row: EventRow) -> MBIcon {
         switch row {

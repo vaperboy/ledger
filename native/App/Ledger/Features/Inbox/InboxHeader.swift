@@ -39,6 +39,7 @@ struct InboxChip: View {
     let title: String
     var isOn = false
     var identifier: String = ""
+    var logo: MBArtKey? = nil
     let action: () -> Void
 
     var body: some View {
@@ -47,10 +48,18 @@ struct InboxChip: View {
             MBSound.play(.select)
             action()
         } label: {
-            Text(title)
-                .mbText(.buttonS, color: isOn ? MB.brassInk : MB.ink)
+            HStack(spacing: MB.Space.s) {
+                if let logo {
+                    MBArt(logo)
+                        .frame(width: MB.Icon.l, height: MB.Icon.l)
+                        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+                        .accessibilityHidden(true)
+                }
+                Text(title).mbText(.buttonS, color: isOn ? MB.brassInk : MB.ink)
+            }
                 .fixedSize()
                 .padding(.horizontal, MB.Space.l)
+                .padding(.vertical, MB.Space.snug + MB.Space.xs)
                 .frame(minHeight: MB.Space.touch)
                 .background { InboxChipFill(isOn: isOn).padding(.vertical, MB.Space.xs) }
                 .contentShape(Capsule())
@@ -99,26 +108,26 @@ struct InboxChipStrip<Content: View>: View {
 
 struct InboxTitleBar<Actions: View>: View {
     let title: String
-    var titleBelow: Bool = false
+    var centered: Bool = false
     @ViewBuilder var actions: () -> Actions
+    @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: MB.Space.xs) {
-                MBAppBack(color: MB.brass)
-                if !titleBelow { heading.layoutPriority(1) }
-                Spacer(minLength: MB.Space.xs)
-                actions()
-                MBAppTools(place: title)
-            }
-            .mbHeaderRow(inset: MB.Space.l)
-            if titleBelow { heading.padding(.horizontal, MB.Space.stageSide) }
+        HStack(spacing: MB.Space.xs) {
+            MBAppBack(color: MB.brass)
+                .background { if centered { Circle().fill(palette.well) } }
+            if !centered { heading.layoutPriority(1) }
+            Spacer(minLength: MB.Space.xs)
+            actions()
+            if !centered { MBAppTools(place: title) }
         }
+        .overlay { if centered { heading.padding(.horizontal, MB.Space.touch + MB.Space.s) } }
+        .mbHeaderRow(inset: MB.Space.l)
     }
 
     private var heading: some View {
         Text(title)
-            .mbText(titleBelow ? .dashFigure : .screenTitle)
+            .mbText(.screenTitle)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -128,34 +137,106 @@ struct InboxTitleBar<Actions: View>: View {
 
 struct InboxHeader: View {
     @Binding var tab: InboxFilter
+    let headline: String
+    let line: String
     let waiting: Int
-    let unread: Int
-    let searching: Bool
-    let onSearch: () -> Void
-    let onReadAll: () -> Void
+    let isFiltering: Bool
+    let chips: [InboxFilterChip]
+    let onShowAll: () -> Void
+    let onFilter: () -> Void
     let onOptions: () -> Void
 
     @Environment(PhoneTabSelection.self) private var selection
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            InboxTitleBar(title: PhoneApp.inbox.title, titleBelow: true) {
-                InboxTextButton(title: searching ? "Done" : "Search", icon: searching ? .close : .search, action: onSearch)
-                    .accessibilityIdentifier("inbox-search-toggle")
-                InboxTextButton(title: "Read all", icon: .check, action: onReadAll)
-                    .disabled(unread == 0)
-                optionsButton
-            }
-            InboxChipStrip(label: "Inbox filter", selected: "inbox-filter-" + tab.rawValue) {
-                filterChip(.needsYou)
-                filterChip(.people)
-                filterChip(.money)
-                InboxChip(title: PhoneTab.news.title, identifier: "phone-tab-" + PhoneTab.news.title) { selection.tab = .news }
-                filterChip(.all)
-                filterChip(.handled)
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            InboxTitleBar(title: PhoneApp.inbox.title, centered: true) { optionsButton }
+            InboxOverviewLine(headline: headline, line: line)
+                .padding(.horizontal, MB.Space.stageSide)
+            controls
+            if isFiltering && !chips.isEmpty { chipLine }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, MB.Space.s)
+    }
+
+    private var controls: some View {
+        let large: Bool = type.isAccessibilitySize
+        return Group {
+            if large {
+                InboxChipStrip(label: "Inbox filter", selected: "inbox-filter-" + tab.rawValue) {
+                    segments
+                    filterButton
+                }
+            } else {
+                HStack(spacing: MB.Space.s) {
+                    HStack(spacing: 0) { segments }
+                        .frame(maxWidth: .infinity)
+                        .background(Capsule().fill(palette.well))
+                    filterButton
+                }
+                .padding(.horizontal, MB.Space.stageSide)
             }
         }
-        .padding(.bottom, MB.Space.s)
+    }
+
+    @ViewBuilder private var segments: some View {
+        segment(InboxFilter.all.rawValue, on: tab == .all, id: "inbox-filter-" + InboxFilter.all.rawValue) { tab = .all }
+        segment(waiting > 0 ? "\(InboxFilter.needsYou.rawValue) \(waiting)" : InboxFilter.needsYou.rawValue,
+                on: tab == .needsYou, id: "inbox-filter-" + InboxFilter.needsYou.rawValue) { tab = .needsYou }
+        segment(PhoneTab.news.title, on: false, id: "phone-tab-" + PhoneTab.news.title) { selection.tab = .news }
+    }
+
+    private func segment(_ title: String, on: Bool, id: String, action: @escaping () -> Void) -> some View {
+        Button {
+            MBHaptics.play(.select)
+            MBSound.play(.select)
+            withAnimation(MBMotion.pill) { action() }
+        } label: {
+            Text(title)
+                .mbText(.buttonS, color: on ? MB.brassInk : MB.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, MB.Space.s)
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+                .background { if on { Capsule().fill(MBInk(MB.brass)).padding(MB.Space.xs) } }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier(id)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .id(id)
+    }
+
+    private var filterButton: some View {
+        Button {
+            MBHaptics.play(.tick)
+            onFilter()
+        } label: {
+            HStack(spacing: MB.Space.xs) {
+                MBIconView(.settings, size: MB.Icon.s, color: isFiltering ? MB.brass : MB.ink)
+                Text("Filter").mbText(.buttonS, color: isFiltering ? MB.brass : MB.ink).fixedSize()
+            }
+            .padding(.horizontal, MB.Space.m)
+            .frame(minHeight: MB.Space.touch)
+            .background(Capsule().fill(palette.well))
+            .overlay(Capsule().strokeBorder(isFiltering ? palette.look.accent : Color.clear, lineWidth: MB.Stroke.rim))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityValue(isFiltering ? "On" : "")
+        .accessibilityIdentifier("inbox-filter-button")
+    }
+
+    private var chipLine: some View {
+        InboxChipStrip(label: "Filters in use") {
+            ForEach(chips) { (c: InboxFilterChip) in
+                InboxChip(title: c.title + "  \u{00D7}", identifier: "inbox-active-filter", action: c.clear)
+            }
+            InboxTextButton(title: "Show all", action: onShowAll)
+        }
     }
 
     private var optionsButton: some View {
@@ -163,19 +244,18 @@ struct InboxHeader: View {
             MBHaptics.play(.tick)
             onOptions()
         } label: {
-            MBIconView(.settings, size: MB.Icon.l, color: MB.brass)
+            MBIconView(.more, size: MB.Icon.l, color: MB.brass)
                 .frame(width: MB.Space.touch, height: MB.Space.touch)
+                .background(Circle().fill(palette.well))
                 .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
         .accessibilityLabel("Inbox options")
     }
+}
 
-    private func filterChip(_ f: InboxFilter) -> some View {
-        let title: String = f == .needsYou && waiting > 0 ? "\(f.rawValue) \(waiting)" : f.rawValue
-        return InboxChip(title: title, isOn: tab == f, identifier: "inbox-filter-" + f.rawValue) {
-            withAnimation(MBMotion.pill) { tab = f }
-        }
-        .id("inbox-filter-" + f.rawValue)
-    }
+struct InboxFilterChip: Identifiable {
+    let id: String
+    let title: String
+    let clear: () -> Void
 }

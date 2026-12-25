@@ -11,14 +11,14 @@ struct RankBoardList: View {
     var body: some View {
         VStack(spacing: 0) {
             if !around.isEmpty { block(title: "Around you", rows: around, start: 0) }
-            if !lines.isEmpty { block(title: title == "Nearby" ? "Around you" : title, rows: lines, start: around.count) }
+            if !lines.isEmpty { block(title: title, rows: lines, start: around.count) }
         }
         .transition(.opacity)
     }
 
     private func block(title: String, rows: [RankRowLine], start: Int) -> some View {
         VStack(spacing: 0) {
-            RankHeading(title: title)
+            if !title.isEmpty { RankHeading(title: title) }
             ForEach(Array(rows.enumerated()), id: \.element.id) { (i: Int, l: RankRowLine) in
                 linked(l) { RankRow(line: l, tradingResult: tradingResult) }
                     .rankSlide(start + i)
@@ -89,6 +89,7 @@ struct RankRow: View {
                 }
                 words
                 value
+                if let moved = line.moved, moved != 0 { movement(moved) }
             }
         } else {
             HStack(spacing: MB.Space.m) {
@@ -97,15 +98,13 @@ struct RankRow: View {
                 words
                 Spacer(minLength: MB.Space.s)
                 value
+                if let moved = line.moved, moved != 0 { movement(moved) }
             }
         }
     }
 
     private var place: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            number
-            if let moved = line.moved, moved != 0 { movement(moved) }
-        }
+        number
         .frame(minWidth: MB.Space.xxl, alignment: .leading)
     }
 

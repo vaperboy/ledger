@@ -4,9 +4,9 @@ import XCTest
 @MainActor
 final class ClickerCompanyTests: XCTestCase {
     func testADragThatStartsAtTheLeftEdgeBelongsToGoingBack() {
-        XCTAssertTrue(MBEdge.belongsToBack(startX: 4))
-        XCTAssertTrue(MBEdge.belongsToBack(startX: 24))
-        XCTAssertFalse(MBEdge.belongsToBack(startX: 60))
+        XCTAssertTrue(MBScreenEdge.belongsToBack(startX: 4))
+        XCTAssertTrue(MBScreenEdge.belongsToBack(startX: 24))
+        XCTAssertFalse(MBScreenEdge.belongsToBack(startX: 60))
     }
 
     func testJobsAndOffersKeepsTheCompanyColours() {

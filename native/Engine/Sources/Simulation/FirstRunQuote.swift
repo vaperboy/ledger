@@ -46,7 +46,7 @@ public extension GameEngine {
         let lines: [FinanceLine] = [
             FinanceLine(id: "rent", label: "Rent", amount: s.totalWeeklyRent(of: co) * perMonth),
             FinanceLine(id: "running", label: "Running costs", amount: CompanyCosts.fixedOverhead(co, bd, w) * perMonth),
-            FinanceLine(id: "accounting", label: "Filings and bookkeeping", amount: CompanyCosts.filings(co, w) * perMonth),
+            FinanceLine(id: "accounting", label: "Bookkeeping", amount: CompanyCosts.filings(co, w) * perMonth),
             FinanceLine(id: "wages", label: "Wages", amount: context.weeklyPayroll(co, s) * perMonth),
             FinanceLine(id: "premises", label: "Premises payments",
                         amount: s.paymentContracts.filter { $0.companyID == companyID && $0.isOpen }.reduce(0) { $0 + $1.dailyPayment } * Double(MortgageTerms.daysPerMonth)),

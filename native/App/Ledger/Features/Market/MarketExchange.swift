@@ -143,6 +143,10 @@ struct MarketPriceFigure: View {
 enum ExchangeMoves {
     static let shown = 4
 
+    static func shares(_ rows: [ExchangeRow]) -> [ExchangeRow] { rows.filter { $0.kind != "com" } }
+
+    static func materials(_ rows: [ExchangeRow]) -> [ExchangeRow] { rows.filter { $0.kind == "com" } }
+
     static func ranked(_ rows: [ExchangeRow]) -> [ExchangeRow] {
         rows.enumerated().sorted { (a: (offset: Int, element: ExchangeRow), b: (offset: Int, element: ExchangeRow)) -> Bool in
             let x: Double = abs(a.element.change), y: Double = abs(b.element.change)
@@ -176,9 +180,11 @@ struct MarketExchangePage: View {
             }
             VentureExchangeSection(open: open)
             if !(bell?.fills ?? []).isEmpty { fills }
-            if ranked.count > ExchangeMoves.shown {
-                board("Other shares", rows: Array(ranked.dropFirst(ExchangeMoves.shown)), from: ExchangeMoves.shown, s)
-            }
+            let rest: [ExchangeRow] = Array(ranked.dropFirst(ExchangeMoves.shown))
+            let shareRows: [ExchangeRow] = ExchangeMoves.shares(rest)
+            let goodRows: [ExchangeRow] = ExchangeMoves.materials(rest)
+            if !shareRows.isEmpty { board("Other shares", rows: shareRows, from: ExchangeMoves.shown, s) }
+            if !goodRows.isEmpty { board("Raw materials", rows: goodRows, from: ExchangeMoves.shown + shareRows.count, s) }
             if let idx = s.index, s.indexHistory.count >= 2 { indexCard(s, idx) }
             if !s.positions.isEmpty || !s.listed.isEmpty { shares(s) }
         }
@@ -193,7 +199,7 @@ struct MarketExchangePage: View {
     private func hero(_ s: ExchangeBoardSummary) -> some View {
         let waiting: String = s.orders.isEmpty ? "No orders waiting." : (s.orders.count == 1 ? "1 order waiting." : "\(s.orders.count) orders waiting.")
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("Exchange").mbText(.caption, color: MB.inkSoft)
+            Text("Exchange list").mbText(.caption, color: MB.inkSoft)
             Text("\(s.rows.count) listed").mbText(.dashFigure)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -462,7 +468,7 @@ struct ExchangeShareCard: View {
                 }
                 Spacer(minLength: MB.Space.xs)
                 if history.count >= 2, !type.isAccessibilitySize {
-                    MBSparkline(points: history, tone: marketTone(row.change >= 0)).frame(width: 52, height: 24)
+                    MBSparkline(points: history, tone: marketTone(row.change >= 0), tinted: true).frame(width: 52, height: 24)
                 }
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     MarketPriceFigure(value: shownClose, currency: currency, role: .rowFigure)

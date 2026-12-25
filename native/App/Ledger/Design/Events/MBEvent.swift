@@ -117,25 +117,6 @@ struct MBMomentContent: Equatable, Sendable {
     var pages: [MBMomentContent] = []
     var closingList: [String] = []
 
-    var hasReward: Bool { rewardGold != nil || rewardOutfit != nil }
-
-    var isCompact: Bool {
-        if hasReward { return true }
-        if case .words = figure { return true }
-        return false
-    }
-
-    var cardHeight: CGFloat {
-        if !isCompact { return 346 }
-        return wellOffset + 58 + 16
-    }
-
-    var wellOffset: CGFloat {
-        if !isCompact { return 272 }
-        if hasReward { return 274 }
-        return perLine != nil ? 222 : 206
-    }
-
     static func plain(_ e: MBEvent, date: String) -> MBMomentContent {
         let label: String
         switch e.layout {
@@ -177,6 +158,11 @@ struct MBAlarmContent: Equatable, Sendable {
         var no: Double
     }
 
+    struct Row: Equatable, Sendable {
+        var label: String
+        var value: String
+    }
+
     struct Vote: Equatable, Sendable {
         var label: String
         var count: Int
@@ -193,6 +179,7 @@ struct MBAlarmContent: Equatable, Sendable {
     var votes: [Vote] = []
     var seal: String? = nil
     var picture: MBArtKey? = nil
+    var rows: [Row] = []
 }
 
 struct MBTeamStrip: Equatable, Sendable {
