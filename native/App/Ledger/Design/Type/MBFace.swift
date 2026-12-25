@@ -2,6 +2,20 @@ import SwiftUI
 
 enum MBFaceRole { case title, body, figure }
 
+enum MBFaceRamp {
+    static func fitted(_ size: CGFloat) -> CGFloat {
+        switch size {
+        case ..<16: return min(size, MBTextRole.screenTitle.size)
+        case ..<19: return MBTextRole.screenTitle.size
+        case ..<22: return MBTextRole.momentTitle.size
+        case ..<26: return MBTextRole.heroFigure.size
+        case ..<32: return MBTextRole.displayFigure.size
+        case ..<44: return MBTextRole.dashFigure.size
+        default: return MBTextRole.pageFigure.size
+        }
+    }
+}
+
 private struct MBFaceModifier: ViewModifier {
     let size: CGFloat
     let weight: CGFloat
@@ -20,8 +34,9 @@ private struct MBFaceModifier: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content
-            .font(MBFont.custom(size: size, weight: weight, figure: role == .figure, relativeTo: size >= 22 ? .title1 : .subheadline, type: type, family: family))
+        let drawn: CGFloat = MBFaceRamp.fitted(size)
+        return content
+            .font(MBFont.custom(size: drawn, weight: weight, figure: role == .figure, relativeTo: drawn >= 20 ? .title1 : .subheadline, type: type, family: family))
             .foregroundStyle(palette.ink(color, accent))
     }
 }

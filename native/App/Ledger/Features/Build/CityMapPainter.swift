@@ -559,7 +559,31 @@ struct CityMapPainter {
         }
     }
 
+    private func plaque(_ tag: CityMapTag, unit: CGFloat, _ context: CGContext) {
+        let ink = UIColor(cgColor: CityMapTones.colour(CityMapTones.ink))
+        let title = NSAttributedString(string: "STREET OF THE MONTH", attributes: [.font: CityMapType.font(size: 9 * unit, weight: 800), .foregroundColor: ink])
+        let street = NSAttributedString(string: tag.text.components(separatedBy: ": ").last ?? tag.text,
+                                        attributes: [.font: CityMapType.font(size: 15 * unit, weight: 800), .foregroundColor: ink])
+        let wide: CGFloat = max(title.size().width, street.size().width) + 24 * unit
+        let box = CGRect(x: tag.at.x - wide / 2, y: tag.at.y - 74 * unit, width: wide, height: 46 * unit)
+        context.setFillColor(ink.cgColor)
+        context.fill(CGRect(x: tag.at.x - 1.5 * unit, y: box.maxY, width: 3 * unit, height: tag.at.y - box.maxY))
+        context.addPath(CGPath(roundedRect: box, cornerWidth: 8 * unit, cornerHeight: 8 * unit, transform: nil))
+        context.setFillColor(CityMapTones.colour(CityMapTones.lineYellow))
+        context.setStrokeColor(ink.cgColor)
+        context.setLineWidth(1.4 * unit)
+        context.drawPath(using: .fillStroke)
+        UIGraphicsPushContext(context)
+        title.draw(at: CGPoint(x: box.midX - title.size().width / 2, y: box.minY + 8 * unit))
+        street.draw(at: CGPoint(x: box.midX - street.size().width / 2, y: box.minY + 21 * unit))
+        UIGraphicsPopContext()
+    }
+
     private func drawTag(_ tag: CityMapTag, unit: CGFloat, _ context: CGContext) {
+        if tag.tone == .plaque {
+            plaque(tag, unit: unit, context)
+            return
+        }
         let tone: UInt32
         switch tag.tone {
         case .good: tone = CityMapTones.go
@@ -579,7 +603,7 @@ struct CityMapPainter {
         let string = NSAttributedString(string: tag.text, attributes: attributes)
         let extent: CGSize = string.size()
         let box = CGRect(x: tag.at.x - extent.width / 2 - 10 * unit, y: tag.at.y - 58 * unit, width: extent.width + 20 * unit, height: 27 * unit)
-        context.setFillColor(CityMapTones.colour(tag.tone == .plaque ? CityMapTones.lineYellow : CityMapTones.paper))
+        context.setFillColor(CityMapTones.colour(CityMapTones.paper))
         context.addPath(CGPath(roundedRect: box, cornerWidth: box.height / 2, cornerHeight: box.height / 2, transform: nil))
         context.fillPath()
         UIGraphicsPushContext(context)

@@ -481,12 +481,19 @@ public extension GameEngine {
             }
             var richest: [AreaResource: (id: String, yield: Int)] = [:]
             for found in read.places where found.place.area == .countryside {
-                for row in cityLand(found.id, in: read) {
+                for row in cityLand(found.id, seen: view) {
                     if let yield = row.yieldPercent, yield > (richest[row.resource]?.yield ?? 0) { richest[row.resource] = (found.id, yield) }
                 }
             }
             tags += AreaResource.allCases.compactMap { resource in
                 richest[resource].map { CityMapTagRead(placeID: $0.id, text: resource == .fishing ? "Fishing water" : resource.rawValue.capitalized, tone: .resource) }
+            }
+            if let office = headOfficePlaceID(), read.place(office) != nil {
+                tags.append(CityMapTagRead(placeID: office, text: "Head office", tone: .info))
+            }
+            if newPlayerProtection.active {
+                let starters = read.places.filter { $0.place.starter && $0.status == .free }.sorted { ($1.place.footfall, $0.id) < ($0.place.footfall, $1.id) }
+                tags += starters.prefix(6).map { CityMapTagRead(placeID: $0.id, text: "Starter, \(homeCurrency.compact(Double($0.price)))", tone: .good) }
             }
         }
         return tags
@@ -513,7 +520,10 @@ public extension GameEngine {
     }
 
     func cityLand(_ placeID: String, in read: CityMapRead) -> [CityLandRow] {
-        let view = cityAreaView(read)
+        cityLand(placeID, seen: cityAreaView(read))
+    }
+
+    private func cityLand(_ placeID: String, seen view: CityAreaView) -> [CityLandRow] {
         guard let site = view.site(placeID), site.area == CityArea.countryside.rawValue else { return [] }
         let surveyed = state.citySurveyed(placeID) || state.cityRecord(placeID: placeID).map { state.holdings.record($0.ref)?.detail[AreaDetail.surveyed]?.bool == true } == true
         let found = AreaResources.deposits(site, surveyed: surveyed, seed: view.seed)

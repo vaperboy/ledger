@@ -27,6 +27,12 @@ struct CityFace: View {
     }
 }
 
+enum CityVisitWords {
+    static func often(_ visits: Int, morning: Bool) -> String {
+        "\(visits) " + (morning ? (visits == 1 ? "morning" : "mornings") : (visits == 1 ? "visit" : "visits")) + " a week"
+    }
+}
+
 struct CityPersonSummary: ScreenSummary {
     struct Visit: Equatable, Sendable, Identifiable {
         var id: String
@@ -51,9 +57,10 @@ struct CityPersonSummary: ScreenSummary {
         out.line = day.homeAddress.isEmpty ? day.job : "\(day.job), rents a home at \(day.homeAddress)"
         for choice in day.shopping {
             let trade: String = e.data.catalog[choice.shop.trade]?.name.lowercased() ?? choice.shop.trade
-            let title: String = choice.shop.companyID == nil ? "Shops at \(choice.shop.name)" : "Comes to your \(trade)"
             let cafe: Bool = choice.shop.trade == "cafe"
-            out.visits.append(Visit(id: choice.shop.placeID, title: title, note: PeopleTuning.bundled.text(choice.reason), companyID: choice.shop.companyID, icon: cafe ? 1 : 0))
+            let title: String = choice.shop.companyID == nil ? "Shops at \(choice.shop.name)" : cafe ? "Gets coffee at your \(trade)" : "Comes to your \(trade)"
+            let often: String = CityVisitWords.often(choice.visits, morning: cafe || choice.shop.trade == "bakery")
+            out.visits.append(Visit(id: choice.shop.placeID, title: title, note: often + ", " + PeopleTuning.bundled.text(choice.reason).lowercased(), companyID: choice.shop.companyID, icon: cafe ? 1 : 0))
             if out.ownCompany == nil, let company = choice.shop.companyID {
                 out.ownCompany = company
                 out.ownTitle = "Open your \(trade)"

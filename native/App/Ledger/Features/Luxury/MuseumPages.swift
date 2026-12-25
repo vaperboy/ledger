@@ -57,7 +57,7 @@ struct MuseumScene: View {
                         MBIconView(.plus, size: MB.Icon.l, color: LateGameTones.gold)
                         Text("Empty spot").mbText(.caption, color: LateGameTones.gold)
                     }
-                    .frame(width: 130, height: 100)
+                    .frame(minWidth: 130, minHeight: 100)
                     .overlay { RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(LateGameTones.gold, style: StrokeStyle(lineWidth: 2, dash: [6, 4])) }
                     .accessibilityHidden(true)
                 }

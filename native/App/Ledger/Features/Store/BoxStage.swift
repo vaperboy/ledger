@@ -461,7 +461,7 @@ struct BoxStage: View {
             model.cancelAll()
             store.events.endTask("boxStage")
         }
-        .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .card) {
+        .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .page) {
             ShortOfGoldCard(needed: model.again.cost, onPacks: { showShort = false; leave { store.openStoreGold() } })
         }
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in
@@ -577,7 +577,7 @@ struct BoxStage: View {
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0.66), .init(color: .clear, location: 0.94)],
                                      startPoint: .top, endPoint: .bottom))
         } else if reward.kind == .bankCard {
-            let figures: (balance: String, digits: String) = StoreLooks.homeFigures(store.engine)
+            let figures: (balance: String, digits: String) = store.homeCardFigures
             BankCardFace(cardID: reward.id, balance: figures.balance, digits: figures.digits, width: min(figure, 240))
                 .padding(.vertical, MB.Space.xl)
         } else if reward.kind == .screenBackground {

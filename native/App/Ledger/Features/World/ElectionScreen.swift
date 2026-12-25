@@ -143,7 +143,8 @@ struct BallotSlip: View {
             Text(name).mbText(.name)
             Spacer(minLength: 0)
         }
-        .frame(width: 240, height: 96)
+        .frame(minHeight: 96)
+        .frame(maxWidth: 240)
         .mbCard(lift: .flat)
     }
 }

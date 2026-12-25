@@ -62,22 +62,39 @@ struct FoundingMoment: View {
                 ZStack(alignment: .top) {
                     backdrop(s, w: w, h: h, cardMid: cardTop + cardHeight / 2)
                         .opacity(stageOut ? 0 : 1)
-                    MBStatusPill(text: "Founded · " + s.dateText, state: .mark)
+                    if type.isAccessibilitySize {
+                        ScrollView {
+                            VStack(spacing: MB.Space.l) {
+                                tagPill(s)
+                                title(w: w)
+                                card(s, width: w - 52)
+                                copy(s, w: w)
+                            }
+                            .frame(width: w)
+                        }
+                        .safeAreaInset(edge: .bottom) {
+                            continueButton
+                                .padding(.horizontal, MB.Space.stageSide)
+                                .padding(.bottom, MB.Space.stageFoot)
+                        }
                         .padding(.top, tagTop)
-                        .opacity(tagShown && !chromeOut ? 1 : 0)
-                    title(w: w)
-                        .padding(.top, titleTop)
-                    MBGoldDust(layer: .front)
-                        .opacity(chromeOut ? 0 : 1)
-                        .allowsHitTesting(false)
-                    card(s, width: w - 52)
-                        .padding(.top, cardTop)
-                    copy(s, w: w)
-                        .padding(.top, cardTop + cardHeight + 18)
-                    continueButton
-                        .padding(.horizontal, MB.Space.stageSide)
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-                        .padding(.bottom, MB.Space.stageFoot)
+                    } else {
+                        tagPill(s)
+                            .padding(.top, tagTop)
+                        title(w: w)
+                            .padding(.top, titleTop)
+                        MBGoldDust(layer: .front)
+                            .opacity(chromeOut ? 0 : 1)
+                            .allowsHitTesting(false)
+                        card(s, width: w - 52)
+                            .padding(.top, cardTop)
+                        copy(s, w: w)
+                            .padding(.top, cardTop + cardHeight + 18)
+                        continueButton
+                            .padding(.horizontal, MB.Space.stageSide)
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                            .padding(.bottom, MB.Space.stageFoot)
+                    }
                 }
                 .frame(width: w, height: h, alignment: .top)
                 .contentShape(Rectangle())
@@ -129,6 +146,11 @@ struct FoundingMoment: View {
         .accessibilityHidden(true)
     }
 
+    private func tagPill(_ s: Summary) -> some View {
+        MBStatusPill(text: "Founded · " + s.dateText, state: .mark)
+            .opacity(tagShown && !chromeOut ? 1 : 0)
+    }
+
     private func title(w: CGFloat) -> some View {
         Text("Company founded")
             .mbText(.momentTitle)
@@ -142,16 +164,50 @@ struct FoundingMoment: View {
     }
 
     private func card(_ s: Summary, width: CGFloat) -> some View {
-        Color.clear
-            .frame(width: width, height: cardHeight)
-            .mbGlassCard()
-            .overlay(alignment: .top) { dressing(s, width: width) }
+        shell(s, width: width)
+            .overlay(alignment: .top) { if !type.isAccessibilitySize { dressing(s, width: width) } }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cardFrame = $0 }
             .scaleEffect(travelScale)
             .offset(travelOffset)
             .opacity(cardShown && !cardOut ? 1 : 0)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken(s))
+    }
+
+    @ViewBuilder private func shell(_ s: Summary, width: CGFloat) -> some View {
+        if type.isAccessibilitySize {
+            flowing(s)
+                .frame(width: width)
+                .mbGlassCard()
+        } else {
+            Color.clear
+                .frame(width: width, height: cardHeight)
+                .mbGlassCard()
+        }
+    }
+
+    private func flowing(_ s: Summary) -> some View {
+        VStack(spacing: MB.Space.m) {
+            CompanyCrest(art: .file("trade.\(s.tradeID)"), size: .s78, label: s.tradeName)
+            MBSeal(text: "Founded", feel: nil, cue: nil)
+                .opacity(chromeOut ? 0 : 1)
+            Text(s.companyName).mbText(.momentTitle)
+            Text("Start-up cost").mbText(.overline, color: MB.brass)
+            MBRollingFigure(value: s.cost, currency: s.currency, role: .displayFigure, kind: .cost, start: .zero, duration: MBMotion.long)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            VStack(spacing: MB.Space.xs) {
+                Text("Your cash").mbText(.caption, color: MB.inkSoft)
+                MBRollingFigure(value: s.cashAfter, currency: s.currency, role: .smallFigure, kind: .amount, start: .value(s.cashBefore), duration: MBMotion.long)
+                Text(s.cityName).mbText(.caption, color: MB.inkSoft)
+                Text(s.opensLine).mbText(.caption, color: MB.inkSoft)
+            }
+            .padding(MB.Space.m)
+            .frame(maxWidth: .infinity)
+            .mbFixedWell()
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(MB.Space.l)
     }
 
     private func dressing(_ s: Summary, width: CGFloat) -> some View {
@@ -215,7 +271,7 @@ struct FoundingMoment: View {
             }
             .padding(.horizontal, MB.Space.m)
             .frame(width: width - 32)
-        .frame(minHeight: 58)
+            .frame(minHeight: 58)
             .mbFixedWell()
         }
     }
