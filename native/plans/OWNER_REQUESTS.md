@@ -980,3 +980,33 @@ Branch claude/w-o-nav-store (parse check and guards only; app not compiled, test
 - "Show me" on a reward card in a box opening closes the card and the box, then opens the place.
 - An ad that does not load or finish now says so, and one that did not load no longer counts as a decline.
 - The wardrobe keeps the chosen business and sub-tabs while you look at another part.
+
+## 25 Dec: the owner's screenshots of build 75, package founding
+Branch claude/w-o-founding (parse check, guards and the founding engine tests only; app not compiled, app and UI tests not run, in no build).
+- 64 The preview of your business is a picture with the company sign, not flat blocks.
+- 65 "Make it yours" starts with a large picture; name, colour and sign sit below it.
+- 66 A business that starts at home is asked for a company name, not a shop sign.
+- 67 The name shown before you sign is the name the company gets.
+- 68 The bar under the founding steps has the page's colour.
+- 69 The picture uses the empty height of "Make it yours".
+- 70 The colour circles are headed "Colour" and the sign styles "Sign".
+- 71 The preview sign is the real company sign, with a glow for Neon.
+- 72 One title on each step, with "3 of 5".
+- 73 Ready to open: one Small / Standard / All in control and three slim rows (team, extra equipment, opening goods). Minus and plus rows are not built.
+- 74 Each row says what you get and what it costs; a row with nothing to choose is not shown.
+- 75 Every founding step has the same look as the first.
+- 76 No black slab under the buttons.
+- 77 Ready to open starts with a picture of the premises.
+- 78 The line under the money is calm unless money is short.
+- 79 One money figure ("You pay now") with its two parts; "To open" is gone.
+- 80 The opening goods line follows the choice.
+- 81 One title and one card on Ready to open.
+- 82 Every step after the first has the back arrow, and the edge swipe goes back one step.
+- 84 The signature box is on the contract sheet, above the bottom bar.
+- 86 The bottom bar of the sign step has the page's colour.
+- 87 Step 5 is a cream contract with a serif name and a "Sign here" line. The wooden desk needs a picture.
+- 88 One sheet with a smaller figure; premises and how you sell are in "See details".
+- 89 The risks are in "See details"; the sheet warns only when money is short.
+- 90 No second amount that contradicts "You pay now".
+- 91 The monthly figure reads "You pay each month".
+- 92 Monthly wages follow Core team or Full team.
