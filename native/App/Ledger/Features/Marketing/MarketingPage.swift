@@ -380,7 +380,7 @@ struct MarketingPage: View {
             return
         }
         MBHaptics.play(.tick)
-        pending = PendingAction(title: q.title, message: q.message, button: "Stop it", destructive: true, tone: .warning, icon: "megaphone") { stopChannel(r) }
+        pending = PendingAction(title: q.title, message: q.message, button: "Stop it", alwaysAsk: true, tone: .warning, icon: "megaphone") { stopChannel(r) }
     }
 
     private func stopChannel(_ r: MarketingLoad.Row) {
