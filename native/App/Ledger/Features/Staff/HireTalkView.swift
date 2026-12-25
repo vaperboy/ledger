@@ -395,6 +395,7 @@ struct HireTalkHost: View {
                     .accessibilityIdentifier("hire-staff-flat")
             }
         }
+        .mbClearsTabBar { MBGround() }
         .coachAnchor(.hireTalk)
         .onAppear(perform: build)
         .mbSheet(isPresented: $offeringFlat, title: "Your offer", detent: .page) {

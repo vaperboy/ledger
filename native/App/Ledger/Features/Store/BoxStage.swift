@@ -461,7 +461,7 @@ struct BoxStage: View {
             model.cancelAll()
             store.events.endTask("boxStage")
         }
-        .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .card) {
+        .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .page) {
             ShortOfGoldCard(needed: model.again.cost, onPacks: { showShort = false; leave { store.openStoreGold() } })
         }
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in

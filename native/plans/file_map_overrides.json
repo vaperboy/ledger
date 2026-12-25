@@ -305,12 +305,14 @@
     "0061_player_directory.sql",
     "0181_friends_play.sql",
     "0413_social_abuse.sql",
-    "0414_social_text.sql"
+    "0414_social_text.sql",
+    "0451_clubs_for_company_grant.sql"
    ],
    "sqltests": [
     "chat_presence.sql",
     "friends_play.sql",
-    "cheat_social_*.sql"
+    "cheat_social_*.sql",
+    "clubs_for_company.sql"
    ],
    "tours": [
     "FilmTests+Online.swift"

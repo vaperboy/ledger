@@ -39,8 +39,8 @@ struct TradeChoiceCard: View, Equatable {
                         CompanyCrest(art: .file("trade.\(choice.id)"), size: .s44, label: choice.name)
                             .offset(x: MB.Space.l, y: 22)
                     }
-                    .padding(.horizontal, -MB.Space.l)
-                    .padding(.top, -MB.Space.l)
+                    .padding(.horizontal, -MB.Space.card)
+                    .padding(.top, -MB.Space.card)
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(choice.name).mbText(.name, color: MB.ink)
                     MBRollingFigure(value: choice.cost ?? 0, currency: currency, role: .rowFigure, kind: .cost)

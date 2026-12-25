@@ -183,6 +183,10 @@ public struct CityStaffingRead: Equatable, Sendable {
     public var hard: Bool { askPercent > 0 }
 }
 
+extension GameState {
+    static let lostKey = "regularsLost"
+}
+
 public extension GameEngine {
     func cityStaffing(placeID: String) -> CityStaffingRead? {
         guard let view = cityView(ofPlace: placeID), let place = view.place(placeID), place.floorM2 > 0 else { return nil }
@@ -235,15 +239,48 @@ public extension GameEngine {
         return day
     }
 
-    func cityShopRegulars(companyID: Int) -> PeopleRegularsRead? {
+    private func shopCatchments(companyID: Int) -> (placeID: String, catchments: [PeopleCatchment])? {
         guard let record = state.premisesRecord(ofBusiness: companyID), let placeID = state.cityPlaceID(of: record.ref), let view = cityView(ofPlace: placeID) else { return nil }
         let shops = view.shops(state: state, data: data)
         guard shops.contains(where: { $0.placeID == placeID }) else { return nil }
         let homes = view.homes(view.houses.compactMap { house in
             view.map.walkable(house.id, placeID) ? view.map.metres(house.id, placeID).map { (place: house, distance: $0) } : nil
         })
-        return CityShopping.regulars(of: placeID, catchments: homes.map { PeopleCatchment(home: $0, shops: view.reachable(from: $0.placeID, shops: shops)) },
-                                     names: cityNames(ofPlace: placeID))
+        return (placeID, homes.map { PeopleCatchment(home: $0, shops: view.reachable(from: $0.placeID, shops: shops)) })
+    }
+
+    func cityShopRegulars(companyID: Int) -> PeopleRegularsRead? {
+        shopCatchments(companyID: companyID).map { CityShopping.regulars(of: $0.placeID, catchments: $0.catchments, names: cityNames(ofPlace: $0.placeID)) }
+    }
+
+    func daysSinceVisit(companyID: Int, personID: String) -> Int? {
+        let held = state.rest[GameState.lostKey]?[String(companyID)][personID] ?? .null
+        return held.isNull ? nil : max(0, state.week * 7 + state.day - held.int)
+    }
+
+    mutating func noteRegularVisits(companyID: Int) {
+        guard let found = shopCatchments(companyID: companyID) else { return }
+        let names = cityNames(ofPlace: found.placeID)
+        let all = CityShopping.allRegulars(of: found.placeID, catchments: found.catchments, names: names)
+        let today = state.week * 7 + state.day
+        var people = state.rest[GameState.lostKey]?[String(companyID)].object ?? [:]
+        let before = people
+        for id in all.kept { people[id] = nil }
+        for id in all.lost where people[id] == nil { people[id] = .number(Double(today)) }
+        people = people.filter { all.lost.contains($0.key) }
+        guard people != before else { return }
+        let next = people
+        update { s, _, _ in
+            var companies = s.rest[GameState.lostKey]?.object ?? [:]
+            companies[String(companyID)] = next.isEmpty ? nil : .object(next)
+            s.rest[GameState.lostKey] = companies.isEmpty ? nil : .object(companies)
+        }
+    }
+
+    func cityQueueHint(companyID: Int) -> (hour: Int, role: String)? {
+        guard let hours = customerHours(companyID: companyID), let peak = hours.average.indices.max(by: { hours.average[$0] < hours.average[$1] }),
+              hours.average[peak] > 0, let role = recommendedRoles(companyID: companyID).first else { return nil }
+        return (hours.openFrom + peak, role.name.lowercased())
     }
 
     func cityStaffHomeRows(companyID: Int) -> [CityStaffHomeRow] {
