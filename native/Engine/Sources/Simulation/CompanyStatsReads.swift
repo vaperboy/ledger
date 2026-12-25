@@ -50,7 +50,7 @@ public extension GameEngine {
         }.sorted { $0.amount > $1.amount }
         let takings = unbookedTakings(co)
         let revenue = (b["rev"] ?? 0) + takings
-        let profit = PeriodTotals.profit(b) + takings
+        let profit = PeriodTotals.profitAfterTax(b) + takings
         let country = data.countries[co.countryCode]
         let forms = country?.companyForms ?? [:]
         let weekly = context.weeklyCost(co, state)

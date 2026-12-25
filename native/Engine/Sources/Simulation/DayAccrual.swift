@@ -70,7 +70,7 @@ public enum DayAccrual {
 
     public static func profitToday(_ co: Company) -> Double { store(co).days.last ?? 0 }
 
-    static func profit(_ co: Company) -> Double { PeriodTotals.profit(co.activity.total) }
+    static func profit(_ co: Company) -> Double { PeriodTotals.profitAfterTax(co.activity.total) }
 
     static func profitSoFar(_ co: Company) -> Double { profit(co) }
 
@@ -79,7 +79,7 @@ public enum DayAccrual {
     static func profitBeforeWindow(_ co: Company) -> Double {
         let st = store(co)
         if let start = st.dayEnds.first { return start }
-        if st.days.isEmpty { return profit(co) - co.activity.estimatedProfit(.week) }
+        if st.days.isEmpty { return profit(co) - PeriodTotals.profitAfterTax(co.activity.week) }
         return profitSoFar(co) - st.days.suffix(windowDays).reduce(0, +)
     }
 
@@ -105,7 +105,7 @@ public enum DayAccrual {
         let log: JSONValue = co.value(CompanyKey.dayLog)
         let takings: Double = !log["w"].isNull && log["w"].int == GameCalendar.cycle(companyID: co.id, week: week, day: day) ? log["r"].double : 0
         var out: [String: Double] = [:]
-        for key in PeriodTotals.expenseCategories where (total[key] ?? 0) != 0 { out[key] = total[key] }
+        for key in PeriodTotals.expenseCategories + ["tax"] where (total[key] ?? 0) != 0 { out[key] = total[key] }
         out[pointProfit] = profitSoFar(co)
         out[pointSales] = (total["rev"] ?? 0) + max(0, takings - accruedSales(co))
         return out

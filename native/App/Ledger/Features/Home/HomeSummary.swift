@@ -85,8 +85,8 @@ enum HomeProfitRange: String, CaseIterable, Sendable, Identifiable {
     func profit(_ e: GameEngine) -> Double {
         switch self {
         case .week: return e.playerLastSevenDays.estimatedProfit
-        case .month: return e.state.books.profit(.month)
-        case .year: return e.state.books.profit(.year)
+        case .month: return e.playerMonthProfit
+        case .year: return e.playerYearProfit
         }
     }
     var kind: ReportKind {
@@ -272,7 +272,7 @@ struct HomeSummary: Equatable, Sendable {
         var out: [HomeProfitRange: HomeProfitSeries] = [:]
         for range in HomeProfitRange.allCases {
             let current: Double = range.profit(e)
-            let closed: [Double] = e.reports(range.kind).suffix(range.shown - 1).map { (r: PeriodReport) -> Double in r.group.pnl.profitBeforeTax }
+            let closed: [Double] = e.closedProfits(range.kind, count: range.shown - 1)
             let points: [Double] = closed + [current]
             let spoken: String = range.caption + ", " + MBMoneyFormat.parts(current, currency: currency, signed: true, short: false).spoken
                 + (closed.last.map { (p: Double) -> String in ", last " + range.rawValue + " " + MBMoneyFormat.parts(p, currency: currency, signed: true, short: false).spoken } ?? "")
