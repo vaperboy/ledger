@@ -93,6 +93,17 @@ public extension GameEngine {
                             ways: moneyWays(), sellFirst: sellFirst, loans: loans)
     }
 
+    func nextPaymentTrouble() -> MoneyTrouble? {
+        let short = paymentShortfall()
+        guard state.gameOver == nil, short >= 1 else { return nil }
+        let loans: [MoneyLoanEase] = state.loans.compactMap { l in
+            guard case .success(let offer) = loanEaseOffer(loanID: l.id) else { return nil }
+            return MoneyLoanEase(id: l.id, name: l.name, offer: offer)
+        }
+        return MoneyTrouble(shortage: short, weeksLeft: nil, graceWeeks: Banking.graceWeeks, deadlineWeek: nil,
+                            sellingDown: false, lastWeek: false, ways: moneyWays(), sellFirst: [], loans: loans)
+    }
+
     private func moneyWays() -> [MoneyWay] {
         var out: [MoneyWay] = []
         let rules = BuildRules(state: state, data: data)

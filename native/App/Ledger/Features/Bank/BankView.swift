@@ -77,7 +77,7 @@ struct BankLoansTab: View {
             if let s { sheet(s) }
         }
         .navigationDestination(item: $openLoan) { (item: LoanSheetItem) in
-            MBTaskPage(title: "Loan") { LoanDetailSheet(loanID: item.id) }
+            LoanDetailSheet(loanID: item.id)
                 .environment(\.popupClose, { openLoan = nil })
                 .mbPhoneStyle(PhoneApp.bank.look)
         }

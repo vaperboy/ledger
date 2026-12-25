@@ -26,6 +26,7 @@ final class NavGroupHomeUITests: TourCase {
     }
 
     func testBackFromACompanyReturnsToTheCompaniesList() {
+        press(app.buttons["group-more"], "More")
         press(app.buttons["group-companies"], "Companies")
         press(first("group-entity-"), "a company")
         XCTAssertTrue(element("group-tab-Overview").waitForExistence(timeout: 10))
@@ -34,6 +35,7 @@ final class NavGroupHomeUITests: TourCase {
     }
 
     func testBackFromACompanyReturnsToWhoOwnsWhat() {
+        press(app.buttons["group-more"], "More")
         press(app.buttons["group-structure"], "Who owns what")
         press(first("group-entity-"), "a company")
         XCTAssertTrue(element("group-tab-Overview").waitForExistence(timeout: 10))
