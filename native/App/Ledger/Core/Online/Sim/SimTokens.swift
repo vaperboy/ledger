@@ -5,6 +5,7 @@ struct SimTokens: IdentityTokenProvider {
                                          userID: "sim-me", createdAt: Date(timeIntervalSince1970: 1_700_000_000), provider: nil)
 
     func currentUserID() async -> String? { Self.session.userID }
+    func holdsAccount() async -> Bool { true }
     func establish(createIfMissing: Bool) async throws -> SupabaseSession { Self.session }
     func validSession() async throws -> SupabaseSession { Self.session }
     func renewed(rejected: SupabaseSession) async throws -> SupabaseSession { Self.session }

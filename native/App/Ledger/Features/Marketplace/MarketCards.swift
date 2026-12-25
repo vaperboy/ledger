@@ -86,7 +86,7 @@ struct MarketCard: View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Color.clear
                 .aspectRatio(167.0 / 122.0, contentMode: .fit)
-                .overlay { GeometryReader { (geo: GeometryProxy) in BrandPhoto(source: item.photo, size: geo.size, icon: MarketCard.icon(item.category), iconSize: 40) } }
+                .overlay { GeometryReader { (geo: GeometryProxy) in PlaceArtLayer(key: item.place) { BrandPhoto(source: item.photo, size: geo.size, icon: MarketCard.icon(item.category), iconSize: 40) } } }
                 .clipShape(RoundedRectangle(cornerRadius: palette.look.radii.photo, style: .continuous))
                 .overlay(alignment: .topLeading) { badge.padding(MB.Space.s) }
                 .padding(.bottom, MB.Space.snug)

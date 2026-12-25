@@ -197,6 +197,7 @@ public extension GameEngine {
 
     @discardableResult
     mutating func sellWine(_ thingID: String) -> Result<Double, HomeRefusal> {
+        guard !museumShows(thingID) else { return .failure(.refused("It is on show in your museum. Take it down first.")) }
         guard let id = HomeKey.luxuryID(thingID), let x = state.luxuryRecords.first(where: { $0["id"].int == id }), let wine = HomeCatalog.wine(x["k"].string) else { return .failure(.notOwned) }
         let got = jsRound(x["val"].double * (1 - Luxury.sellFee))
         update { s, _, _ in

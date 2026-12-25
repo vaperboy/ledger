@@ -244,6 +244,7 @@ struct PlayerProfileView: View {
                 EmptyView()
             }
             offerButton(p)
+            ProfileLateGameButtons(playerID: playerID, name: p.displayName, companies: p.companies ?? [], isYou: p.relation == .you)
         }
         .environment(\.mbButtonLoading, busy)
         .disabled(busy)

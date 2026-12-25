@@ -99,7 +99,7 @@ struct CompanySetupScreen: View {
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .task(id: store.revision) { build() }
-        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), detent: .fit) {
+        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), detent: .page) {
             if let id = signing { DocumentSignSheet(companyID: company.id, documentID: id) { signing = nil }.presentationBackground(.clear) }
         }
     }

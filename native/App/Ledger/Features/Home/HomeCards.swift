@@ -46,10 +46,10 @@ struct HomeTopBar: View {
                 MBLevelAvatar(look: ProfileLocal.shared.avatar, level: header.level, progress: header.levelProgress)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(header.name).mbText(.name, color: .white).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.6)
-                    Text("Level \(header.level), \(header.dateText)").mbText(.caption, color: .white).lineLimit(type.isAccessibilitySize ? 4 : 1).minimumScaleFactor(0.7)
+                    levelLine
                 }
             }
-            .frame(minHeight: MB.Space.touch)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
@@ -60,12 +60,27 @@ struct HomeTopBar: View {
         .accessibilityIdentifier("home-profile")
     }
 
+    @ViewBuilder private var levelLine: some View {
+        if type.isAccessibilitySize {
+            Text("Level \(header.level), \(header.dateText)").mbText(.caption, color: .white)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                Text("Level \(header.level), \(header.dateText)").mbText(.caption, color: .white).fixedSize()
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Level \(header.level)").mbText(.caption, color: .white)
+                    Text(header.dateText).mbText(.caption, color: .white)
+                }
+                .fixedSize()
+            }
+        }
+    }
+
     @ViewBuilder private var trailing: some View {
         if OnlineLink.shared.quality == .offline || OnlineLink.shared.quality == .reconnecting {
             MBLinkMark()
         }
         FeedbackHeaderButton(place: "Home", model: $feedback)
-        if showsGold { MBGoldPill(id: "home", showsPlus: false) }
+        if showsGold { MBGoldPill(id: "home", showsPlus: false, short: true) }
         round(.edit, "Change background and card", "home-look") {
             WardrobeFocus.shared.part = .appLook
             store.push(.customise)
@@ -171,7 +186,7 @@ struct HomeProfitCard: View {
         let figures: AnyLayout = row(spacing: MB.Space.m)
         return VStack(alignment: .leading, spacing: MB.Space.xxs) {
             head {
-                Text("Profit this " + range.rawValue).mbText(.caption, color: look.soft).lineLimit(2).accessibilityIdentifier("home-profit-title")
+                Text("Profit by " + range.rawValue).mbText(.caption, color: look.soft).lineLimit(2).accessibilityIdentifier("home-profit-title")
                 if !Self.stacks(type) { Spacer(minLength: MB.Space.s) }
                 MBPillToggle(selection: $range, items: HomeProfitRange.allCases, title: { $0.title },
                              identifier: { "profit-range-" + $0.rawValue }, label: "Profit period")
@@ -179,7 +194,7 @@ struct HomeProfitCard: View {
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
             figures {
-                Text(summary.currency.change(series.total))
+                Text(summary.currency.change(series.total) + " this " + range.rawValue)
                     .mbText(.cardFigure, color: look.money(series.total))
                     .contentTransition(.numericText(value: series.total))
                     .lineLimit(1)

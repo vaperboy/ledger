@@ -154,7 +154,7 @@ struct BankAccountScreen: View {
 
     private var shortcuts: [MBShortcut] {
         [MBShortcut(id: "bank-tab-Tax", title: "Pay tax", icon: .document, action: { tab = .tax }),
-         MBShortcut(id: "bank-tab-Loans", title: "Loans", icon: .coin, action: { tab = .loans }),
+         MBShortcut(id: "bank-tab-Loans", title: "Loans", icon: .coinIn, action: { tab = .loans }),
          MBShortcut(id: "bank-tab-Statements", title: "Statements", icon: .stats, action: { tab = .statements }),
          MBShortcut(id: "bank-pay-early", title: "Repay", icon: .arrowRight, action: repay)]
     }

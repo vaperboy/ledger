@@ -1,0 +1,79 @@
+import XCTest
+import GameCore
+import Countries
+import Finance
+import Businesses
+import Property
+import Production
+import PlayerMarket
+@testable import Simulation
+
+final class DeliveryTests: XCTestCase {
+    func testSpeedIsKeptPerSupplierAndNormalIsNotStored() throws {
+        var e = try BuildTestSupport.engine()
+        XCTAssertEqual(DeliveryRules.speed(e.state, sellerID: "a"), .normal)
+        e.setDeliverySpeed(sellerID: "a", .fast)
+        XCTAssertEqual(DeliveryRules.speed(e.state, sellerID: "a"), .fast)
+        XCTAssertEqual(DeliveryRules.speed(e.state, sellerID: "b"), .normal)
+        e.setDeliverySpeed(sellerID: "a", .normal)
+        XCTAssertNil(e.state.rest["dsp"])
+    }
+
+    func testFasterCostsMoreAndCheaperCostsLessAndTakesLonger() {
+        let good = GoodID(rawValue: "flour")
+        let fast = DeliveryRules.feePerUnit(good, price: 100, speed: .fast, imported: true)
+        let cheap = DeliveryRules.feePerUnit(good, price: 100, speed: .cheap, imported: true)
+        XCTAssertGreaterThan(fast, 0)
+        XCTAssertLessThan(cheap, 0)
+        XCTAssertEqual(DeliveryRules.feePerUnit(good, price: 100, speed: .normal, imported: true), 0)
+        XCTAssertEqual(DeliveryRules.feePerUnit(good, price: 100, speed: .fast, imported: false), 0)
+        XCTAssertLessThan(DeliveryRules.days(.fast, imported: true), DeliveryRules.days(.normal, imported: true))
+        XCTAssertLessThan(DeliveryRules.days(.normal, imported: true), DeliveryRules.days(.cheap, imported: true))
+    }
+
+    func testAWarehouseAtTheHarbourMakesImportsCheaperInThatCountry() throws {
+        var e = try BuildTestSupport.engine()
+        let code = e.state.homeCountryCode
+        XCTAssertEqual(DeliveryRules.importFactor(e.state, countryCode: code), 1)
+        let profile = try XCTUnwrap(e.cityProfile())
+        let harbour = try XCTUnwrap(e.cityMap()?.places.first { $0.place.area == .harbour })
+        let ref = BuildTestSupport.addBuilding(&e, kind: .warehouse)
+        e.refreshImportWarehouses()
+        XCTAssertEqual(DeliveryRules.importFactor(e.state, countryCode: code), 1)
+        e.update { s, _, _ in s.setBuildingDetail(ref, BuildingDetail.cityPlace, .string(harbour.place.id)) }
+        e.refreshImportWarehouses()
+        XCTAssertEqual(profile.countryCode, code)
+        XCTAssertLessThan(DeliveryRules.importFactor(e.state, countryCode: code), 1)
+        XCTAssertEqual(e.warehouseReads().first { $0.countryCode == code }?.ownBuildingIDs, [ref.id])
+    }
+
+    func testRentedSpaceGivesTheSameSaving() throws {
+        var e = try BuildTestSupport.engine()
+        e.applyRentedWarehouseSpace(countryCodes: ["UK"])
+        XCTAssertLessThan(DeliveryRules.importFactor(e.state, countryCode: "UK"), 1)
+        e.applyRentedWarehouseSpace(countryCodes: [])
+        XCTAssertEqual(DeliveryRules.importFactor(e.state, countryCode: "UK"), 1)
+    }
+
+    func testImportedFreshGoodsPleaseCustomersLess() throws {
+        var e = try BuildTestSupport.engine()
+        let id = ScenarioTests.start(&e, "cafe")
+        let co = try XCTUnwrap(e.state.company(id))
+        XCTAssertEqual(LocalGoods.qualityChange(e.state, co), 0)
+        e.update { s, _, _ in
+            SupplierBook.put(&s, SupplierContract(id: s.makeID(), companyID: id, good: GoodID(rawValue: "milk"), source: .seller(DeliveryRules.importSeller),
+                                                  sellerName: "Government imports", unitPrice: 1, unitsPerWeek: 5, startWeek: s.week, endWeek: s.week + 13))
+        }
+        XCTAssertLessThan(LocalGoods.qualityChange(e.state, co), 0)
+    }
+
+    func testMovingOwnGoodsBetweenCountriesCostsFreight() throws {
+        var e = try BuildTestSupport.engine()
+        e.update { s, data, _ in
+            let regions = MarketCatalog(state: s, data: data).regions
+            s.addMarketStock(owner: s.playerOwner, good: GoodID(rawValue: "flour"), quantity: 100, unitCost: 10, countryCode: "JP")
+            XCTAssertGreaterThan(s.ownCarriage(good: GoodID(rawValue: "flour"), quantity: 100, to: "UK", regions: regions), 0)
+            XCTAssertEqual(s.ownCarriage(good: GoodID(rawValue: "flour"), quantity: 100, to: "JP", regions: regions), 0)
+        }
+    }
+}
