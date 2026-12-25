@@ -146,3 +146,13 @@ Day pictures use the app clock in New York time (14:45).
 - [identity/12-haptics.jpg](identity/12-haptics.jpg)
 - [identity/13-sounds.jpg](identity/13-sounds.jpg)
 - [identity/14-paintings.jpg](identity/14-paintings.jpg)
+
+## world (testI_WorldAndOnline)
+
+- [world/01-app-world.jpg](world/01-app-world.jpg)
+- [world/02-app-world-countries.jpg](world/02-app-world-countries.jpg)
+- [world/03-app-world-people.jpg](world/03-app-world-people.jpg)
+- [world/08-profile-friends.jpg](world/08-profile-friends.jpg)
+- [world/09-app-auctions.jpg](world/09-app-auctions.jpg)
+- [world/10-app-admin.jpg](world/10-app-admin.jpg)
+- not reached: I04-world-election: the World app did not open; I05-world-president: the World app did not open; I06-world-donate: the World app did not open; I07-world-record: the World app did not open; 
