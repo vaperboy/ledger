@@ -27,6 +27,7 @@ extension GameStore {
         }
         if let seeded = TourWorld.dayEventID(e), !ids.contains(seeded) { ids.append(seeded) }
         decisionQueue = ids.map { (id: Int) -> DecisionPopupItem in .message(id) } + (e.dayOfferArrivedToday ? [.offer] : [])
+        decisionTotal = decisionQueue.count
     }
 
     var shownDecision: DecisionPopupItem? {
@@ -43,6 +44,7 @@ extension GameStore {
         guard engine?.dayOffer != nil else { return }
         decisionQueue.removeAll { (x: DecisionPopupItem) -> Bool in x == .offer }
         decisionQueue.insert(.offer, at: 0)
+        decisionTotal = decisionQueue.count
     }
 
     func postponeDecision(_ item: DecisionPopupItem) {

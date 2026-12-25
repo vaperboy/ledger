@@ -111,9 +111,11 @@ final class GameStore {
     var isAdvancing = false
     var isDayTurning = false
     var dayReport: DayReportSummary?
+    var lastDayReport: DayReportSummary?
     var dayCover: DayCover?
     var awayReport: WelcomeBackSummary?
     var decisionQueue: [DecisionPopupItem] = []
+    var decisionTotal = 0
     @ObservationIgnored var decisionsBefore: Set<Int> = []
     @ObservationIgnored var dayClock: DayClock?
     private(set) var revision: Int = 0
@@ -1321,7 +1323,7 @@ final class GameStore {
         for box in stackBoxes.values where !box.routes.isEmpty { box.routes = [] }
         rootTokens = [:]; appRequest = nil
         dayTaps = DayTapGuard()
-        dailySheet = nil; dayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
+        dailySheet = nil; dayReport = nil; lastDayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
     }
 
     func go(_ action: Suggestion.Action) {

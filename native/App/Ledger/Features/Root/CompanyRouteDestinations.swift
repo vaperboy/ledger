@@ -110,6 +110,7 @@ struct CompanyRouteDestination: View {
             case .homeDesigns: HomesRouteView(route: .designs, done: {})
             case .companyShows(let id): CompanyShowsPage(companyID: id, open: { (place: CompanyShowPlace) in place.open(in: store, companyID: id) })
             case .goldPacks: GoldPacksPage().storeGround()
+            case .homeResults: HomeResultsPage()
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }

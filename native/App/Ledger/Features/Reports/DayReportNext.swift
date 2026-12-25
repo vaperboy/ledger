@@ -18,7 +18,6 @@ struct DayReportNext: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard(lift: .flat)
         }
     }
 

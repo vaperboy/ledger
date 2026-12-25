@@ -9,8 +9,8 @@ struct SeasonClaimRow: Identifiable {
     static func ready(in s: SeasonSummary) -> [SeasonClaimRow] {
         s.nodes.flatMap { (n: TierNode) -> [SeasonClaimRow] in
             var rows: [SeasonClaimRow] = []
-            if let f = n.free, f.state == .ready { rows.append(SeasonClaimRow(id: "free-\(n.id)", title: f.title, track: "Tier \(n.id)", reward: f)) }
-            if let p = n.premium, p.state == .ready { rows.append(SeasonClaimRow(id: "premium-\(n.id)", title: p.title, track: "Tier \(n.id) premium", reward: p)) }
+            if let f = n.free, f.state == .ready { rows.append(SeasonClaimRow(id: "free-\(n.id)", title: f.title, track: "Step \(n.id)", reward: f)) }
+            if let p = n.premium, p.state == .ready { rows.append(SeasonClaimRow(id: "premium-\(n.id)", title: p.title, track: "Step \(n.id) premium", reward: p)) }
             return rows
         }
     }

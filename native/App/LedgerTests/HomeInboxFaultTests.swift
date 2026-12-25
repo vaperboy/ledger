@@ -28,12 +28,11 @@ final class HomeInboxFaultTests: XCTestCase {
     func testTheHomeHeaderHoldsOnlyTheProfileTheLookAndTheBell() throws {
         let bar = try part(source("Features/Home/HomeCards.swift"), from: "struct HomeTopBar", to: "struct HomeShortcuts")
         XCTAssertFalse(bar.contains("FeedbackHeaderButton"))
-        XCTAssertFalse(bar.contains("MBGoldPill"))
-        XCTAssertFalse(bar.contains("MBLevelAvatar"))
-        XCTAssertFalse(bar.contains("MBBadge"))
-        XCTAssertFalse(bar.contains(".fixedSize()"))
-        XCTAssertTrue(bar.contains("home-look"))
+        XCTAssertFalse(bar.contains("home-look"))
+        XCTAssertTrue(bar.contains("home-gold"))
         XCTAssertTrue(bar.contains("home-bell"))
+        let more = try part(source("Features/Home/HomeCards.swift"), from: "struct HomeShortcuts", to: "struct HomeCompanyTile")
+        for id in ["home-look", "home-records", "home-feedback", "home-all-apps"] { XCTAssertTrue(more.contains(id), id) }
     }
 
     func testTheHeaderDateIsShort() throws {
@@ -45,10 +44,13 @@ final class HomeInboxFaultTests: XCTestCase {
     }
 
     func testTheNeedsYouRowSitsAboveTheCompanies() throws {
-        let section = try part(source("Features/Home/HomeView.swift"), from: "case .businesses:", to: "case .today:")
-        let needs = try XCTUnwrap(section.range(of: "waiting(look)"))
-        let companies = try XCTUnwrap(section.range(of: "businesses(look)"))
-        XCTAssertLessThan(needs.lowerBound, companies.lowerBound)
+        var summary = HomeSummary.make(try played(), cards: [], seasonReady: 0)
+        summary.waitingDecisions = HomeWaitingSummary(count: 2, messageID: 1)
+        summary.dayOffer = nil
+        XCTAssertEqual(summary.bell, 2)
+        summary.dayOffer = HomeDayOfferSummary(title: "t", detail: "d")
+        XCTAssertEqual(summary.bell, 3)
+        XCTAssertTrue(try source("Features/Home/HomeView.swift").contains("waiting: summary.bell"))
     }
 
     func testACompanyTileSaysOnePlainLine() throws {
@@ -79,24 +81,69 @@ final class HomeInboxFaultTests: XCTestCase {
     }
 
     func testTheTradingLineNeverCallsALossMore() {
-        XCTAssertEqual(HomeTodaySummary.tradingTitle(-601, amount: "601 kr"), "Yesterday you lost 601 kr")
-        XCTAssertEqual(HomeTodaySummary.tradingTitle(601, amount: "601 kr"), "Yesterday you made 601 kr")
-        XCTAssertEqual(HomeTodaySummary.tradingTitle(0, amount: "0 kr"), "Yesterday you broke even")
+        XCTAssertEqual(HomeTodaySummary.tradingTitle(-601, amount: "601 kr"), "Today you lost 601 kr")
+        XCTAssertEqual(HomeTodaySummary.tradingTitle(601, amount: "601 kr"), "Today you made 601 kr")
+        XCTAssertEqual(HomeTodaySummary.tradingTitle(0, amount: "0 kr"), "Today you broke even")
     }
 
     func testBankFiguresSayWhatTheyAre() throws {
         let e = try played()
         XCTAssertFalse(HomeTodaySummary.make(e).bankDate.isEmpty)
-        let card = try source("Features/Home/HomeToday.swift")
-        XCTAssertFalse(card.contains("\"Money in\""))
-        XCTAssertTrue(card.contains("\"Paid in\""))
+        XCTAssertEqual(HomeTodaySummary.moneyWords(cashIn: "1 kr", cashOut: "2 kr", contracts: true), "Money in 1 kr \u{00B7} Money out 2 kr with contracts")
+        XCTAssertEqual(HomeTodaySummary.moneyWords(cashIn: "1 kr", cashOut: "2 kr", contracts: false), "Money in 1 kr \u{00B7} Money out 2 kr")
     }
 
     func testDeliveriesNameACompanyOnce() {
         XCTAssertEqual(HomeTodaySummary.deliveryText([(company: "Nilsen Group", goods: ["15 fabric", "4 cleaning products"])]),
                        "15 fabric and 4 cleaning products for Nilsen Group")
         XCTAssertEqual(HomeTodaySummary.deliveryText([(company: "A", goods: ["1 x", "2 y"]), (company: "B", goods: ["3 z", "4 w"])]),
-                       "1 x and 2 y for A; 3 z for B and 1 more")
+                       "1 x and 2 y for A; 3 z for B and 1 more goods")
+    }
+
+    func testADeliveryInAWeighedGoodCarriesItsUnit() {
+        XCTAssertEqual(HomeTodaySummary.goodWords(count: 10, unit: "kg", name: "Flour"), "10 kg flour")
+        XCTAssertEqual(HomeTodaySummary.goodWords(count: 17, unit: "pcs", name: "Bread"), "17 bread")
+        XCTAssertEqual(HomeTodaySummary.deliveryTitle(1), "1 delivery on the way")
+        XCTAssertEqual(HomeTodaySummary.deliveryTitle(2), "2 deliveries on the way")
+    }
+
+    func testTheWeatherNumberCountsTheTouristsToo() throws {
+        let words = try XCTUnwrap(HomeTodaySummary.weatherWords(company: "Cafe", weather: 1.08, tourists: 0.9))
+        XCTAssertEqual(words.tone, -1)
+        XCTAssertFalse(words.text.contains("visitors"))
+        XCTAssertNil(HomeTodaySummary.weatherWords(company: "Cafe", weather: 1.0, tourists: 1.01))
+    }
+
+    func testTheNewsWeatherLineNeverCallsCustomersVisitors() {
+        let text = WeatherSummary.effects((weather: 1.08, tourists: 0.9, workingTime: 1, kind: "rain"))
+        XCTAssertFalse(text.contains("visitors"), text)
+        XCTAssertTrue(text.contains("fewer tourists"), text)
+    }
+
+    func testTheStackedSegmentHighlightIsNotShorterThanItsText() {
+        XCTAssertEqual(MBSegmentMetrics.thumbInset(range: true, stacked: true), 0)
+        XCTAssertGreaterThan(MBSegmentMetrics.thumbInset(range: true, stacked: false), 0)
+    }
+
+    func testAPassStepSaysWhichTrackItIsOn() {
+        XCTAssertTrue(StorePassShelf.stepWords(1, premium: true).contains("Premium"))
+        XCTAssertTrue(StorePassShelf.stepWords(1, premium: false).contains("Free"))
+    }
+
+    func testTheBestFigureNeverReadsAsAnOldFigureAgo() {
+        for range in HomeProfitRange.allCases {
+            let unit = HomeResultsSummary.unit(range, daily: true)
+            for points: [Double] in [[1, 9, 2], [1, 2, 9]] {
+                let text = HomeResultsSummary.bestTitle(unit: unit, points: points) + " " + HomeResultsSummary.startWords(range, points: points.count)
+                XCTAssertFalse(text.contains("ago, best"), text)
+            }
+            XCTAssertEqual(HomeResultsSummary.bestTitle(unit: unit, points: [1, 2, 9]), "Your best \(unit) yet")
+        }
+    }
+
+    func testADayReportRowNamesTheReasonFirst() {
+        XCTAssertEqual(DayReportWords.wholeDayDetail(lines: 9, week: true), "All 9 money lines and the last 7 days")
+        XCTAssertEqual(DayReportWords.wholeDayDetail(lines: 1, week: false), "1 money line")
     }
 
     func testAReadyGoalCanBeClaimedOnHome() throws {

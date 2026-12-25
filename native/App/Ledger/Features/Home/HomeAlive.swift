@@ -50,11 +50,7 @@ struct HomeCityCard: View {
     var body: some View {
         let changes: [CityChange] = town.map { (t: CityKey) -> [CityChange] in CityNeighbours.shared.away(t) } ?? []
         VStack(alignment: .leading, spacing: 0) {
-            if !changes.isEmpty {
-                Text("Around town").mbText(.cardTitle, color: look.ink).accessibilityAddTraits(.isHeader)
-                    .padding(.bottom, MB.Space.xs)
-                ForEach(changes) { (change: CityChange) in changeRow(change) }
-            }
+            if let change = changes.first { changeRow(change, more: changes.count - 1) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
@@ -65,9 +61,13 @@ struct HomeCityCard: View {
         }
     }
 
-    private func changeRow(_ change: CityChange) -> some View {
+    static func detail(_ text: String, more: Int) -> String {
+        more <= 0 ? text : text + ". \(more) more in town"
+    }
+
+    private func changeRow(_ change: CityChange, more: Int) -> some View {
         let words: (String, String) = CityNeighbourWords.changeTitle(change, engine: store.engine)
-        return HomeLineRow(icon: .storefront, tint: look.second, title: words.0, detail: words.1, look: look) {
+        return HomeLineRow(icon: .storefront, tint: look.second, title: words.0, detail: Self.detail(words.1, more: more), look: look) {
             guard let town else { return }
             store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: change.placeID))
         }

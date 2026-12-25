@@ -63,7 +63,7 @@ struct HomeFirstGoalCard: View {
                 Text("Done: " + ready.title).mbText(.name, color: MB.gain).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: MB.Space.m) {
                     RewardChip(item: .xp(ready.xp), text: "+\(ready.xp) XP", size: 22, opensPreview: false)
-                    if ready.gold > 0 { RewardChip(item: .gold(ready.gold), text: "+\(ready.gold)", size: 22, opensPreview: false) }
+                    if ready.gold > 0 { RewardChip(item: .gold(ready.gold), text: "+\(ready.gold) gold", size: 22, opensPreview: false) }
                 }
             }
             Spacer(minLength: MB.Space.s)
@@ -112,11 +112,12 @@ struct HomeFirstStepsCard: View {
     private func peek(_ line: FirstSteps.Line) -> some View {
         HStack(spacing: MB.Space.m) {
             GoalLeadWell(icon: line.ready ? .check : .flag, color: line.ready ? MB.gain : MB.brass)
+                .frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(summary.foldedText ?? line.title).mbText(.name).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: MB.Space.m) {
                     RewardChip(item: .xp(line.xp), text: "+\(line.xp) XP", size: 22, opensPreview: false)
-                    if line.gold > 0 { RewardChip(item: .gold(line.gold), text: "+\(line.gold)", size: 22, opensPreview: false) }
+                    if line.gold > 0 { RewardChip(item: .gold(line.gold), text: "+\(line.gold) gold", size: 22, opensPreview: false) }
                 }
             }
             Spacer(minLength: 0)
@@ -162,7 +163,7 @@ struct HomeFirstStepsCard: View {
             if !line.claimed {
                 HStack(spacing: MB.Space.m) {
                     RewardChip(item: .xp(line.xp), text: "+\(line.xp) XP", size: 22, opensPreview: false)
-                    if line.gold > 0 { RewardChip(item: .gold(line.gold), text: "+\(line.gold)", size: 22, opensPreview: false) }
+                    if line.gold > 0 { RewardChip(item: .gold(line.gold), text: "+\(line.gold) gold", size: 22, opensPreview: false) }
                 }
             }
         } action: {

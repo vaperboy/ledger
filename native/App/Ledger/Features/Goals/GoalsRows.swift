@@ -182,7 +182,7 @@ struct MissionRow: View {
         } rewards: {
             HStack(spacing: MB.Space.m) {
                 RewardChip(item: .xp(summary.xp), text: "+\(summary.xp) XP", size: 22, opensPreview: false)
-                if summary.gold > 0 { RewardChip(item: .gold(summary.gold), text: "+\(summary.gold)", size: 22, opensPreview: false) }
+                if summary.gold > 0 { RewardChip(item: .gold(summary.gold), text: "+\(summary.gold) gold", size: 22, opensPreview: false) }
             }
             .reportsGoalFrame(summary.id)
         } action: {

@@ -62,7 +62,7 @@ struct MBRow<Leading: View, Trailing: View>: View {
     }
 
     private var leadingSlot: some View {
-        leading.frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
+        leading.frame(minWidth: MBRowMetrics.slot, minHeight: MBRowMetrics.slot)
     }
 
     @ViewBuilder private var chevronMark: some View {
