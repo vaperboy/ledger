@@ -8,10 +8,11 @@ Checked against the App Review Guidelines on developer.apple.com, 24 December 20
 
 What was checked on 24 December 2026, and what was not:
 
-- App Store search (US): no app called exactly "Magnate: Business Tycoon". Apps with close names exist: "Magnate - board game", "Magnates", "Magnate - Budget Tracker", "TV Magnate", "Scrapyard Magnate". App Store Connect decides whether the name is free.
-- Google Play: a search showed no game called Magnate. This was not an exhaustive check.
-- USPTO (tmsearch.uspto.gov): **a pending application for the word MAGNATE** exists, serial 99884264, Stahr A.I., Inc., filed 14 June 2026, intent to use, classes 9 ("educational software ... financial literacy and investing") and 41 ("online computer games"). Its status was "non-final action mailed". This is close to this game. IDLE MAGNATE is registered for mobile games (7589472, AppQuantum).
-- EUIPO and the Norwegian register: **not checked** (the search service refused automated requests). Search "magnate" in TMview (tmdn.org/tmview), classes 9 and 41.
+- App Store search (Apple's search service, US, `https://itunes.apple.com/search?term=magnate&entity=software&country=us`): no app called exactly "Magnate: Business Tycoon". Close names: [Magnate - board game](https://apps.apple.com/us/app/magnate-board-game/id6447988118), [Magnates](https://apps.apple.com/us/app/magnates/id6757449681), [Magnate - Budget Tracker](https://apps.apple.com/us/app/magnate-budget-tracker/id1555724052), [TV Magnate](https://apps.apple.com/us/app/tv-magnate/id624499225), [Scrapyard Magnate](https://apps.apple.com/us/app/scrapyard-magnate-simulation/id6499314112), and a shopping app called exactly [Magnate](https://apps.apple.com/us/app/magnate/id6504511217). App Store Connect decides whether the name is free.
+- Google Play: a web search and one Play search page showed no game called exactly Magnate. Not an exhaustive check.
+- Other stores: [Business Magnate](https://store.steampowered.com/app/950990) is a business simulation on Steam.
+- USPTO (word search on [tmsearch.uspto.gov](https://tmsearch.uspto.gov), record dated 3 October 2026): **a pending application for the word MAGNATE** exists, [serial 99884264](https://tsdr.uspto.gov/#caseNumber=99884264&caseType=SERIAL_NO&searchType=statusSearch), Stahr A.I., Inc., filed 14 June 2026, intent to use, classes 9 ("educational software ... financial literacy and investing") and 41 ("online computer games"). Status: "non-final action mailed". This is close to this game. IDLE MAGNATE is registered for game software ([registration 7589472](https://tsdr.uspto.gov/#caseNumber=97391390&caseType=SERIAL_NO&searchType=statusSearch), AppQuantum).
+- EUIPO and the Norwegian register: **not checked** (the search service refused automated requests). Search "magnate" in [TMview](https://www.tmdn.org/tmview/), classes 9 and 41.
 - This is not legal advice. Ask a trademark lawyer before launch, because the pending application could lead to a complaint.
 
 Subtitle (30): `Build a company, run a city`
@@ -228,7 +229,7 @@ Check captions 3 and the description numbers again if the trade or country lists
 ## 10. Open risks and server work
 
 Risks:
-- Guest mode answers guideline 5.1.1(v), but only in a build that contains it (branch w-b-guest). Do not submit a build without it, or use the old sign-in text. Plans are not used up, and Apple can ask that they can be bought without an account; the review note gives the reason.
+- Guest mode answers guideline 5.1.1(v). It is merged but not yet compiled or tried on a phone: before submitting, delete the app, install the build and follow the review note as written. If the build has no guest mode, the SIGN IN note is wrong. Plans are not used up, and Apple can ask that they can be bought without an account; the review note gives the reason.
 - The pending USPTO application for MAGNATE (see Name).
 - The time to level 2 comes from the rules (first goal gives 60 XP, level 2 needs 50). It has not been timed on a device.
 - The privacy manifest says `NSPrivacyTracking` false and lists no tracking domains. Google's SDK declares Device ID tracking in its own manifest and publishes no tracking domains, and a listed domain is blocked for players who refuse tracking. Apple's text also reads "your app or third-party SDK uses data for tracking", so Apple could ask for the other choice; then set it to true and list the ad domain.
