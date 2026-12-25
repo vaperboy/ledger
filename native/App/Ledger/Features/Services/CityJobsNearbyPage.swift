@@ -44,9 +44,11 @@ struct CityJobsNearbyPage: View {
             areas(company, streets)
             CityServiceHeading(title: "Jobs near you", trailing: "\(jobs.count) open")
             if jobs.isEmpty { CityServiceNote(text: "No open jobs for you right now. New ones appear as buildings need service.") }
+            let map: CityNeighbourhood? = store.cityMapSummary(key)?.read?.neighbourhood()
             VStack(spacing: 0) {
                 ForEach(Array(jobs.enumerated()), id: \.element.id) { (index: Int, job: CityServiceJob) in
-                    row(index + 1, job, streets: streets, engine: engine)
+                    let minutes: Int? = map.flatMap { CityServiceReads.minutesAway(placeID: job.placeID, company: company, engine: engine, map: $0) }
+                    row(index + 1, job, streets: streets, minutes: minutes, engine: engine)
                     if open == job.id { CityJobBid(job: job, onSent: { open = nil }) }
                     MBHairline()
                 }
@@ -79,7 +81,7 @@ struct CityJobsNearbyPage: View {
         }
     }
 
-    private func row(_ number: Int, _ job: CityServiceJob, streets: [CityServiceStreetRead], engine: GameEngine) -> some View {
+    private func row(_ number: Int, _ job: CityServiceJob, streets: [CityServiceStreetRead], minutes: Int?, engine: GameEngine) -> some View {
         let yours: Bool = streets.contains { $0.mine && $0.street == CityServiceText.street(job.address) }
         let area: String = CityArea(rawValue: job.area)?.name() ?? ""
         return Button {
@@ -90,7 +92,8 @@ struct CityJobsNearbyPage: View {
                 Text("\(number)").mbText(.smallFigure, color: MB.brass).frame(width: 26, height: 26).background(Circle().fill(MB.well))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(job.address).mbText(.name, color: MB.ink).lineLimit(2)
-                    Text(job.government ? "Town hall, first offer wins" : yours ? "Your street" : area).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    let place: String = job.government ? "Town hall, first offer wins" : yours ? "Your street" : area
+                    Text(minutes.map { "\(place), \($0) min away" } ?? place).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                 }
                 Spacer(minLength: MB.Space.s)
                 VStack(alignment: .trailing, spacing: 0) {
@@ -202,6 +205,7 @@ struct CityJobBid: View {
 
 struct CityJobMapCard: View {
     var job: CityServiceJob
+    var map: CityNeighbourhood
     var close: () -> Void
     @Environment(GameStore.self) private var store
 
@@ -228,6 +232,9 @@ struct CityJobMapCard: View {
                 HStack(alignment: .top, spacing: MB.Space.m) {
                     CityServiceFigure(value: CityServiceText.money(job.market, engine), label: "price offered")
                     CityServiceFigure(value: CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())), label: "left of 3 days")
+                    if !mine, let minutes = minutesAway(engine) {
+                        CityServiceFigure(value: "\(minutes) min", label: "away from you")
+                    }
                 }
             }
             if mine {
@@ -240,5 +247,10 @@ struct CityJobMapCard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("city-job-card")
+    }
+
+    private func minutesAway(_ engine: GameEngine) -> Int? {
+        let able: [Company] = engine.state.companies.filter { $0.status == .open && job.trades.contains($0.type) }
+        return able.compactMap { CityServiceReads.minutesAway(placeID: job.placeID, company: $0, engine: engine, map: map) }.min()
     }
 }
