@@ -135,7 +135,7 @@ public enum CompanySetup {
     @discardableResult
     static func addLeasedVehicle(_ s: inout GameState, companyIndex i: Int, _ e: EquipmentSpec, model: String, modelName: String, price: Double, data: GameData) -> Bool {
         let currency = World(state: s, data: data).currency(s.companies[i])
-        let record = vehicleRecord(&s, e, model: model, modelName: modelName, price: price, leaseMonthly: jsRound(price * 0.0215), data: data, currency: currency)
+        let record = vehicleRecord(&s, e, model: model, modelName: modelName, price: price, leaseMonthly: MachineLeases.monthly(price: price, isVehicle: true), data: data, currency: currency)
         s.setVehicles(s.vehicles(of: s.companies[i].id) + [record], for: s.companies[i].id)
         return true
     }
