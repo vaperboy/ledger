@@ -54,7 +54,7 @@ public enum GroupChain {
         var carriage = 0.0
         for entry in s.playerLots(of: good, countryCode: code) where remaining >= 1 {
             let lot = entry.lot
-            guard let makerID = lot.makerID, makerIDs.contains(makerID), entry.warehouse != warehouseID, let maker = s.company(makerID),
+            guard let makerID = lot.makerID, makerIDs.contains(makerID), warehouseID == GameState.yardID || entry.warehouse != warehouseID, let maker = s.company(makerID),
                   var detail = s.holdings.record(lot.assetRef)?.detail else { continue }
             let amount = min(lot.quantity, remaining)
             guard amount > 0.000001 else { continue }

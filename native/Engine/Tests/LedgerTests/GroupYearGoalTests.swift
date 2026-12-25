@@ -7,8 +7,13 @@ import Finance
 final class GroupYearGoalTests: XCTestCase {
     private func group() throws -> GameEngine {
         var e = try ScenarioTests.engine("UK", seed: 11)
-        for _ in 0..<2 { XCTAssertGreaterThan(ScenarioTests.start(&e, "cafe"), 0) }
+        open(&e, cafes: 2)
         return e
+    }
+
+    private func open(_ e: inout GameEngine, cafes: Int) {
+        for _ in 0..<cafes { XCTAssertGreaterThan(ScenarioTests.start(&e, "cafe"), 0) }
+        e.update { s, _, _ in for i in s.companies.indices { s.companies[i].status = .open } }
     }
 
     func testTwoOrThreeGoalsCanBePickedOnceAYear() throws {
@@ -24,7 +29,7 @@ final class GroupYearGoalTests: XCTestCase {
     func testAReachedGoalLiftsEveryGoodNameAndUnlocksAMark() throws {
         var e = try group()
         XCTAssertTrue(e.setYearGoals([.grow, .country]))
-        for _ in 0..<2 { XCTAssertGreaterThan(ScenarioTests.start(&e, "cafe"), 0) }
+        open(&e, cafes: 2)
         let before = e.state.companies.map(\.reputation)
         e.closeYearGoals()
         let result = try XCTUnwrap(e.groupYearGoals().result)

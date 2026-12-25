@@ -9,6 +9,7 @@ final class GroupOfficeTests: XCTestCase {
     private func group(_ count: Int) throws -> GameEngine {
         var e = try ScenarioTests.engine("UK", seed: 11)
         for _ in 0..<count { XCTAssertGreaterThan(ScenarioTests.start(&e, "cafe"), 0) }
+        e.update { s, _, _ in for i in s.companies.indices { s.companies[i].status = .open } }
         return e
     }
 
