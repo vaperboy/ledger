@@ -167,6 +167,34 @@ final class DayTurnTests: XCTestCase {
         XCTAssertEqual(absoluteDay(s), day + 1)
     }
 
+    func testClosingTheDayReportTwiceDoesItOnce() async {
+        let s = await quietStore()
+        s.nextDay()
+        await finishTurn(s)
+        XCTAssertNotNil(s.dayReport)
+        s.finishDayReport()
+        s.selectTab(.build)
+        s.finishDayReport()
+        XCTAssertEqual(s.tab, .build)
+        XCTAssertFalse(s.isDayTurning)
+        XCTAssertNil(s.dayCover)
+    }
+
+    func testEveryPhaseOfTheDayIsEnteredOnceAndInOrder() {
+        let turn = MBDayTurn()
+        XCTAssertFalse(turn.enter(.posting))
+        XCTAssertFalse(turn.enter(.dawn))
+        XCTAssertTrue(turn.enter(.dusk))
+        XCTAssertFalse(turn.enter(.dusk))
+        XCTAssertTrue(turn.enter(.posting))
+        XCTAssertFalse(turn.enter(.dusk))
+        XCTAssertFalse(turn.enter(.posting))
+        XCTAssertTrue(turn.enter(.dawn))
+        XCTAssertFalse(turn.enter(.posting))
+        XCTAssertTrue(turn.enter(.idle))
+        XCTAssertFalse(turn.enter(.idle))
+    }
+
     func testTapsAreShutForAMomentAfterAClose() {
         var taps = DayTapGuard()
         let now = Date()

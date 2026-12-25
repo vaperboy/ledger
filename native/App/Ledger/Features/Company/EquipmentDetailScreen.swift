@@ -220,7 +220,7 @@ struct EquipmentDetailScreen: View {
     private var after: some View {
         VStack(spacing: MB.Space.l) {
             MBRingGauge(value: result.condition, label: "Condition", tone: .gain, size: .s64, centre: Figures.percent(result.condition, decimals: 0))
-            Text(result.condition >= 0.95 ? "Good as new" : "Serviced").mbText(.screenTitle).accessibilityAddTraits(.isHeader)
+            Text(result.condition >= 0.95 ? "Good as new" : "Serviced").mbText(.pageTitle).accessibilityAddTraits(.isHeader)
             Text(summary?.name ?? "").mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
             Text(EquipmentDetailSummary.span(weeks: result.weeks)).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
                 .accessibilityIdentifier("equipment-next-service")
@@ -283,7 +283,7 @@ struct EquipmentDetailScreen: View {
                 .overlay {
                     if sold { MBSeal(text: "Sold", cue: nil).transition(.scale(scale: 1.6).combined(with: .opacity)) }
                 }
-            Text(f.name).mbText(.screenTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            Text(f.name).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             MBStatusPill(text: f.status, state: f.state)
             HStack(alignment: .bottom, spacing: MB.Space.m) {
                 MBHeroFigure(label: "Value now", amount: f.value, currency: f.currency)

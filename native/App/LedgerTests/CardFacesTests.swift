@@ -1,5 +1,6 @@
 import XCTest
 import Businesses
+import Simulation
 @testable import Ledger
 
 @MainActor
@@ -9,6 +10,12 @@ final class CardFacesTests: XCTestCase {
 
     private func reads(_ ink: UInt32, _ back: UInt32, _ what: String) {
         XCTAssertGreaterThanOrEqual(LookContrast.ratio(ink, back), LookContrast.reading, what)
+    }
+
+    func testEveryCardThumbnailHasAPicture() {
+        for def in CardCatalog.everything {
+            XCTAssertNotNil(CardThumb.art(def), def.id)
+        }
     }
 
     func testEveryCompanyColourReadsOnItsOwnPage() {

@@ -1,5 +1,6 @@
 import XCTest
 import Simulation
+import GameCore
 @testable import Ledger
 
 final class CoachDirectorTests: XCTestCase {
@@ -49,7 +50,7 @@ final class CoachDirectorTests: XCTestCase {
         let sights: [CoachStop: CoachSight] = [.back: .seen(rect), .tabItem("company"): .seen(rect)]
         let found = cue(.setPrice, sights, idle: CoachTiming.lost)
         XCTAssertEqual(found?.stop, .back)
-        XCTAssertEqual(found?.text, "Tap Back.")
+        XCTAssertEqual(found?.text, "Go back. Tap the arrow at the top.")
     }
 
     func testAPageWithNoWayOutOffersLater() {
@@ -103,6 +104,63 @@ final class CoachDirectorTests: XCTestCase {
                 XCTAssertTrue(lit.intersection(bubble).isNull || lit.intersection(bubble).height < 1 || y > 330, "\(y) \(height) \(lit) \(bubble)")
             }
         }
+    }
+
+    func testTheNextStepWaitsWhileAPageCoversItsTarget() {
+        let deeper: [CoachStop: CoachSight] = [.back: .seen(rect)]
+        XCTAssertNil(cue(.nextDay, deeper, idle: 0))
+        let found = cue(.nextDay, deeper, idle: CoachTiming.lost)
+        XCTAssertEqual(found?.kind, .wayOut)
+        XCTAssertEqual(found?.stop, .back)
+        XCTAssertEqual(found?.help, .arrow)
+    }
+
+    func testTheStepReturnsOnceThePageIsClosed() {
+        XCTAssertEqual(cue(.nextDay, [.nextDay: .seen(rect)])?.stop, .nextDay)
+        XCTAssertEqual(cue(.nextDay, [.nextDay: .seen(rect)])?.kind, .point)
+    }
+
+    func testAPageSheetAsksToGoBackWithAnArrow() {
+        let found = cue(.nextDay, [.sheetBack: .seen(rect)], blockers: [.sheet], idle: CoachTiming.lost)
+        XCTAssertEqual(found?.stop, .sheetBack)
+        XCTAssertEqual(found?.text, "Go back. Tap the arrow at the top.")
+        XCTAssertEqual(found?.help, .arrow)
+    }
+
+    func testAStopOfEightSecondsStartsThePulse() {
+        XCTAssertEqual(CoachTiming.ring, 8)
+        XCTAssertEqual(cue(.nextDay, [.nextDay: .seen(rect)], idle: 7)?.help, .glow)
+        XCTAssertEqual(cue(.nextDay, [.nextDay: .seen(rect)], idle: 8)?.help, .ring)
+    }
+
+    func testEveryFoundingPageHasItsOwnStep() {
+        let pages: [CoachStop] = [.startBusiness, .tradeList, .tradeOpen, .foundContinue, .foundPlace, .foundLook, .foundReady, .foundSign, .foundPay]
+        let words: [String] = pages.compactMap { (p: CoachStop) -> String? in cue(.signCompany, [p: .seen(rect)])?.text }
+        XCTAssertEqual(words.count, pages.count)
+        XCTAssertEqual(Set(words).count, pages.count)
+        XCTAssertEqual(script.marks(.chooseTrade), script.marks(.signCompany))
+    }
+
+    func testSigningIsAskedUntilFoundIsReady() {
+        XCTAssertEqual(cue(.signCompany, [.foundSign: .seen(rect), .foundPay: .seen(rect.offsetBy(dx: 0, dy: 100))])?.stop, .foundPay)
+        XCTAssertEqual(cue(.signCompany, [.foundSign: .seen(rect)])?.stop, .foundSign)
+    }
+
+    func testASavedStepSurvivesARestart() throws {
+        var engine = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5, story: .fresh, tradeID: "cafe", tutorial: true)
+        engine.tutorialAdvance(from: .setPrice)
+        let step = try XCTUnwrap(engine.tutorialStep)
+        let saved: Data = try JSONEncoder().encode(engine.state)
+        XCTAssertEqual(Tutorial.step(try JSONDecoder().decode(GameState.self, from: saved)), step)
+    }
+
+    func testSkipEndsTheTutorialForGood() throws {
+        var engine = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5, story: .fresh, tradeID: "cafe", tutorial: true)
+        XCTAssertNotNil(engine.tutorialStep)
+        engine.tutorialFinish()
+        XCTAssertNil(engine.tutorialStep)
+        let saved: Data = try JSONEncoder().encode(engine.state)
+        XCTAssertNil(Tutorial.step(try JSONDecoder().decode(GameState.self, from: saved)))
     }
 
     func testEveryStepHasWordsAChildCanRead() {

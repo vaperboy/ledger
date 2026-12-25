@@ -24,6 +24,7 @@ struct CityMapView: View {
     @State private var opened = false
     @State private var headerHeight: CGFloat = 0
     @Environment(GameStore.self) private var store
+    @Environment(\.mbTabActive) private var tabActive
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var filter: CityMapFilter = .all
     @State private var layer: CityLayer?
@@ -38,7 +39,7 @@ struct CityMapView: View {
 
     var body: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
-        let held: CityMapSummary? = store.cityMapSummary(key)
+        let held: CityMapSummary? = store.cityMapSummary(key, live: tabActive)
         let job: CitySceneJob? = held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour, layer: layer) }
         let vans: [CityVan] = showsVans && !listed ? onTheRoad(hour: hour) : []
         ZStack(alignment: .top) {

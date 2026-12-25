@@ -127,31 +127,34 @@ struct MuseumPage: View {
     private func content(_ read: MuseumRead) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             MBSegmented(selection: $tab, items: MuseumRoomTab.allCases, title: { (t: MuseumRoomTab) -> String in t.title }, style: .tabs, label: "Room")
-            switch tab {
-            case .gallery:
-                if read.pieces.isEmpty {
-                    MBEmptyState.nothingYet(title: "Nothing on the wall yet")
-                } else {
-                    MuseumScene(things: read.pieces.map { (t: HomeThing) -> MuseumItem in
-                        MuseumItem(id: t.id, title: t.title, source: HomePictures.thing(t), framed: t.kind == .art)
-                    })
-                }
-            case .garage:
-                if read.cars.isEmpty {
-                    MBEmptyState.nothingYet(title: "No cars parked at this home")
-                } else {
-                    ForEach(Array(read.cars.enumerated()), id: \.offset) { (_: Int, title: String) in
-                        MBRow(title: title, subtitle: "In the garage")
-                        MBHairline()
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                switch tab {
+                case .gallery:
+                    if read.pieces.isEmpty {
+                        MBEmptyState.nothingYet(title: "Nothing on the wall yet")
+                    } else {
+                        MuseumScene(things: read.pieces.map { (t: HomeThing) -> MuseumItem in
+                            MuseumItem(id: t.id, title: t.title, source: HomePictures.thing(t), framed: t.kind == .art)
+                        })
+                    }
+                case .garage:
+                    if read.cars.isEmpty {
+                        MBEmptyState.nothingYet(title: "No cars parked at this home")
+                    } else {
+                        ForEach(Array(read.cars.enumerated()), id: \.offset) { (_: Int, title: String) in
+                            MBRow(title: title, subtitle: "In the garage")
+                            MBHairline()
+                        }
+                    }
+                case .trophies:
+                    if read.trophies.isEmpty { MBEmptyState.nothingYet(title: "No trophies yet") }
+                    ForEach(read.trophies) { (t: MuseumTrophy) in
+                        MBChoiceRow(title: t.name, subtitle: t.shown ? "On show" : "In the cabinet", selected: t.shown) { toggle(t) }
+                            .accessibilityIdentifier("museum-trophy-\(t.id)")
                     }
                 }
-            case .trophies:
-                if read.trophies.isEmpty { MBEmptyState.nothingYet(title: "No trophies yet") }
-                ForEach(read.trophies) { (t: MuseumTrophy) in
-                    MBChoiceRow(title: t.name, subtitle: t.shown ? "On show" : "In the cabinet", selected: t.shown) { toggle(t) }
-                        .accessibilityIdentifier("museum-trophy-\(t.id)")
-                }
             }
+            .mbSectionSlide(tab, in: MuseumRoomTab.allCases, spacing: MB.Space.m)
             MBFigureGrid(items: [
                 MBFigureItem(label: "visitors this month", value: visitors.map { "\($0.count)" } ?? "-"),
                 MBFigureItem(label: "pieces shown", value: "\(read.shownCount)"),

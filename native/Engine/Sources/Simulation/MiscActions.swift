@@ -129,6 +129,7 @@ public extension GameEngine {
             EquipmentMarket.endAllLeases(&s, companyIndex: i)
             if keepingMachines { s.keepMachines(of: co.id) }
             s.releaseEquipmentAndVehicles(of: co.id)
+            s.removeMarketStock(ofBusiness: co.id)
             s.endLeasedBuildings(of: co.id)
             s.companies[i].status = .sold
             s.stats.companiesSold += 1

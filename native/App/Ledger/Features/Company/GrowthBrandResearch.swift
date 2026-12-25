@@ -135,10 +135,13 @@ struct GrowthPage: View {
                 Text(co.name).mbText(.caption, color: MB.inkSoft)
                 MBSegmented(selection: $tab, items: GrowthTab.allCases, title: { (t: GrowthTab) -> String in t.rawValue }, style: .tabs,
                             label: "Growth sections", identifier: { (t: GrowthTab) -> String in "growth-tab-" + t.rawValue.lowercased() })
-                switch tab {
-                case .brand: brand(e)
-                case .research: research(e, co)
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    switch tab {
+                    case .brand: brand(e)
+                    case .research: research(e, co)
+                    }
                 }
+                .mbSectionSlide(tab, in: GrowthTab.allCases)
             }
             .mbConfirm($pending)
         } else {

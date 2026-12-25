@@ -26,10 +26,8 @@ public enum FootballModel {
         public var price: Double
     }
 
-    static let ticketDollars: [String: Double] = [
-        "NO": 28, "SE": 22, "PL": 18, "LT": 8, "DE": 35, "UK": 55, "FR": 32, "ES": 55, "NL": 35, "US": 45, "CA": 30, "AU": 22,
-        "JP": 25, "KR": 12, "BR": 15, "CH": 40, "MX": 14, "AE": 10, "IT": 40, "DK": 28, "FI": 20, "IE": 22, "SG": 12,
-    ]
+    static let ticketDollars: [String: Double] = Dictionary(uniqueKeysWithValues: ((try? CountryBook.bundled())?.countries ?? [])
+        .filter { !$0.pack["clubTicket"].isNull }.map { ($0.code, $0.pack["clubTicket"].double) })
 
     public static func ticketPrice(countryCode: String, tickets: Double) -> Double {
         (ticketDollars[countryCode] ?? 25) * usd * (1 + tickets * 0.15)

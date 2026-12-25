@@ -329,12 +329,13 @@ final class SupplierContractTests: XCTestCase {
         XCTAssertEqual(row.sellerID, offer.sellerID)
         let cash = e.state.cash
         let revenue = e.state.company(ids[0])?.activity.week["rev"] ?? 0
+        let onTheWay = e.state.marketWorld.deliveries.filter { $0.forBusiness == ids[1] }.reduce(0) { $0 + $1.unitCost * Double($1.quantity) }
         e.update { s, d, _ in SupplierRestock.run(&s, companyIndex: s.companyIndex(ids[1])!, data: d) }
         let contract = try XCTUnwrap(SupplierBook.contract(e.state, companyID: ids[1], good: good, key: offer.sellerID))
         XCTAssertGreaterThan(contract.delivered, 0)
         XCTAssertGreaterThan(e.state.suppliedStockQuantity(good: good, countryCode: "UK", forBusiness: ids[1]), 0)
         XCTAssertEqual((e.state.company(ids[0])?.activity.week["rev"] ?? 0) - revenue, contract.spent, accuracy: 1.01)
-        let imported = e.state.marketWorld.deliveries.filter { $0.forBusiness == ids[1] }.reduce(0) { $0 + $1.unitCost * Double($1.quantity) }
+        let imported = e.state.marketWorld.deliveries.filter { $0.forBusiness == ids[1] }.reduce(0) { $0 + $1.unitCost * Double($1.quantity) } - onTheWay
         XCTAssertEqual(e.state.cash, cash - imported, accuracy: 1.01)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }

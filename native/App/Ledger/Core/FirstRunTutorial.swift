@@ -20,6 +20,10 @@ extension GameStore {
     }
 
     func tutorialSettle() {
+        if tutorialActive, FirstRunFlags.seen(FirstRunFlags.skipTutorial) {
+            FirstRunFlags.clear(FirstRunFlags.skipTutorial)
+            tutorialFinish(quiet: true)
+        }
         guard engine?.tutorialNeedsSettle == true else { return }
         act { (e: inout GameEngine) in e.settleTutorial() }
         noteTutorialDone()

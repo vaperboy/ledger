@@ -65,6 +65,7 @@ extension GameState {
         }
         guard let soldCompanyID, let ci = companyIndex(soldCompanyID) else { return }
         clearEquipmentLines(of: soldCompanyID)
+        removeMarketStock(ofBusiness: soldCompanyID)
         companies[ci].status = .sold
         stats.companiesSold += 1
     }

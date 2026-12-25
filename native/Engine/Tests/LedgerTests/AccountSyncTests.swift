@@ -29,8 +29,10 @@ final class AccountSyncTests: XCTestCase {
         XCTAssertEqual(snap.loanCount, e.state.loans.count)
         XCTAssertEqual(snap.loanTotal, e.state.loans.reduce(0) { $0 + $1.balance }, accuracy: 0.01)
         XCTAssertEqual(snap.netWorth, Valuation.netWorth(e.state, trades: e.data.catalog).total, accuracy: 0.01)
-        let lot = try XCTUnwrap(snap.holdings.first { $0.kind == "stockLot" && $0.good == "flour" })
-        XCTAssertEqual(lot.quantity, 40)
+        let flour = snap.holdings.filter { $0.kind == "stockLot" && $0.good == "flour" }
+        XCTAssertTrue(flour.contains { $0.quantity == 40 })
+        XCTAssertEqual(flour.reduce(0.0) { $0 + Double($1.quantity ?? 0) },
+                       e.state.marketStockQuantity(of: e.state.playerOwner, good: GoodID(rawValue: "flour"), countryCode: "NO"), accuracy: 1)
         XCTAssertTrue(snap.holdings.contains { $0.kind != "stockLot" })
         XCTAssertEqual(Set(snap.holdings.map { "\($0.kind):\($0.id)" }).count, snap.holdings.count)
         XCTAssertLessThanOrEqual(snap.holdings.count, AccountSnapshot.holdingLimit)

@@ -55,10 +55,12 @@ final class CityTogetherTests: XCTestCase {
     }
 
     func testAnUnstartedPublicProjectAlreadyCountsTheStateShare() {
-        let funding = CityFunding(fundingID: nil, kind: "mill", label: "Old mill", placeID: "p", target: 100_000, minPledge: 10_000, raised: 0,
+        var funding = CityFunding(fundingID: nil, kind: "mill", label: "Old mill", placeID: "p", target: 100_000, minPledge: 10_000, raised: 0,
                                   status: .unstarted, expiresAt: nil, readyAt: nil, funders: [], stateShare: 50_000, owned: false, owner: nil, mine: false, audience: .open, ventureID: nil)
+        funding.countryCode = "NO"
+        funding.cityID = "oslo"
         XCTAssertEqual(funding.remaining, 50_000)
-        XCTAssertEqual(funding.id, "mill")
+        XCTAssertEqual(funding.id, "mill.NO.oslo")
         XCTAssertFalse(funding.accepts(50_001))
         XCTAssertFalse(funding.canInvite)
     }

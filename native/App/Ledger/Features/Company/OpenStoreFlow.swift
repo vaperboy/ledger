@@ -82,7 +82,7 @@ struct OpenStoreFlow: View {
             let full: Bool = n.turnedAwayPerDay >= 1
             let growing: Bool = grow && n.bigger != nil
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text(full ? "\(co.name) is full" : "Room for one more?").mbText(.screenTitle).accessibilityAddTraits(.isHeader)
+                Text(full ? "\(co.name) is full" : "Room for one more?").mbText(.pageTitle).accessibilityAddTraits(.isHeader)
                 Text(full ? "\(turned) people a day are turned away." : "Nobody is turned away today.").mbText(.body, color: MB.inkSoft)
             }
             .fixedSize(horizontal: false, vertical: true)
