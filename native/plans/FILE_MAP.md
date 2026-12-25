@@ -9,13 +9,13 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 63 (tabs 5, phone apps 11, systems 46, screens 1).
 - Features with no files: 0.
-- Files read: app 843, engine 957, tours 77, migrations 189, server functions 12, SQL tests 105.
-- Shared infrastructure files (design system, core, test kits; not a feature): 333.
+- Files read: app 846, engine 957, tours 77, migrations 189, server functions 12, SQL tests 105.
+- Shared infrastructure files (design system, core, test kits; not a feature): 334.
 - Orphans (match no feature and no shared group): 29.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 39 | 13 | 6 | 3 |
+| Map | tab | 41 | 13 | 6 | 3 |
 | Group | tab | 16 | 0 | 0 | 2 |
 | Home | tab | 43 | 0 | 2 | 26 |
 | Phone | tab | 6 | 0 | 0 | 0 |
@@ -83,7 +83,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CityDealing, CityLand, CityMapData, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPictures, CityPlacePanel, CityPlacePicker, CityRecordsSheet, CityStreetscape, CityTerrain, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, LandPlotScreen, MakingKit, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CityAreaCards, CityAreaPages, CityDealing, CityLand, CityMapData, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPictures, CityPlacePanel, CityPlacePicker, CityRecordsSheet, CityStreetscape, CityTerrain, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, LandPlotScreen, MakingKit, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
 - Engine rules:
   - `E:Property/City/Life/`: AreaCrowds, AreaEnvironment, AreaInputs, AreaMapLayers, AreaResources, AreaRise, AreaRisk, AreaStreets, AreaTraffic, AreaTuning, AreaWhy
   - `E:Simulation/`: CityAreaLife, CityAreaView
@@ -630,7 +630,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Sound/`: MBSound, MBSoundCue
   - `A:Design/Surfaces/`: MBBackgroundDim, MBBankSurface, MBButtonGlass, MBCardGlass, MBCardSurface, MBChromeFrost, MBDockBackdrop, MBFeatureCard, MBGlass, MBGlassCard, MBGlassPanel, MBGlassTintTable, MBGoldDust, MBGround, MBHairline, MBLandSurfaces, MBLift, MBLiquidGlass, MBPaper, MBPictureBand, MBPopupCard, MBRays, MBTextScrim
   - `A:Design/Talk/`: TalkControls, TalkHeader, TalkModel, TalkReply, TalkScreen, TalkTray
-  - `A:Design/Tokens/`: CityMapTones, LookRGB, MBAccent, MBAppLook, MBArea, MBColor, MBDayPhase, MBGloss, MBLandTones, MBMetrics, MBPalettes, MBPeopleTones, MBPhonePalette, MBRarity, MBTabPalette
+  - `A:Design/Tokens/`: CityAreaTones, CityMapTones, LookRGB, MBAccent, MBAppLook, MBArea, MBColor, MBDayPhase, MBGloss, MBLandTones, MBMetrics, MBPalettes, MBPeopleTones, MBPhonePalette, MBRarity, MBTabPalette
   - `A:Design/Type/`: CityMapType, MBFace, MBFont, MBFontFamily, MBMoneyFormat, MBText, MBTextRole, NameFit
   - `A:Features/Gallery/`: EventGallery, GalleryCatalog, GalleryControls, GalleryEmpire, GalleryEmpireBoard, GalleryEmpireNetwork, GalleryEmpireSale, GalleryPeople, GalleryPopups, GalleryScreen, GalleryStage10, GalleryStage8c, StatesGallery
 

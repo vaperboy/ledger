@@ -24,6 +24,9 @@ begin
     'tally', (select coalesce(jsonb_agg(jsonb_build_object('street', t.street, 'votes', t.n) order by t.n desc, t.street), '[]'::jsonb)
                 from (select v.street, count(*) as n from public.city_street_votes v where v.country_code = p_country and v.city_id = p_city and v.month = this_month
                        group by v.street order by count(*) desc, v.street limit 5) t),
+    'podium', (select coalesce(jsonb_agg(jsonb_build_object('street', t.street, 'votes', t.n) order by t.n desc, t.street), '[]'::jsonb)
+                from (select v.street, count(*) as n from public.city_street_votes v where v.country_code = p_country and v.city_id = p_city and v.month = last_month
+                       group by v.street order by count(*) desc, v.street limit 3) t),
     'winner', (select jsonb_build_object('street', t.street, 'votes', t.n, 'month', to_char(last_month, 'YYYY-MM'))
                  from (select v.street, count(*) as n from public.city_street_votes v where v.country_code = p_country and v.city_id = p_city and v.month = last_month
                         group by v.street having count(*) >= 3 order by count(*) desc, v.street limit 1) t));

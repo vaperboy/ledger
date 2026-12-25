@@ -33,6 +33,55 @@ public struct AreaBuildingStatus: Equatable, Sendable {
     public var surveyCost: Int
 }
 
+public struct CityRisingStreet: Equatable, Sendable, Identifiable {
+    public var street: String
+    public var cheaperPercent: Int
+    public var cafes: Int
+    public var renovated: Int
+    public var parks: Int
+
+    public var id: String { street }
+}
+
+public struct CityStreetNotice: Equatable, Sendable, Identifiable {
+    public var street: String
+    public var roadworks: Bool
+    public var percent: Int
+
+    public var id: String { "\(street).\(roadworks)" }
+}
+
+public struct CityStreetCandidate: Equatable, Sendable, Identifiable {
+    public var street: String
+    public var line: String
+    public var placeID: String
+
+    public var id: String { street }
+}
+
+public struct CityWeatherRow: Equatable, Sendable, Identifiable {
+    public var companyID: Int
+    public var name: String
+    public var kind: String
+    public var percent: Int
+
+    public var id: Int { companyID }
+}
+
+public struct CityNoiseNote: Equatable, Sendable {
+    public var homeDropPercent: Int
+    public var smoky: Bool
+    public var filterPercent: Int
+}
+
+public struct CityLandRow: Equatable, Sendable, Identifiable {
+    public var resource: AreaResource
+    public var yieldPercent: Int?
+    public var chancePercent: Int?
+
+    public var id: String { resource.rawValue }
+}
+
 extension GameState {
     func areaValueShare(_ ref: AssetRef) -> Double { (holdings.record(ref)?.detail[AreaDetail.value]?.double ?? 100) / 100 }
 
@@ -229,4 +278,99 @@ public extension GameEngine {
             s.rest[StateKey.areaPlaque] = .object(held)
         }
     }
+}
+
+public extension GameEngine {
+    func cityRising(in read: CityMapRead) -> [CityRisingStreet] {
+        let view = cityAreaView(read)
+        let levels = state.areaRiseLevels(read.countryCode + "." + read.cityID)
+        return levels.filter { AreaRise.isUpAndComing(level: $0.value) }.keys.sorted().compactMap { (street: String) -> CityRisingStreet? in
+            let houses = read.places.filter { $0.status == .mine && $0.place.kind == .house && CityAreaView.street($0.place.address) == street }
+            let renovated = houses.filter { found in
+                state.cityRecord(placeID: found.id).map { (state.holdings.record($0.ref)?.detail[BuiltDetail.condition]?.double ?? 0) >= 90 } == true
+            }.count
+            guard let input = view.riseInput(street: street, renovated: renovated) else { return nil }
+            return CityRisingStreet(street: street, cheaperPercent: max(0, 100 - input.pricePercentOfCity), cafes: Set(input.cafeOwners).count,
+                                    renovated: renovated, parks: input.parks)
+        }
+    }
+
+    func cityStreetNotices(in read: CityMapRead) -> [CityStreetNotice] {
+        let view = cityAreaView(read)
+        let rules = AreaTuning.bundled.traffic
+        var seen: Set<String> = []
+        return read.places.filter { $0.status == .mine }.flatMap { (found: CityPlaceRead) -> [CityStreetNotice] in
+            let street = CityAreaView.street(found.place.address)
+            let reading = view.traffic(found.id)
+            var rows: [CityStreetNotice] = []
+            if reading.roadworks { rows.append(CityStreetNotice(street: street, roadworks: true, percent: -rules.roadworksPercent)) }
+            if reading.rail { rows.append(CityStreetNotice(street: street, roadworks: false, percent: rules.railPercent)) }
+            return rows.filter { seen.insert($0.id).inserted }
+        }
+    }
+
+    func cityStreetCandidates(in read: CityMapRead, leading: [String]) -> [CityStreetCandidate] {
+        let view = cityAreaView(read)
+        var first: [String: String] = [:]
+        var mine: [String] = []
+        var shops: [String: Int] = [:]
+        for found in read.places {
+            let street = CityAreaView.street(found.place.address)
+            if found.holder?.trade != nil { shops[street, default: 0] += 1 }
+            if first[street] == nil || found.holder?.trade != nil { first[street] = found.id }
+            if found.status == .mine { mine.append(street) }
+        }
+        let busiest = shops.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.map(\.key)
+        var seen: Set<String> = []
+        return (leading + mine + busiest).filter { first[$0] != nil && seen.insert($0).inserted }.prefix(3).compactMap { (street: String) -> CityStreetCandidate? in
+            guard let id = first[street] else { return nil }
+            let count = shops[street] ?? 0
+            let line = view.streetName(id).map { "\($0.components(separatedBy: " on ").first ?? $0): \(count) businesses" }
+                ?? (count == 1 ? "1 business" : "\(count) businesses")
+            return CityStreetCandidate(street: street, line: line, placeID: id)
+        }
+    }
+
+    func cityStreetHasMine(_ street: String, in read: CityMapRead) -> Int? {
+        let own = read.places.filter { $0.status == .mine && CityAreaView.street($0.place.address) == street }
+        return own.lazy.compactMap { state.cityRecord(placeID: $0.id).flatMap { state.holdings.record($0.ref)?.usedBy } }.first
+    }
+
+    func cityWeatherRows(cityID: String, countryCode: String) -> [CityWeatherRow] {
+        state.companies.filter { $0.status == .open && $0.cityID == cityID && $0.countryCode == countryCode }.compactMap { company -> CityWeatherRow? in
+            guard let line = WeatherEvents.companyLine(state, data, companyID: company.id) else { return nil }
+            let percent = Int(((line.weather - 1) * 100).rounded())
+            return percent == 0 ? nil : CityWeatherRow(companyID: company.id, name: company.name, kind: line.kind, percent: percent)
+        }
+    }
+
+    func cityNoise(_ placeID: String, in read: CityMapRead) -> CityNoiseNote? {
+        let view = cityAreaView(read)
+        guard let found = read.place(placeID), let category = CityAreaView.category(found, view.built[placeID]) else { return nil }
+        let rules = AreaTuning.bundled.environment
+        let noise = rules.noise[category] ?? 0, smoke = rules.smoke[category] ?? 0
+        guard noise + smoke > 0 else { return nil }
+        let filtered = view.built[placeID]?.measures.contains(.filters) == true
+        let share = filtered ? 100 - rules.filterPercent : 100
+        let next = AreaAir(noise: noise * share / 100, smoke: smoke * share / 100)
+        return CityNoiseNote(homeDropPercent: 100 - AreaEnvironment.homeValuePercent(next), smoky: smoke > 0, filterPercent: rules.filterPercent)
+    }
+
+    func cityLand(_ placeID: String, in read: CityMapRead) -> [CityLandRow] {
+        let view = cityAreaView(read)
+        guard let site = view.site(placeID), site.area == CityArea.countryside.rawValue else { return [] }
+        let surveyed = state.cityRecord(placeID: placeID).map { state.holdings.record($0.ref)?.detail[AreaDetail.surveyed]?.bool == true } == true
+        let found = AreaResources.deposits(site, surveyed: surveyed, seed: view.seed)
+        let rules = AreaTuning.bundled.resources
+        return AreaResource.allCases.filter { rules.areas[$0.rawValue]?.contains(site.area) == true }.compactMap { (resource: AreaResource) -> CityLandRow? in
+            if let deposit = found.first(where: { $0.resource == resource }) {
+                return CityLandRow(resource: resource, yieldPercent: rules.yieldLow + (rules.yieldHigh - rules.yieldLow) * deposit.richness / 100, chancePercent: nil)
+            }
+            if resource == .oil { return nil }
+            let chance = (rules.surveyChance[resource.rawValue] ?? 0) / 10
+            return CityLandRow(resource: resource, yieldPercent: nil, chancePercent: surveyed || chance == 0 ? nil : chance)
+        }
+    }
+
+    func areaRef(placeID: String) -> AssetRef? { state.cityRecord(placeID: placeID)?.ref }
 }

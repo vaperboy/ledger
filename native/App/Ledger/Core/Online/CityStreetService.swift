@@ -17,6 +17,7 @@ struct CityStreetRead: Decodable, Equatable, Sendable {
     var canVote: Bool
     var tally: [Tally]
     var winner: Winner?
+    var podium: [Tally]?
 }
 
 protocol CityStreetService: Sendable {

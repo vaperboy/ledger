@@ -228,8 +228,9 @@ struct CityBottomPanel: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("city-counts")
         if let legend {
-            BuildNote(text: legend).accessibilityIdentifier("city-legend")
+            CityLegendPill(text: legend)
         }
+        CityAreaNotices(summary: summary, selection: $selection)
         if !summary.shared { BuildNote(text: "Showing your own places and rentals. Other players appear when the city is online.") }
         header
     }

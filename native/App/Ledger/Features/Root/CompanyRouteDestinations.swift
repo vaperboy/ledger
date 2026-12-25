@@ -87,6 +87,8 @@ struct CompanyRouteDestination: View {
             case .rentPlaces: RentPlacesScreen()
             case .cityPlace(let country, let city, let place): CityPlaceScreen(countryCode: country, cityID: city, placeID: place)
             case .cityRecords(let country, let city): CityRecordsScreen(countryCode: country, cityID: city)
+            case .cityStreet(let country, let city): CityStreetScreen(countryCode: country, cityID: city)
+            case .cityMeasures(let place): CityMeasuresScreen(placeID: place)
             case .moneyTrouble: MoneyTroublePage()
             case .allCompanies: HomeCompaniesRoute()
             case .house(let key): HomeEntry.screen(key)

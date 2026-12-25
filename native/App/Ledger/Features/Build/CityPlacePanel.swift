@@ -36,13 +36,9 @@ struct CityReasonList: View {
     var reasons: [CityReason]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(reasons.enumerated()), id: \.offset) { (_: Int, reason: CityReason) in
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    MBIconView(reason.good ? .check : .close, size: MB.Icon.s, color: reason.good ? MB.gain : MB.loss)
-                    Text(reason.text).mbFace(13, 500, MB.ink).fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .combine)
+                CityAreaRow(icon: reason.good ? .check : .cross, tint: reason.good ? MB.gain : MB.loss, title: reason.text)
             }
         }
         .accessibilityIdentifier("city-reasons")
@@ -59,11 +55,22 @@ struct CityPlacePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             title
-            if let read = summary.read { CityReasonList(reasons: Array(store.cityWhy(read, placeID: place.id).prefix(3))) }
+            if let read = summary.read {
+                if let noise = store.engine?.cityNoise(place.id, in: read) {
+                    CityNoiseRows(note: noise)
+                    if place.status == .mine {
+                        Button("See what a filter costs") { store.push(.cityMeasures(placeID: place.id)) }
+                            .buttonStyle(BuildButtonStyle())
+                            .accessibilityIdentifier("city-filter")
+                    }
+                } else {
+                    CityReasonList(reasons: Array(store.cityWhy(read, placeID: place.id).prefix(3)))
+                }
+            }
             if choose != nil {
                 chooser
             } else {
-                Button(place.status == .free ? (place.place.floorM2 > 0 ? "See the place" : "See the plot") : "Open") {
+                Button(place.status == .free ? (place.place.floorM2 > 0 ? "Rent this place" : "See the plot") : "Open") {
                     store.push(.cityPlace(countryCode: summary.read?.countryCode ?? "", cityID: summary.read?.cityID ?? "", placeID: place.id))
                 }
                 .buttonStyle(BuildButtonStyle())
@@ -127,6 +134,7 @@ struct CityPlaceScreen: View {
                     VStack(alignment: .leading, spacing: MB.Space.m) {
                         facts(place, currency: held.currency)
                         CityReasonList(reasons: store.cityWhy(read, placeID: placeID))
+                        land(place, read: read)
                         actions(place, held: held)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -170,6 +178,23 @@ struct CityPlaceScreen: View {
             Text(label).mbFace(11, 600, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func land(_ place: CityPlaceRead, read: CityMapRead) -> some View {
+        let rows: [CityLandRow] = store.engine?.cityLand(place.id, in: read) ?? []
+        if !rows.isEmpty { CityLandRows(rows: rows) }
+        if place.status == .mine, let ref = store.engine?.areaRef(placeID: place.id), let status = store.engine?.areaStatus(ref) {
+            if status.canSurvey {
+                Button("Survey for \(store.engine?.homeCurrency.amount(Double(status.surveyCost)) ?? "")") {
+                    if store.act({ (e: inout GameEngine) in e.surveyLand(ref) }) != true { store.show("Not enough cash for the survey.", tone: "warn") }
+                }
+                .buttonStyle(BuildButtonStyle())
+                .accessibilityIdentifier("city-survey")
+            }
+            Button("Protect the place") { store.push(.cityMeasures(placeID: place.id)) }
+                .buttonStyle(BuildButtonStyle(kind: .outline))
+                .accessibilityIdentifier("city-protect")
+        }
     }
 
     @ViewBuilder private func actions(_ place: CityPlaceRead, held: CityMapSummary) -> some View {
