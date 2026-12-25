@@ -1,6 +1,7 @@
 import XCTest
 import GameCore
 import Finance
+import Businesses
 @testable import Simulation
 
 final class MoneyPageFaultsTests: XCTestCase {
@@ -35,5 +36,19 @@ final class MoneyPageFaultsTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(runs, 1)
         }
         XCTAssertEqual(GameEngine.payRuns(ofCompany: 1, after: start, through: start + 14), 2)
+    }
+}
+
+final class SeatedTradesTests: XCTestCase {
+    func testOnlyPlacesWhereGuestsSitDownHaveSeats() throws {
+        let e = try ScenarioTests.engine("NO")
+        for id in ["cafe", "cinema", "restaurant"] {
+            let bd = try XCTUnwrap(e.data.catalog[id])
+            XCTAssertNotNil(PlaceFigures.seats(squareMetres: 200, extra: 0, bd), id)
+        }
+        for id in ["gym", "hotel", "nursery", "carehome"] {
+            let bd = try XCTUnwrap(e.data.catalog[id])
+            XCTAssertNil(PlaceFigures.seats(squareMetres: 200, extra: 0, bd), id)
+        }
     }
 }

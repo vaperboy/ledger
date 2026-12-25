@@ -116,9 +116,10 @@ struct BusinessLocationsSection: View {
                     LocationSheet(companyID: companyID, line: l)
                         .environment(store)
                 }
-                .mbSheet(isPresented: $adding, title: "Add a location", detent: .page) {
+                .mbSheet(isPresented: $adding, title: "Add a location" + (store.engine?.state.company(companyID).map { " \u{00B7} \($0.name)" } ?? ""), detent: .page) {
                     OpenStoreFlow(companyID: companyID, done: { adding = false })
                         .environment(store)
+                        .modifier(CompanyColours(companyID: companyID))
                 }
         }
     }
