@@ -7,6 +7,8 @@ On claude/w-m-looks (engine tests on Linux; app not compiled, app tests and tour
 - Drawn logos only, any company may wear any unlocked or bought one; the Colour tab and the colour dots are gone, colours come from the banner.
 - Company look and My look rebuilt as drawn; store/looks, "Make it yours", the Home card and the map view belong to other builders.
 - Profile faults 53, 54, 55, 154, 165-168, 174-176, 246 and left-over 247 fixed.
+## 25 Dec: approved Phone mockups, both stages (branch claude/w-m-phone, not compiled, not in a build)
+- Phone home, Inbox, message, report and pay request pages, Rankings, AirStay, Maison and private offers rebuilt. What is partly built or missing: docs/built/phone.md.
 ## 25 Dec: second stage (D118), sheets home-first-days and home-day-turn
 On claude/w-m-home (not compiled, in no build). Plain Pay button instead of "Hold to buy" (owner: no holds). Big moments, alarm rows and the order after the day are built; what differs is in docs/built/home.md.
 
