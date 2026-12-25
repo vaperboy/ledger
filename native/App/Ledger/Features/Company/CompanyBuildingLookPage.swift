@@ -232,10 +232,7 @@ struct CompanyBuildingLookPage: View {
             .overlay { if dim { PremisesGlow(art: art) } }
     }
 
-    private func gold(_ id: String) -> Int? {
-        guard let c = GoldCosmetics.cosmetic(id), c.source == .store else { return nil }
-        return StoreRotation.price(c)
-    }
+    private func gold(_ id: String) -> Int? { StorePrices().price(id) }
 
     private func owns(_ c: PremisesLookChoice) -> Bool { c.item.isSpecial ? SeasonModel.shared.owns(c.id) : c.owned }
 
@@ -373,8 +370,8 @@ struct CompanyBuildingLookPage: View {
         if choice.item.isSpecial {
             if owns(choice) {
                 use(itemID, styles: [itemID])
-            } else if let cosmetic = GoldCosmetics.cosmetic(itemID) {
-                StorePurchase.ask(.cosmetic(cosmetic), pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (done: Bool) in
+            } else if let good = StorePrices().good(itemID) {
+                StorePurchase.ask(good, pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (done: Bool) in
                     if done { use(itemID, styles: [itemID]) }
                 })
             }

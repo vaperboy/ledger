@@ -1,18 +1,19 @@
 import SwiftUI
 import Simulation
 
+@MainActor
 enum StoreLooks {
     static var bankCards: [MBSkinItem] {
         MBSkinCatalog.cards.filter { (item: MBSkinItem) -> Bool in
             guard let c = GoldCosmetics.cosmetic(item.id) else { return false }
             return c.source != .event && c.source != .season
         }
-        .sorted { (a: MBSkinItem, b: MBSkinItem) -> Bool in price(a.id) != nil && price(b.id) == nil }
+        .sorted { (a: MBSkinItem, b: MBSkinItem) -> Bool in sold(a.id) && !sold(b.id) }
     }
 
     static var backgrounds: [MBSkinItem] {
         MBSkinCatalog.backgrounds.filter { $0.id != MBSkinCatalog.defaultBackground.id }
-            .sorted { (a: MBSkinItem, b: MBSkinItem) -> Bool in price(a.id) != nil && price(b.id) == nil }
+            .sorted { (a: MBSkinItem, b: MBSkinItem) -> Bool in sold(a.id) && !sold(b.id) }
     }
 
     static let backgroundsHeading = "Home backgrounds"
@@ -25,12 +26,13 @@ enum StoreLooks {
         items.filter { isOwned($0.id, owned) } + items.filter { !isOwned($0.id, owned) }
     }
 
+    static func sold(_ id: String) -> Bool { GoldCosmetics.cosmetic(id)?.source == .store }
+
     static func price(_ id: String) -> Int? {
-        guard let c = GoldCosmetics.cosmetic(id), c.source == .store else { return nil }
-        return StoreRotation.price(c)
+        StorePrices().price(id)
     }
 
-    @MainActor static func homeFigures(_ engine: GameEngine?) -> (balance: String, digits: String) {
+    static func homeFigures(_ engine: GameEngine?) -> (balance: String, digits: String) {
         let card: MBBankCardSummary = GameStore.skinPreviewCard(engine: engine)
         guard let engine else { return (card.currency.amount(0), "0000") }
         return (card.currency.amount(engine.state.accountBalance), HomeSummary.cardDigits(engine))
@@ -41,7 +43,7 @@ enum StoreLooks {
         return [items[1], items[0]] + items.dropFirst(2)
     }
 
-    @MainActor static func how(_ id: String) -> String {
+    static func how(_ id: String) -> String {
         guard let r = SeasonRewards.item(id) else { return "Not available yet" }
         return WardrobeSummary.how(r)
     }
@@ -51,7 +53,7 @@ struct StoreLookShelf: View {
     enum Part { case cards, backdrops }
 
     var part: Part
-    var tryOn: (SeasonReward) -> Void
+    var open: (String) -> Void
     @Environment(\.dynamicTypeSize) private var type
     @ObservedObject private var season = SeasonModel.shared
 
@@ -64,17 +66,17 @@ struct StoreLookShelf: View {
         let owned: Set<String> = LookKit.ownedLooks(level: AvatarModel.shared.bestLevel)
         let items: [MBSkinItem] = part == .cards ? StoreLooks.bankCards : StoreLooks.shelf(StoreLooks.backgrounds, owned: owned)
         let worn: String? = season.pass.equipped[(part == .cards ? SeasonReward.Kind.bankCard : SeasonReward.Kind.screenBackground).rawValue]
+        let prices = StorePrices()
         return LazyVGrid(columns: columns, spacing: MBStoreTone.gap) {
             ForEach(items) { (item: MBSkinItem) in
-                tile(item, owned: StoreLooks.isOwned(item.id, owned), worn: item.id == worn)
+                tile(item, price: prices.price(item.id), owned: StoreLooks.isOwned(item.id, owned), worn: item.id == worn)
             }
         }
     }
 
-    private func tile(_ item: MBSkinItem, owned: Bool, worn: Bool) -> some View {
-        let price: Int? = StoreLooks.price(item.id)
+    private func tile(_ item: MBSkinItem, price: Int?, owned: Bool, worn: Bool) -> some View {
         let note: String = worn ? "In use" : owned ? "Yours" : price.map { StoreText.gold($0) } ?? StoreLooks.how(item.id)
-        return Button { open(item.id) } label: {
+        return Button { MBHaptics.play(.tick); open(item.id) } label: {
             VStack(spacing: MB.Space.xs) {
                 picture(item)
                 VStack(spacing: 0) {
@@ -117,12 +119,6 @@ struct StoreLookShelf: View {
         }
         .aspectRatio(part == .cards ? 1.45 : 1, contentMode: .fit)
         .accessibilityHidden(true)
-    }
-
-    private func open(_ id: String) {
-        guard let r = SeasonRewards.item(id) else { return }
-        MBHaptics.play(.tick)
-        tryOn(r)
     }
 }
 

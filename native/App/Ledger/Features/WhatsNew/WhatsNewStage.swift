@@ -6,7 +6,6 @@ struct WhatsNewHost: View {
 
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
-    @Environment(Entitlements.self) private var ent
     @Environment(\.displayScale) private var scale
     @Environment(\.mbMotion) private var motion
 
@@ -24,7 +23,7 @@ struct WhatsNewHost: View {
     private var quiet: Bool {
         !store.popupOpen && !popups.hasVisible && store.workerPopup == nil
             && store.rewardReveal == nil && !store.reminderPromptOpen && !store.isAdvancing && !store.isDayTurning
-            && !store.events.alarmPending && online.accountChoice == nil && ent.paywall == nil && !FoundingCenter.shared.isActive
+            && !store.events.alarmPending && online.accountChoice == nil && !FoundingCenter.shared.isActive
     }
 
     private var ready: Bool { center.waiting && !center.presented && !blocked && homeReady && quiet }

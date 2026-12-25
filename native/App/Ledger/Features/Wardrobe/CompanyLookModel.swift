@@ -140,6 +140,7 @@ struct CompanyBannerItem: Identifiable, Equatable {
         let ownedIDs: Set<String> = Set(owned.map(\.id))
         let others: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive && c.id != co.id }
         func holder(_ id: String) -> String? { others.first { (c: Company) -> Bool in e.companyBackdrop(companyID: c.id) == id }?.name }
+        let prices = StorePrices()
         let plain = CompanyBannerItem(id: "", title: "No banner", owned: true, worn: worn.isEmpty, price: nil, collection: false, usedOn: nil)
         let mine: [CompanyBannerItem] = owned.map { (r: SeasonReward) -> CompanyBannerItem in
             CompanyBannerItem(id: r.id, title: r.title, owned: true, worn: r.id == worn, price: nil, collection: false, usedOn: holder(r.id))
@@ -147,7 +148,7 @@ struct CompanyBannerItem: Identifiable, Equatable {
         let rest: [CompanyBannerItem] = GoldCosmetics.all.filter { (c: GoldCosmetic) -> Bool in
             c.item.kind == .backdrop && c.item.fitsCompany && !ownedIDs.contains(c.id)
         }.map { (c: GoldCosmetic) -> CompanyBannerItem in
-            CompanyBannerItem(id: c.id, title: c.item.title, owned: false, worn: false, price: c.source == .store ? StoreRotation.price(c) : nil,
+            CompanyBannerItem(id: c.id, title: c.item.title, owned: false, worn: false, price: prices.price(c.id),
                               collection: c.source == .collection, usedOn: nil)
         }
         return mine.filter(\.worn) + mine.filter { !$0.worn } + [plain] + rest

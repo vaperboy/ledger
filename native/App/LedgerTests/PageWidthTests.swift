@@ -53,7 +53,7 @@ final class PageWidthTests: XCTestCase {
             StoreFrontCards {}
             StoreFrontBackdrops {}
             StoreFrontToday(deals: deals, ends: Date().addingTimeInterval(86_000)) {}
-            StoreFrontGold {}
+            StoreFrontGold()
             StoreFrontPass(offer: offer, ready: 12) {}
             StoreFrontPass(offer: OfferSummary(), ready: 0) {}
         }
@@ -62,8 +62,8 @@ final class PageWidthTests: XCTestCase {
     }
 
     func testLookShelfFits() {
-        assertFits(StoreLookShelf(part: .cards, tryOn: { _ in }), "card shelf")
-        assertFits(StoreLookShelf(part: .backdrops, tryOn: { _ in }), "backdrop shelf")
+        assertFits(StoreLookShelf(part: .cards, open: { _ in }), "card shelf")
+        assertFits(StoreLookShelf(part: .backdrops, open: { _ in }), "backdrop shelf")
     }
 
     func testGoldShelfFits() {
@@ -72,7 +72,7 @@ final class PageWidthTests: XCTestCase {
 
     func testPassShelfFits() throws {
         let offer = OfferSummary(kind: .pass, title: "Season pass", fact: "30 days left in this season")
-        assertFits(hosted(StorePassShelf(offer: offer, openPass: {}), try game()), "pass shelf")
+        assertFits(hosted(StorePassShelf(offer: offer), try game()), "pass shelf")
     }
 
     func testReadyBoxesFitAndTheHeroStaysShort() throws {
@@ -162,7 +162,7 @@ final class PageWidthTests: XCTestCase {
         assertFits(page(OwnerStakes(parts: parts, total: 9_876_543_210, money: { (v: Double) -> String in "\u{00A3}\(Int(v))" }, accent: .yellow)).dynamicTypeSize(.accessibility5), "owner stakes")
         assertFits(hosted(page(HomeCompaniesSection(rows: summary.companies, canStart: true, look: look, flashes: [:])), store).dynamicTypeSize(.accessibility5), "home businesses")
         assertFits(StoreReadyBoxes(stock: BoxKind.allCases, openAll: {}, see: { _ in }).dynamicTypeSize(.accessibility5), "ready boxes")
-        assertFits(hosted(StorePassShelf(offer: offer, openPass: {}), store).dynamicTypeSize(.accessibility5), "pass shelf")
+        assertFits(hosted(StorePassShelf(offer: offer), store).dynamicTypeSize(.accessibility5), "pass shelf")
     }
 
     func testPhoneFits() throws {

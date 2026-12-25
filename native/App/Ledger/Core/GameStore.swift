@@ -43,6 +43,7 @@ enum AppRequest: Equatable {
     case atlas(companyID: Int)
     case ventures
     case friends
+    case friendRace
     case newsPlayers
     case newsWeather
     case auctionListing(String)
@@ -1168,6 +1169,17 @@ final class GameStore {
     func openFriends() {
         if path(for: tab).last == .app(.profile) { appRequest = .friends; return }
         openApp(.profile, request: .friends)
+    }
+
+    func openFriendRace() {
+        guard appOpen(.rankings) else { openFriends(); return }
+        openApp(.rankings, tab: .board, request: .friendRace)
+    }
+
+    func takeFriendRaceRequest() -> Bool {
+        guard case .friendRace? = appRequest else { return false }
+        appRequest = nil
+        return true
     }
 
     func takeFriendsRequest() -> Bool {

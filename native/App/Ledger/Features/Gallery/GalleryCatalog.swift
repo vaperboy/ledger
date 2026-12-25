@@ -453,7 +453,7 @@ enum GalleryCatalog {
             ]),
             GallerySection(id: "screens", title: "Screens", entries: [
                 "home", "phone", "app:bank", "app:market", "app:auctions", "world:election", "world:president", "world:donate", "world:record",
-                "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "entity:0:boardroom", "paywall", "gameOver",
+                "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "entity:0:boardroom", "plans", "gameOver",
             ].map { (route: String) -> GalleryEntry in screen(route) }),
             GallerySection(id: "colour", title: "Colour", entries: [], page: .colour),
             GallerySection(id: "type", title: "Type", entries: [], page: .type),
@@ -542,7 +542,7 @@ enum GalleryCatalog {
                              run: { s, _ in _ = TestHookRunner.fire(.foundingFirst, store: s) }),
                 screen("title").withID("gallery-first-title").retitled("Title screen"),
                 screen("tutorial").withID("gallery-first-spotlight").retitled("Tutorial light"),
-                screen("paywall").withID("gallery-first-paywall").retitled("Membership card"),
+                screen("plans").withID("gallery-first-plans").retitled("Plans and pass"),
                 GalleryEntry(id: "gallery-first-founder", title: "Founder card stages", note: "The founder card through its five stages.", changesGame: false,
                              run: { s, ent in GalleryViewPresenter.present(GalleryFounderHost(), store: s, ent: ent) }),
             ]),

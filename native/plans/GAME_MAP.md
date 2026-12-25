@@ -25,7 +25,7 @@ The round middle button is Home on inner screens and Next day only on Home.
 | Group | 7 | Your businesses as one group: Overview, Work, People tabs; Boardroom and Owners per entity; plus button "Add to group": New company, Buy a company (a franchise is chosen while starting a company) (`A:Features/Group/Group*`). |
 | Home | 1 | See below. |
 | Phone | 1 | The app launcher (`A:Features/Phone/PhoneHome.swift`) and every phone app. |
-| Store | 2 | Front (`A:Features/Store/StoreApp.swift`, `StoreHero.swift`, `StoreFront.swift`): event scene or quiet day, boxes row, cards, home backgrounds, today only, gold, season pass, More, Free gold. Each opens one calm page (`StorePage`, `A:Features/Store/StorePages.swift`); only a box can be opened from the front. |
+| Store | 2 | Front (`A:Features/Store/StoreApp.swift`, `StoreHero.swift`, `StoreFront.swift`): event scene or quiet day, boxes row, cards, home backgrounds, today only, gold, season pass, More, Free gold. Each opens one calm page (`StorePage`, `A:Features/Store/StorePages.swift`); a box can be opened and gold packs bought on the front. The gold amount on top opens the Gold page. |
 
 Locked tabs show a lock screen with "Unlocks at level N". There is no Companies tab any more: Map (raw value `build`) replaced it; businesses live on Home.
 
@@ -63,8 +63,8 @@ Tabs inside apps are `PhoneTab`: Buy (Marketplace Browse, Deals, Sell, My listin
 
 ### Where the shared screens live
 - Profile: avatar on Home, or Phone > You > Profile.
-- My look: Profile > Wardrobe (`A:Features/Wardrobe/Wardrobe*`, `A:Features/Wardrobe/MyLookPages`). The Store only sells and links there. Sounds and haptics are in Settings only.
-- Company look: the brush on a company page, Growth > Company look, or Wardrobe: a menu (Logo, Banner, Name, Walls, Roof, Season, Styles, Where seen, share); lettering sits on Name and sign (`A:Features/Wardrobe/CompanyLookModel`, `CompanyLookPage`, `CompanyLookPages`). No Colour part: the colours come from the banner (D114).
+- My look: Profile > Wardrobe (`A:Features/Wardrobe/Wardrobe*`, `A:Features/Wardrobe/MyLookPages`). The Store and My look both sell and put on cards, backdrops and clothes (D123 Q9); a price opens the same item page (`A:Features/Store/StoreLookPage.swift`, price from `StorePrices.swift`, bought through `StorePurchase.swift`). Sounds and haptics are in Settings only.
+- Company look: the brush on a company page, Growth > Company look, or Wardrobe: Logo, Banner, Name; more pages for the building style, walls, roof, season and lettering (`A:Features/Wardrobe/CompanyLookModel`, `CompanyLookPage`, `CompanyLookPages`). No Colour part: the colours come from the banner (D114).
 - Settings: Phone > You > Settings.
 - Inbox: bell on Home, or Phone > Daily.
 - Bank: Home button, or Phone > Money.
@@ -176,8 +176,9 @@ Funding any big project has one page, `A:Features/Build/FundingScreens.swift` (`
 
 - Gold: bought with real money in gold packs (existing Apple products only), earned from goals, missions and free packs (twice a day). Deals, bundles and limited items are paid with gold only. 1 gold is about 1 NOK.
 - Plans (D111): Magnate Plus (4.99 monthly, 39.99 yearly: no ads, premium pass every season, 60 gold a month, Plus flair and icon, monthly club flair), Plus for life (99.99 once, id com.ledger.pro: all of Plus, 500 gold, gilded icon), Founder's Edition (199.99, Season 1 only: Plus for life, 2,500 gold, Founders' wall on the capital's map). Pro yearly is removed and still counts as Plus. Starter Pack 0.99 is the first offer. Server: grant_purchase, revoke_purchase, restore_purchase, store_state, founders_wall, admin_season_start, admin_set_season_start.
+- Season Pass: bought on Store > Plans and pass > Season Pass; See premium in the Battle Pass opens the same page.
 - Battle Pass: seasons in `Content/season/season_N.json`, 30 tiers, free and premium tracks, daily, weekly and monthly missions give pass XP.
-- Boxes: Basic, Premium, Elite; themed boxes (own loot and pictures); rotating event boxes (12 sets, rotation every 14 days, Basic, Premium, Elite each). Odds are shown on the i sheet. Opening has a film, rarity glow and Open all. Weights add to 10000; paid boxes return less gold than their price.
+- Boxes: Basic, Premium, Elite; themed boxes (own loot and pictures); rotating event boxes (12 sets, rotation every 14 days, Basic, Premium, Elite each). Chances and rules: one page per box (`A:Features/Store/StoreBoxChances.swift`) from the box, or from Box odds in the Battle Pass. Opening has a film, rarity glow and Open all. Weights add to 10000; paid boxes return less gold than their price.
 - X-ray boxes: Belgium and Netherlands only, paid boxes closed by device region (`xray_scans`).
 - Daily deals (countdown), season picks, item sets and the starter pack replace Today's shelf [plan; the shelf code is still on this branch].
 - Gift codes: removed from the app (App Review 3.1.1, 6 Dec); players cannot type a code for gold or items; the admin code maker is an owner decision [plan].

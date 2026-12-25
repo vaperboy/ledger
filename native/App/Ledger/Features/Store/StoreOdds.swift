@@ -7,10 +7,6 @@ enum StoreOdds {
         BoxOdds.rarityPercent(kind).filter { (share: (rarity: BoxRarity, percent: Double)) -> Bool in share.percent > 0 }
     }
 
-    static func prizes(_ kind: BoxKind, cash: ((Int) -> String)? = nil) -> [(title: String, percent: Double)] {
-        BoxOdds.disclosure(kind, cash: cash).filter { (line: (title: String, percent: Double)) -> Bool in line.percent > 0 }
-    }
-
     static func percentText(_ percent: Double) -> String {
         let whole: Bool = abs(percent - percent.rounded()) < 0.001
         return Figures.percentPoints(percent, decimals: whole ? 0 : 2)
@@ -114,7 +110,7 @@ struct StoreTierPicker: View {
             .background(MBStoreTone.navy, in: RoundedRectangle(cornerRadius: MBStoreTone.tileRadius, style: .continuous))
         }
         .buttonStyle(MBPressStyle())
-        .accessibilityLabel(StoreOdds.tierTitle(kind) + " box, " + StoreText.gold(kind.price))
+        .accessibilityLabel(StoreOdds.tierTitle(kind) + " box" + (kind.isPaid ? ", " + StoreText.gold(kind.price) : ""))
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier(identifier + kind.rawValue)
     }

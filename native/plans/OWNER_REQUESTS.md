@@ -2,6 +2,11 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: one page and one way in, the Store (D122, D123)
+On claude/w-m-store (app not compiled, app tests and tours not run, in no build). Row by row: docs/built/store.md. Removals with their new home: native/plans/REMOVALS.md.
+- One item page, one price and one purchase code for the Store, My look and box prizes. The second premium page, the paywall and the odds sheet are gone.
+- One page "Chances and rules" per box, with the full table, what a box is worth and the count to a sure rare prize.
+- Tests that fail if a second entrance comes back: StoreOneWayInTests.
 ## 25 Dec: approved Phone mockups, both stages (branch claude/w-m-phone, not compiled, not in a build)
 - Phone home, Inbox, message, report and pay request pages, Rankings, AirStay, Maison and private offers rebuilt. What is partly built or missing: docs/built/phone.md. A second reader's faults are fixed on the same branch (engine name clash, inbox filter and cards, private offers pages, rankings, AirStay counts).
 ## 25 Dec: company pages (D115, D118, D121, D122), branch claude/w-m-company

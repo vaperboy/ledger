@@ -20,7 +20,6 @@ struct BattlePassPage: View {
     @State private var summary: SeasonSummary?
     @State private var focus: Int?
     @State private var claiming = false
-    @State private var showOdds = false
 
     private var premium: Bool { model.premiumClaimable(plus: ent.hasPlusPerks, founder: ent.isFounder) }
     private var premiumWaiting: Bool { model.premiumWaiting(plus: ent.hasPlusPerks, founder: ent.isFounder) }
@@ -53,7 +52,6 @@ struct BattlePassPage: View {
                 if premiumWaiting { premiumNote } else if !premium, s.daysLeft > 0 { premiumBlock }
             }
         }
-        .mbSheet(isPresented: $showOdds, title: "Box odds", detent: .page) { LootBoxInfoSheet(kind: .free, others: [.cabinet]) }
         .mbConfirm($pending)
         .mbSheet(isPresented: $claiming, title: claimTitle, detent: .card) {
             SeasonClaimSheet(rows: summary.map(SeasonClaimRow.ready) ?? [], onClaim: claimAll)
@@ -191,7 +189,7 @@ struct BattlePassPage: View {
     }
 
     private var oddsButton: some View {
-        Button("Box odds") { showOdds = true }
+        Button("Box odds") { MBHaptics.play(.tick); store.push(.boxChances(.free), hereWhenLocked: true) }
             .buttonStyle(MBQuietButtonStyle(textOnly: true))
             .frame(minHeight: MB.Space.touch)
             .accessibilityIdentifier("season-box-odds")

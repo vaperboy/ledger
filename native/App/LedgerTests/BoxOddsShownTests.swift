@@ -21,9 +21,13 @@ final class BoxOddsShownTests: XCTestCase {
 
     func testPrizeLinesHaveNoZeroChanceAndAddUp() {
         for kind in boxes {
-            let lines = StoreOdds.prizes(kind)
-            XCTAssertTrue(lines.allSatisfy { $0.percent > 0 }, kind.rawValue)
-            XCTAssertEqual(lines.reduce(0) { $0 + $1.percent }, 100, accuracy: 0.0001, kind.rawValue)
+            let lines = BoxChances.lines(kind)
+            XCTAssertTrue(lines.allSatisfy { (l: BoxChances.Line) -> Bool in l.total > 0 }, kind.rawValue)
+            XCTAssertEqual(lines.reduce(0) { $0 + $1.total }, 100, accuracy: 0.0001, kind.rawValue)
+            XCTAssertEqual(Set(lines.map(\.title)).count, lines.count, kind.rawValue)
+            for share in StoreOdds.shares(kind) {
+                XCTAssertEqual(lines.reduce(0) { $0 + ($1.shares[share.rarity] ?? 0) }, share.percent, accuracy: 0.0001, "\(kind.rawValue) \(share.rarity.rawValue)")
+            }
         }
     }
 

@@ -3,9 +3,9 @@ import XCTest
 final class AccessibilityAuditTests: XCTestCase {
     var app: XCUIApplication!
 
-    static let largestTextRoutes: [String] = ["home", "phone", "store", "app:bank", "app:luxury", "company:cafe", "seasonPass", "newCompany", "paywall"]
+    static let largestTextRoutes: [String] = ["home", "phone", "store", "app:bank", "app:luxury", "company:cafe", "seasonPass", "newCompany", "plans"]
 
-    static let routes: [String] = ["home", "group", "phone", "store", "app:bank", "stats", "app:market", "app:inbox", "app:news", "app:competition", "app:rankings", "world:overview", "app:airStay", "app:techPro", "app:atlas", "app:luxury", "app:marketplace", "app:auctions", "app:profile", "seasonPass", "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "hire:cafe", "entity:0:boardroom", "suppliers", "newCompany", "paywall", "galleryStates"]
+    static let routes: [String] = ["home", "group", "phone", "store", "app:bank", "stats", "app:market", "app:inbox", "app:news", "app:competition", "app:rankings", "world:overview", "app:airStay", "app:techPro", "app:atlas", "app:luxury", "app:marketplace", "app:auctions", "app:profile", "seasonPass", "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "hire:cafe", "entity:0:boardroom", "suppliers", "newCompany", "plans", "galleryStates"]
 
     static let auditTimedOut: Int = -56
 

@@ -19,7 +19,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Group | tab | 20 | 0 | 0 | 3 |
 | Home | tab | 46 | 0 | 2 | 23 |
 | Phone | tab | 6 | 0 | 0 | 1 |
-| Store | tab | 54 | 0 | 12 | 9 |
+| Store | tab | 54 | 0 | 12 | 8 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 2 | 3 |
@@ -32,9 +32,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 26 | 0 | 10 | 1 |
 | Found a business, trades (72) | system | 21 | 280 | 11 | 12 |
-| Run a business (sales, prices, products, customers, marketing) | system | 109 | 308 | 4 | 11 |
-| Run a business (sales, prices, products, customers, marketing) | system | 109 | 308 | 4 | 11 |
-| Run a business (sales, prices, products, customers, marketing) | system | 109 | 308 | 4 | 11 |
+| Run a business (sales, prices, products, customers, marketing) | system | 109 | 308 | 4 | 13 |
+| Run a business (sales, prices, products, customers, marketing) | system | 109 | 308 | 4 | 13 |
+| Run a business (sales, prices, products, customers, marketing) | system | 109 | 308 | 4 | 13 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 7 | 6 | 10 | 1 |
@@ -79,7 +79,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Football club | system | 1 | 1 | 0 | 0 |
 | Expand abroad | system | 1 | 2 | 2 | 1 |
 | Goals, missions, level ladder, streak | system | 15 | 1 | 4 | 0 |
-| Battle Pass (seasons 1 to 3) | system | 5 | 4 | 5 | 2 |
+| Battle Pass (seasons 1 to 3) | system | 5 | 4 | 5 | 1 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 33 | 0 |
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 17 | 1 | 9 | 1 |
@@ -147,12 +147,12 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/Online/`: StoreLocal, StoreService, StoreSession, StoreVault, SupabaseStore
   - `A:Core/Purchases/`: PurchaseManager
   - `A:Features/Auctions/`: AuctionCover, AuctionsApp
-  - `A:Features/Paywall/`: AdOffers, PaywallView
-  - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, GoldPacksPage, LootReveal, PieceGrid, ProPlans, PurchasePage, PurchaseUI, ShortOfGold, SkinShelf, StoreApp, StoreCelebration, StoreChances, StoreFreeGold, StoreFront, StoreFx, StoreGoldShelf, StoreHero, StoreLook, StoreLookPage, StoreLookShelf, StoreOdds, StoreOfferPage, StorePages, StoreParts, StorePassShelf, StorePreviews, StorePrizeArt, StorePurchase, StoreRulesPage, StoreSets, StoreShelves, StoreShop, StoreSummary
+  - `A:Features/Paywall/`: AdOffers, StarterOffer
+  - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxOpenFilm, BoxPrize, BoxStage, BoxView, GoldPacksPage, LootReveal, ProPlans, PurchasePage, PurchaseUI, ShortOfGold, SkinShelf, StoreApp, StoreBoxChances, StoreCelebration, StoreChances, StoreFreeGold, StoreFront, StoreFx, StoreGoldShelf, StoreHero, StoreLook, StoreLookPage, StoreLookShelf, StoreOdds, StoreOfferPage, StorePages, StoreParts, StorePassShelf, StorePreviews, StorePrices, StorePrizeArt, StorePurchase, StoreRulesPage, StoreSets, StoreShelves, StoreShop, StoreSummary
 - Server migrations: 0155_store_catalog, 0183_auctions_real_players, 0365_guest_plans, 0416_refund_frees_held_bids, 0438_recent_purchase_hold, 0439_plan_follows_recreated_account, 0440_refund_reversed, 0441_app_review_sandbox_window, 0568_purchases
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
 - Server SQL tests: cheat_platform_refund_held_bids, guest_plans, plan_after_account_recreated, refund_reversed, review_window
-- Tours: FeatureToursWorld, FeatureToursStore, MotionFilmTests, FeatureToursNavStore, FeatureToursTests, PopupShotsTests, ScreenShotsApps, FilmTests, FeatureToursKit
+- Tours: FeatureToursWorld, FeatureToursStore, ScreenShotsApps, MotionFilmTests, FeatureToursNavStore, PopupShotsTests, FeatureToursTests, FilmTests
 
 ### Bank (phone app)
 - Screens and app logic:
@@ -288,7 +288,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavCompany, FeatureToursTests, TutorialTour, FilmTests7CF, NavigationBackUITests, ScreenShotsEmpty (+1 more)
+- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavCompany, FeatureToursTests, TutorialTour, FilmTests7CF, MotionFilmTests, NavigationBackUITests (+3 more)
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
@@ -314,7 +314,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavCompany, FeatureToursTests, TutorialTour, FilmTests7CF, NavigationBackUITests, ScreenShotsEmpty (+1 more)
+- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavCompany, FeatureToursTests, TutorialTour, FilmTests7CF, MotionFilmTests, NavigationBackUITests (+3 more)
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
@@ -340,7 +340,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavCompany, FeatureToursTests, TutorialTour, FilmTests7CF, NavigationBackUITests, ScreenShotsEmpty (+1 more)
+- Tours: FeatureToursCompany, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, FeatureToursNavCompany, FeatureToursTests, TutorialTour, FilmTests7CF, MotionFilmTests, NavigationBackUITests (+3 more)
 
 ### Set prices and marketing (system)
 - Screens and app logic:
@@ -682,12 +682,12 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Battle Pass (seasons 1 to 3) (system)
 - Screens and app logic:
-  - `A:Features/Season/`: BattlePassPage, PremiumPassPage, SeasonClaimSheet, SeasonModel, SeasonSummary
+  - `A:Features/Season/`: BattlePassPage, PassPiece, SeasonClaimSheet, SeasonModel, SeasonSummary
 - Engine rules:
   - `E:Simulation/Resources/Content/season/`: bonus_track.json, season_1.json, season_2.json, season_3.json
 - Server migrations: 0032_server_wallet, 0036_pass_50_tiers_catalog, 0080_season_claims, 0081_pass_rewards, 0090_pass_bonus_track
 - Server SQL tests: pass_bonus
-- Tours: FeatureToursNavStore, FilmTests
+- Tours: FilmTests
 
 ### Boxes, packs, gold, cosmetics, deals (system)
 - Engine rules:
