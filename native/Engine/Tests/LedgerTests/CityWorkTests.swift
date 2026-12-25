@@ -38,12 +38,14 @@ final class CityWorkTests: XCTestCase {
             }
             if paid > 0 { traded += 1 }
             XCTAssertEqual(sales(city, id), sales(plain, id) + paid, accuracy: 1, trade)
+            var waiting = paid
             for week in 0..<4 {
                 plain.cwWeek()
                 city.cwWeek()
                 let owed = city.state.company(id).map { CityWork.owed($0) } ?? 0
                 XCTAssertEqual(sales(city, id), sales(plain, id) + owed, accuracy: max(2, paid * 0.02), "\(trade) week \(week)")
-                if week == 0 && (trade == "cleaning" || trade == "security") { XCTAssertEqual(owed, 0, trade) }
+                waiting = max(0, waiting - (plain.state.company(id)?.lastWeek.revenue ?? 0))
+                XCTAssertEqual(owed, waiting, accuracy: max(2, paid * 0.02), "\(trade) week \(week)")
             }
         }
         XCTAssertGreaterThanOrEqual(traded, 3)
@@ -104,5 +106,22 @@ final class CityWorkTests: XCTestCase {
         XCTAssertEqual(inbox.managerOrders.map(\.id), ["o"])
         XCTAssertEqual(inbox.jobs[0].mark.openedHour, 100)
         XCTAssertEqual(inbox.jobs[0].mark.dueHour, 172)
+    }
+
+    func testContractedTakingsAreDisplacedToo() throws {
+        var (e, id) = try start("cleaning")
+        let bd = try XCTUnwrap(e.data.catalog["cleaning"])
+        let before = sales(e, id)
+        e.update { s, d, _ in
+            XCTAssertTrue(CityWork.accept(&s, companyID: id, jobID: "c", price: 700))
+            guard let i = s.companyIndex(id) else { return }
+            var ctx = CompanyWeek.WeekContext(units: 10, rev: 1000, cogs: 0, D: 10, cap: 10, util: 1, price: 100, paidDuringWeek: 0)
+            ctx.acct = [(id: 1, rev: 800)]
+            CompanyWeek.book(&s, i, bd, ctx, data: d)
+        }
+        let co = try XCTUnwrap(e.state.company(id))
+        XCTAssertEqual(CityWork.owed(co), 0)
+        XCTAssertEqual(sales(e, id) - before, 1000, accuracy: 1)
+        XCTAssertEqual(co.lastWeek.accountRevenue, 300, accuracy: 1)
     }
 }

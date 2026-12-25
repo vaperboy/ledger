@@ -28,7 +28,7 @@ insert into public.city_rules (key, value) values
 on conflict (key) do nothing;
 
 insert into public.city_lists (key, numbers) values
-  ('percentTiers', array[85, 100, 100, 115, 130]),
+  ('percentTiers', array[85, 88, 91, 94, 97, 100, 100, 103, 106, 109, 112, 115, 118, 121, 124, 127, 130]),
   ('floors.NO.0', array[2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 6, 7]),
   ('floors.NO.1', array[2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5]),
   ('floors.NO.2', array[1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 5]),

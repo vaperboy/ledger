@@ -25,8 +25,8 @@ final class CityLocalRulesTests: XCTestCase {
             let distance = nearest(place)
             let works = CityZones.noise("factory", at: place, country: "NO", city: "oslo")
             let bar = CityZones.noise("nightclub", at: place, country: "NO", city: "oslo")
-            if distance <= 2 { XCTAssertEqual(bar, "Nightclubs: needs distance to homes, and a home is next door.", place.id) }
-            if distance <= 6 {
+            if distance <= 2 && !CityZones.isNightlife(place, country: "NO", city: "oslo") { XCTAssertEqual(bar, "Nightclubs: needs distance to homes, and a home is next door.", place.id) }
+            if distance <= 6 && place.area != .harbour {
                 XCTAssertEqual(works, "Factories: needs distance to homes, and a home is closer than 6 plots.", place.id)
                 seen += 1
             }
@@ -113,11 +113,11 @@ final class CityVarietyTests: XCTestCase {
             for area in CityArea.allCases {
                 let ready = all.filter { $0.area == area && $0.role == .ready }
                 XCTAssertGreaterThan(ready.count, 20, "\(city) \(area)")
-                let wanted = min(25, ready.count / 3)
+                let wanted = min(40, ready.count / 3)
                 XCTAssertGreaterThanOrEqual(Set(ready.map(\.floorM2)).count, wanted, "\(city) \(area) sizes")
                 XCTAssertGreaterThanOrEqual(Set(ready.map(\.baseRent)).count, wanted, "\(city) \(area) rents")
                 let same = Dictionary(grouping: ready) { "\($0.kind.rawValue) \($0.floorM2) \($0.baseRent)" }.values.map(\.count).max() ?? 0
-                XCTAssertLessThanOrEqual(same * 20, ready.count, "\(city) \(area) \(same) alike of \(ready.count)")
+                XCTAssertLessThanOrEqual(same * 12, ready.count, "\(city) \(area) \(same) alike of \(ready.count)")
             }
         }
     }

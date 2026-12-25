@@ -41,7 +41,7 @@ RULES = {
     "customerM2": 3,
 }
 
-PERCENT_TIERS = [85, 100, 100, 115, 130]
+PERCENT_TIERS = [85, 88, 91, 94, 97, 100, 100, 103, 106, 109, 112, 115, 118, 121, 124, 127, 130]
 SIZES = {"capital": [600, 350, 450, 400, 1300, 300], "big": [300, 170, 230, 200, 650, 150], "town": [100, 80, 60, 100, 180, 60]}
 CAPITALS = {
     "NO": "oslo", "SE": "sthlm", "DK": "cph", "FI": "hel", "PL": "waw", "LT": "vln", "DE": "ber", "UK": "lon", "IE": "dub", "FR": "par",
