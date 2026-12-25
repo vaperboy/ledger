@@ -1,5 +1,9 @@
 # Mac test runs
 
+## Build 76 candidate 9f51607cf
+
+- Compile: **9f51607cf does not compile as it is.** `native/App/Ledger/Features/Build/SupplyContractPage.swift:80` `cannot find 'Figures' in scope`. One line added: `import Countries` at the top of that file. With it the app and both test targets build. Everything below is 9f51607cf plus that line (commit "Candidate 9f51607cf: import for SupplyContractPage").
+
 ## Status, 25 Dec, about 11:00 (Mac clock)
 
 - Engine suite on `1269ab0b0`: running, one process per test class, three at a time (both "one process per test" and "one process for all" were too slow: tests slow down on state left by earlier ones). Group (b) follows.
