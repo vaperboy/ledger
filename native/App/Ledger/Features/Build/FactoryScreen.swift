@@ -69,7 +69,7 @@ struct FactoryScreen: View {
         let lines: [BuildLineRead] = siblings(factory, building: building, company: company)
         let flow: ProductionFlow? = store.engine?.productionFlow(line: factory.line.id)
         let outlook: LineOutlook? = store.engine?.lineOutlook(line: factory.line.id)
-        MBPictureBand(art: art(company: company, building: building, farm: farm), kind: "", height: 220)
+        CompanyTradeScene(tradeID: farm ? FarmFactory.farmTradeID : FarmFactory.factoryTradeID, fallback: art(company: company, building: building, farm: farm), height: 250)
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(headline(factory, flow: flow, outlook: outlook))
                 .mbText(.pageTitle, color: MB.ink)

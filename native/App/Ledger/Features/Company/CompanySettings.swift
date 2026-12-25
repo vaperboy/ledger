@@ -159,11 +159,9 @@ struct CompanyPageHero: View {
     var dimmed = false
 
     var body: some View {
-        CompanyPageArt(height: 240) {
-            MBArt(TradeArt.hero(tradeID: company.type, premisesKind: engine.tradeInfo(companyID: company.id)?.premisesKind,
-                                squareMetres: engine.state.premises(ofBusiness: company.id).squareMetres, companyID: company.id), contentMode: .fit)
-        }
-        .saturation(dimmed ? 0.35 : 1)
+        CompanyTradeScene(tradeID: company.type, fallback: TradeArt.hero(tradeID: company.type, premisesKind: engine.tradeInfo(companyID: company.id)?.premisesKind,
+                                                                         squareMetres: engine.state.premises(ofBusiness: company.id).squareMetres, companyID: company.id))
+            .saturation(dimmed ? 0.35 : 1)
     }
 }
 
