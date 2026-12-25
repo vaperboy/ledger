@@ -160,7 +160,8 @@ final class GameStore {
                                       enabled: Set(PushAlerts.enabledCategories), sentToday: PushAlerts.sentToday(),
                                       companyName: e.state.companies.first?.name ?? "Magnate", serious: serious,
                                       waiting: SessionHooks.reminders(e.state).map { PushPlanner.Waiting(id: $0.id, title: $0.title) },
-                                      news: news, delivered: PushAlerts.newsDelivered())
+                                      news: news, delivered: PushAlerts.newsDelivered(),
+                                      facts: e.reminderFacts(), streakDays: StreakModel.shared.openedToday ? StreakModel.shared.streak.count : 0)
         let alerts: [LocalAlert] = PushPlanner.plan(input)
         Reminders.schedule(alerts)
         return alerts
@@ -644,6 +645,10 @@ final class GameStore {
 
     @ObservationIgnored private var notificationsWaiting = false
     var reminderPromptOpen = false
+
+    func noteFirstDays() {
+        if engine?.readyToAskForReminders == true { notificationsWaiting = true }
+    }
 
     func requestRatingIfDue() {
         if ratingWaiting, calmMoment, let e = engine {

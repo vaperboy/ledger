@@ -125,7 +125,7 @@ struct ItemPriceSheet: View {
         let unit: String = pg.item.isService ? "per service" : "each"
         if let curve, curve.hi > curve.lo {
             let units: Double = unitsFor(curve)
-            let weekly: Double = units * (draft - curve.unitCost)
+            let weekly: Double = units * (draft * (1 - pg.item.discountPercent / 100) - curve.unitCost)
             HStack(spacing: MB.Space.m) {
                 stepButton(.minus, "Lower the price", -1, curve, cur)
                 VStack(spacing: 0) {
@@ -174,7 +174,7 @@ struct ItemPriceSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     MBRollingFigure(value: weekly / 7, currency: cur, role: .cardFigure, kind: .change, feedback: false)
-                    Text("profit a day").mbText(.caption, color: MB.inkSoft)
+                    Text("a day after materials").mbText(.caption, color: MB.inkSoft)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {

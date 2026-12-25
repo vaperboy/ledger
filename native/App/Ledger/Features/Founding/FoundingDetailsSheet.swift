@@ -144,7 +144,9 @@ struct FoundingDetailsSheet: View {
                 }
             }
             MBCardSection("In total") {
-                detailRow("Total price", nil) { MBMoney(amount: plan.payToday, currency: currency, role: .cardFigure, kind: .cost) }
+                detailRow("You pay now", nil) { MBMoney(amount: plan.payToday, currency: currency, role: .cardFigure, kind: .cost) }
+                FoundingOpenCost(toOpen: summary.trades.first { $0.id == plan.tradeID }?.cost, payNow: plan.payToday, staysWithYou: plan.firstRun == nil, currency: currency)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 MBHairline()
                 detailRow("You have now", nil) { MBMoney(amount: plan.available, currency: currency, role: .rowFigure, kind: .amount) }
                 MBHairline()

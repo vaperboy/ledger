@@ -194,10 +194,12 @@ extension FoundCompanyScreen {
                 }
                 if plan.estimate.stock > 0 { stockCard(plan) }
                 HStack(alignment: .firstTextBaseline) {
-                    Text(plan.firstRun == nil ? "Opens with" : "You pay from your savings").mbText(.body, color: MB.inkSoft)
+                    Text("You pay now").mbText(.body, color: MB.inkSoft)
                     Spacer(minLength: MB.Space.s)
                     MBMoney(amount: plan.payToday, currency: s.currency, role: .cardFigure, kind: .cost)
                 }
+                FoundingOpenCost(toOpen: s.trades.first { $0.id == draft.tradeID }?.cost, payNow: plan.payToday, staysWithYou: plan.firstRun == nil, currency: s.currency)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Text(plan.risks.first ?? (plan.shortfall > 0 ? "Short by \(short(plan.shortfall)): opening waits for money." : "The money covers it."))
                     .mbText(.caption, color: plan.shortfall > 0 || !plan.risks.isEmpty ? MB.caution : MB.inkSoft)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -214,7 +216,7 @@ extension FoundCompanyScreen {
                 Text("Sign").mbText(.cardTitle).frame(maxWidth: .infinity, alignment: .leading)
                 Text(shownName).mbText(.name).frame(maxWidth: .infinity, alignment: .leading)
                 if let quote = plan.firstRun { MoneySources(quote: quote, currency: s.currency) }
-                FoundingTotalCard(plan: plan, currency: s.currency) { showDetails = true }
+                FoundingTotalCard(plan: plan, currency: s.currency, toOpen: s.trades.first { $0.id == draft.tradeID }?.cost) { showDetails = true }
                 card {
                     if let monthly = s.monthly { MBRow(title: "Each month after opening") { Text("about " + short(monthly.total)).mbText(.rowFigure, color: MB.ink) } }
                     MBRow(title: "Premises") { Text(premisesText(plan)).mbText(.body, color: MB.ink).multilineTextAlignment(.trailing) }
