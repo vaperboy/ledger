@@ -404,3 +404,10 @@ Seen on a coloured ground, 25 Dec. Files are in `native/App/Ledger/Resources/Con
 The approved pictures show a large person across the top of 'Your manager', 'Hire someone' and 'Your offer'. The face sheets are about 148 px and opaque, so these pages draw a small round portrait.
 | one cut-out per face in the face sheets | head and shoulders, transparent background | 900 x 900 |
 |---|---|---|---|
+
+## Building tiles
+Town buildings are assembled from tiles of 40 px per bay and per storey. A card shows them no more than 1.5 times their own size, so they stand smaller than the space. Larger tiles are needed to fill it sharply.
+
+| File | What is needed | Size |
+|---|---|---|
+| building sprite tiles | the same shapes and styles at three times the pixels | 120 px per bay and per storey |

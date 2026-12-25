@@ -67,7 +67,7 @@ public enum CardCatalog {
     public static func artifactDef(_ id: String) -> ArtifactDef? {
         guard let d = def(id) else { return nil }
         return ArtifactDef(id: d.id, name: d.name, collection: d.kind.collection, rarity: d.rarity,
-                           note: d.kind == .profile ? "A profile card for your profile page." : "A company card with its own colours and logo. One company wears it at a time.")
+                           note: d.kind == .profile ? "A profile card for your profile page." : "A company card with its own design. One company wears it at a time.")
     }
 
     public static func item(_ d: CardDef, roll: Double) -> ArtifactItem {

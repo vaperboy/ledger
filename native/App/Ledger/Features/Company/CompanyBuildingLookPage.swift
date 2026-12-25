@@ -27,6 +27,23 @@ enum BuildingLookText {
     static let needsPlace = "Needs a rented place"
     static let neverPlace = "No place"
     static let findPlace = "Find a place"
+    static let onlyLookChanges = "Only the look changes."
+
+    static func wallsHeadline(trying: String?) -> String {
+        guard let trying else { return "These are your walls." }
+        return "You are trying \(trying.lowercased()) walls."
+    }
+
+    static func seasonHeadline(_ scene: PremisesScene, trade: String) -> String {
+        let when: String
+        switch scene {
+        case .day: when = "by day"
+        case .evening: when = "in the evening"
+        case .winter: when = "in winter"
+        case .holidays: when = "in the holidays"
+        }
+        return "This is your \(trade.isEmpty ? "place" : trade.lowercased()) \(when)."
+    }
 
     static func emptyLine(_ summary: BuildingLookSummary?) -> String { summary?.atHome == true ? worksFromHome : noPlaceYet }
 
@@ -187,6 +204,19 @@ struct CompanyBuildingLookPage: View {
         }
     }
 
+    private var tradeName: String {
+        guard let e = store.engine, let co = e.state.company(companyID) else { return "" }
+        return e.data.catalog[co.type]?.name ?? ""
+    }
+
+    private func headline(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(title).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            if !detail.isEmpty { Text(detail).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var month: Int { GameCalendar.month(week: store.engine?.state.week ?? 0) }
 
     private func preview(_ base: PremisesArtBase, _ composer: BuildingComposer, _ shown: PremisesLookShown, scene: PremisesScene, height: CGFloat) -> some View {
@@ -237,6 +267,9 @@ struct CompanyBuildingLookPage: View {
         var shown: PremisesLookShown = standing(read)
         apply(choice?.item, slot: slot, to: &shown)
         return VStack(spacing: MB.Space.l) {
+            if slot == .wall {
+                headline(BuildingLookText.wallsHeadline(trying: selected == chosen ? nil : choice?.item.name), BuildingLookText.onlyLookChanges)
+            }
             preview(base, composer, shown, scene: .day, height: 300)
             tabs()
             if special, let choice {
@@ -360,6 +393,7 @@ struct CompanyBuildingLookPage: View {
             next.followSeason = season && (shownScene == .day || shownScene == .evening)
             return next
         }()
+        headline(BuildingLookText.seasonHeadline(shownScene, trade: tradeName), "")
         preview(base, composer, shown, scene: shownScene, height: 300)
         MBSegmented(selection: Binding<PremisesScene>(get: { shownScene }, set: { (v: PremisesScene) in scene = v }), items: PremisesScene.allCases,
                     title: { (x: PremisesScene) -> String in BuildingLookText.sceneTitle(x) }, label: "Look at",

@@ -8,10 +8,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Summary
 
 - Features mapped: 79 (tabs 5, phone apps 11, systems 60, screens 3).
-- Features with no files: 2.
-- Files read: app 1041, engine 1066, tours 87, migrations 318, server functions 12, SQL tests 219.
+- Features with no files: 3.
+- Files read: app 1042, engine 1066, tours 87, migrations 318, server functions 12, SQL tests 219.
 - Shared infrastructure files (design system, core, test kits; not a feature): 361.
-- Orphans (match no feature and no shared group): 0.
+- Orphans (match no feature and no shared group): 4.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -28,7 +28,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 15 | 0 | 14 | 1 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
-| Profile | phone app | 20 | 0 | 0 | 1 |
+| Profile | phone app | 20 | 0 | 0 | 2 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 26 | 0 | 9 | 1 |
 | Found a business, trades (72) | system | 21 | 279 | 11 | 12 |
@@ -77,8 +77,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Battle Pass (seasons 1 to 3) | system | 5 | 4 | 5 | 2 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 33 | 0 |
 | What's new | system | 4 | 0 | 0 | 0 |
-| Wardrobe, avatar, backgrounds, bank card | system | 19 | 1 | 9 | 1 |
-| Trophies, collections, artifacts | system | 6 | 3 | 3 | 2 |
+| Wardrobe, avatar, backgrounds, bank card | system | 17 | 1 | 9 | 1 |
+| Trophies, collections, artifacts | system | 6 | 3 | 3 | 1 |
 | Friends, player groups | system | 24 | 12 | 12 | 2 |
 | Selling a company | system | 2 | 1 | 7 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
@@ -91,7 +91,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Game analytics (our own server) and timing reports | system | 3 | 0 | 2 | 0 |
 | Ads (rewarded, one a week) | system | 5 | 0 | 4 | 0 |
 | World: elections, president | system | 14 | 0 | 3 | 0 |
-| Company look | screen | 1 | 0 | 0 | 0 |
+| Company look | screen | 0 | 0 | 0 | 0 |
 | Country economy page | screen | 0 | 0 | 0 | 0 |
 | Trade between countries | screen | 0 | 0 | 2 | 0 |
 
@@ -222,7 +222,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: ProfileStreak
   - `A:Core/Online/`: ProfileRules, ProfileVisibility
   - `A:Features/Profile/`: FunderBadgeViews, NicheCell, OwnPlayerCard, PlayerCardData, PlayerCardShare, ProfileAccountCard, ProfileBadge, ProfileBento, ProfileHeader, ProfileLocal, ProfileSettingsCard, ProfileSummary, ProfileTile, ProfileView, RenameCard, UsernameChange, YourCardView
-- Tours: FeatureToursWardrobe
+- Tours: FeatureToursWardrobe, ScreenShotsApps
 
 ### Settings (phone app)
 - Screens and app logic:
@@ -621,7 +621,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Company/`: CompanyBuildingArt, CompanyBuildingLookPage
   - `A:Features/Cosmetics/`: AvatarCatalog, AvatarLook, AvatarPickers, AvatarView, CardViews, CosmeticScene, CosmeticTryOn, EquippedCosmetics, LookKit
   - `A:Features/Profile/`: SkinEquipSummary
-  - `A:Features/Wardrobe/`: WardrobeBusinessPart, WardrobeEditor, WardrobeLookPart, WardrobeSettingsPart, WardrobeSummary, WardrobeView, WardrobeYouPart
+  - `A:Features/Wardrobe/`: WardrobeEditor, WardrobeLookPart, WardrobeSettingsPart, WardrobeSummary, WardrobeView
 - Engine rules:
   - `E:Simulation/`: SeasonRewards
 - Server migrations: 0007_gold_auctions, 0030_avatar, 0040_faces, 0045_backdrop_use, 0050_competitor_owner_look, 0051_company_backdrop, 0088_skin_catalogue, 0272_company_look_sign, 0375_look_market
@@ -634,7 +634,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Events/`: Trophies, TrophiesMore
   - `E:Simulation/`: Artifacts
 - Server migrations: 0007_gold_auctions, 0032_server_wallet, 0206_market_item_quotes
-- Tours: FeatureToursWardrobe, ScreenShotsApps
+- Tours: FeatureToursWardrobe
 
 ### Friends, player groups (system)
 - Screens and app logic:
@@ -734,8 +734,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server SQL tests: world_reset, world_reset_rollback
 
 ### Company look (screen)
-- Screens and app logic:
-  - `A:Features/Wardrobe/`: CompanyLookStudio
+- No files.
 
 ### Country economy page (screen)
 - No files.
@@ -746,6 +745,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Features with no files
 
+- Company look
 - Country economy page
 - Trade between countries
 
@@ -802,7 +802,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-- None.
+
+**App (4)**
+- `A:Features/Wardrobe/`: CompanyLookModel, CompanyLookPage, CompanyLookPages, MyLookPages
 
 ## Duplicates and dead code
 

@@ -113,11 +113,16 @@ final class NavStoreTests: XCTestCase {
         XCTAssertTrue(try source("Features/Store/AdGoldBubble.swift").contains("Ad did not finish"))
     }
 
-    func testTheWardrobeHoldsTheChosenCompanyAndTabs() throws {
-        let view = try source("Features/Wardrobe/WardrobeView.swift")
-        XCTAssertTrue(view.contains("WardrobeBusinessPart(companyID: $companyID)"))
-        XCTAssertTrue(view.contains("tab: $youTab"))
-        XCTAssertTrue(view.contains("tab: $lookTab"))
+    func testTheWardrobeAsksForThePageThatHoldsTheThing() {
+        XCTAssertEqual(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: .card, companyID: 3).route, .stage(.card))
+        XCTAssertEqual(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: .background, companyID: 3).route, .stage(.home))
+        XCTAssertEqual(MyLookAsk.make(part: .businesses, youTab: nil, lookTab: nil, companyID: 3).route, .company(3))
+        XCTAssertNil(MyLookAsk.make(part: .businesses, youTab: nil, lookTab: nil, companyID: nil).route)
+        XCTAssertEqual(MyLookAsk.make(part: .you, youTab: .backdrop, lookTab: nil, companyID: nil).route, .stage(.profile))
+        XCTAssertEqual(MyLookAsk.make(part: .you, youTab: .flair, lookTab: nil, companyID: nil).route, .name)
+        let hair = MyLookAsk.make(part: .you, youTab: .hair, lookTab: nil, companyID: nil)
+        XCTAssertEqual(hair.tab, .hair)
+        XCTAssertNil(hair.route)
     }
 
     func testEveryStorePageHasASharedWayOut() throws {
@@ -130,8 +135,9 @@ final class NavStoreTests: XCTestCase {
             ("Features/Paywall/PaywallView.swift", "PurchasePageShell(close:"),
             ("Features/Cosmetics/CosmeticTryOn.swift", "MBRoundButton(icon: .back"),
             ("Features/Wardrobe/WardrobeView.swift", ".mbScreen("),
-            ("Features/Wardrobe/WardrobeBusinessPart.swift", ".mbScreen("),
-            ("Features/Wardrobe/CompanyLookStudio.swift", ".mbScreen(")
+            ("Features/Wardrobe/MyLookPages.swift", ".mbScreen("),
+            ("Features/Wardrobe/CompanyLookPage.swift", ".mbScreen("),
+            ("Features/Wardrobe/CompanyLookPages.swift", ".mbScreen(")
         ]
         for (path, control) in pages {
             XCTAssertTrue(try source(path).contains(control), path)

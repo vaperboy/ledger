@@ -13,6 +13,11 @@ On claude/w-m-home (app not compiled, not run on a Mac, in no build). Details an
 
 ## 25 Dec: the approved Map built (D115, branch claude/w-m-map, app not compiled, in no build)
 - One white search line replaces the rows of buttons; one sheet asks what to see; a list, My places, More and the event cards as drawn. What differs is in docs/built/map.md.
+## 25 Dec: My look and Company look as approved (D114, D115)
+On claude/w-m-looks (engine tests on Linux; app not compiled, app tests and tours not run, in no build). Details: docs/built/looks.md.
+- Drawn logos only, any company may wear any unlocked or bought one; the Colour tab and the colour dots are gone, colours come from the banner.
+- Company look and My look rebuilt as drawn; store/looks, "Make it yours", the Home card and the map view belong to other builders.
+- Profile faults 53, 54, 55, 154, 165-168, 174-176, 246 and left-over 247 fixed.
 ## 25 Dec: the owner's newest screenshots, package cities
 On claude/w-p-cities (engine and SQL tests run on Linux; app not compiled, app tests not run, migration 0570 not applied to the live server, in no build).
 - 1, every town could be chosen: the three pickers (map, buy land, founding) offer open towns and towns where you already hold or run something; the others cannot be chosen and say 'Opens when <town> is full' or the date; city_register no longer opens towns (0570). Tests CityOpenTownsTests, LandScreensTests, supabase/tests/city_register_open.sql.

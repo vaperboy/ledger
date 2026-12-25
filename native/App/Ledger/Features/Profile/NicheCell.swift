@@ -116,7 +116,7 @@ struct NicheCell: View {
             case .piece(let item):
                 if let def = ArtifactCatalog.def(item.defID) { ItemArt(artifact: def, size: side) }
             case .card(let def):
-                CardThumb(def: def, width: side)
+                CardThumb(def: def, width: NicheCell.cardWidth(niche: width))
             case .trophy(let key):
                 ArtLoaded(source: ArtLibrary.trophySource(key), size: CGSize(width: side, height: side)) { phase in
                     if let image = phase.image { image.resizable().scaledToFit() } else { Color.clear }
@@ -126,8 +126,15 @@ struct NicheCell: View {
                 if let def { ItemArt(artifact: def, size: side) }
             }
         }
-        .frame(width: side, height: side)
+        .frame(width: isCard ? NicheCell.cardWidth(niche: width) : side, height: side)
     }
+
+    private var isCard: Bool {
+        if case .card = picture { return true }
+        return false
+    }
+
+    static func cardWidth(niche: CGFloat) -> CGFloat { niche * 0.9 }
 }
 
 private struct LegendarySheen: ViewModifier {

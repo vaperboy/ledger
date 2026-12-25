@@ -38,7 +38,8 @@ struct MBGoldPill: View {
             }
             .padding(.leading, MB.Space.s)
             .padding(.trailing, 5)
-            .frame(height: 40)
+            .padding(.vertical, MB.Space.xxs)
+            .frame(minHeight: 40)
             .background(Capsule().fill(Color.clear).mbGlass(Capsule()))
             .overlay(Capsule().strokeBorder(MBEdge(MB.cardEdge), lineWidth: MB.Stroke.hair).allowsHitTesting(false))
             .scaleEffect(bump ? 1.08 : 1)

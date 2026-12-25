@@ -152,13 +152,16 @@ extension ScreenShotsTests {
         var custom = false
         screen("customise-card") {
             guard openApp("Profile") == nil else { return "the Profile app did not open" }
-            custom = seekID("profile-customise") && buttonUp(prefix: "wardrobe-part-", wait: 4)
+            custom = seekID("profile-customise") && buttonUp(prefix: "wardrobe-tab-", wait: 4)
             return ok(custom, "no profile-customise button, or its page did not open")
         }
-        for part in ["app", "businesses", "settings", "you"] {
-            screen("customise-" + part) {
-                when(custom, off: "the wardrobe did not open", "no wardrobe-part-\(part) segment") { tapInStrip("wardrobe-part-" + part, stripPrefix: "wardrobe-part-") }
+        for tab in ["Hair", "Face", "Outfit"] {
+            screen("customise-" + tab.lowercased()) {
+                when(custom, off: "My look did not open", "no wardrobe-tab-\(tab) segment") { tapInStrip("wardrobe-tab-" + tab, stripPrefix: "wardrobe-tab-") }
             }
+        }
+        screen("customise-more") {
+            when(custom, off: "My look did not open", "no Name, card and more row") { seekID("wardrobe-more") }
         }
     }
 }

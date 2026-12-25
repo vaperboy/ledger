@@ -394,3 +394,14 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testTheShelfLeadsWithWhatIsNotOwnedAndKeepsEveryBackground`: owner, 25 Dec 2026 (D115, approved Looks picture): owned backdrops come first. Now testTheShelfLeadsWithWhatIsOwnedAndKeepsEveryBackground.
 - `native/App/Ledger/Features/Build/DesignBuildingScreen.swift`: owner, 25 Dec 2026 (D115, the "Plot to building" mockup approved as drawn, and D116, one set of pages in three steps). Its page is replaced by BuildHereScreen (What, How big, Pay), opened by the same route; what moved where is in docs/built/plot-to-building.md.
 - `native/App/Ledger/Features/Build/CityWantsHome.swift`: owner, 25 Dec 2026 (D115, "Plot to building", and D118, "Tapping a place"). The same people with their share and reason are CitySeekerList, in Details on the map's place card and on the plot's own page.
+- `native/App/Ledger/Features/Wardrobe/CompanyLookStudio.swift`: owner, 25 Dec 2026 (D115, Company look approved to be built as drawn; D114). Replaced by CompanyLookPage.swift, CompanyLookPages.swift and CompanyLookModel.swift.
+- `native/App/Ledger/Features/Wardrobe/WardrobeBusinessPart.swift`: same approval and replacement.
+- `native/App/Ledger/Features/Wardrobe/WardrobeYouPart.swift`: owner, 25 Dec 2026 (D115, My look approved to be built as drawn). Replaced by WardrobeView.swift (My look) and MyLookPages.swift.
+- `test testCompanyColoursAndBadgeAreKeptPerCompany`: D114, colours come from the banner. Now testACompanysColoursComeFromTheBannerItWears and testEveryCompanyWearsADrawnLogo.
+- `test testPickingAColourKeepsTheLogoAndASymbolReplacesIt`: D114. Now testEveryCompanyTileIsADrawnLogo and testTheColoursComeFromTheBanner.
+- `test testTheLogosComeBeforeTheSymbols`: D114, no symbols any more. Now testEveryCompanyTileIsADrawnLogo.
+- `test testEveryColourTileIsTheCompanysPaintingUnderThatColour`: D114. Now testTheColoursComeFromTheBanner.
+- `test testNoBannerShowsThePictureTheCompanyReallyWears`: D115 rebuild. Now testNoBannerStaysAChoiceAndBuyableBannersShowTheirPrice.
+- `test testEveryLookPartKeepsItsIdentifierAndPageTitle`: D114 and D115. Now testCompanyLookHasThreePartsAndNoColourPart.
+- `test testEditorPreviewStaysSmallEnoughForTheRows`: D115, the fixed preview editor is replaced by scrolling pages.
+- `test testTheWardrobeHoldsTheChosenCompanyAndTabs`: D115 rebuild. Now testTheWardrobeAsksForThePageThatHoldsTheThing.

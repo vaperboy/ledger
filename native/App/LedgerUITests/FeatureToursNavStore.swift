@@ -4,25 +4,27 @@ extension FeatureToursTests {
 
     private func openLookForBusinesses() -> Bool {
         guard openPhoneApp("Profile"), tapID("profile-customise", wait: 4, search: true) else { return false }
-        guard tapID("wardrobe-part-businesses", wait: 4) else { return false }
-        return bringIn({ (h: Hit) -> Bool in h.id == "company-where" }, wait: 4, search: true) != nil
+        guard tapID("wardrobe-more", wait: 4, search: true), tapID("wardrobe-companies", wait: 4, search: true) else { return false }
+        return bringIn({ (h: Hit) -> Bool in h.id == "company-more" }, wait: 4, search: true) != nil
     }
 
     func testT61_BackFromStoreDoors() {
         for place in ["rankings", "profile", "marketplace"] {
             step("where seen: Back from the \(place) returns to Where it shows") {
-                guard openLookForBusinesses(), tapID("company-where", wait: 3) else { return .skip("no business look") }
+                guard openLookForBusinesses(), tapID("company-more", wait: 4, search: true), tapID("company-where", wait: 3, search: true) else { return .skip("no business look") }
                 guard tapID("company-where-" + place, wait: 4, search: true) else { return .fail("no \(place) row") }
                 guard tapBack() else { return .fail("no Back on the \(place) page: \(signature().text)") }
                 return has("company-where-" + place, wait: 4) ? .pass() : .fail("Back did not return to Where it shows: \(signature().text)")
             }
         }
-        step("wardrobe: the chosen business is kept while looking at another part") {
+        step("company look: the chosen business is kept while looking at another part") {
             guard openLookForBusinesses() else { return .skip("no business look") }
-            let chips: [String] = ids(prefix: "wardrobe-business-", wait: 3)
-            guard chips.count > 1 else { return .waiting("one business only") }
-            guard tapID(chips[1]), tapID("wardrobe-part-settings", wait: 3), tapID("wardrobe-part-businesses", wait: 3) else { return .fail("cannot switch parts") }
-            return find(wait: 3, { (h: Hit) -> Bool in h.id == chips[1] && h.selected }) != nil ? .pass() : .fail("the second business is no longer chosen")
+            guard tapID("company-switch", wait: 3, search: true) else { return .waiting("one business only") }
+            let rows: [String] = ids(prefix: "company-which-", wait: 3).filter { (id: String) -> Bool in Int(id.dropFirst("company-which-".count)) != nil }
+            guard rows.count > 1 else { return .fail("no second company to pick: \(signature().text)") }
+            guard tapID(rows[1]), tapID("company-look-banner", wait: 3, search: true), tapID("company-look-logo", wait: 3) else { return .fail("cannot switch parts") }
+            guard tapID("company-switch", wait: 3, search: true) else { return .fail("no switch button: \(signature().text)") }
+            return find(wait: 3, { (h: Hit) -> Bool in h.id == rows[1] && h.selected }) != nil ? .pass() : .fail("the second business is no longer chosen")
         }
         step("store: See all packs opens over the box and Back returns to it") {
             guard goTab("Store"), tapID("store-door-boxes", wait: 4), tapID("store-box-elite", wait: 4, search: true), tapID("box-open-ten", wait: 4) else { return .skip("no box page from the Store front") }
