@@ -44,7 +44,7 @@ final class MBScaleTests: XCTestCase {
     }
 
     func testFreeSizesStayOnTheRamp() {
-        for size in stride(from: 11.0, through: 72.0, by: 0.5) {
+        for size in stride(from: CGFloat(11), through: 72, by: 0.5) {
             XCTAssertLessThanOrEqual(MBFaceRamp.fitted(size), size)
             XCTAssertLessThanOrEqual(MBFaceRamp.fitted(size), MBFaceRamp.fitted(size + 0.5))
         }
