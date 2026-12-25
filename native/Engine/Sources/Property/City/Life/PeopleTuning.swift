@@ -74,6 +74,8 @@ public struct PeopleTuning: Codable, Equatable, Sendable {
         public var rentPercent: Int
         public var wearPerWeek: Double
         public var complaintsPerYear: Double
+        public var latePerYear: Double
+        public var complaintWords: String
         public var stayMonths: [Int]
         public var weight: Double
     }

@@ -23,6 +23,8 @@ public struct CityStaffFlat: Equatable, Sendable, Identifiable {
     public var id: String { placeID }
 }
 
+public enum CityStaffBest: Equatable, Sendable { case flat, pay }
+
 public struct CityFlatOffer: Equatable, Sendable, Identifiable {
     public var placeID: String
     public var address: String
@@ -145,6 +147,10 @@ extension GameState {
             staff[k].homeAsk = Double(home?.askPercent ?? 0) / 100
             staff[k].homeAskIsRent = home?.reason == .rent
             staff[k].looksForCloserJob = home?.looksElsewhere == true
+            if let home, !home.staffFlat {
+                if let held = staff[k].homeRent, abs(held - home.rent) >= 1 { staff[k].homeRentWas = held }
+                staff[k].homeRent = home.rent
+            }
         }
         self[staffAt: i] = staff
     }
@@ -160,8 +166,19 @@ extension BuildRules {
             current.use = .rentedToTown(tenancy)
             s.writeBuilding(current, value: s.buildingValue(building.assetRef))
             s.note("\(lodger.name) (\(kind.name.lowercased())) moved out of \(name).", tone: "n")
-        } else if CityTenants.complains(kind, key: "\(building.id)|\(lodger.name)|\(lodger.sinceWeek)", monthsStayed: months) {
-            s.note("Neighbours complained about \(lodger.name) (\(kind.name.lowercased())) at \(name).", tone: "bad")
+        } else {
+            let key = "\(building.id)|\(lodger.name)|\(lodger.sinceWeek)"
+            if months > (lodger.recordedMonth ?? 0), var current = s.building(building.assetRef) {
+                let late = CityTenants.paysLate(kind, key: key, monthsStayed: months)
+                tenancy.lodger?.recordedMonth = months
+                tenancy.lodger?.lastLate = late
+                tenancy.lodger?.lateMonths = (lodger.lateMonths ?? 0) + (late ? 1 : 0)
+                current.use = .rentedToTown(tenancy)
+                s.writeBuilding(current, value: s.buildingValue(building.assetRef))
+            }
+            if CityTenants.complains(kind, key: key, monthsStayed: months, talkedMonth: lodger.talkedMonth) {
+                s.note("Neighbours complained about \(lodger.name) (\(kind.name.lowercased())) at \(name).", tone: "bad")
+            }
         }
     }
 }
@@ -290,6 +307,21 @@ public extension GameEngine {
             CityStaffHomeRow(staffID: entry.member.id, name: state.people[entry.member.id]?.name ?? "", address: view.place(entry.home.placeID)?.address ?? "",
                              home: entry.home, reasonText: entry.home.reason.map { PeopleTuning.bundled.text($0) })
         }
+    }
+
+    func cityStaffBest(companyID: Int, staffID: Int) -> CityStaffBest? {
+        guard let i = state.companyIndex(companyID), let member = state[staffAt: i].first(where: { $0.id == staffID }), member.staffFlat == nil,
+              let record = state.premisesRecord(ofBusiness: companyID), let placeID = state.cityPlaceID(of: record.ref), let view = cityView(ofPlace: placeID),
+              let now = cityStaffHomeRows(companyID: companyID).first(where: { $0.staffID == staffID }), now.home.askPercent > 0 || now.home.looksElsewhere else { return nil }
+        let homes = view.homes(view.houses.compactMap { house in view.map.metres(house.id, placeID).map { (place: house, distance: $0) } })
+        let tram = state.hasTramStop(near: placeID, view: view)
+        for flat in cityStaffFlats(companyID: companyID) where flat.taken < flat.room {
+            guard var home = homes.first(where: { $0.placeID == flat.placeID }) else { continue }
+            home.rentPerPerson = 0
+            let living = CityStaffHomes.home(staffKey: "\(companyID).\(staffID)", monthlyWage: member.monthlyWage, homes: homes, staffFlat: home, tramStop: tram)
+            if living?.askPercent == 0 { return .flat }
+        }
+        return now.home.askPercent > 0 ? .pay : nil
     }
 
     func cityStaffFlats(companyID: Int) -> [CityStaffFlat] {

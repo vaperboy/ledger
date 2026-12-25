@@ -252,6 +252,16 @@ final class CityPeopleTests: XCTestCase {
         XCTAssertNil(game.engine.daysSinceVisit(companyID: game.company, personID: read.shown.first?.id ?? "none"))
     }
 
+    func testTalkingToATenantBringsSixQuietMonthsAndLateRentFollowsTheKind() throws {
+        let band = try XCTUnwrap(PeopleTuning.bundled.tenantKind("band"))
+        let couple = try XCTUnwrap(PeopleTuning.bundled.tenantKind("couple"))
+        XCTAssertFalse((1...24).contains { CityTenants.paysLate(couple, key: "k", monthsStayed: $0) })
+        XCTAssertTrue((1...48).contains { CityTenants.paysLate(band, key: "k", monthsStayed: $0) })
+        XCTAssertFalse((4...9).contains { CityTenants.complains(band, key: "k", monthsStayed: $0, talkedMonth: 3) })
+        XCTAssertTrue((10...60).contains { CityTenants.complains(band, key: "k", monthsStayed: $0, talkedMonth: 3) })
+        XCTAssertFalse(band.complaintWords.isEmpty)
+    }
+
     func testStaffHomesMoveTheQuitChanceAndThePayAskAndAStaffFlatHelps() throws {
         var game = try cafe()
         employ(&game.engine, game.company)
