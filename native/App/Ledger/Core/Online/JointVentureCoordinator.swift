@@ -217,13 +217,15 @@ final class JointVentureCoordinator {
                 guard let row = sent.first(where: { (r: VentureInviteRow) -> Bool in r.id == remote }) else { continue }
                 if row.status == "declined" {
                     store.act { (g: inout GameEngine) -> String? in g.jvRespond(companyID: id, inviteID: inv.id, accept: false) }
-                } else if row.status == "expired" {
+                } else if row.status == "expired" || (row.status == "pending" && row.expiresAt.map { $0 < Date() } == true) {
                     store.act { (g: inout GameEngine) -> Bool in g.jvDropInvite(companyID: id, inviteID: inv.id, status: "expired") }
+                } else if let ends = row.expiresAt?.timeIntervalSince1970, inv.endsAt != ends {
+                    store.act { (g: inout GameEngine) -> Void in g.jvLinkInvite(companyID: id, inviteID: inv.id, remoteID: remote, endsAt: ends) }
                 }
                 continue
             }
             if let waiting = sent.first(where: { (r: VentureInviteRow) -> Bool in r.inviteeID == inv.playerID && r.status == "pending" }) {
-                store.act { (g: inout GameEngine) -> Void in g.jvLinkInvite(companyID: id, inviteID: inv.id, remoteID: waiting.id) }
+                store.act { (g: inout GameEngine) -> Void in g.jvLinkInvite(companyID: id, inviteID: inv.id, remoteID: waiting.id, endsAt: waiting.expiresAt?.timeIntervalSince1970) }
                 continue
             }
             do {
