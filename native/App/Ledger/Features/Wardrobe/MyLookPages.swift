@@ -78,11 +78,11 @@ struct MyCardPage: View {
             }
             VStack(spacing: 0) {
                 row("Name and emblem", local.shown(e.state.player.name) + ", " + (emblemItem?.title ?? "No emblem"), "wardrobe-name", { route = .name(nil) }) {
-                    LookThumb(item: emblemItem)
+                    MyLookThumb(item: emblemItem)
                 }
                 MBHairline()
                 row("Card picture", pictureItem?.title ?? "Your own rooms", "wardrobe-picture", { route = .stage(.profile, nil) }) {
-                    LookThumb(item: pictureItem)
+                    MyLookThumb(item: pictureItem)
                 }
             }
             Text("Around the game").mbText(.name, color: MB.ink).accessibilityAddTraits(.isHeader)
@@ -104,7 +104,7 @@ struct MyCardPage: View {
                 }
                 MBHairline()
                 row("My things", "See or sell what you own", "wardrobe-things", { route = .things }) {
-                    LookThumb(item: outfit)
+                    MyLookThumb(item: outfit)
                 }
             }
         }
@@ -122,7 +122,7 @@ struct MyCardPage: View {
     }
 }
 
-struct LookThumb: View {
+struct MyLookThumb: View {
     var item: WardrobeItem?
 
     var body: some View {
