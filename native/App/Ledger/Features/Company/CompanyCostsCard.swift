@@ -33,7 +33,7 @@ struct CompanyCostsCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("business-costs")
     }
 

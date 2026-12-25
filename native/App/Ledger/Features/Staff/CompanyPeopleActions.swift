@@ -100,7 +100,7 @@ struct CompanyPerksPopup: View {
                     .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(preview.map { PerksSummary.headline($0) } ?? "Perks").mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                    Text(preview.map { PerksSummary.headline($0) } ?? "Perks").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     Text("Tap what everyone gets. You see the price and the effect before you say yes.")
                         .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
