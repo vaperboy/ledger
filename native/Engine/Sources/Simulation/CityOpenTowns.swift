@@ -50,7 +50,8 @@ public struct CityTownRow: Equatable, Sendable, Identifiable {
     public var countryCode: String { fact.countryCode }
     public var open: Bool { opening == .open }
     public var mine: Bool { fact.businesses > 0 || fact.properties > 0 }
-    public var canChoose: Bool { open || mine }
+    public var canSettle: Bool { open || mine }
+    public var canChoose: Bool { canSettle || fact.home }
 
     public static func rows(_ facts: [CityTownFact], reads: [String: CityCountryRead] = [:]) -> [CityTownRow] {
         var countries: [String] = []
@@ -96,8 +97,12 @@ public extension Array where Element == CityTownRow {
     }
 
     func landing(_ wanted: String) -> String {
-        guard let row = town(wanted), !row.canChoose, let free = first(where: \.canChoose) else { return wanted }
+        guard let row = town(wanted), !row.canSettle, let free = first(where: \.canSettle) else { return wanted }
         return free.id
+    }
+
+    func shown(_ wanted: String, asked: Bool) -> String {
+        asked && town(wanted)?.canChoose == true ? wanted : landing(wanted)
     }
 }
 
