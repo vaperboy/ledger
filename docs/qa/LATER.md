@@ -82,3 +82,4 @@ Written by the builders as they went. Each line is a small feature to build full
 - Luxury: 14 pictures (jets, homes, watches among them) are only 384 x 384. Redraw them at 1200 or more so the front piece can fill the whole top as in approved-2026-12-25/phone/maison.jpg.
 - Insurance: a cover that costs under half a pound a week reads "From £0 a week".
 - Profile: company names under the logos are cut at both ends when long.
+- Owner to decide: the daily question for one company waits forever by rule (DayLoopTests.testTheCardWaitsForTheAnswerAndNeverLapses). In a real save one from 6 October still waited in February with an old forecast and no new one came. Suggestion: close it when the day it asks about has passed.

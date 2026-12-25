@@ -12,7 +12,8 @@ extension GameStore {
         let listed: String? = spot.flatMap { (s: (key: CityKey, placeID: String)) -> String? in
             CityShared.shared.town(s.key)?.browse.holders.first { $0.placeID == s.placeID }?.style
         }
-        let style: String = place.style ?? listed ?? engine.cityPlace(of: ref)?.style ?? CityTuning.bundled.styles(country: place.country).first?.id ?? ""
+        let base: String? = engine.cityPlace(of: ref)?.style ?? CityTuning.bundled.styles(country: place.country).first?.id
+        let style: String = trying ?? CityHomePictures.worn(listed: listed, built: place.style, base: base) ?? ""
         let record = engine.state.holdings.record(ref)
         let used: String? = ref.kind == .building && record?.owner == engine.state.playerOwner
             ? record?.usedBy.flatMap { engine.state.company($0)?.type } : nil
@@ -23,7 +24,7 @@ extension GameStore {
         if kind == .house || kind == .mansion {
             let picks: [CityHomePictures.Choice] = CityHomePictures.ranked(country: place.country, floorM2: homeArea(ref, kind: kind, floors: floors, city: cityPlace),
                                                                            floors: floors, id: spot?.placeID ?? "\(place.country).\(ref.id)")
-            let turn: Int = CityHomePictures.turn(style: trying ?? place.style, country: place.country)
+            let turn: Int = CityHomePictures.turn(style: style, base: base, country: place.country)
             return CityHomePictures.turned(picks, by: turn).lazy.compactMap { composer.home(country: $0.country, floorM2: CityHomePictures.sizes[$0.level - 1], side: side) }.first
         }
         let request = BuildingRequest(country: place.country, style: style, floors: floors, floorM2: cityPlace?.floorM2 ?? 0, side: side,

@@ -104,7 +104,7 @@ extension GameStore {
         let listed: String? = spot.flatMap { (s: (key: CityKey, placeID: String)) -> String? in
             CityShared.shared.town(s.key)?.browse.holders.first { $0.placeID == s.placeID }?.style
         }
-        return listed ?? engine?.cityPlace(of: read.ref)?.style ?? ""
+        return CityHomePictures.worn(listed: listed, built: engine?.buildStyle(of: read.ref)?.style, base: engine?.cityPlace(of: read.ref)?.style) ?? ""
     }
 
     func buildingMoney(_ value: Double) -> String { engine?.homeCurrency.amount(value) ?? String(Int(saturating: value)) }

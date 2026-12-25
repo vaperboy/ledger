@@ -21,5 +21,8 @@ Looked at side by side. Pictures: branch `claude/mac-shots`, `screens/batch44`.
 | Bank front, Statements, Loans | phone-apps-bank and the light bank of 25 Dec | matches |
 | Insurance, Invest | phone-apps-five | same content; own colours per app |
 | Luxury | approved phone/maison | small square picture on top: a piece with a wide picture now comes first; full height needs sharper pictures (77) |
+| Inbox | approved phone/inbox | matches; long questions show one Answer button instead of two choices |
+| Settings, News, Trophies | none for 25 Dec | looked at, clean |
+| Change style, Rebuild | city-life/own-buildings | every style drew the same one-floor house and a saved style was not used by the picture: fixed, needs a new picture |
 
 Not compared yet: every other page.
