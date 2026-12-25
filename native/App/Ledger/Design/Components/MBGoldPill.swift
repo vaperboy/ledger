@@ -4,6 +4,7 @@ struct MBGoldPill: View {
     let id: String
     var showsPlus: Bool = true
     var short: Bool = false
+    var open: (() -> Void)?
 
     @Environment(GameStore.self) private var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
@@ -17,7 +18,8 @@ struct MBGoldPill: View {
         let amount: Int
     }
 
-    init(id: String, showsPlus: Bool = true, short: Bool = false) {
+    init(id: String, showsPlus: Bool = true, short: Bool = false, open: (() -> Void)? = nil) {
+        self.open = open
         self.id = id
         self.showsPlus = showsPlus
         self.short = short
@@ -25,12 +27,12 @@ struct MBGoldPill: View {
     }
 
     var body: some View {
-        Button(action: open) {
+        Button(action: tapped) {
             HStack(spacing: MB.Space.s) {
                 MBCoin(size: 24)
                 figure
                 if showsPlus {
-                    MBRoundButton(icon: .plus, label: "Get gold", size: 30, lit: true, action: open)
+                    MBRoundButton(icon: .plus, label: "Get gold", size: 30, lit: true, action: tapped)
                         .allowsHitTesting(false)
                 }
             }
@@ -54,7 +56,9 @@ struct MBGoldPill: View {
 
     @ViewBuilder private var figure: some View {
         Group {
-            if session.adminPowers {
+            if !session.loaded && session.server == nil {
+                Text("\u{2026}").mbText(.button, color: MB.brassPale)
+            } else if session.adminPowers {
                 Text("Unlimited").mbText(.button, color: MB.brassPale)
             } else {
                 Text(Self.amountText(shown, short: short))
@@ -88,7 +92,8 @@ struct MBGoldPill: View {
         (n > 0 ? "+" : "\u{2212}") + abs(n).whole
     }
 
-    private func open() {
+    private func tapped() {
+        if let open { open(); return }
         guard store.tab != .custom else { return }
         store.selectTab(.custom)
     }

@@ -6,7 +6,6 @@ struct ProPlansView: View {
     @Environment(PurchaseManager.self) private var purchases
     @ObservedObject private var season = SeasonModel.shared
     private let session = StoreSession.shared
-    @Environment(\.dynamicTypeSize) private var type
 
     typealias Plan = StorePlan
 
@@ -14,12 +13,9 @@ struct ProPlansView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            StoreShelfTitle(title: "Magnate plans")
-            row(.founder, art: 148)
-            (type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: MB.Space.s)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.s))) {
-                row(.plus, art: 112)
-                row(.pro, art: 112)
-            }
+            row(.plus)
+            row(.pro)
+            row(.founder)
             if let club { clubRow(club) }
         }
     }
@@ -57,9 +53,9 @@ struct ProPlansView: View {
 
     private func fact(_ p: Plan) -> String {
         switch p {
-        case .plus: return "Premium pass and " + GoldPrices.plusMonthlyGold.whole + " gold a month"
-        case .pro: return "For life, +" + GoldPrices.proBundleGold.whole + " gold"
-        case .founder: return founderOnSale ? "Season 1 only" : "No longer on sale"
+        case .plus: return "No ads, " + GoldPrices.plusMonthlyGold.whole + " gold a month"
+        case .pro: return "Plus for good and " + GoldPrices.proBundleGold.whole + " gold, pay once"
+        case .founder: return founderOnSale ? "Plus for life and " + GoldPrices.founderBundleGold.whole + " gold. Season 1 only" : "No longer on sale"
         }
     }
 
@@ -85,17 +81,13 @@ struct ProPlansView: View {
         }
     }
 
-    private func art(_ p: Plan) -> String { "offer." + p.rawValue }
-
-    private func row(_ p: Plan, art height: CGFloat) -> some View {
+    private func row(_ p: Plan) -> some View {
         Button { MBHaptics.play(.tick); purchases.page = .plan(p) } label: {
-            VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: MB.Space.m) {
                 Color.clear
-                    .frame(maxWidth: .infinity)
-                    .frame(height: height)
-                    .overlay { MBArt(.file(art(p)), contentMode: .fill) }
-                    .clipped()
-                    .mbSheen(cornerRadius: .zero)
+                    .frame(width: 72, height: 72)
+                    .overlay { MBArt(.file(p.art), contentMode: .fill) }
+                    .clipShape(RoundedRectangle(cornerRadius: MBStoreTone.tileRadius, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(title(p)).storeText(.name)
@@ -104,11 +96,12 @@ struct ProPlansView: View {
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(MB.Space.m)
                 Spacer(minLength: 0)
+                MBIconView(.chevron, size: 14, color: MBStoreTone.faint)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .storeTile(edge: MBStoreTone.planRay.opacity(0.45))
+            .padding(MB.Space.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .storeTile(radius: MBStoreTone.tileRadius)
         }
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .ignore)

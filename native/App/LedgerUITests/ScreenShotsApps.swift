@@ -69,25 +69,24 @@ extension ScreenShotsTests {
             appOpen = goTab("Store")
             return ok(appOpen, "no Store tab")
         }
-        for aisle in ["cards", "outfits", "backdrops", "boxes", "gold", "season", "plans"] {
-            screen("store-shelf-" + aisle) {
+        for door in ["looks", "boxes", "gold", "plans"] {
+            screen("store-shelf-" + door) {
                 guard storeTop() else { return "no Store tab" }
-                return ok(tapID("store-aisle-" + aisle, wait: 3), "no shelf button for " + aisle)
+                return ok(tapID("store-door-" + door, wait: 3), "no door for " + door)
             }
         }
         act { _ = storeTop() }
-        scrolled("store", on: appOpen, why: "the Store did not open", pages: 16)
+        scrolled("store", on: appOpen, why: "the Store did not open", pages: 3)
         popup("store-odds") {
-            guard storeTop() else { return "no Store tab" }
+            guard storeTop(), tapID("store-door-boxes", wait: 3) else { return "no Boxes door" }
             return ok(tapMid("box-info"), "no odds button")
         }
         popup("store-buy-confirm") {
-            guard storeTop() else { return "no Store tab" }
+            guard storeTop(), tapID("store-door-looks", wait: 3) else { return "no Looks door" }
             return ok(seek(drags: 14) { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id.hasPrefix("skin-") }, "no gold item left to buy")
         }
         popup("store-plan-options") {
-            guard storeTop() else { return "no Store tab" }
-            _ = tapID("store-aisle-plans", wait: 3)
+            guard storeTop(), tapID("store-door-plans", wait: 3) else { return "no Plans door" }
             return ok(tapMid("plan-plus"), "no Plus plan tile")
         }
     }
