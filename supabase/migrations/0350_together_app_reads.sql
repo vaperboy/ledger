@@ -77,3 +77,28 @@ begin
 end $$;
 create trigger centre_tenant_push after insert on private.city_centre_units for each row execute function private.centre_tenant_push();
 revoke all on function private.centre_tenant_push() from public, anon, authenticated;
+
+alter table private.city_ventures add column building_at timestamptz;
+
+create function private.venture_started() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.status = 'building' and old.status <> 'building' then new.building_at := now(); end if;
+  return new;
+end $$;
+create trigger venture_started before update on private.city_ventures for each row execute function private.venture_started();
+revoke all on function private.venture_started() from public, anon, authenticated;
+
+create or replace function private.venture_json(uid uuid, v private.city_ventures) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  return (select jsonb_build_object('id', v.id, 'placeID', v.place_id, 'address', p.address, 'kind', v.kind, 'floors', v.floors, 'status', v.status,
+      'cost', v.cost, 'builderFee', v.builder_fee, 'loan', v.cost + v.builder_fee, 'landValue', v.land_value,
+      'owner', private.display_name(v.owner_id), 'builder', private.display_name(v.builder_id), 'lender', private.display_name(v.lender_id),
+      'role', case uid when v.owner_id then 'owner' when v.builder_id then 'builder' else 'lender' end,
+      'builderSigned', v.builder_signed, 'lenderSigned', v.lender_signed,
+      'fundingID', (select r.id from private.city_funding r where r.venture_id = v.id order by r.created_at desc limit 1),
+      'readyAt', extract(epoch from v.ready_at), 'sellToCityAt', extract(epoch from v.built_at + make_interval(days => private.city_num('ventureSellDays')::int)),
+      'buyOut', case when v.status = 'built' then (select s.to_builder + s.to_lender from private.venture_split(v, greatest(p.base_price, v.cost + v.builder_fee)) s) end,
+      'closesAt', case when v.status = 'open' and v.lender_id is not null then extract(epoch from v.created_at + make_interval(days => private.city_num('ventureOfferDays')::int)) end,
+      'buildingAt', extract(epoch from v.building_at), 'saleNet', v.sale_net, 'ownerGot', v.owner_got, 'builderGot', v.builder_got, 'lenderGot', v.lender_got)
+    from public.city_places p where p.id = v.place_id);
+end $$;

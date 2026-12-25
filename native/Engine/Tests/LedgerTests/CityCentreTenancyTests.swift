@@ -56,3 +56,27 @@ final class CityCentreTenancyTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(e.state.company(id)).value(CompanyKey.cityCentre).isNull)
     }
 }
+
+final class CityVentureReadTests: XCTestCase {
+    private func venture(status: CityVenture.Status) -> CityVenture {
+        CityVenture(id: "v", placeID: "NO.oslo.1.4.0.0", address: "Road 1", kind: .apartments, floors: 4, status: status, cost: 10_000_000, builderFee: 1_200_000,
+                    loan: 11_200_000, landValue: 4_000_000, role: .lender, builderSigned: true, lenderSigned: false)
+    }
+
+    func testOfferDaysAndExampleSale() {
+        var open = venture(status: .open)
+        XCTAssertNil(open.daysOpen(now: 0))
+        open.closesAt = 6 * 86_400 - 60
+        XCTAssertEqual(open.daysOpen(now: 0), 6)
+        XCTAssertEqual(open.exampleSale, 18_000_000)
+        XCTAssertNil(open.builtShare(now: 0))
+    }
+
+    func testBuiltShare() {
+        var building = venture(status: .building)
+        building.buildingAt = 100
+        building.readyAt = 300
+        XCTAssertEqual(building.builtShare(now: 200), 0.5)
+        XCTAssertEqual(building.builtShare(now: 900), 1)
+    }
+}

@@ -57,6 +57,18 @@ struct CityPlacePanel: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
+        Group {
+            if choose == nil, let read = summary.read {
+                SharedPlacePanel(key: CityKey(countryCode: read.countryCode, cityID: read.cityID), place: place, currency: summary.currency, close: close) { standard }
+            } else {
+                standard
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("city-place")
+    }
+
+    private var standard: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             title
             if let read = summary.read { CityReasonList(reasons: Array(store.cityWhy(read, placeID: place.id).prefix(3))) }
@@ -70,8 +82,6 @@ struct CityPlacePanel: View {
                 .accessibilityIdentifier("city-see")
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("city-place")
     }
 
     private var title: some View {

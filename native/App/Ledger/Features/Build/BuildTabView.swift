@@ -206,6 +206,13 @@ struct CityBuildPage: View {
                 worth
             }
             actions
+            Button("Built together") {
+                MBHaptics.play(.tick)
+                let key = store.cityKey(summary.city(cityID).id)
+                store.push(.sharedBuild(.city(countryCode: key.countryCode, cityID: key.cityID)))
+            }
+            .buttonStyle(BuildButtonStyle(kind: .outline))
+            .accessibilityIdentifier("build-together")
             Button("My home") {
                 MBHaptics.play(.tick)
                 store.openHouse()

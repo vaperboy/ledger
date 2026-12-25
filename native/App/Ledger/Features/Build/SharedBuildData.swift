@@ -10,7 +10,20 @@ enum SharedBuildRoute: Hashable, Sendable {
     case centreSetup(countryCode: String, cityID: String, placeID: String)
     case ventureStart(countryCode: String, cityID: String, placeID: String)
     case venture(id: String)
+    case rentUnit(countryCode: String, cityID: String, placeID: String, unit: Int)
     case popup(countryCode: String, cityID: String, placeID: String)
+
+    var key: String {
+        switch self {
+        case .city(_, let city): return "build.shared.city.\(city)"
+        case .centre(_, _, let place): return "build.shared.centre.\(place)"
+        case .centreSetup(_, _, let place): return "build.shared.centreSetup.\(place)"
+        case .rentUnit(_, _, let place, let unit): return "build.shared.rentUnit.\(place).\(unit)"
+        case .ventureStart(_, _, let place): return "build.shared.ventureStart.\(place)"
+        case .venture(let id): return "build.shared.venture.\(id)"
+        case .popup(_, _, let place): return "build.shared.popup.\(place)"
+        }
+    }
 }
 
 struct SharedBuildCity: Equatable, Sendable {
@@ -33,14 +46,12 @@ enum SharedPlaceOption: Equatable, Sendable {
     case seeVenture(CityVenture)
     case openPopup
     case seePopup(CityPopup)
-    case landmark(CityLandmark)
 
     static let centreAreas: Set<CityArea> = [.centre, .suburbs]
     static let centreFloor = 1200
 
     static func make(_ place: CityPlaceRead, city: SharedBuildCity) -> [SharedPlaceOption] {
         var out: [SharedPlaceOption] = []
-        if let landmark = city.specials?.landmarks.first(where: { $0.placeID == place.id }) { out.append(.landmark(landmark)) }
         let venture = city.ventures.first { $0.placeID == place.id && $0.status != .cancelled && $0.status != .sold }
         if let venture { out.append(.seeVenture(venture)) }
         if let centre = city.centres.first(where: { $0.placeID == place.id }) {
@@ -84,8 +95,14 @@ enum SharedBuildWords {
     }
 }
 
+@MainActor enum SharedBuildCache {
+    static var held: [CityKey: (at: Date, city: SharedBuildCity)] = [:]
+    static let seconds: TimeInterval = 45
+}
+
 extension GameStore {
-    func sharedBuildCity(_ key: CityKey) async -> SharedBuildState {
+    func sharedBuildCity(_ key: CityKey, cached: Bool = false) async -> SharedBuildState {
+        if cached, let held = SharedBuildCache.held[key], Date().timeIntervalSince(held.at) < SharedBuildCache.seconds { return .loaded(held.city) }
         let service = OnlineBackend.shared
         do {
             let specials = try await service.citySpecials(country: key.countryCode, city: key.cityID)
@@ -93,13 +110,16 @@ extension GameStore {
             let ventures = try await service.ventureMine()
             let tenancies = try await service.centreMine()
             syncCentres(tenancies)
-            return .loaded(SharedBuildCity(centres: centres, specials: specials, ventures: ventures, tenancies: tenancies))
+            let city = SharedBuildCity(centres: centres, specials: specials, ventures: ventures, tenancies: tenancies)
+            SharedBuildCache.held[key] = (Date(), city)
+            return .loaded(city)
         } catch {
             return .unavailable(SharedBuildWords.refusal(error))
         }
     }
 
     func syncCentreTenancies() async {
+        SharedBuildCache.held = [:]
         guard let tenancies = try? await OnlineBackend.shared.centreMine() else { return }
         syncCentres(tenancies)
     }

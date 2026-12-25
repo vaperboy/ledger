@@ -776,3 +776,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 
 ## 25 Dec: building together (branch b-together1, screens wait for the approved mockup, app not compiled, in no build)
 - A shop rented in a shopping centre is where that business trades: its customers come from the centre's place, more with each let shop and much more with an anchor, in the one footfall system (engine; server 0350 adds the reads). Joint builds and new tenants send a push.
+- 25 Dec: screens of sheet together-big laid out (centre panel and page, rent a unit, build together offer and construction, pop-up picker). Old-landmark funding page (screen 6) is built by the funding work, not here. Compiled: not yet.

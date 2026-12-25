@@ -69,8 +69,12 @@ begin
   r := public.venture_offer(plot, 'house', 1, ben, cat);
   if not exists (select 1 from public.push_outbox where user_id = ben and page = 'city') or not exists (select 1 from public.push_outbox where user_id = cat and page = 'city') then raise exception 'partners not told'; end if;
   if r ->> 'cost' <> q ->> 'cost' or r ->> 'loan' <> q ->> 'loan' or r ->> 'landValue' <> q ->> 'landValue' then raise exception 'offer differs from quote % %', r, q; end if;
+  if r ->> 'closesAt' is null or r ->> 'buildingAt' is not null then raise exception 'offer times wrong %', r; end if;
   perform pg_temp.fails(format('select public.venture_quote(%L, ''house'', 1, true)', plot), 'venture_open');
   perform pg_temp.fails(format('select public.venture_quote(%L, ''house'', 1, true)', mall), 'unsuitable_place');
   perform pg_temp.as_user(ben);
   perform pg_temp.fails(format('select public.venture_quote(%L, ''house'', 1, true)', plot), 'not_held');
+  update private.city_ventures set status = 'building' where place_id = plot;
+  r := public.venture_mine() -> 0;
+  if r ->> 'buildingAt' is null or r ->> 'closesAt' is not null then raise exception 'building times wrong %', r; end if;
 end $$;
