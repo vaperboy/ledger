@@ -85,11 +85,12 @@ struct ItemPriceSheet: View {
                     managerRow("Market price", itemAmount(pg.item.marketPrice, cur))
                     managerRow("Cost each", itemAmount(pg.unitCost, cur))
                 } else {
+                    priceHero(pg)
                     priceControls(pg, cur)
                     handBack()
                 }
             }
-            .coachAnchor(.itemPrice)
+            .coachAnchor(.itemPrice, enabled: !(setBy == nil && store.tutorialStep == .setPrice))
             pageLinks(cur, price: setBy == nil ? draft : pg.item.price)
             moreSection(pg)
             lossBlock(pg, cur)
@@ -99,6 +100,13 @@ struct ItemPriceSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbSheetTitle(pg.item.name)
         .mbSheetFooter { footer(owner: setBy == nil, current: pg.item.price, cur: cur) }
+    }
+
+    @ViewBuilder private func priceHero(_ pg: ItemPageData) -> some View {
+        if let co = store.engine?.state.company(companyID) {
+            ProductPicture(keys: ProductArt.keys(co, name: pg.item.name), name: pg.item.name, size: 96)
+                .frame(maxWidth: .infinity)
+        }
     }
 
     private func managerRow(_ title: String, _ value: String) -> some View {
@@ -145,18 +153,18 @@ struct ItemPriceSheet: View {
             Text("Average here today \(itemAmount(curve.market, cur))").mbText(.caption, color: MB.inkSoft)
             HStack(alignment: .top, spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(ItemPriceWords.units(units))
+                    Text(ItemPriceWords.units(units / 7))
                         .mbText(.cardFigure)
                         .monospacedDigit()
-                        .contentTransition(.numericText(value: units))
+                        .contentTransition(.numericText(value: units / 7))
                         .animation(MBMotion.roll, value: units)
                         .accessibilityIdentifier("item-price-live")
-                    Text("buy a week").mbText(.caption, color: MB.inkSoft)
+                    Text("buy a day").mbText(.caption, color: MB.inkSoft)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    MBRollingFigure(value: weekly, currency: cur, role: .cardFigure, kind: .change, feedback: false)
-                    Text("profit a week").mbText(.caption, color: MB.inkSoft)
+                    MBRollingFigure(value: weekly / 7, currency: cur, role: .cardFigure, kind: .change, feedback: false)
+                    Text("profit a day").mbText(.caption, color: MB.inkSoft)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {

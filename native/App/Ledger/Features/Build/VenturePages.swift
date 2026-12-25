@@ -34,7 +34,7 @@ struct VenturePage: View {
                    subtitle: venture.map { subtitle($0) } ?? "") {
             if loading {
                 SharedBusy()
-            } else if let problem {
+            } else if let problem, venture == nil {
                 SharedProblem(why: problem) { Task { await load() } }
             } else if let venture {
                 content(venture)

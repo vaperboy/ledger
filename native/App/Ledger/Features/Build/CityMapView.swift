@@ -24,6 +24,7 @@ struct CityMapView: View {
     @State private var opened = false
     @State private var headerHeight: CGFloat = 0
     @Environment(GameStore.self) private var store
+    @Environment(\.mbTabActive) private var tabActive
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var filter: CityMapFilter = .all
     @State private var layer: CityLayer?
@@ -38,7 +39,7 @@ struct CityMapView: View {
 
     var body: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
-        let held: CityMapSummary? = store.cityMapSummary(key)
+        let held: CityMapSummary? = store.cityMapSummary(key, live: tabActive)
         let job: CitySceneJob? = held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour, layer: layer) }
         let vans: [CityVan] = showsVans && !listed ? onTheRoad(hour: hour) : []
         ZStack(alignment: .top) {
@@ -113,6 +114,7 @@ struct CityMapView: View {
 
     private func titled(_ title: CityMapTitle, vans: Int) -> CityMapTitle {
         var out: CityMapTitle = title
+        if let said = layer.flatMap(CityMapText.headline) { out.day = said }
         if showsVans { out.day = vans == 1 ? "1 delivery on the road" : "\(vans) deliveries on the road" }
         return out
     }
@@ -149,6 +151,14 @@ struct CityMapView: View {
                     BuildChip(title: "The city needs your place", selected: true, identifier: "road-taking-chip") { roadPage = .taking(taking.id) }
                         .padding(.horizontal, MB.Space.page)
                 }
+                if layer == .traffic {
+                    RoadLegend(ink: CityMapGlass.ink)
+                        .padding(.horizontal, MB.Space.m)
+                        .padding(.vertical, MB.Space.s)
+                        .background(Capsule().fill(CityMapGlass.fill))
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.horizontal, MB.Space.page)
+                }
                 if let legend = layer.flatMap(CityMapText.legend) {
                     CityLegendPill(text: legend)
                         .padding(.vertical, MB.Space.xs)
@@ -173,7 +183,7 @@ struct CityMapView: View {
                 .padding(.horizontal, MB.Space.s)
                 .padding(.bottom, MB.Space.s)
         } else if layer == .traffic && selection == nil && !opened && choose == nil {
-            RoadMapPanel(key: key) { roadPage = $0 }
+            RoadMapPanel(key: key, open: { roadPage = $0 }, close: { layer = nil })
         } else if selection != nil || opened {
             CityBottomPanel(summary: held, selection: $selection, opened: $opened, header: panelHeader, choose: choose)
                 .padding(.horizontal, MB.Space.s)
@@ -418,6 +428,7 @@ struct CityPlaceList: View {
         return Button { show(p.id) } label: {
             HStack(alignment: .center, spacing: MB.Space.s) {
             if let art = picture(p) { BuildingPicture(art: art, height: 64).frame(width: 64) }
+            else if p.place.floorM2 == 0 { CityPlotThumb(id: p.place.id, narrow: p.place.area == .oldTown).frame(width: 64, height: 64) }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text(p.place.address).mbFace(14, 700).lineLimit(1)
@@ -437,6 +448,25 @@ struct CityPlaceList: View {
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("city-row-\(p.status.rawValue)-\(p.id)")
+    }
+}
+
+struct CityPlotThumb: View {
+    var id: String
+    var narrow: Bool
+
+    var body: some View {
+        Canvas { (context: inout GraphicsContext, size: CGSize) in
+            let half: Double = Double(size.width) / 2 - 3
+            var path = Path()
+            path.addLines(CityMapScene.lotShape(id, narrow: narrow).map { (share: (Double, Double)) -> CGPoint in
+                CGPoint(x: Double(size.width) / 2 + (share.0 - share.1) * half, y: Double(size.height) / 2 + (share.0 + share.1 - 1) * half / 2)
+            })
+            path.closeSubpath()
+            context.fill(path, with: .color(Color(cgColor: CityMapTones.colour(CityMapTones.mown))))
+            context.stroke(path, with: .color(Color(cgColor: CityMapTones.colour(CityMapTones.paper))), lineWidth: 3)
+        }
+        .accessibilityHidden(true)
     }
 }
 

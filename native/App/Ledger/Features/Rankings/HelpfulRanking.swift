@@ -56,16 +56,17 @@ struct HelpfulBoard: View {
     private func row(_ r: HelpfulRow) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: MB.Space.s) {
-                Text("\(r.place)").mbText(.dashFigure).frame(minWidth: 36, alignment: .leading)
+                Text("\(r.place)").mbText(.dashFigure, color: r.mine ? MB.ground : MB.ink).frame(minWidth: 36, alignment: .leading)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(r.mine ? "You" : r.name).mbText(.name)
-                    Text("Helped \(r.helped) new \(r.helped == 1 ? "player" : "players")").mbText(.caption, color: MB.inkSoft)
+                    Text(r.mine ? "You" : r.name).mbText(.name, color: r.mine ? MB.ground : MB.ink)
+                    Text("Helped \(r.helped) new \(r.helped == 1 ? "player" : "players")").mbText(.caption, color: r.mine ? MB.ground : MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
-                Text("\(r.points)").mbText(.dashFigure)
+                Text("\(r.points)").mbText(.dashFigure, color: r.mine ? MB.ground : MB.ink)
             }
             .padding(.vertical, MB.Space.s)
-            .background(r.mine ? MB.ink.opacity(0.08) : Color.clear)
+            .padding(.horizontal, MB.Space.s)
+            .background(r.mine ? AnyShapeStyle(MBInk(MB.ink)) : AnyShapeStyle(Color.clear))
             MBHairline()
         }
         .accessibilityElement(children: .combine)

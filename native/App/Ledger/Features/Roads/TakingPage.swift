@@ -51,21 +51,24 @@ struct TakingPage: View {
     private func offer(_ t: RoadTakingRead) -> some View {
         RoadCard {
             if t.tenure == "own" {
-                RoadRow(title: "Market value", detail: "Recent sales nearby", value: store.roadMoney(key, t.value))
-                RoadRow(title: Figures.percent(t.value > 0 ? Double(t.bonus) / Double(t.value) : 0, decimals: 0) + " on top", value: store.roadMoney(key, t.bonus))
+                RoadRow(title: "Market value", detail: "Recent sales nearby", value: store.roadMoney(key, t.value), icon: .tag)
+                RoadRow(title: Figures.percent(t.value > 0 ? Double(t.bonus) / Double(t.value) : 0, decimals: 0) + " on top", value: store.roadMoney(key, t.bonus), icon: .plus)
             } else {
-                RoadRow(title: "Your deposit", detail: "You rent this place", value: store.roadMoney(key, t.value))
+                RoadRow(title: "Your deposit", detail: "You rent this place", value: store.roadMoney(key, t.value), icon: .lock)
             }
-            RoadRow(title: "Moving costs", value: store.roadMoney(key, t.moving))
+            RoadRow(title: "Moving costs", value: store.roadMoney(key, t.moving), icon: .truck)
             if let free = t.free, t.open {
                 Button { shown = free.placeID } label: {
-                    RoadRow(title: "First pick of a free plot", detail: "\(free.address), \(free.landM2) m\u{00B2}, held for 4 weeks after you are paid", value: "See")
+                    RoadRow(title: "First pick of a free plot", detail: "\(free.address), \(free.landM2) m\u{00B2}, held for 4 weeks after you are paid", value: "See", tint: MB.brass, icon: .home)
                 }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("road-free-plot")
             }
-            MBHairline()
-            RoadRow(title: headline(t), value: store.roadMoney(key, t.paid ?? (t.status == "moved" ? 0 : t.total)))
+            VStack(alignment: .leading, spacing: 0) {
+                BuildNote(text: headline(t))
+                Text(store.roadMoney(key, t.paid ?? (t.status == "moved" ? 0 : t.total))).mbFace(42, 300, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -81,6 +84,7 @@ struct TakingPage: View {
     @ViewBuilder private func foot(_ t: RoadTakingRead) -> some View {
         switch t.status {
         case "offered":
+            HStack(spacing: MB.Space.s) {
             Button("Accept and sell") {
                 pending = PendingAction.online(title: "Sell \(t.address) to the city?", effect: "you get \(store.roadMoney(key, t.total)) when the notice ends. You cannot sue after this.",
                                                button: "Accept and sell", tone: .info, icon: "flag") { accept(t) }
@@ -89,8 +93,9 @@ struct TakingPage: View {
             .disabled(working)
             .accessibilityIdentifier("road-accept")
             Button("Sue") { next = .suit(t.id) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .buttonStyle(MBSecondaryButtonStyle(size: .large))
                 .accessibilityIdentifier("road-sue")
+            }
         case "accepted":
             BuildNote(text: "You agreed to sell.")
         case "sued":
@@ -138,10 +143,11 @@ struct SuitPage: View {
                 if let t = taking {
                     let more: Int = firm == nil ? t.more : t.firmMore
                     let moved: Int = firm == nil ? t.moved : t.firmMoved
-                    RoadCard {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         BuildNote(text: "Chance you get something")
-                        Text(RoadText.chance(more: more, moved: moved)).mbText(.dashFigure)
+                        Text(RoadText.chance(more: more, moved: moved)).mbFace(42, 300, MB.gain, .figure)
                     }
+                    .accessibilityElement(children: .combine)
                     facts(t)
                     outcomes(t, more: more, moved: moved)
                     sueButton(t)
@@ -167,7 +173,7 @@ struct SuitPage: View {
                     firm = firm == f ? nil : f
                 } label: {
                     RoadRow(title: "\(f.name) takes your case", detail: "A player's law firm, fee \(store.roadMoney(key, t.firmFee)), +\(extra)",
-                            value: firm == f ? "On" : "Add", tint: firm == f ? MB.gain : MB.inkSoft)
+                            value: firm == f ? "On" : "Add", tint: firm == f ? MB.gain : MB.inkSoft, icon: .group)
                 }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("road-firm")
@@ -176,16 +182,33 @@ struct SuitPage: View {
     }
 
     private func fact(_ title: String, _ holds: Bool, _ points: Int) -> some View {
-        RoadRow(title: title, value: holds ? "+\(points)" : "0", tint: holds ? MB.gain : MB.inkSoft)
+        RoadRow(title: title, value: holds ? "+\(points)" : "0", tint: holds ? MB.gain : MB.inkSoft, icon: holds ? .check : .lock)
     }
 
     private func outcomes(_ t: RoadTakingRead, more: Int, moved: Int) -> some View {
         let bonus: Int = t.value > 0 && t.bonus > 0 ? (t.bonus * 100 + t.value / 2) / t.value : 15
         return RoadCard(title: "One of three") {
-            RoadRow(title: "More money", detail: t.tenure == "own" ? "Market value plus " + Figures.percentPoints(Double(bonus * 2), decimals: 0) : "Your deposit plus " + Figures.percentPoints(Double(bonus), decimals: 0), value: Figures.percentPoints(Double(more), decimals: 0), tint: MB.gain)
-            RoadRow(title: "The road is moved", detail: "You keep the plot", value: Figures.percentPoints(Double(moved), decimals: 0), tint: MB.gain)
-            RoadRow(title: "You lose", detail: "The plot goes, you still get the first offer", value: Figures.percentPoints(Double(RoadText.lose(more: more, moved: moved)), decimals: 0), tint: MB.loss)
+            outcome(more, "More money", t.tenure == "own" ? "Market value plus " + Figures.percentPoints(Double(bonus * 2), decimals: 0) : "Your deposit plus " + Figures.percentPoints(Double(bonus), decimals: 0), MB.gain)
+            outcome(moved, "The road is moved", "You keep the plot", MB.gain)
+            outcome(RoadText.lose(more: more, moved: moved), "You lose", "The plot goes, you still get the first offer", MB.loss)
         }
+    }
+
+    private func outcome(_ share: Int, _ title: String, _ detail: String, _ tint: Color) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: MB.Space.m) {
+                Text(Figures.percentPoints(Double(share), decimals: 0)).mbText(.rowFigure, color: tint).frame(minWidth: MB.Space.touch, alignment: .leading)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(title).mbText(.bodyStrong)
+                    Text(detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, MB.Space.xs)
+            .frame(minHeight: MB.Space.touch)
+            MBHairline()
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func sueButton(_ t: RoadTakingRead) -> some View {

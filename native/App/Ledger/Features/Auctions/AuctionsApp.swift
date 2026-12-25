@@ -59,6 +59,7 @@ struct AuctionMark: Equatable {
 }
 
 struct AuctionsApp: View {
+    @Environment(\.mbTabActive) private var tabActive
     enum Part: String, Hashable { case live, mine }
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
@@ -93,7 +94,9 @@ struct AuctionsApp: View {
             await session.load()
             if let id = store.takeAuctionListing(), let item = session.state.cabinet.items.first(where: { (i: ArtifactItem) -> Bool in i.id == id }) { list(item) }
             await session.refreshAuctions()
-            while !Task.isCancelled {
+        }
+        .task(id: tabActive) {
+            while tabActive && !Task.isCancelled {
                 refresh()
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }

@@ -22,8 +22,9 @@ struct SharedCityPage: View {
     }
 
     private func load() async {
-        state = .loading
-        state = await store.sharedBuildCity(key)
+        let fresh: SharedBuildState = await store.sharedBuildCity(key)
+        if case .loaded = state, case .unavailable = fresh { return }
+        state = fresh
     }
 
     @ViewBuilder private func lists(_ city: SharedBuildCity) -> some View {
@@ -89,7 +90,7 @@ struct CentrePage: View {
                    subtitle: row.map { "\($0.address), \(key.cityID.capitalized)" } ?? "") {
             if loading {
                 SharedBusy()
-            } else if let problem {
+            } else if let problem, centre == nil {
                 SharedProblem(why: problem) { Task { await load() } }
             } else if let centre {
                 content(centre)
@@ -102,7 +103,7 @@ struct CentrePage: View {
     }
 
     private func load() async {
-        loading = true
+        loading = centre == nil
         problem = nil
         do {
             centre = try await OnlineBackend.shared.centreRead(place: placeID)
@@ -215,7 +216,7 @@ struct CentreRentPage: View {
         SharedPage(title: "Rent a unit", identifier: "centre-rent-page", subtitle: centre?.name ?? "") {
             if loading {
                 SharedBusy()
-            } else if let problem {
+            } else if let problem, centre == nil {
                 SharedProblem(why: problem) { Task { await load() } }
             } else if let centre, let found = centre.units.first(where: { $0.unit == unit && $0.free }) {
                 form(centre, found)
@@ -227,7 +228,7 @@ struct CentreRentPage: View {
     }
 
     private func load() async {
-        loading = true
+        loading = centre == nil
         problem = nil
         do { centre = try await OnlineBackend.shared.centreRead(place: placeID) } catch { problem = SharedBuildWords.refusal(error) }
         loading = false

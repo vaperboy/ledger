@@ -210,7 +210,7 @@ extension FoundCompanyScreen {
 
     @ViewBuilder var signStep: some View {
         if let s = summary, let plan = s.plan {
-            MBScroll {
+            MBScroll(lazy: false) {
                 Text("Sign").mbText(.cardTitle).frame(maxWidth: .infinity, alignment: .leading)
                 Text(shownName).mbText(.name).frame(maxWidth: .infinity, alignment: .leading)
                 if let quote = plan.firstRun { MoneySources(quote: quote, currency: s.currency) }
@@ -232,6 +232,7 @@ extension FoundCompanyScreen {
                     }
                 }
                 MBSignaturePad(ink: $signature)
+                    .coachAnchor(.foundSign, enabled: !signature.isReal)
             }
         } else {
             waiting

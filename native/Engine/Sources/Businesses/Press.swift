@@ -8,9 +8,9 @@ public enum Press {
 
     public static func paperName(_ s: GameState, data: GameData) -> String {
         let cc = s.homeCountryCode
-        guard let c = data.countries[cc], let city = c.city(s.player.cityID) ?? c.cities.first else { return CountryTraits.text(cc, "paper") ?? "The Weekly Ledger" }
+        guard let c = data.countries[cc], let city = c.city(s.player.cityID) ?? c.cities.first else { return CountryTraits.text(cc, "paper") ?? "The Weekly Magnate" }
         let n = city.name
-        return CountryTraits.cityPaperName(cc, city: n) ?? "The " + n + " Ledger"
+        return CountryTraits.cityPaperName(cc, city: n) ?? "The " + n + " Magnate"
     }
 
     static func state(_ s: GameState) -> JSONValue {

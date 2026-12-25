@@ -53,9 +53,12 @@ final class ProductionLineTests: XCTestCase {
         let line = try ProductionTestSupport.runLine(&e, recipe: "extract-grain", in: setup.farm, machine: .harvester, workers: 2, company: setup.company)
         let rules = BuildTestSupport.rules(e)
         let building = try XCTUnwrap(e.state.building(setup.farm))
+        var during = e.state
+        during.week = 1
+        let weather = FieldRules.weather(during, countryCode: during.homeCountryCode, data: e.data).factor
         let expected = ProductionRun.week(
             line: ProductionLine(id: line, building: setup.farm, machines: e.state.machines(inLine: line), workers: e.state.workers(inLine: line, business: setup.company, wagePerHourBasis: rules.production.workerHoursPerWeek), recipeID: "extract-grain"),
-            warehouse: e.state.warehouse(of: building, tuning: rules.property), week: 1, catalogue: rules.production)
+            warehouse: e.state.warehouse(of: building, tuning: rules.property), week: 1, catalogue: rules.production, yieldBoost: weather)
         XCTAssertGreaterThan(expected.batches, 0)
         let cash = e.state.cash
         BuildTestSupport.week(&e)
@@ -71,17 +74,22 @@ final class ProductionLineTests: XCTestCase {
     }
 
     func testAFarmYieldsMoreInAutumnThanInSpring() throws {
+        var weather: [Int: Double] = [:]
         func harvest(week: Int) throws -> Double {
             var e = try BuildTestSupport.engine()
             let setup = try ProductionTestSupport.setup(&e)
             _ = try ProductionTestSupport.runLine(&e, recipe: "extract-grain", in: setup.farm, machine: .harvester, workers: 2, company: setup.company)
-            e.update { s, d, _ in s.week = week; BuildWeek.run(&s, data: d) }
+            e.update { s, d, _ in
+                s.week = week
+                weather[week] = FieldRules.weather(s, countryCode: s.homeCountryCode, data: d).factor
+                BuildWeek.run(&s, data: d)
+            }
             return ProductionTestSupport.stock(e, "grain", in: setup.farm)
         }
         let spring = try harvest(week: 3), autumn = try harvest(week: 30)
         XCTAssertEqual(ProductionSeason(week: 3), .spring)
         XCTAssertEqual(ProductionSeason(week: 30), .autumn)
-        XCTAssertEqual(autumn / spring, 2.4 / 0.4, accuracy: 0.01)
+        XCTAssertEqual(autumn / spring, 2.4 / 0.4 * (try XCTUnwrap(weather[30])) / (try XCTUnwrap(weather[3])), accuracy: 0.01)
     }
 
     func testALineWithoutMachinesOrWithTooFewWorkersStandsStill() throws {

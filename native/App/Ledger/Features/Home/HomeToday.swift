@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 enum HomePart: String, CaseIterable, Identifiable, Sendable {
-    case shortcuts, businesses, today, profit, goal, season, offer
+    case shortcuts, profit, businesses, today, goal, season, offer
 
     var id: String { rawValue }
 }

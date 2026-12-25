@@ -146,9 +146,9 @@ extension GameStore {
         return CityKey(countryCode: code, cityID: city)
     }
 
-    func cityMapSummary(_ key: CityKey) -> CityMapSummary? {
+    func cityMapSummary(_ key: CityKey, live: Bool = true) -> CityMapSummary? {
         let town: CityShared.Town? = CityShared.shared.town(key)
-        return summary("city.map.\(key.text).\(CityShared.shared.revision)") { (e: GameEngine) -> CityMapSummary in
+        return summary("city.map.\(key.text).\(CityShared.shared.revision)", live: live) { (e: GameEngine) -> CityMapSummary in
             CityMapSummary.make(e, key: key, town: town)
         }
     }
@@ -175,6 +175,15 @@ enum CityMapText {
         case .traffic: return "Traffic"
         case .noise: return "Noise"
         case .free: return "Free"
+        }
+    }
+
+    static func headline(_ layer: CityLayer) -> String? {
+        switch layer {
+        case .customers: return "Where your business would do well"
+        case .noise: return "Noise and smoke now"
+        case .traffic: return "Traffic now"
+        case .prices, .free: return nil
         }
     }
 
