@@ -478,3 +478,8 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `screen Growth > Company look`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: the brush on the company's page.
 - `screen Place > Improve this place, own building look page with part tabs`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). Upgrades of a rented place stay on Improve this place (Features/Company/PremisesUpgradePage.swift); its row "Walls, roof and season", and Improve on a place you own, open Company look.
 - `screen Company look > New name` (`CompanyNewNamePage`): owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). There were two pages for a new company name. New home: Features/Company/CompanyRename.swift, `CompanyNamePage`, opened from Name and sign.
+- `native/App/Ledger/Features/Marketplace/TradeMachinesSection.swift`: owner, 25 Dec 2026 (D118, sheet "phone-trade-selling" approved as drawn). Replaced by SellPages.swift (unused machine card, lease page) and TradeSellPicker.swift (machines page).
+- `Marketplace: Bargains tab`: owner, 25 Dec 2026 (D118, sheet "phone-trade-selling" approved as drawn). Now the shelf "Bargains this week" on Browse and its page behind "See all".
+- `Marketplace: category chips on Browse`: owner, 25 Dec 2026 (D118, sheets "phone-trade-player-deals" and "phone-trade-selling"). Kind is chosen in Filter; chosen filters show on Browse with a cross.
+- `Marketplace: "Deals this week" shelf of cheap listings`: owner, 25 Dec 2026 (D118). The shelf is now "Bargains this week"; cheap listings keep their mark in the list.
+- `Marketplace: press-and-hold bar to accept a price`: owner, 25 Dec 2026 (D118). One button "Buy it, pay more" and a receipt page.

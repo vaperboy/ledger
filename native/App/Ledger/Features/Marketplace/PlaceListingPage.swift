@@ -35,23 +35,19 @@ extension TradeListingEditor {
         let blocked: Bool = spec.block != nil && !unreached
         let fee: Double = spec.isRent ? 0 : (store.engine?.marketSaleFee(on: each) ?? 0)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            placePicture(ref)
-            Text(spec.title).mbFace(13, 700, MB.inkSoft)
+            MarketThingHead(source: photo, icon: .building, place: PlacePictureKey.asset(ref), title: spec.title, lines: [spec.detail])
             if unreached { MBEmptyState.error(title: CityWords.unreachable, retry: { refusal = nil; submit(spec, each: each, count: 1) }) }
             if blocked {
                 placeBlocked(spec, ref: ref)
             } else {
                 placeAsk(spec, each: each, range: range)
-                if spec.isRent {
-                    placeTerm(spec)
-                } else {
-                    placeFigures(each: each, fee: fee)
-                }
+                if spec.isRent { placeTerm(spec) }
                 marketStrip(spec, each: each)
+                placeFigures(spec, each: each, fee: fee)
                 if let reason = unreached ? nil : refusal {
                     Text(reason).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("trade-why-not")
                 }
-                if type.isAccessibilitySize { placeLength(spec) }
+                placeLength(spec)
             }
         }
         .mbSheetTitle(spec.isRent ? "Let it out" : "Sell it")
@@ -60,23 +56,7 @@ extension TradeListingEditor {
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(spec.block != nil || sending)
                 .accessibilityIdentifier("trade-list")
-            if !type.isAccessibilitySize { placeLength(spec) }
         }
-    }
-
-    @ViewBuilder private func placePicture(_ ref: AssetRef) -> some View {
-        Group {
-            if ref.kind == .building, let building = store.buildBuildingNow(ref.id), let art = store.buildingPicture(ref, kind: building.kind, floors: building.floors) {
-                BuildingPicture(art: art, height: 190)
-            } else {
-                Color.clear
-                    .frame(height: 170)
-                    .overlay { GeometryReader { (geo: GeometryProxy) in BrandPhoto(source: photo, size: geo.size, icon: .building) } }
-                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
     }
 
     @ViewBuilder private func placeBlocked(_ spec: TradeEditorSpec, ref: AssetRef) -> some View {
@@ -100,50 +80,41 @@ extension TradeListingEditor {
         }
     }
 
-    @ViewBuilder private func placeAsk(_ spec: TradeEditorSpec, each: Double, range: ClosedRange<Double>) -> some View {
+    private func placeAsk(_ spec: TradeEditorSpec, each: Double, range: ClosedRange<Double>) -> some View {
         let fair: Double = spec.band.referencePrice
-        let mark: Double = min(max(fair, range.lowerBound), range.upperBound)
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(spec.isRent ? "What rent do you want?" : "What price do you want?").mbFace(27, 800, MB.ink, .title).fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                Text(store.unitPrice(each)).mbFace(40, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.5)
-                if spec.isRent { Text("a month").mbFace(17, 700, MB.inkSoft) }
-            }
-            .accessibilityElement(children: .combine)
-            Text(PlaceDealWords.against(each: each, market: fair, money: store.unitPrice(fair))).mbFace(15, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            MarketPageTitle(title: spec.isRent ? "Others ask " + store.unitPrice(fair) + " a month" : "Others sell for " + store.unitPrice(fair))
+            priceControls(spec, each: each, range: range)
+            Text(PlaceDealWords.against(each: each, market: fair, money: store.unitPrice(fair))).marketType(13, 400, MB.inkSoft)
+                .frame(maxWidth: .infinity).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             if case .place(let ref) = target, let rule = store.engine?.guestRent(building: ref) {
                 GuestOutlookLine(outlook: rule.outlook(each), chance: rule.chanceOfTen(each, weeks: 2))
             }
-        }
-        VStack(spacing: MB.Space.xs) {
-            MarketMarkButton(atMarket: abs(each - mark) < 0.005, share: CGFloat((mark - range.lowerBound) / max(range.upperBound - range.lowerBound, 0.01)),
-                             identifier: "trade-price-market") { price = mark }
-            MBSlider(value: Binding(get: { each }, set: { (v: Double) in price = min(max((v * 100).rounded() / 100, range.lowerBound), range.upperBound) }), range: range,
-                     step: max(0.01, (range.upperBound - range.lowerBound) / 200), marks: [], label: spec.isRent ? "Monthly rent" : "Asking price")
-                .accessibilityIdentifier("trade-price")
-            PriceRangeEnds(low: store.unitPrice(range.lowerBound), high: store.unitPrice(range.upperBound) + (spec.isRent ? ", nobody pays more" : ", the most you can ask"))
         }
     }
 
     private func placeTerm(_ spec: TradeEditorSpec) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("For how long?").mbFace(15, 800, MB.gain)
+            Text("For how many months?").marketType(14, 700)
             MBSegmented(selection: Binding(get: { LeaseTermChoice(rawValue: term) ?? .one }, set: { (t: LeaseTermChoice) in term = t.rawValue }),
                         items: LeaseTermChoice.allCases, title: { (t: LeaseTermChoice) -> String in t.title }, style: .range, label: "Lease term",
                         identifier: { (t: LeaseTermChoice) -> String in "trade-term-\(t.rawValue)" })
-            Text((spec.paidTo.map { "Paid to \($0) each week." } ?? "First rent when they sign.") + " No fee. One month of notice.")
+            Text((spec.paidTo.map { "Paid to \($0) each week." } ?? "Paid each month, with one month of notice. The first month is paid when they sign."))
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func placeFigures(each: Double, fee: Double) -> some View {
-        VStack(spacing: MB.Space.s) {
-            MBHairline()
-            TradeFigure(label: "Buyer pays", value: store.unitPrice(each))
-            TradeFigure(label: "Sales fee, \(Figures.percent(store.engine?.marketFeeRate ?? 0, decimals: 0))", value: "\u{2212}" + store.unitPrice(fee))
-            TradeFigure(label: "You get", value: store.unitPrice(each - fee), tint: MB.gain)
+    private func placeFigures(_ spec: TradeEditorSpec, each: Double, fee: Double) -> some View {
+        MarketLines {
+            if spec.isRent {
+                MarketLine(label: "Fee", value: "None on rent")
+                MarketLine(label: spec.paidTo == nil ? "You get each month" : "The company gets each month", value: store.unitPrice(each), tint: MB.gain, strong: true)
+            } else {
+                MarketLine(label: "The buyer pays", value: store.unitPrice(each))
+                MarketLine(label: "Sales fee, \(Figures.percent(store.engine?.marketFeeRate ?? 0, decimals: 0))", value: "\u{2212}" + store.unitPrice(fee))
+                MarketLine(label: "You get", value: store.unitPrice(each - fee), tint: MB.gain, strong: true)
+            }
         }
     }
 

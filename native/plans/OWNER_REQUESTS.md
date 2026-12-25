@@ -13,6 +13,9 @@ On claude/w-m-store (app not compiled, app tests and tours not run, in no build)
 App not compiled, app tests not run, in no build. Details: docs/built/company.md.
 - Today, Manage, Results follow the 24 December pictures; lessons and price pages, More, company moments and assistant pages built.
 - Open for the owner: fault 57 now calls a company with a losing month "Tight" even when the loss is a one-off.
+## 25 Dec: D118 sheets phone-trade-selling and phone-trade-player-deals
+Built on a helper branch from claude/w-m-supplies (app not compiled, app tests and tours not run, no server change, in no build). What is built and what differs: docs/built/supplies-marketplace.md.
+
 ## 25 Dec: My look and Company look as approved (D114, D115)
 On claude/w-m-looks (engine tests on Linux; app not compiled, app tests and tours not run, in no build). Details: docs/built/looks.md.
 - Drawn logos only, any company may wear any unlocked or bought one; the Colour tab and the colour dots are gone, colours come from the banner.
@@ -1226,7 +1229,6 @@ Branch claude/w-p-store-looks (parse check and guards only; app not compiled, te
 - 162: A screen background is shown tall.
 - 163: The bottom row no longer overflows by its inset.
 ## 25 Dec: game-rule faults from the owner's screenshots
-- Cheaper lease offered again while running: fixed.
 
 
 ## 25 Dec: the owner's screenshots of build 75, package design-shared (branch claude/w-o-design-shared, not in a build)
@@ -1516,14 +1518,6 @@ Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the a
 - 83. As 9.
 - 84. As 72; people are drawn only close.
 ## 25 Dec: the owner's screenshots of build 75, package map
-- 13: the panel button says "See the place".
-- 19: the no-internet line shows only when loading failed.
-- 20: "City news", on the button and the page.
-- 23, 36: price tags say "Buy" or "a month".
-- 25: the Buy land header stays put.
-- 29: street names are drawn into every map tile they reach.
-- 33: each layer's legend and header line use its own words.
-- 37: your business pin shows the trade picture.
 >>>>
 
 - Found by the city map tour, 25 Dec: a list of free buildings started with hundreds of places that fit none of your companies. Places that fit one now come first (testAFreePlaceThatFitsACompanyComesBeforeOneThatFitsNone).
@@ -1559,19 +1553,6 @@ Numbers are IMG_39xx. Includes the merge of claude/w-o-design-shared.
 - 25 Dec 2026, on claude/w-a-backdrops2 (app not compiled, in no build): Sunset terrace, Marble lobby and Steel panels replaced by painted evening pictures; Honey marble, Clay arches and Steel warehouse re-graded so highlights keep their colour; Marble lobby (navy, brass), Steel panels (graphite, silver) and Glass gallery have new page colours.
 - 25 Dec: the eight flat company logos (Bridge, Tower, Crown, Peak, Ring, Spark, Wave, Shield) are painted again to match Owl, Lion and Anchor; names, prices and unlocks unchanged; pale edges trimmed on Peak, Tower and Wave. On branch claude/w-a-backdrops2, not yet in a build.
 - 25 Dec 2026, on claude/w-f-perf (syntax checked, app not compiled): the Map keeps the last painted drawing until the new one is painted, and shows the saved picture until the live map is ready; company pages and town footfall are prepared in the background at launch; one decoded copy of the worn backdrop is shared and prepared before the first screen.
-- 68 The bar under the founding steps has the page's colour.
-- 69 The picture uses the empty height of "Make it yours".
-- 72 One title on each step, with "3 of 5".
-- 75 Every founding step has the same look as the first.
-- 76 No black slab under the buttons.
-- 77 Ready to open starts with a picture of the premises.
-- 78 The line under the money is calm unless money is short.
-- 80 The opening goods line follows the choice.
-- 81 One title and one card on Ready to open.
-- 86 The bottom bar of the sign step has the page's colour.
-- 90 No second amount that contradicts "You pay now".
-- 91 The monthly figure reads "You pay each month".
-- 92 Monthly wages follow Core team or Full team.
 ## 25 Dec: the owner's screenshots of build 75, package day-report
 Branch claude/w-o-day-report. Not compiled on a Mac and not in a build yet.
 - 38: the week chart always has seven slots, narrow bars, weekday letters and a zero line with losses below it, from three days.
@@ -1591,7 +1572,6 @@ Branch claude/w-o-day-report. Not compiled on a Mac and not in a build yet.
 - 117: day card titles no longer repeat the company name.
 - 121: day card options say "on the next open day" or "in N days".
 
-- 33, the painted background never loads: the same fix.
 ## 25 Dec: the owner's screenshots of build 75, package marketing
 - 182: Marketing shows the building scene instead of the rectangle shop front. In code, not yet compiled on a Mac.
 - 183: The poster picture stays inside its own frame. In code, not yet compiled on a Mac.
@@ -1666,12 +1646,6 @@ Branch claude/w-o-manager-hiring. App not compiled on a Mac, UI tests not run, i
 - 155: Header title hidden on the manager page; one line under the name.
 - 156: Dismiss moved into the report page.
 - 157: Plain words: sales, good at the job, Fine, lost a week.
-- 241: MAISON is centred.
-- 252 (results line): the lowest rent is written in full.
-- 258: the last board stays while the next one loads.
-- 267: an empty board says so and offers Find friends.
-- 272: the order is place, rule, picker, rows, Hall of Fame.
-- 276: a top tab leaves the Helpers board.
 ## 25 Dec: the owner's newest screenshots, package map-plots
 Branch claude/w-p-map-plots, in no build. The app compiles on the Mac (run 51796533758). Its app tests ran only on Linux with stand-in graphics, and nobody has seen it on a phone.
 - 1, a finished building lost its city address: it keeps it (CityPlotBuildTests).
@@ -1692,14 +1666,6 @@ Branch claude/w-p-map-plots, in no build. The app compiles on the Mac (run 51796
 - 26, a one-floor home shown as a tall villa: the picture follows floors and size and varies by place; large or tall homes are blocks of flats.
 - 27, field stripes under houses: fields stop at plots, roads, water and forests.
 ## 25 Dec: the owner's screenshots of build 75, package map
-- 13: the panel button says "See the place".
-- 19: the no-internet line shows only when loading failed.
-- 20: "City news", on the button and the page.
-- 23, 36: price tags say "Buy" or "a month".
-- 25: the Buy land header stays put.
-- 29: street names are drawn into every map tile they reach.
-- 33: each layer's legend and header line use its own words.
-- 37: your business pin shows the trade picture.
 ## 25 Dec: faults the coordinator saw in the Mac's pictures
 Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app and UI tests not run, in no build).
 - 1 Terms page: the text scrolls above a solid footer with the age line and the button. UI test MacShotFaultUITests.
@@ -1737,33 +1703,6 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 - Build on it and Collect money use one rule for what fits a plot. A free whole house is only for sale.
 - Faults 205 to 222, 227 and 266 of the build and property list: see docs/built/plot-to-building.md.
 ## 25 Dec: the owner's screenshots of build 75, package map
-- 13: the panel button says "See the place".
-- 19: the no-internet line shows only when loading failed.
-- 20: "City news", on the button and the page.
-- 23, 36: price tags say "Buy" or "a month".
-- 25: the Buy land header stays put.
-- 29: street names are drawn into every map tile they reach.
-- 33: each layer's legend and header line use its own words.
-- 37: your business pin shows the trade picture.
-- 68 The bar under the founding steps has the page's colour.
-- 69 The picture uses the empty height of "Make it yours".
-- 72 One title on each step, with "3 of 5".
-- 75 Every founding step has the same look as the first.
-- 76 No black slab under the buttons.
-- 77 Ready to open starts with a picture of the premises.
-- 78 The line under the money is calm unless money is short.
-- 80 The opening goods line follows the choice.
-- 81 One title and one card on Ready to open.
-- 86 The bottom bar of the sign step has the page's colour.
-- 90 No second amount that contradicts "You pay now".
-- 91 The monthly figure reads "You pay each month".
-- 92 Monthly wages follow Core team or Full team.
-- 99: no empty full-height signing page.
-- 159: the picture of what is sold is large at the top.
-- 171: no empty chart before two weeks of history.
-- 172: the chart is labelled as weekly history.
-- 175: bought-in hours are not in the Supplies list.
-- 179: Team and Sales sit on the plain company ground.
 ## 25 Dec: decided by the owner: supplies by hand without a manager
 "You only find suppliers the stock is auto ordered if a manager is hired. If no manager you order a day or two before depending what shipping is chosen."
 On claude/w-m-supplies (engine tests run on Linux, app not compiled, app and UI tests not run, in no build). What was built and what was not: docs/built/supplies.md.

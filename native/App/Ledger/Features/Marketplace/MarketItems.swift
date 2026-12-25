@@ -121,10 +121,6 @@ enum MarketBrowse {
         usual > 0 && price < usual ? Int(((1 - price / usual) * 100).rounded()) : 0
     }
 
-    static func deals(_ items: [MarketItem], limit: Int) -> [MarketItem] {
-        Array(items.filter { (i: MarketItem) -> Bool in i.off > 0 }.sorted { (a: MarketItem, b: MarketItem) -> Bool in a.off != b.off ? a.off > b.off : a.title < b.title }.prefix(limit))
-    }
-
     static func standing(price: Double, usual: Double) -> String {
         guard usual > 0 else { return "Seller's price" }
         if price > usual * 1.1 { return "High" }
@@ -182,6 +178,44 @@ enum MarketBrowse {
             case .high: return a.amount != b.amount ? a.amount > b.amount : a.title < b.title
             }
         }
+    }
+}
+
+extension MarketWords {
+    static func noun(_ category: MarketCategory?, _ count: Int) -> String {
+        switch category {
+        case nil: return count == 1 ? "thing" : "things"
+        case .materials: return count == 1 ? "material" : "materials"
+        case .machines: return count == 1 ? "machine" : "machines"
+        case .vehicles: return count == 1 ? "vehicle" : "vehicles"
+        case .places: return count == 1 ? "place" : "places"
+        case .businesses: return count == 1 ? "business" : "businesses"
+        case .luxury: return count == 1 ? "luxury thing" : "luxury things"
+        case .homes: return count == 1 ? "home" : "homes"
+        case .looks: return count == 1 ? "look" : "looks"
+        }
+    }
+
+    static func order(_ sort: MarketSort) -> String {
+        switch sort {
+        case .newest: return "newest first"
+        case .low: return "cheapest first"
+        case .high: return "dearest first"
+        }
+    }
+
+    static func found(_ count: Int, category: MarketCategory?, sort: MarketSort) -> String {
+        "\(count.whole) \(noun(category, count)), \(order(sort))"
+    }
+
+    static func nothing(category: MarketCategory?, recentOnly: Bool, onlineOnly: Bool, query: String) -> String {
+        let text: String = query.trimmingCharacters(in: .whitespaces)
+        if !text.isEmpty { return "Nothing matches \u{201C}" + text + "\u{201D}. Try another word." }
+        let things: String = noun(category, 0)
+        if recentOnly && onlineOnly { return "No \(things) from online sellers were posted in the last 3 days." }
+        if recentOnly { return "No \(things) were posted in the last 3 days." }
+        if onlineOnly { return "No \(things) from a seller who is online." }
+        return "No \(things) are for sale here now."
     }
 }
 
