@@ -156,6 +156,10 @@ final class PurchaseManager {
     private func canStart(_ item: PurchaseItem) -> Bool {
         guard !isBusy else { return false }
         if AccountGate.shared.stops(item.playAction) { return false }
+        if item == .starterPack, StoreSession.shared.state.starterPackBought == true {
+            notice = PurchaseNotice(kind: .info, title: "Already yours", lines: ["The Starter pack is once per player and this account already has it."])
+            return false
+        }
         guard let product = products[PurchaseCatalog.productID(item)] else {
             notice = PurchaseNotice(kind: .failure, title: "Not available", lines: [catalogError ?? "This is not available right now. Try again later."])
             return false

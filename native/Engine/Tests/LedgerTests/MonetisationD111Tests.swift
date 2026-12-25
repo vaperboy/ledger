@@ -25,7 +25,7 @@ final class MonetisationD111Tests: XCTestCase {
     }
 
     func testTheStarterPackIsOneProductWithThirtyGold() {
-        XCTAssertEqual(PurchaseCatalog.productID(.starterPack), "com.ledger.starter.pack")
+        XCTAssertEqual(PurchaseCatalog.productID(.starterPack), "com.ledger.starter")
         XCTAssertEqual(PurchaseCatalog.goldGranted(.starterPack, firstPurchase: true), 30)
         XCTAssertGreaterThan(30.0 / 0.99, GoldStore.goldPerUnit(GoldStore.packs[0]))
     }

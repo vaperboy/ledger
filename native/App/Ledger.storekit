@@ -84,10 +84,10 @@
       "familyShareable" : false,
       "internalID" : "6740000015",
       "localizations" : [
-        { "description" : "1500 gold. First buy of this size is double.", "displayName" : "Crate of gold", "locale" : "en_US" }
+        { "description" : "1500 gold. First buy of this size is double.", "displayName" : "Treasury of gold (1,500)", "locale" : "en_US" }
       ],
-      "productID" : "com.ledger.gold.crate",
-      "referenceName" : "Crate of gold",
+      "productID" : "com.ledger.gold.treasury",
+      "referenceName" : "Treasury of gold (1,500)",
       "type" : "Consumable"
     },
     {
@@ -95,11 +95,11 @@
       "familyShareable" : false,
       "internalID" : "6740000016",
       "localizations" : [
-        { "description" : "30 gold, once per player.", "displayName" : "Starter Pack", "locale" : "en_US" }
+        { "description" : "30 gold, once per player.", "displayName" : "Starter pack", "locale" : "en_US" }
       ],
-      "productID" : "com.ledger.starter.pack",
-      "referenceName" : "Starter Pack",
-      "type" : "NonConsumable"
+      "productID" : "com.ledger.starter",
+      "referenceName" : "Starter pack",
+      "type" : "Consumable"
     },
     {
       "displayPrice" : "9.99",

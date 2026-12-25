@@ -55,26 +55,26 @@ begin
   perform pg_temp.expect((r ->> 'gold')::int = 20, 'the double is once per size');
   r := pg_temp.buy(a, 'p3', 'com.ledger.gold.purse');
   perform pg_temp.expect((r ->> 'gold')::int = 110, 'another size doubles once more');
-  r := pg_temp.buy(a, 'p4', 'com.ledger.gold.crate');
+  r := pg_temp.buy(a, 'p4', 'com.ledger.gold.treasury');
   perform pg_temp.expect((r ->> 'gold')::int = 3000, 'the new 1500 pack doubles');
-  r := pg_temp.buy(a, 'p5', 'com.ledger.gold.crate');
+  r := pg_temp.buy(a, 'p5', 'com.ledger.gold.treasury');
   perform pg_temp.expect((r ->> 'gold')::int = 1500, 'and only once');
-  perform pg_temp.expect((pg_temp.open(a) -> 'doubledPacks') @> '["com.ledger.gold.crate","com.ledger.gold.pouch","com.ledger.gold.purse"]'
+  perform pg_temp.expect((pg_temp.open(a) -> 'doubledPacks') @> '["com.ledger.gold.treasury","com.ledger.gold.pouch","com.ledger.gold.purse"]'
                          and jsonb_array_length(pg_temp.open(a) -> 'doubledPacks') = 3, 'the state lists the sizes already doubled');
-  perform pg_temp.refund(a, 'p4', 'com.ledger.gold.crate');
+  perform pg_temp.refund(a, 'p4', 'com.ledger.gold.treasury');
   perform pg_temp.expect(pg_temp.gold(a) = 40 + 20 + 110 + 1500, 'a refunded double takes back everything it gave');
 end $$;
 
 do $$
 declare s uuid := pg_temp.mk('s', 'Sam Starter'); r jsonb;
 begin
-  r := pg_temp.buy(s, 's1', 'com.ledger.starter.pack');
+  r := pg_temp.buy(s, 's1', 'com.ledger.starter');
   perform pg_temp.expect((r ->> 'gold')::int = 30 and pg_temp.gold(s) = 30, 'the starter pack gives 30, never doubled');
-  r := pg_temp.buy(s, 's2', 'com.ledger.starter.pack');
+  r := pg_temp.buy(s, 's2', 'com.ledger.starter');
   perform pg_temp.expect(not (r ->> 'granted')::boolean and r ->> 'reason' = 'once' and pg_temp.gold(s) = 30, 'one starter pack per player');
   perform pg_temp.expect((pg_temp.open(s) ->> 'starterPackBought')::boolean and (pg_temp.open(s) ->> 'paid')::boolean, 'the state says it was bought');
   perform pg_temp.expect((pg_temp.open(s) -> 'cosmetics') ? 'gold.flair.starter', 'the starter look is recorded');
-  perform pg_temp.refund(s, 's1', 'com.ledger.starter.pack');
+  perform pg_temp.refund(s, 's1', 'com.ledger.starter');
   perform pg_temp.expect(pg_temp.gold(s) = 0 and not (pg_temp.open(s) -> 'cosmetics') ? 'gold.flair.starter', 'a refund takes the gold and the look');
 end $$;
 

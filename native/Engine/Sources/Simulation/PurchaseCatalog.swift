@@ -69,7 +69,7 @@ public enum PurchaseCatalog {
     public static let productPrefix = "com.ledger."
     public static let seasonBundleID = productPrefix + "season.bundle"
     public static let seasonLevelsID = productPrefix + "season.levels"
-    public static let starterPackID = productPrefix + "starter.pack"
+    public static let starterPackID = productPrefix + "starter"
 
     public static func productID(_ item: PurchaseItem) -> String {
         switch item {

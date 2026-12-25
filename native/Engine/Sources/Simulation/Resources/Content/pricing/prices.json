@@ -32,7 +32,7 @@
    {"id": "gold.chest", "name": "Chest", "usdCents": 999, "gold": 120},
    {"id": "gold.vault", "name": "Vault", "usdCents": 1999, "gold": 260},
    {"id": "gold.hoard", "name": "Hoard", "usdCents": 4999, "gold": 700},
-   {"id": "gold.crate", "name": "Crate", "usdCents": 9999, "gold": 1500}
+   {"id": "gold.treasury", "name": "Treasury", "usdCents": 9999, "gold": 1500}
   ],
   "seasonBundle": {
    "name": "Season Pass",

@@ -167,7 +167,7 @@ def main():
     out.append(rows("store_retired", ["id", "gold"], [(r["id"], r["gold"]) for r in retired]))
 
     products = [("com.ledger." + p["id"], "gold", p["gold"], None, 0) for p in real["goldPacks"]]
-    products.append(("com.ledger.starter.pack", "gold", real["starterPack"]["gold"], None, 0))
+    products.append(("com.ledger.starter", "gold", real["starterPack"]["gold"], None, 0))
     for key, pid in (("seasonBundle", "com.ledger.season.bundle"), ("seasonLevels", "com.ledger.season.levels")):
         b = real[key]
         box = b["boxes"][0] if b["boxes"] else {"kind": None, "count": 0}

@@ -36,8 +36,7 @@ final class PurchaseCatalogTests: XCTestCase {
             let type: String = try XCTUnwrap(file[PurchaseCatalog.productID(item)])
             switch item {
             case .plan(let p): XCTAssertEqual(type, p.isSubscription ? "RecurringSubscription" : "NonConsumable", p.rawValue)
-            case .starterPack: XCTAssertEqual(type, "NonConsumable", PurchaseCatalog.productID(item))
-            case .goldPack, .seasonBundle, .seasonLevels: XCTAssertEqual(type, "Consumable", PurchaseCatalog.productID(item))
+            case .goldPack, .starterPack, .seasonBundle, .seasonLevels: XCTAssertEqual(type, "Consumable", PurchaseCatalog.productID(item))
             case .perk: XCTFail("a perk is not a store product")
             }
         }

@@ -9,8 +9,8 @@ Decided by the owner on 25 December 2026 (decision D111). Ids come from `native/
 | 3 | com.ledger.gold.chest | Consumable | 9.99 | Chest of gold | 120 gold. First buy of this size is double. | New description |
 | 4 | com.ledger.gold.vault | Consumable | 19.99 | Vault of gold | 260 gold. First buy of this size is double. | New description |
 | 5 | com.ledger.gold.hoard | Consumable | 49.99 | Hoard of gold | 700 gold. First buy of this size is double. | New description |
-| 6 | com.ledger.gold.crate | Consumable | 99.99 | Crate of gold | 1500 gold. First buy of this size is double. | New product |
-| 7 | com.ledger.starter.pack | Non-consumable | 0.99 | Starter Pack | 30 gold, once per player. | New product |
+| 6 | com.ledger.gold.treasury | Consumable | 99.99 | Treasury of gold (1,500) | 1500 gold. First buy of this size is double. | New product |
+| 7 | com.ledger.starter | Consumable | 0.99 | Starter pack | 30 gold, once per player. | New product |
 | 8 | com.ledger.season.bundle | Consumable | 9.99 | Season Pass | Premium pass for this season, one box. | New description |
 | 9 | com.ledger.season.levels | Consumable | 19.99 | Season Pass + 10 tiers | Premium pass and 10 tiers at once, one box. | Renamed |
 | 10 | com.ledger.pro | Non-consumable | 99.99 | Plus for life | Plus for life, 500 gold and a gilded icon. | Renamed, new description |
@@ -35,7 +35,7 @@ The Starter Pack also holds a look. Until its picture exists the game does not s
 
 1. **Change two prices**: Magnate Plus monthly to 4.99, Magnate Plus yearly to 39.99.
 2. **Delete one product**: the yearly Magnate Pro subscription (`com.ledger.pro.yearly`). If Apple will not delete it, choose "Remove from sale".
-3. **Add two products**: "Crate of gold" (`com.ledger.gold.crate`, Consumable, 99.99) and "Starter Pack" (`com.ledger.starter.pack`, Non-Consumable, 0.99).
+3. **Add two products**: "Treasury of gold (1,500)" (`com.ledger.gold.treasury`, Consumable, 99.99) and "Starter pack" (`com.ledger.starter`, Consumable, 0.99).
 4. **Rename one**: "Season Pass Plus Levels" to "Season Pass + 10 tiers". (Magnate Pro is also renamed to "Plus for life" in step 5.)
 5. **Two new descriptions**: Magnate Pro (new name "Plus for life") and the Founder's Edition, from the table above. Paste the other new descriptions too.
 6. **Subscription group**: keep only the two Plus subscriptions, both in one group. With Pro yearly gone there is no second group to make.
