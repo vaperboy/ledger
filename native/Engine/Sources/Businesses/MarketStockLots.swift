@@ -32,6 +32,21 @@ extension GameState {
         return tag == businessID || company(tag)?.status.isLive != true
     }
 
+    func stockCountedInCompanies(_ records: [HoldingRecord]) -> Double {
+        var tagged: [Int: Double] = [:]
+        for lot in records where lot.ref.kind == .stockLot {
+            guard let id = lot.detail[MarketStockDetail.business]?.int else { continue }
+            tagged[id, default: 0] += lot.detail[MarketStockDetail.value]?.double ?? 0
+        }
+        return companies.filter { $0.status.isLive }.reduce(0) { $0 + min(max(0, $1.inventory), tagged[$1.id] ?? 0) }
+    }
+
+    public mutating func removeMarketStock(ofBusiness businessID: Int) {
+        for lot in holdings.held(by: playerOwner, kind: .stockLot) where lot.detail[MarketStockDetail.business]?.int == businessID {
+            _ = try? holdings.remove(lot.ref)
+        }
+    }
+
     public func marketStockQuantity(of owner: OwnerRef, good: GoodID, countryCode: String, forBusiness businessID: Int? = nil) -> Double {
         marketLots(of: owner, good: good, countryCode: countryCode, forBusiness: businessID).reduce(0) { $0 + ($1.detail[MarketStockDetail.quantity]?.double ?? 0) }
     }

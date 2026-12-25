@@ -48,7 +48,7 @@ struct ApplicantPerson: View {
                 .frame(maxWidth: .infinity)
             if people.count > 1 { strip }
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(a.name).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text(a.name).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 Text("\(a.roleName), \(a.age)").mbText(.caption, color: MB.inkSoft)
                 if !a.resume.isEmpty {
                     Text("\u{201C}\(a.resume)\u{201D}").mbText(.body).fixedSize(horizontal: false, vertical: true)
@@ -61,6 +61,7 @@ struct ApplicantPerson: View {
             }
             Button("Talk to \(firstName)") { onTalk() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .coachAnchor(.hireApplicant)
                 .accessibilityIdentifier("hire-talk-terms")
             Button(open ? "Hide the CV" : "CV and trial week") { onToggle() }
                 .buttonStyle(MBQuietButtonStyle())

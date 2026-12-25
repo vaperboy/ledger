@@ -218,7 +218,7 @@ struct CompanyEquipmentScreen: View {
         if s.machines { parts.append(s.machineCount.countText("machine")) }
         if s.vehicles { parts.append(s.vehicleCount.countText("vehicle")) }
         return VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(EquipmentSummary.headline(s.attention)).mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            Text(EquipmentSummary.headline(s.attention)).mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
             Text(parts.joined(separator: " \u{00B7} ")).mbText(.caption, color: MB.inkSoft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

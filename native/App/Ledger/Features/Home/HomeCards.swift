@@ -169,7 +169,7 @@ struct HomeProfitCard: View {
     @Binding var range: HomeProfitRange
     @Environment(\.dynamicTypeSize) private var type
 
-    static let chartHeight: CGFloat = 64
+    static let chartHeight: CGFloat = 40
 
     static func chartHeight(points: Int) -> CGFloat { points >= 2 ? chartHeight : 0 }
 
@@ -251,7 +251,7 @@ struct HomeCompanyTile: View, Equatable {
         }
     }
 
-    private var width: CGFloat { type.isAccessibilitySize ? 260 : 224 }
+    private var width: CGFloat { type.isAccessibilitySize ? 248 : 188 }
 
     var body: some View {
         let colours: CompanyLook = CompanyLook.of(hue: summary.hue, tradeID: summary.identity.tradeID)
@@ -280,11 +280,11 @@ struct HomeCompanyTile: View, Equatable {
 
     private func banner(_ colours: CompanyLook) -> some View {
         colours.top
-            .frame(width: width, height: 112)
+            .frame(width: width, height: 88)
             .overlay { CompanyBackdrop(backdropID: summary.backdropID, tradeID: summary.identity.tradeID) }
             .clipped()
             .overlay(alignment: .bottomLeading) {
-                LogoTile(logoID: summary.logoID, tradeID: summary.identity.tradeID, hue: summary.hue, mark: summary.styleMark, size: 40)
+                LogoTile(logoID: summary.logoID, tradeID: summary.identity.tradeID, hue: summary.hue, mark: summary.styleMark, size: 34)
                     .padding(MB.Space.s)
             }
             .overlay(alignment: .bottomTrailing) {
@@ -401,7 +401,7 @@ struct HomeCompaniesSection: View, Equatable {
             }
             .padding(MB.Space.s)
             .frame(width: type.isAccessibilitySize ? 200 : 110)
-            .frame(minHeight: 180, maxHeight: .infinity)
+            .frame(minHeight: 160, maxHeight: .infinity)
             .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
             .contentShape(Rectangle())
         }

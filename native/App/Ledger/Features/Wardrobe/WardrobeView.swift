@@ -20,7 +20,7 @@ struct WardrobeView: View {
     @State private var tryOn: TryOnRequest?
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
             switch part {
             case .you: WardrobeYouPart(pending: $pending, tryOn: $tryOn)
             case .appLook: WardrobeLookPart(pending: $pending, tryOn: $tryOn)
@@ -28,9 +28,7 @@ struct WardrobeView: View {
             case .settings: MBScroll { WardrobeSettingsPart() }
             }
         }
-        .transition(.opacity)
-        .id(part)
-        .animation(MBMotion.fade, value: part)
+        .mbSectionSlide(part, in: WardrobePart.allCases)
         .mbScreen(title: "Change your look", accent: PhoneApp.profile.mbAccent, pinned: {
             MBSegmented(selection: $part, items: WardrobePart.allCases, title: { (p: WardrobePart) -> String in p.rawValue }, style: .tabs, label: "Wardrobe parts",
                         identifier: { (p: WardrobePart) -> String in "wardrobe-part-" + p.rawValue.lowercased() })

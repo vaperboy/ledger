@@ -156,7 +156,7 @@ private struct TeamEmpty: View {
         let s: TeamNeedSummary? = store.summary("teamNeed.\(id)") { (e: GameEngine) -> TeamNeedSummary in TeamNeedSummary.make(e, companyID: id) }
         VStack(alignment: .leading, spacing: MB.Space.xl) {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text("No staff yet").mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                Text("No staff yet").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Text(s.map { (n: TeamNeedSummary) -> String in n.lost > 0 ? "\(n.lost.countText("customer")) gave up waiting on the last day." : "Hire people to cover the work." } ?? "Hire people to cover the work.")
                     .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -223,7 +223,7 @@ private struct TeamHeadline: View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .top, spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(summary.headline).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                    Text(summary.headline).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     if !summary.subline.isEmpty {
                         Text(summary.subline).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -317,7 +317,7 @@ struct TeamPayPage: View {
             let pay: TeamPaySummary = store.summary("teamPay.\(id)") { (held: GameEngine) -> TeamPaySummary in TeamPaySummary.make(held, companyID: id) } ?? TeamPaySummary(people: [])
             VStack(alignment: .leading, spacing: MB.Space.xl) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text("\(currency.compact(team.monthlyCost)) a month").mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                    Text("\(currency.compact(team.monthlyCost)) a month").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     if !team.wagesLine.isEmpty { Text(team.wagesLine).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
                     if !team.placesLine.isEmpty { Text(team.placesLine).mbText(.caption, color: MB.inkSoft) }

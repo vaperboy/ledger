@@ -46,7 +46,7 @@ def features(body):
 def removed(old, new):
     ref = new if new else ""
     span = [old, new] if new else ["--cached", old]
-    changes = git("diff", "--name-status", "-M60", *span, "--", *WATCHED, MAP).stdout.splitlines()
+    changes = git("diff", "--name-status", "-M60", "-l0", *span, "--", *WATCHED, MAP).stdout.splitlines()
     gone, tests_before, tests_after = [], set(), set()
     for line in changes:
         state, *paths = line.split("\t")

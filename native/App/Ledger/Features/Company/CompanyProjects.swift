@@ -158,7 +158,7 @@ struct CompanyProjects: View {
                 .accessibilityHidden(true)
             MBSegmented(selection: $tab, items: tabs, title: { (t: ProjectTab) -> String in t.rawValue }, style: .tabs,
                         label: board.isDeveloper ? "Developments" : "Jobs", identifier: { (t: ProjectTab) -> String in "project-tab-\(t)" })
-            Group {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
                 switch current {
                 case .running:
                     if board.isDeveloper { developments(summary, board) } else { jobs(summary, board) }
@@ -168,10 +168,8 @@ struct CompanyProjects: View {
                     finished(board)
                 }
             }
-            .transition(.opacity)
-            .id(current)
+            .mbSectionSlide(current, in: tabs)
         }
-        .animation(MBMotion.tabContent, value: current)
     }
 
     private func headline(_ text: String) -> some View {

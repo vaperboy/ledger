@@ -58,13 +58,18 @@ final class DeliveryTests: XCTestCase {
     func testImportedFreshGoodsPleaseCustomersLess() throws {
         var e = try BuildTestSupport.engine()
         let id = ScenarioTests.start(&e, "cafe")
-        let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(LocalGoods.qualityChange(e.state, co), 0)
-        e.update { s, _, _ in
-            SupplierBook.put(&s, SupplierContract(id: s.makeID(), companyID: id, good: GoodID(rawValue: "milk"), source: .seller(DeliveryRules.importSeller),
-                                                  sellerName: "Government imports", unitPrice: 1, unitsPerWeek: 5, startWeek: s.week, endWeek: s.week + 13))
+        XCTAssertEqual(LocalGoods.qualityChange(e.state, try XCTUnwrap(e.state.company(id))), -LocalGoods.importedMost)
+        func sign(_ good: String, from seller: String) {
+            e.update { s, _, _ in
+                SupplierBook.put(&s, SupplierContract(id: s.makeID(), companyID: id, good: GoodID(rawValue: good), source: .seller(seller),
+                                                      sellerName: seller, unitPrice: 1, unitsPerWeek: 5, startWeek: s.week, endWeek: s.week + 13))
+            }
         }
-        XCTAssertLessThan(LocalGoods.qualityChange(e.state, co), 0)
+        e.update { s, _, _ in SupplierBook.removeAll(&s, companyID: id) }
+        sign("bread", from: "local-baker")
+        XCTAssertEqual(LocalGoods.qualityChange(e.state, try XCTUnwrap(e.state.company(id))), 0)
+        sign("milk", from: DeliveryRules.importSeller)
+        XCTAssertEqual(LocalGoods.qualityChange(e.state, try XCTUnwrap(e.state.company(id))), -LocalGoods.importedMost / 2)
     }
 
     func testMovingOwnGoodsBetweenCountriesCostsFreight() throws {

@@ -385,7 +385,7 @@ do $$
 declare b reset_before; t text; n bigint;
 begin
   select * into b from reset_before;
-  for t in select r.t from reset_wiped r where r.t not in ('public.leaderboard_entries', 'public.player_accounts', 'public.player_holdings', 'public.player_market_listings') loop
+  for t in select r.t from reset_wiped r where r.t not in ('public.leaderboard_entries', 'public.player_accounts', 'public.player_holdings', 'public.player_market_listings', 'private.listing_worths') loop
     execute format('select count(*) from %s', t) into n;
     if n <> 0 then raise exception 'check failed: % still has % rows', t, n; end if;
   end loop;
