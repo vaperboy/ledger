@@ -145,7 +145,6 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `replaced: Sales tab of farm and factory company pages`: owner, 24 Dec 2026, farm and factory income comes from goods sold. The Sales, Customers and Jobs parts, the item price controls and the Marketing row did nothing for these two trades. Replaced by the goods made with today's price and average, sold this week, stock, auto-sell with a lowest price, one Marketplace link and the production lines. Other trades keep their Sales tab.
 - `native/Engine/Sources/LateGame/Resources/late_game.json:/landmarks/freezeAfterDays`: owner, 24 Dec 2026, "Landmarks should be multiple player projects funded by anyone from any country". Funded in full before building, so no missed stage payments; never released.
 - `native/Engine/Sources/LateGame/Resources/late_game.json:/landmarks/takeoverDays`: same decision; a funded landmark has no single owner to take over from.
-- `native/App/Ledger/Resources/Content/art/building.brick.*`: the four test cut-outs, replaced by the full sprite set (building.<country>.<style>.<look>); owner approved picture buildings, 24 Dec 2026, sent through the coordinator.
 - `native/App/Ledger/Resources/Content/art/building.AE.*`: owner, 24 Dec 2026, approved the building tiles that compose every height and style. Replaced by Content/tiles (family tiles, roofs and home.<family>.<1..5>), composed by Design/Art/BuildingComposer.swift.
 - `native/App/Ledger/Resources/Content/art/building.AU.*`: owner, 24 Dec 2026, approved the building tiles that compose every height and style. Replaced by Content/tiles (family tiles, roofs and home.<family>.<1..5>), composed by Design/Art/BuildingComposer.swift.
 - `native/App/Ledger/Resources/Content/art/building.BR.*`: owner, 24 Dec 2026, approved the building tiles that compose every height and style. Replaced by Content/tiles (family tiles, roofs and home.<family>.<1..5>), composed by Design/Art/BuildingComposer.swift.
@@ -378,3 +377,10 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/Ledger/Resources/Content/tiles/in.glass.security.upper.R.webp`: owner, 25 Dec 2026, "clean up the code and file sizes". Identical to in.glass.arcade.upper.R.webp, which tiles.json now names.
 - `native/App/Ledger/Resources/Content/tiles/in.glass.tech.upper.L.webp`: owner, 25 Dec 2026, "clean up the code and file sizes". Identical to in.glass.arcade.upper.L.webp, which tiles.json now names.
 - `native/App/Ledger/Resources/Content/tiles/in.glass.tech.upper.R.webp`: owner, 25 Dec 2026, "clean up the code and file sizes". Identical to in.glass.arcade.upper.R.webp, which tiles.json now names.
+- `native/App/Ledger/Resources/art/cells/cars/*`: coordinating session, 25 Dec 2026, under the owner's "clean up the code and file sizes": pictures with real makers' marks that the game never shows; the owner's rule is no real brand marks. Every car shows its own Content/art/luxury picture.
+- `native/Engine/Sources/Businesses/Resources/luxury.json:/categories#cars/*`: same request. Only the dead `art` pointers into the removed cars sheet.
+- `native/App/Ledger/Resources/art/cells/luxury/watches-3.jpg`: same request, same reason; w5 and w8 show their own picture.
+- `native/App/Ledger/Resources/art/cells/luxury/watches-4.jpg`: same request, same reason; w4 shows its own picture.
+- `native/App/Ledger/Resources/art/cells/luxury/watches-5.jpg`: same request, same reason; w6 shows its own picture.
+- `native/App/Ledger/Resources/art/cells/luxury/watches-6.jpg`: same request, same reason; w7 shows its own picture.
+- `native/App/Ledger/Resources/art/cells/luxury/manifest.json:/cells/watches-*`: same request. The entries of the four removed pictures.

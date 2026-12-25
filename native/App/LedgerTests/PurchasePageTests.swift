@@ -1,9 +1,18 @@
 import XCTest
+import StoreKit
 import Simulation
 @testable import Ledger
 
 @MainActor
 final class PurchasePageTests: XCTestCase {
+    func testPlusOutlivesItsPeriodOnlyInsideApplesGracePeriod() {
+        let end = Date(timeIntervalSince1970: 2_000_000_000)
+        XCTAssertEqual(PurchaseManager.graceEnd(state: .inGracePeriod, expires: end), end)
+        XCTAssertNil(PurchaseManager.graceEnd(state: .inBillingRetryPeriod, expires: end))
+        XCTAssertNil(PurchaseManager.graceEnd(state: .inGracePeriod, expires: nil))
+        XCTAssertNil(PurchaseManager.graceEnd(state: .expired, expires: end))
+    }
+
     func testEveryPlanProductOpensItsOwnPage() {
         XCTAssertEqual(PurchasePageRequest.of(.plan(.plusMonthly)), .plan(.plus))
         XCTAssertEqual(PurchasePageRequest.of(.plan(.plusYearly)), .plan(.plus))

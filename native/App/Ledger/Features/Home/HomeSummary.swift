@@ -175,7 +175,6 @@ struct HomeSummary: Equatable, Sendable {
     var today: HomeTodaySummary = HomeTodaySummary()
     var goal: HomeGoalSummary? = nil
     var season: HomeSeasonSummary? = nil
-    var needs: HomeNeedsSummary = HomeNeedsSummary()
 
     static let maxCompanies = 4
 
@@ -207,13 +206,13 @@ struct HomeSummary: Equatable, Sendable {
             header: makeHeader(e, local: local), card: makeCard(e), goalsTile: makeGoalsTile(e, seasonReady: seasonReady),
             companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e),
             firstSteps: HomeFirstStepsSummary.make(e), groupName: e.groupName, waitingDecisions: HomeWaitingSummary.make(e),
-            today: HomeTodaySummary.make(e), goal: HomeGoalSummary.make(e), season: local.season, needs: HomeNeedsSummary.make(e))
+            today: HomeTodaySummary.make(e), goal: HomeGoalSummary.make(e), season: local.season)
     }
 
     private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {
         let info: PlayerLevel.Info = e.playerLevel
         return HomeHeaderSummary(
-            name: local.holder, level: info.level, levelProgress: info.progress, dateText: "\(e.homeCountry.flag) \(e.date)",
+            name: local.holder, level: info.level, levelProgress: info.progress, dateText: HomeDateSight.words(e),
             avatar: local.avatar)
     }
 
@@ -353,13 +352,22 @@ enum ChangeWords {
 
 struct HomeWaitingSummary: Equatable, Sendable {
     var count: Int
-    var title: String
+    var jobs: Int = 0
     var messageID: Int?
 
+    var onlyJobs: Bool { jobs == count }
+    var title: String { count == 1 ? "1 thing needs you" : "\(count) things need you" }
+
     static func make(_ e: GameEngine) -> HomeWaitingSummary? {
-        let count: Int = e.pendingDecisionCount
+        let waiting: [Message] = e.needsYou
+        let listed: Set<Int> = Set(waiting.map { (m: Message) -> Int in m.id })
+        let live: Set<Int> = Set(e.state.liveCompanies.map { (co: Company) -> Int in co.id })
+        let offers: [Message] = e.state.messages.filter { (m: Message) -> Bool in
+            m.status == "open" && !listed.contains(m.id) && live.contains(m.companyID) && GroupEntityOwnership.isOwnerOffer(m)
+        }
+        let jobs: Int = e.teamOverview().vacancies.filter { (v: TeamOverview.Vacancy) -> Bool in v.needed && v.companyID != nil }.count
+        let count: Int = e.pendingDecisionCount + offers.count + jobs
         guard count > 0 else { return nil }
-        let first: Message? = e.needsYou.first
-        return HomeWaitingSummary(count: count, title: count == 1 ? (first?.title ?? "") : "", messageID: first?.id)
+        return HomeWaitingSummary(count: count, jobs: jobs, messageID: waiting.first?.id ?? offers.first?.id)
     }
 }

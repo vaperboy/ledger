@@ -42,7 +42,7 @@ enum OfferAction: String {
         guard !missing, online.isSignedIn, let server = online.service as? SupabaseOnlineService else { return }
         do {
             offers = try await server.privateOffers()
-        } catch OnlineError.notFound {
+        } catch OnlineError.notFound, OnlineError.notAvailable {
             missing = true
             return
         } catch {

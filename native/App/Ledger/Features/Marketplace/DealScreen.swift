@@ -110,10 +110,13 @@ struct CompanyDealScreen: View {
             if let refusal { Text(refusal).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
         }
         .padding(MB.Space.page)
-        .mbSheet(isPresented: $signing, detent: .card) {
-            SignPopup(title: "Sell \(listing.name)", to: bid.name, note: "Staff, stock, equipment, leases, loans and unpaid tax go with it. The buyer cannot lay the team off for 90 days.",
-                      fee: store.amount(bid.price * listing.feeRate), wait: "at once", button: "Sign and sell", closesFirst: false,
-                      onSend: { signing = false; answer(bid, accept: true) }, onClose: { signing = false })
+        .navigationDestination(isPresented: $signing) {
+            PaperSignPage(title: "Sale contract", heading: "Sell \(listing.name)") {
+                SignPopup(title: "Sell \(listing.name)", to: bid.name, note: "Staff, stock, equipment, leases, loans and unpaid tax go with it. The buyer cannot lay the team off for 90 days.",
+                          fee: store.amount(bid.price * listing.feeRate), wait: "at once", button: "Sign and sell", closesFirst: false,
+                          onSend: { signing = false; answer(bid, accept: true) }, onClose: { signing = false })
+            }
+            .environment(store)
         }
         .accessibilityIdentifier("company-deal-screen")
     }
@@ -195,11 +198,15 @@ struct DealScreen: View {
                 .environment(online)
                 .mbPhoneStyle(PhoneApp.marketplace.look)
         }
-        .mbSheet(isPresented: $signing, detent: .card) {
-            SignPopup(title: "Sell \(d.title)", to: d.otherName, note: "The sale is final once you sign.",
-                      fee: money((store.engine?.marketFeeRate ?? 0) * d.price, d), wait: "at once", button: "Sign and sell", closesFirst: false,
-                      onSend: { signing = false; run("Sold to \(d.otherName).") { await model.respond(d, reply: .accept, price: nil, store: store, online: online) } },
-                      onClose: { signing = false })
+        .navigationDestination(isPresented: $signing) {
+            PaperSignPage(title: "Sale contract", heading: "Sell \(d.title)") {
+                SignPopup(title: "Sell \(d.title)", to: d.otherName, note: "The sale is final once you sign.",
+                          fee: money((store.engine?.marketFeeRate ?? 0) * d.price, d), wait: "at once", button: "Sign and sell", closesFirst: false,
+                          onSend: { signing = false; run("Sold to \(d.otherName).") { await model.respond(d, reply: .accept, price: nil, store: store, online: online) } },
+                          onClose: { signing = false })
+            }
+            .environment(store)
+            .environment(online)
         }
         .onAppear {
             guard toSign, !askedToSign, !d.isBuyer, d.status == "pending" else { return }

@@ -8,11 +8,14 @@ import Simulation
 @MainActor @Observable final class CityServicesModel {
     static let shared = CityServicesModel()
 
+    @ObservationIgnored var wanted: String?
+
     private(set) var inbox: CityServiceInbox?
     private(set) var more: CityServiceMore?
     private(set) var jobs: [CityKey: [CityServiceJob]] = [:]
     private(set) var agentJobs: [CityAgentJob] = []
     private(set) var unavailable = false
+    private(set) var problem: String?
     private(set) var sending = false
     @ObservationIgnored private var owner: String?
     @ObservationIgnored private var tried: Set<String> = []
@@ -44,12 +47,14 @@ import Simulation
         let held: CityServiceInbox
         do {
             held = try await server.cityServiceInbox()
-        } catch OnlineError.notFound {
+        } catch OnlineError.notFound, OnlineError.notAvailable {
             unavailable = true
             return
         } catch {
+            problem = CityServiceAction.words(error)
             return
         }
+        problem = nil
         inbox = held
         more = try? await server.cityServiceMore()
         agentJobs = (try? await server.cityAgentJobs()) ?? agentJobs
@@ -94,9 +99,10 @@ import Simulation
     }
 
     private func wear(_ held: CityServiceInbox, store: GameStore) {
-        let hour = Int(Date().timeIntervalSince1970 / 3600)
-        guard !held.jobs.isEmpty else { return }
-        store.act { (e: inout GameEngine) in e.applyCityServiceWear(held.jobs, hour: hour) }
+        let hour = Int((held.now ?? TrustedClock.now().timeIntervalSince1970) / 3600)
+        let wearing: [CityServiceJob] = held.jobs + (held.lapsed ?? [])
+        guard !wearing.isEmpty else { return }
+        store.act { (e: inout GameEngine) in e.applyCityServiceWear(wearing, hour: hour) }
     }
 
     private func matchAuthority(_ held: CityServiceInbox, server: SupabaseOnlineService, store: GameStore) async {

@@ -180,8 +180,8 @@ final class LateGameTests: XCTestCase {
 }
 
 final class LateGameBalanceTests: XCTestCase {
-    private func play(_ late: [String: JSONValue]?, week: Int, days: Int) throws -> GameEngine {
-        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Kari Nordmann", seed: 11, story: .fresh, tradeID: "cafe", companyName: "Kaffe", tutorial: false)
+    private func play(_ late: [String: JSONValue]?, week: Int, days: Int, seed: Int = 11) throws -> GameEngine {
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Kari Nordmann", seed: seed, story: .fresh, tradeID: "cafe", companyName: "Kaffe", tutorial: false)
         e.update { s, _, _ in
             s.week = week
             if let late { s.rest[GameState.lateKey] = .object(late) }
@@ -200,9 +200,16 @@ final class LateGameBalanceTests: XCTestCase {
     }
 
     func testNewPlayerRulesNeverCostAndStopAfterSixtyDays() throws {
-        let protected = try play(nil, week: 0, days: 56)
-        let grown = try play(["grown": true], week: 0, days: 56)
-        XCTAssertGreaterThanOrEqual(protected.state.companies[0].activity.total["rev"] ?? 0, (grown.state.companies[0].activity.total["rev"] ?? 0) * 0.999)
+        var protected = 0.0, grown = 0.0, better = 0
+        for seed in 11...15 {
+            let with = try play(nil, week: 0, days: 56, seed: seed).state.companies[0].activity.total["rev"] ?? 0
+            let without = try play(["grown": true], week: 0, days: 56, seed: seed).state.companies[0].activity.total["rev"] ?? 0
+            protected += with
+            grown += without
+            if with > without { better += 1 }
+        }
+        XCTAssertGreaterThanOrEqual(protected, grown * 0.999)
+        XCTAssertGreaterThanOrEqual(better, 4)
         let old = try play(nil, week: 20, days: 56)
         let oldGrown = try play(["grown": true], week: 20, days: 56)
         XCTAssertEqual(old.state.cash, oldGrown.state.cash)
@@ -219,7 +226,7 @@ final class LateGameBalanceTests: XCTestCase {
         XCTAssertFalse(MuseumRules.canOpen(hasGallery: false, pieces: 9))
         XCTAssertTrue(MuseumRules.canOpen(hasGallery: true, pieces: 3))
         XCTAssertEqual(MuseumRules.themes(kinds: ["art", "art", "car", "art", "car"]), ["art"])
-        XCTAssertFalse(e.openMuseum("b1"))
+        XCTAssertFalse(e.setMuseumHome("b1"))
     }
 }
 

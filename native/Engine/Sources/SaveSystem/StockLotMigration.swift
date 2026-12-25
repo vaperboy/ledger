@@ -91,11 +91,20 @@ enum StockLotMigration {
     }
 
     private static func rescaleMarket(_ s: inout [String: JSONValue]) {
-        s[StateKey.playerMarketServer] = nil
+        var removed: Set<Int> = []
+        var shadowSellers: [String] = []
+        if var mirror = s[StateKey.playerMarketServer]?.object {
+            shadowSellers = mirror["shadowSellers"]?.array.map(\.string) ?? []
+            mirror["shadowSellers"] = .array([])
+            s[StateKey.playerMarketServer] = .object(mirror)
+        }
+        defer { forgetListings(&s, removed) }
         guard var world = s[StateKey.playerMarket]?.object else { return }
         if var market = world["market"]?.object {
             if let listings = market["listings"]?.array {
-                market["listings"] = .array(listings.filter { !($0["kind"].string == "goods" && rescaledGoods.contains(name($0["good"]))) })
+                let gone = { (listing: JSONValue) in listing["kind"].string == "goods" && rescaledGoods.contains(name(listing["good"])) }
+                removed = Set(listings.filter(gone).map { $0["id"].int })
+                market["listings"] = .array(listings.filter { !gone($0) })
             }
             if let trades = market["trades"]?.array {
                 market["trades"] = .array(trades.filter { !rescaledGoods.contains(name($0["subject"]["good"])) })
@@ -113,6 +122,17 @@ enum StockLotMigration {
             }
             world["deliveries"] = .array(deliveries)
         }
+        if var cash = world["computerCash"]?.object {
+            for seller in shadowSellers { cash[seller] = nil }
+            world["computerCash"] = .object(cash)
+        }
         s[StateKey.playerMarket] = .object(world)
+    }
+
+    private static func forgetListings(_ s: inout [String: JSONValue], _ removed: Set<Int>) {
+        guard var mirror = s[StateKey.playerMarketServer]?.object else { return }
+        if let ids = mirror["localIDs"]?.object { mirror["localIDs"] = .object(ids.filter { !removed.contains($0.value.int) }) }
+        if let approved = mirror["approved"]?.array { mirror["approved"] = .array(approved.filter { !removed.contains($0.int) }) }
+        s[StateKey.playerMarketServer] = .object(mirror)
     }
 }

@@ -23,8 +23,8 @@ struct AvatarPickTile<Art: View>: View {
                 if !note.isEmpty { Text(note).mbText(.caption, color: MB.inkFaint).lineLimit(2).minimumScaleFactor(0.7) }
             }
             .frame(maxWidth: .infinity, minHeight: 88, alignment: .top)
-            .padding(.vertical, MB.Space.xs - MB.Space.l)
-            .padding(.horizontal, MB.Space.xs - MB.Space.l)
+            .padding(.vertical, MB.Space.xs - MB.Space.card)
+            .padding(.horizontal, MB.Space.xs - MB.Space.card)
             .mbCard(radius: MB.Radius.well, lift: .flat)
             .overlay(shape.strokeBorder(selected ? MB.brassHi : Color.clear, lineWidth: 1.5))
             .contentShape(Rectangle())

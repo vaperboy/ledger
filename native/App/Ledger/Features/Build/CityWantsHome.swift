@@ -16,7 +16,7 @@ struct CityWantsHome: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        let held: CityWantsSummary? = store.summary("city.wants.\(place.id).\(CityShared.shared.revision)") { (e: GameEngine) -> CityWantsSummary in
+        let held: CityWantsSummary? = store.summary("city.wants.\(place.id)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> CityWantsSummary in
             CityWantsSummary(seekers: e.cityWantsHome(placeID: place.id))
         }
         let seekers: [CityHomeSeeker] = held?.seekers ?? []

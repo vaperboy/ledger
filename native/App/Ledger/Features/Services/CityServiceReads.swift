@@ -95,11 +95,9 @@ enum CityServiceReads {
         return found
     }
 
-    static func minutesAway(placeID: String, company: Company, engine: GameEngine, map: CityNeighbourhood) -> Int? {
-        guard let record = engine.state.premisesRecord(ofBusiness: company.id),
-              let from = engine.state.cityPlaceID(of: record.ref),
-              let distance = map.distance(from, placeID) else { return nil }
-        return CityStaffHomes.minutes(distance: distance)
+    static func metresAway(placeID: String, company: Company, engine: GameEngine, map: CityNeighbourhood) -> Int? {
+        guard let record = engine.state.premisesRecord(ofBusiness: company.id), let from = engine.state.cityPlaceID(of: record.ref) else { return nil }
+        return map.metres(from, placeID)
     }
 
     static func travelPercent(companyID: Int, trade: String, rows: [CityServiceCustomerRow]) -> Int {

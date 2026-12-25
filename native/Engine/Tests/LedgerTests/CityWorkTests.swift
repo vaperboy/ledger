@@ -95,6 +95,28 @@ final class CityWorkTests: XCTestCase {
         XCTAssertFalse(ManagerModel.acceptsService(after, price: 901))
     }
 
+    func testPayTheServerAlreadyHoldsStillLandsInTheCompanyOnce() throws {
+        var (e, id) = try start("cleaning")
+        let before = sales(e, id)
+        let cash = e.state.cash
+        let got = jsRound(500 * OnlineSettlements.rate("GBP", e.state, e.data))
+        let pay = OnlineSettlement(id: "j2", amount: 0, currency: "GBP", kind: "city_job", label: "Job done", companyKey: "own.\(id)", accountAmount: 500)
+        e.bookOnlineSettlements([pay])
+        e.bookOnlineSettlements([pay])
+        XCTAssertEqual(sales(e, id) - before, got, accuracy: 0.01)
+        XCTAssertEqual(e.state.cash - cash, got, accuracy: 0.01)
+        XCTAssertEqual(OnlineSettlements.walletBooked(e.state), 500, accuracy: 0.01)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+    }
+
+    func testPayForACompanyThatHasGoneIsLeftToTheAccountSync() throws {
+        var (e, _) = try start("cleaning")
+        let cash = e.state.cash
+        e.bookOnlineSettlements([OnlineSettlement(id: "j3", amount: 0, currency: "GBP", kind: "city_job", label: "Job done", companyKey: "own.999999", accountAmount: 500)])
+        XCTAssertEqual(e.state.cash, cash, accuracy: 0.01)
+        XCTAssertEqual(OnlineSettlements.walletBooked(e.state), 0)
+    }
+
     func testServerInboxDecodesAndCountsWhatWaits() throws {
         let raw = """
         {"jobs":[{"id":"j","placeID":"p","address":"1 Mill Street","area":0,"x":0,"y":0,"kind":"brokenLift","stage":"waiting","government":false,"market":1400,"trades":["electrician"],"openedAt":360000,"expiresAt":619200}],

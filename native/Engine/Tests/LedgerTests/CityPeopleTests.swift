@@ -191,6 +191,77 @@ final class CityPeopleTests: XCTestCase {
         for reason in CityPersonReason.allCases { XCTAssertNotEqual(tuning.text(reason), reason.rawValue) }
     }
 
+    func testAnApplicantCanBeOfferedAFlatAsPartOfThePay() throws {
+        var game = try cafe()
+        let company = try XCTUnwrap(game.engine.state.company(game.company))
+        let map = try XCTUnwrap(game.engine.cityMap(cityID: company.cityID))
+        let near = map.neighbourhood()
+        let house = try XCTUnwrap(map.free().filter { $0.place.kind == .house }
+            .min { near.distance($0.id, game.place) ?? .max < near.distance($1.id, game.place) ?? .max })
+        game.engine.update { s, d, _ in
+            _ = Hiring.generateCandidate(role: "barista", company: company, faces: false, state: &s, data: d)
+        }
+        let person = try XCTUnwrap(game.engine.state.people.values.filter { $0.employerID == 0 && $0.role == "barista" }.max { $0.id < $1.id })
+        XCTAssertTrue(try XCTUnwrap(game.engine.cityHireFlats(companyID: game.company, personID: person.id)).offers.isEmpty)
+        XCTAssertNotNil(game.engine.adoptCityDeed(CityDeed(placeID: house.id, countryCode: map.countryCode, cityID: company.cityID, tenure: .own, price: house.price)))
+        let flat = try XCTUnwrap(game.engine.cityHireFlats(companyID: game.company, personID: person.id)?.offers.first)
+        XCTAssertEqual(flat.placeID, house.id)
+        XCTAssertGreaterThan(flat.savedPercent, 0)
+        let plain = Hiring.Terms()
+        let offered = game.engine.hireTerms(plain, withFlat: flat.placeID, companyID: game.company, personID: person.id)
+        XCTAssertEqual(offered.staffFlat, house.id)
+        let before = try XCTUnwrap(game.engine.hearTheirAsk(post: .worker(role: "barista"), companyID: game.company, personID: person.id, terms: plain))
+        let after = try XCTUnwrap(game.engine.hearTheirAsk(post: .worker(role: "barista"), companyID: game.company, personID: person.id, terms: offered))
+        XCTAssertLessThan(after, before)
+        XCTAssertEqual(game.engine.hireOffer(post: .worker(role: "barista"), companyID: game.company, personID: person.id, monthlyWage: before, terms: offered), .hired)
+        let index = try XCTUnwrap(game.engine.state.companyIndex(game.company))
+        XCTAssertEqual(game.engine.state[staffAt: index].first { $0.id == person.id }?.staffFlat, house.id)
+    }
+
+    func testWaitingAWeekBringsANoteWithTheNewWageAndTheHistoryKeepsTheWeeks() throws {
+        var game = try cafe()
+        let company = try XCTUnwrap(game.engine.state.company(game.company))
+        let town = JobMarket.townKey(company)
+        game.engine.rememberCityJobMarket(town, factors: ["barista": 1.05])
+        game.engine.update { s, _, _ in s.week += 1 }
+        game.engine.rememberCityJobMarket(town, factors: ["barista": 1.1])
+        let history = game.engine.cityWageHistory(companyID: game.company, role: "barista", wage: 33_000)
+        XCTAssertEqual(history.count, 2)
+        XCTAssertEqual(history[0].wage, 33_000 / 1.1 * 1.05, accuracy: 1)
+        XCTAssertEqual(history[1].wage, 33_000, accuracy: 0.001)
+        XCTAssertTrue(game.engine.waitAWeekToHire(companyID: game.company, role: "barista"))
+        XCTAssertFalse(game.engine.waitAWeekToHire(companyID: game.company, role: "barista"))
+        XCTAssertTrue(game.engine.waitsToHire(companyID: game.company, role: "barista"))
+        for _ in 0..<8 { _ = game.engine.nextDay() }
+        XCTAssertFalse(game.engine.waitsToHire(companyID: game.company, role: "barista"))
+        XCTAssertTrue(game.engine.state.messages.contains { $0.title.hasPrefix("A week has passed") })
+    }
+
+    func testRegularsHaveVisitsFriendsByNameAndCountDaysSinceTheyStopped() throws {
+        var game = try cafe()
+        refresh(&game.engine)
+        let read = try XCTUnwrap(game.engine.cityShopRegulars(companyID: game.company))
+        XCTAssertTrue(read.shown.allSatisfy { (2...5).contains($0.visits) })
+        XCTAssertTrue(read.shown.allSatisfy { $0.broughtFriend == !$0.friendNames.isEmpty })
+        game.engine.noteRegularVisits(companyID: game.company)
+        game.engine.update { s, _, _ in s.week += 1 }
+        game.engine.noteRegularVisits(companyID: game.company)
+        for lost in read.shownLost {
+            XCTAssertEqual(game.engine.daysSinceVisit(companyID: game.company, personID: lost.id), 7)
+        }
+        XCTAssertNil(game.engine.daysSinceVisit(companyID: game.company, personID: read.shown.first?.id ?? "none"))
+    }
+
+    func testTalkingToATenantBringsSixQuietMonthsAndLateRentFollowsTheKind() throws {
+        let band = try XCTUnwrap(PeopleTuning.bundled.tenantKind("band"))
+        let couple = try XCTUnwrap(PeopleTuning.bundled.tenantKind("couple"))
+        XCTAssertFalse((1...24).contains { CityTenants.paysLate(couple, key: "k", monthsStayed: $0) })
+        XCTAssertTrue((1...48).contains { CityTenants.paysLate(band, key: "k", monthsStayed: $0) })
+        XCTAssertFalse((4...9).contains { CityTenants.complains(band, key: "k", monthsStayed: $0, talkedMonth: 3) })
+        XCTAssertTrue((10...60).contains { CityTenants.complains(band, key: "k", monthsStayed: $0, talkedMonth: 3) })
+        XCTAssertFalse(band.complaintWords.isEmpty)
+    }
+
     func testStaffHomesMoveTheQuitChanceAndThePayAskAndAStaffFlatHelps() throws {
         var game = try cafe()
         employ(&game.engine, game.company)

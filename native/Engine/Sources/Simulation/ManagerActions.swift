@@ -75,6 +75,14 @@ public extension GameEngine {
     }
 
     @discardableResult
+    mutating func judgeManagerAction(companyID: Int, actionID: Int, verdict: ManagerVerdict) -> Bool {
+        var done = false
+        update { s, _, _ in done = ManagerModel.judge(&s, companyID: companyID, actionID: actionID, verdict: verdict) }
+        if done { markOwnerAction(companyID) }
+        return done
+    }
+
+    @discardableResult
     mutating func letManagerDecide(companyID: Int, messageID: Int) -> Bool {
         guard let weekly = managerWeeklyLimit(toAllow: messageID, companyID: companyID) else { return false }
         update { s, d, _ in ManagerModel.allow(&s, companyID: companyID, weekly: weekly, data: d) }

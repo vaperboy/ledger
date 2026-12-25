@@ -4,6 +4,7 @@ import Finance
 import Businesses
 import PlayerMarket
 @testable import Simulation
+@testable import SaveSystem
 
 final class PlayerMarketServerGoodsTests: XCTestCase {
     private func listing(_ id: String, seller: String = "Paula78", mine: Bool = false, quantity: Int = 100, price: Double = 1, days: Int = 28) -> ServerGoodsListing {
@@ -27,6 +28,34 @@ final class PlayerMarketServerGoodsTests: XCTestCase {
         XCTAssertEqual(e.serverListingID(forLocal: id), "a1")
         XCTAssertEqual(e.marketListingRow(id)?.quantity, 100)
         XCTAssertEqual(e.marketListingRow(id)?.daysLeft, 28)
+    }
+
+    func testTheOneGoodsMarketStepKeepsTheServerListingsItDoesNotRemove() throws {
+        var e = try engine()
+        let salmon = ServerGoodsListing(serverID: "keep", sellerName: "Kari Nord", mine: false, countryCode: "NO", good: "salmon", quantity: 10, unitPrice: 50, daysLeft: 9)
+        e.mirrorServerGoods([listing("drop"), salmon])
+        let kept = try XCTUnwrap(e.localListingID(forServer: "keep"))
+        let dropped = try XCTUnwrap(e.localListingID(forServer: "drop"))
+        e.approveServerAction(listingID: kept)
+        e.approveServerAction(listingID: dropped)
+        e.update { s, _, _ in
+            var mirror = s.serverGoodsMirror
+            mirror.appliedTrades = ["t1"]
+            s.serverGoodsMirror = mirror
+            var world = s.marketWorld
+            world.computerCash["Paula78"] = 5
+            s.marketWorld = world
+        }
+        let raw = JSONValue(encoding: e.state).object
+        let after = try XCTUnwrap(JSONValue.object(StockLotMigration.apply(raw)).decoded(as: GameState.self))
+        let mirror = after.serverGoodsMirror
+        XCTAssertEqual(mirror.localIDs, ["keep": kept])
+        XCTAssertEqual(mirror.approved, [kept])
+        XCTAssertEqual(mirror.appliedTrades, ["t1"])
+        XCTAssertEqual(mirror.shadowSellers, [])
+        XCTAssertNil(after.marketWorld.computerCash["Paula78"])
+        XCTAssertNotNil(after.marketWorld.market.listing(kept))
+        XCTAssertNil(after.marketWorld.market.listing(dropped))
     }
 
     func testARefreshKeepsLocalIDsAndDropsWhatTheServerNoLongerHas() throws {

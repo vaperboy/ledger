@@ -57,6 +57,7 @@ struct AtlasCoverSheet: View {
                 facts(s, company, row, cur, chosen)
                 effect(row, cur, chosen)
             }
+            risks(company, row)
             notes(row, chosen)
             if let cur, row.id == CoverKind.theft.rawValue || row.id == CoverKind.fire.rawValue {
                 alarms(company, cur)
@@ -87,13 +88,26 @@ struct AtlasCoverSheet: View {
             fact("Insured for up to", cur.amount(option(row, chosen)?.amount ?? row.insuredAmount))
             fact("Price a week", cur.unitPrice(weekly(row, chosen)))
             fact("You pay the first", cur.amount(row.ownShare))
-            if let day = row.renewalDay { fact("Renews", AtlasSummary.dayText(day) + " " + String(GameCalendar.year(week: day / 7))) }
+            if let day = row.renewalDay { fact("Renews", AtlasSummary.dayText(day) + " " + String(GameCalendar.year(week: day / 7))) } else { fact("Renews", "A year after you buy it") }
             if let day = row.sinceDay {
                 fact("In force since", AtlasSummary.dayText(day) + " " + String(GameCalendar.year(week: day / 7)))
                     .accessibilityIdentifier("atlas-since")
             }
             if !row.number.isEmpty { fact("Policy number", row.number) }
             fact("Paid from", company.name)
+        }
+    }
+
+    @ViewBuilder private func risks(_ company: AtlasCompany, _ row: InsurancePolicyRow) -> some View {
+        let lines: [String] = CoverKind(rawValue: row.id).flatMap { (k: CoverKind) -> [String]? in store.engine?.coverRisks(companyID: company.id, kind: k) } ?? []
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("What it answers at " + company.name).mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+                ForEach(lines, id: \.self) { (line: String) in effectLine(line) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("atlas-risks")
         }
     }
 

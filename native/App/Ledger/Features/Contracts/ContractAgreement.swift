@@ -202,7 +202,7 @@ struct ContractAgreementScreen: View {
             }
         }
         .mbConfirm($pending)
-        .mbSheet(item: $sheet, title: { (c: ContractPaymentSheet) -> String in c.title }, detent: .page) { (c: ContractPaymentSheet) in
+        .mbSheet(item: $sheet, title: { (c: ContractPaymentSheet) -> String in c.title }, detent: .page, paper: true) { (c: ContractPaymentSheet) in
             switch c {
             case .daily: ContractAmountSheet(contractID: id, limits: s.change, mode: .daily)
             case .part: ContractAmountSheet(contractID: id, limits: s.part, mode: .part)
@@ -216,6 +216,7 @@ struct ContractAgreementScreen: View {
         if !s.signature.isEmpty { signature(s) }
         head(s)
         if s.isLate {
+            if !s.isMortgage { PaperDays(boxes: s.boxes) }
             late(s)
         } else {
             if s.isMortgage {

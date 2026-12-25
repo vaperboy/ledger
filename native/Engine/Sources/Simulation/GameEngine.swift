@@ -301,9 +301,11 @@ public struct GameEngine: Sendable {
 
     mutating func runCompanyModels(day: Int) {
         let due = state.companies.indices.filter { state.companies[$0].status.isLive && GameCalendar.slot(ofCompany: state.companies[$0].id) == day }
+        state.markCityEventDay()
         let seen = self
         state.refreshCityFootfall(companies: due, data: data, engine: seen)
         if day == 0 { state.refreshAreaLife(data: data, engine: seen) }
+        for i in due { noteRegularVisits(companyID: state.companies[i].id) }
         for i in state.companies.indices {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
             let booked: [String: Double] = state.companies[i].activity.total

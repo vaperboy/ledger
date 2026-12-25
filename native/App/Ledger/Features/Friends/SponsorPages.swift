@@ -46,6 +46,7 @@ struct SponsorPage: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @State private var room: SponsorRoomRead?
+    @State private var look: CompanyLookShare?
     @State private var choice: Double = 250_000
     @State private var other = false
     @State private var typed = ""
@@ -66,7 +67,11 @@ struct SponsorPage: View {
         MBTaskPage(title: "Sponsor") {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 HStack(spacing: MB.Space.m) {
-                    MBIconWell(icon: .storefront)
+                    if let look {
+                        LogoTile(logoID: look.logo, tradeID: look.trade, hue: look.hue, mark: look.mark, size: 56)
+                    } else {
+                        MBIconWell(icon: .storefront)
+                    }
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(company.name).mbText(.storyTitle).fixedSize(horizontal: false, vertical: true)
                         Text("\(company.trade) in \(company.city)").mbText(.caption, color: MB.inkSoft)
@@ -117,6 +122,10 @@ struct SponsorPage: View {
         }
         .mbConfirm($pending)
         .task { await reload() }
+        .task {
+            guard let server = online.service as? SupabaseOnlineService else { return }
+            look = (try? await server.profileExtras(id: owner))?.looks.first { (l: CompanyLookShare) -> Bool in l.id == company.id }
+        }
         .mbPageLook(MBAppLook.city)
     }
 

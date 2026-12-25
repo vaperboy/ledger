@@ -8,6 +8,9 @@ struct RegularsSummary: ScreenSummary {
     var footTraffic = false
     var read: PeopleRegularsRead?
     var jobs: [String: String] = [:]
+    var days: [String: Int] = [:]
+    var hintHour: Int?
+    var hintRole = ""
 
     static func make(_ e: GameEngine, company: Company) -> RegularsSummary {
         let kind: String = e.data.catalog[company.type]?.premisesKind ?? ""
@@ -16,6 +19,11 @@ struct RegularsSummary: ScreenSummary {
         out.read = read
         let shown: [CityPerson] = read.shown.filter(\.broughtFriend).prefix(3).map(\.person) + read.shownLost.prefix(3).map(\.person)
         for person in shown { out.jobs[person.id] = e.cityPersonCard(personID: person.id)?.job.lowercased() }
+        for lost in read.shownLost.prefix(3) { out.days[lost.id] = e.daysSinceVisit(companyID: company.id, personID: lost.id) }
+        if let hint = e.cityQueueHint(companyID: company.id) {
+            out.hintHour = hint.hour
+            out.hintRole = hint.role
+        }
         return out
     }
 
@@ -42,7 +50,7 @@ struct CustomersRegulars: View {
                     content(read, held: held)
                 } else {
                     Text("Regulars").mbText(.pageTitle).accessibilityAddTraits(.isHeader)
-                    Text("Open the map in the Build tab to place this business and see who comes here.").mbText(.body, color: MB.inkSoft)
+                    Text("Open the Map tab to place this business and see who comes here.").mbText(.body, color: MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -64,7 +72,8 @@ struct CustomersRegulars: View {
             section("Told friends", trailing: read.friends.countText("new face"))
             MBRowStack {
                 ForEach(friendly) { (regular: PeopleRegular) in
-                    entry(regular.person, job: held.jobs[regular.person.id], note: "Brought a friend", trailing: "+1", tint: MB.ink)
+                    entry(regular.person, job: held.jobs[regular.person.id], note: "Told " + regular.friendNames.joined(separator: " and "),
+                          trailing: "+\(regular.friendNames.count)", tint: MB.ink)
                 }
             }
         }
@@ -72,17 +81,22 @@ struct CustomersRegulars: View {
             section("Stopped coming", trailing: read.lostCount.countText("person", plural: "people"))
             MBRowStack {
                 ForEach(read.shownLost.prefix(3)) { (lost: PeopleLostRegular) in
-                    entry(lost.person, job: held.jobs[lost.person.id], note: PeopleTuning.bundled.text(lost.reason), trailing: "", tint: MB.loss)
+                    entry(lost.person, job: held.jobs[lost.person.id], note: PeopleTuning.bundled.text(lost.reason), trailing: held.days[lost.person.id].map { since($0) } ?? "", tint: MB.loss)
                 }
             }
             ForEach(held.reasons, id: \.self) { (reason: CityPersonReason) in
                 bar(PeopleTuning.bundled.text(reason), count: read.lost[reason] ?? 0, of: read.lostCount)
             }
-            fix(held.reasons.first)
+            fix(held.reasons.first, held: held)
         }
         if read.count == 0 && read.lostCount == 0 {
             Text("Nobody lives near enough to be a regular yet.").mbText(.body, color: MB.inkSoft)
         }
+    }
+
+    private func since(_ days: Int) -> String {
+        if days < 14 { return days == 1 ? "1 day" : "\(days) days" }
+        return "\(days / 7) weeks"
     }
 
     private func subtitle(_ read: PeopleRegularsRead) -> String {
@@ -128,9 +142,9 @@ struct CustomersRegulars: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private func fix(_ reason: CityPersonReason?) -> some View {
+    @ViewBuilder private func fix(_ reason: CityPersonReason?, held: RegularsSummary) -> some View {
         switch reason {
-        case .queue: action("Add staff for the queue", .staff)
+        case .queue: action(held.hintHour.map { "Add a \(held.hintRole) at \($0):00" } ?? "Add staff for the queue", .staff)
         case .price: action("Look at your prices", .salesMarket)
         case .closed: action("See your opening hours", .operations)
         default: EmptyView()

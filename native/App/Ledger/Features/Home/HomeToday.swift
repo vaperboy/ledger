@@ -234,9 +234,7 @@ struct HomeTodayCard: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                 }
-                .padding(MB.Space.m)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.tile))
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(MBPressStyle())

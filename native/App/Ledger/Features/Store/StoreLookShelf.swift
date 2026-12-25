@@ -105,22 +105,8 @@ struct StoreLookShelf: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 heading("Cards worth showing", face: .title)
                 fan(items, at: at)
-                    .background { homeGround }
                 cardFacts(shown, owned: isOwned(shown.id, owned))
             }
-        }
-    }
-
-    @ViewBuilder private var homeGround: some View {
-        if let home = SeasonRewards.item(PlayerLook.equippedBackgroundID()) {
-            Color.clear
-                .overlay { BackdropPicture(reward: home, tall: true, moving: false) }
-                .overlay(MBStoreTone.navy.opacity(0.3))
-                .clipShape(RoundedRectangle(cornerRadius: MBStoreTone.radius, style: .continuous))
-                .padding(.horizontal, MB.Space.page)
-                .padding(.vertical, -MB.Space.s)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
         }
     }
 
@@ -142,7 +128,7 @@ struct StoreLookShelf: View {
     }
 
     private func front(_ item: MBSkinItem) -> some View {
-        let figures: (balance: String, digits: String) = StoreLooks.homeFigures(store?.engine)
+        let figures: (balance: String, digits: String) = store?.homeCardFigures ?? StoreLooks.homeFigures(nil)
         return Button { open(item.id) } label: {
             BankCardFace(cardID: item.id, balance: figures.balance, digits: figures.digits, width: 240, holder: StorePlayer.name)
                 .mbDrop(0.45, radius: 16, y: 10)
@@ -221,7 +207,7 @@ struct StoreLookShelf: View {
 
     private func preview(_ item: MBSkinItem, big: Bool, owned: Bool) -> some View {
         let price: Int? = StoreLooks.price(item.id)
-        let note: String = owned ? "Yours" : price.map { StoreText.gold($0) } ?? StoreLooks.how(item.id)
+        let note: String = owned ? "Yours" : price.map { StoreText.gold($0) } ?? "See how"
         let width: CGFloat = big ? 134 : 116
         return Button { open(item.id) } label: {
             VStack(spacing: MB.Space.m) {

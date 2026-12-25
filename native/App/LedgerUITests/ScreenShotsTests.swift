@@ -755,6 +755,7 @@ extension ScreenShotsTests {
 
     private func buildList() -> Bool {
         guard openBuild() else { return false }
+        if !has("build-show-list", wait: 1) { _ = tapID("city-more", wait: 3) }
         if has("build-show-list", wait: 2) { _ = tapID("build-show-list") }
         return has("build-show-map", wait: 6)
     }

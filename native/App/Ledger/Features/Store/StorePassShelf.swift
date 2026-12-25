@@ -18,10 +18,10 @@ struct StorePassShelf: View {
         if offer.kind != .none {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 header
+                nextRewards
                 grandPrize
                 Text(offer.fact).storeText(.body, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
                 if offer.kind == .passOpen { progress }
-                nextRewards
                 if offer.kind == .pass { buyTerms }
                 Button(offer.ready > 0 ? (offer.ready == 1 ? "1 reward ready" : "\(offer.ready) rewards ready") : "See every reward") { MBHaptics.play(.tick); openPass() }
                     .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch, fill: MBStoreTone.navy.opacity(0.5)))
@@ -138,8 +138,8 @@ struct StorePassShelf: View {
 
     private func stepTile(_ step: StoreStep, first: Bool) -> some View {
         VStack(spacing: MB.Space.xs) {
-            RewardThumb(item: .reward(step.reward, step.reward.rarity), size: 58, opensPreview: false)
-                .frame(maxWidth: .infinity, minHeight: 66)
+            RewardThumb(item: .reward(step.reward, step.reward.rarity), size: 68, opensPreview: false)
+                .frame(maxWidth: .infinity, minHeight: 80)
                 .storeTile(fill: MBStoreTone.ink.opacity(0.12), edge: first ? MBStoreTone.gold : nil, radius: MBStoreTone.tileRadius)
             Text("Step \(step.tier)").storeText(.note)
         }

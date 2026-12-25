@@ -8,6 +8,11 @@ extension GameState {
         try? holdings.setDetail(ref, d)
     }
 
+    public mutating func addBuildingSpend(_ ref: AssetRef, _ amount: Double) {
+        guard amount > 0, let r = holdings.record(ref) else { return }
+        setBuildingDetail(ref, BuildingDetail.spent, .number((r.detail[BuildingDetail.spent]?.double ?? 0) + amount))
+    }
+
     public mutating func setPremisesSquareMetres(_ squareMetres: Double, ofBusiness businessID: Int) {
         guard let r = premisesRecord(ofBusiness: businessID) else { return }
         setBuildingDetail(r.ref, BuildingDetail.squareMetres, .number(squareMetres))

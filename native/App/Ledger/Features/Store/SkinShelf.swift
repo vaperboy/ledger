@@ -3,6 +3,14 @@ import Simulation
 import Countries
 
 extension GameStore {
+    var skinCard: MBBankCardSummary {
+        memo("skinCard") { GameStore.skinPreviewCard(engine: $0) } ?? GameStore.skinPreviewCard(engine: nil)
+    }
+
+    var homeCardFigures: (balance: String, digits: String) {
+        memo("homeCardFigures") { StoreLooks.homeFigures($0) } ?? StoreLooks.homeFigures(nil)
+    }
+
     static func skinPreviewCard(engine: GameEngine?) -> MBBankCardSummary {
         if let e = engine { return HomeSummary.makeNetWorth(e, liveCount: e.state.liveCompanies.count).card }
         let code: String = Locale.current.currency?.identifier ?? "GBP"
@@ -23,7 +31,7 @@ struct SkinFace: View {
     var body: some View {
         switch item.kind {
         case .bankCard:
-            MBBankCard(summary: GameStore.skinPreviewCard(engine: store?.engine), style: .net, skin: MBSkinCatalog.skin(item.id))
+            MBBankCard(summary: store?.skinCard ?? GameStore.skinPreviewCard(engine: nil), style: .net, skin: MBSkinCatalog.skin(item.id))
                 .frame(width: MBBankCard.Size.home.width, height: MBBankCard.Size.home.height)
                 .scaleEffect(width / MBBankCard.Size.home.width)
                 .frame(width: width, height: width * MBBankCard.Size.home.height / MBBankCard.Size.home.width)

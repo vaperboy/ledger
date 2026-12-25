@@ -26,6 +26,7 @@ struct VenturePage: View {
     @State private var loading = true
     @State private var sending = false
     @State private var pending: PendingAction?
+    @State private var paper: SalePaper?
 
     private var now: Double { Date().timeIntervalSince1970 }
 
@@ -43,6 +44,10 @@ struct VenturePage: View {
             }
         }
         .mbConfirm($pending)
+        .fullScreenCover(item: $paper) { (p: SalePaper) in
+            SalePaperPage(paper: p) { paper = nil }
+                .environment(store)
+        }
         .task { await load() }
     }
 
@@ -90,6 +95,11 @@ struct VenturePage: View {
             party(venture.lender, "Lends the money",
                   status: venture.lenderSigned ? "Signed" : (venture.role == .lender ? "Your turn" : "Not signed"),
                   puts: short(venture.loan), gets: short(split.lender), mine: venture.role == .lender, sale: venture.exampleSale)
+        }
+        if let ref = venture.fundingID {
+            NavigationLink { FundProjectScreen(ref: ref) } label: { Text("Open the collection") }
+                .buttonStyle(BuildButtonStyle(kind: .outline))
+                .accessibilityIdentifier("venture-funding")
         }
         BuildNote(text: "The server holds your money. The fee, \(short(venture.builderFee)), is paid to the builder when the house is finished.")
         if venture.needsMySignature {
@@ -230,8 +240,8 @@ struct VenturePage: View {
     }
 
     private func askBuyOut(_ venture: CityVenture, price: Int) {
-        pending = PendingAction(title: "Buy the others out?", message: "The building becomes yours alone.", button: "Buy", amount: Double(price),
-                                currency: store.sharedCurrency()) {
+        paper = SalePaper(title: "Buy the others out", heading: "Buy the others out", message: "The building becomes yours alone.",
+                          button: "Sign and buy", amount: store.sharedCurrency()?.amount(Double(price)) ?? "") {
             run { await store.buyOutVenture(venture.id, online: online) }
         }
     }
@@ -271,6 +281,7 @@ struct VentureStartPage: View {
     @State private var quote: CityVentureQuote?
     @State private var problem: String?
     @State private var sending = false
+    @State private var raising: String?
 
     private static let kinds: [BuildingKind] = [.house, .apartments, .shop, .office, .warehouse]
 
@@ -300,9 +311,48 @@ struct VentureStartPage: View {
                 .buttonStyle(BuildButtonStyle())
                 .disabled(sending || quote == nil || builder == nil || lender == nil || builder == lender)
                 .accessibilityIdentifier("venture-send")
+            raiseDoor
         }
         .task(id: "\(kind.rawValue).\(floors)") { await price() }
         .task { await loadFriends() }
+    }
+
+    @ViewBuilder private var raiseDoor: some View {
+        HomeHeading(text: "Or collect the money")
+        if let raising {
+            BuildNote(text: "Your project is collecting. Invite people. The work starts when the money is in.")
+            NavigationLink { FundProjectScreen(ref: raising) } label: { Text("Open the project") }
+                .buttonStyle(BuildButtonStyle())
+                .accessibilityIdentifier("venture-funding-open")
+        } else {
+            BuildNote(text: builder == nil ? "Friends or other players lend the cost. Pick a builder above to build it together." : "Friends or other players lend the cost, and your builder builds it.")
+            HStack(spacing: MB.Space.s) {
+                Button("From friends") { raise("friends") }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("venture-raise-friends")
+                Button("From everyone") { raise("open") }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("venture-raise-everyone")
+            }
+            .disabled(sending || quote == nil)
+        }
+    }
+
+    private func raise(_ audience: String) {
+        guard !sending else { return }
+        sending = true
+        Task { @MainActor in
+            defer { sending = false }
+            do {
+                let made: CityVenture = try await OnlineBackend.shared.ventureFund(place: placeID, kind: kind.rawValue, floors: floors, builder: builder, audience: audience)
+                SharedBuildCache.held = [:]
+                raising = made.fundingID
+                MBHaptics.play(.outcomeGood)
+                store.show("The project is collecting.", tone: "good")
+            } catch {
+                store.show(SharedBuildWords.refusal(error), tone: "warn")
+            }
+        }
     }
 
     @ViewBuilder private var people: some View {

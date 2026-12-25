@@ -81,9 +81,8 @@ struct HomeScreen: View {
 
     private func panel(_ look: PlayerLook) -> some View {
         VStack(spacing: MB.Space.l) {
-            if let waiting = summary.waitingDecisions { HomeWaitingCard(summary: waiting, look: look) }
             if let debt = summary.debt { HomeDebtCard(summary: debt) }
-            if !summary.needs.rows.isEmpty { HomeNeedsCard(summary: summary.needs, look: look) }
+            if !summary.parts.contains(.businesses) { waiting(look) }
             if let steps = summary.firstSteps {
                 if let goal = steps.goal { HomeFirstGoalCard(summary: steps, line: goal) }
                 if !steps.pastOpening && !steps.asksForFirstBusiness { HomeFirstStepsCard(summary: steps) }
@@ -99,6 +98,7 @@ struct HomeScreen: View {
             HomeShortcuts(goals: summary.goalsTile, look: look)
         case .businesses:
             businesses(look)
+            waiting(look)
         case .today:
             HomeTodayCard(summary: summary.today, look: look)
             HomeCityCard(news: summary.today.news, look: look)
@@ -111,6 +111,10 @@ struct HomeScreen: View {
         case .offer:
             HomeOfferCard()
         }
+    }
+
+    @ViewBuilder private func waiting(_ look: PlayerLook) -> some View {
+        if let waiting = summary.waitingDecisions { HomeWaitingCard(summary: waiting, look: look) }
     }
 
     private func businesses(_ look: PlayerLook) -> some View {
@@ -159,7 +163,7 @@ struct HomeScreen: View {
             summary.card = next.card
             summary.profit = next.profit
             summary.today = next.today
-            summary.needs = next.needs
+            summary.waitingDecisions = next.waitingDecisions
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))

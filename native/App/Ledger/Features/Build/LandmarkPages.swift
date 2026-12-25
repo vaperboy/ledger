@@ -40,7 +40,6 @@ struct LateGameMapRow: View {
 struct LateGameMapRoutes: ViewModifier {
     var key: CityKey
     @Binding var page: LatePage?
-    var show: (String) -> Void
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
 
@@ -49,8 +48,6 @@ struct LateGameMapRoutes: ViewModifier {
             .overlay(alignment: .bottom) {
                 if let kind = LandmarkShelf.shared.tapped, let row = LandmarkShelf.shared.rows[key.text]?.first(where: { $0.kind == kind }) {
                     LandmarkSiteCard(key: key, row: row, open: { (p: LatePage) in page = p })
-                } else {
-                    NewPlayerHeadStart(key: key, show: show)
                 }
             }
             .task(id: key) {
@@ -114,10 +111,21 @@ struct LandmarkSiteCard: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            details
+            ScrollView { details }
+        }
+        .mbCard()
+        .padding(MB.Space.page)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("landmark-card")
+    }
+
+    private var details: some View {
         let finished: Bool = row.status == "open"
         let needed: Double = row.materialNeeded ?? 0
         let supplied: Double = row.materialSupplied ?? 0
-        VStack(alignment: .leading, spacing: MB.Space.s) {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(finished ? "\(EventWords.cityName(key, store: store)) \(LandmarkWords.title(row.kind))" : "\(LandmarkWords.title(row.kind)), stage \(row.stagesDone + 1) of \(row.stages)").mbText(.name)
@@ -138,6 +146,7 @@ struct LandmarkSiteCard: View {
                 ForEach(LandmarkWords.checks(row.kind), id: \.self) { (line: String) in
                     CityAreaRow(icon: .check, tint: MB.gain, title: line)
                 }
+                if row.kind == "stadium" { reach }
                 funders(row)
                 BuildLine(label: row.upkeepPaid ? "Upkeep paid" : "Upkeep unpaid", value: store.compact(row.upkeep) + " a month")
                 Button("See the wall") { open(.landmark(row.kind)) }
@@ -156,7 +165,7 @@ struct LandmarkSiteCard: View {
                     ForEach(row.materials, id: \.good) { (m: LandmarkMaterial) in
                         VStack(spacing: MB.Space.xxs) {
                             Text(LandmarkWords.good(m.good)).mbText(.bodyStrong).lineLimit(1).minimumScaleFactor(0.7)
-                            Text(store.compact(m.price ?? 0)).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(store.compact(m.price ?? 0) + " a " + LandmarkWords.unit(m.good).one).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, MB.Space.s)
@@ -171,10 +180,6 @@ struct LandmarkSiteCard: View {
             }
         }
         .padding(MB.Space.page)
-        .mbCard()
-        .padding(MB.Space.page)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("landmark-card")
     }
 }
 
@@ -183,6 +188,15 @@ extension LandmarkSiteCard {
         let players: Int = row.funders.filter { !$0.state }.count
         let city: String = row.funders.contains { $0.state } ? "By the city, " : "By "
         return "Open. \(city)\(players) \(players == 1 ? "player" : "players"), \(row.suppliers.count) \(row.suppliers.count == 1 ? "supplier" : "suppliers")."
+    }
+
+    @ViewBuilder private var reach: some View {
+        let places: [CityPlaceRead] = store.cityMapSummary(key)?.read?.places ?? []
+        let open: [CityPlaceRead] = places.filter { $0.holder?.trade != nil || ($0.status == .mine && $0.holder?.companyKey != nil) }
+        let mine: Int = open.filter { $0.status == .mine }.count
+        if !open.isEmpty {
+            CityAreaRow(icon: .check, tint: MB.gain, title: "\(open.count) \(open.count == 1 ? "business" : "businesses") in town get it, \(mine) \(mine == 1 ? "is" : "are") yours")
+        }
     }
 
     @ViewBuilder private func funders(_ row: LandmarkRow) -> some View {
@@ -529,7 +543,7 @@ struct LandmarkSupplyPage: View {
                 Text("Market price").mbText(.caption, color: MB.inkSoft)
             }
             ForEach(materials, id: \.good) { (m: LandmarkMaterial) in
-                MBChoiceRow(title: LandmarkWords.good(m.good), subtitle: held(m.good) > 0 ? "\(held(m.good)) in stock" : "None in stock", trailing: store.compact(m.price ?? 0) + " a unit", selected: m.good == chosen) {
+                MBChoiceRow(title: LandmarkWords.good(m.good), subtitle: held(m.good) > 0 ? "\(held(m.good)) in stock" : "None in stock", trailing: store.compact(m.price ?? 0) + " a " + LandmarkWords.unit(m.good).one, selected: m.good == chosen) {
                     good = m.good
                     amount = 1_000_000_000
                     deliveryKey = nil
@@ -538,7 +552,7 @@ struct LandmarkSupplyPage: View {
             }
             if most >= 1 {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("\(count) units").mbText(.dashFigure)
+                    Text("\(count) \(LandmarkWords.unit(chosen).many)").mbText(.dashFigure)
                     Spacer()
                     Text(store.compact(Double(count) * price)).mbText(.dashFigure)
                 }
@@ -546,9 +560,9 @@ struct LandmarkSupplyPage: View {
                     MBSlider(value: Binding(get: { Double(count) }, set: { (v: Double) in amount = v.rounded(); deliveryKey = nil }), range: 1...Double(most), step: 1, marks: [], label: "Units")
                         .accessibilityIdentifier("landmark-quantity")
                     HStack {
-                        Text("1 unit").mbText(.caption, color: MB.inkSoft)
+                        Text("1 \(LandmarkWords.unit(chosen).one)").mbText(.caption, color: MB.inkSoft)
                         Spacer()
-                        Text("\(most) units").mbText(.caption, color: MB.inkSoft)
+                        Text("\(most) \(LandmarkWords.unit(chosen).many)").mbText(.caption, color: MB.inkSoft)
                     }
                 }
             }

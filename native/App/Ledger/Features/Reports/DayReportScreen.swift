@@ -301,9 +301,12 @@ struct DayReportStage: View {
     }
 
     private var foot: some View {
-        Button("Continue") { finish() }
-            .buttonStyle(MBPrimaryButtonStyle(size: .large))
-            .accessibilityIdentifier("report-continue")
+        VStack(spacing: MB.Space.s) {
+            DoubleGrantLink()
+            Button("Continue") { finish() }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("report-continue")
+        }
             .padding(.horizontal, MB.Space.page)
             .padding(.vertical, MB.Space.m)
             .frame(maxWidth: .infinity)
@@ -341,7 +344,7 @@ struct DayReportHost: ViewModifier {
                             .id(s.id)
                             .opacity(leavingID == s.id ? 0 : 1)
                             .animation(MBMotion.reveal, value: leavingID)
-                            .transition(.identity)
+                            .transition(.asymmetric(insertion: .opacity, removal: .identity))
                             .task(id: s.id) { MBHaptics.play(.figureLand) }
                         if leavingID == s.id {
                             Color.clear
@@ -352,6 +355,7 @@ struct DayReportHost: ViewModifier {
                         }
                     }
                 }
+                .animation(MBMotion.reveal, value: current?.id)
             }
     }
 

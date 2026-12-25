@@ -290,8 +290,32 @@ struct HomeListingRooms: View {
         LazyVStack(spacing: MB.Space.m) {
             ForEach(HomeCatalog.design(countryCode: package.countryCode, package.classID).rooms, id: \.self) { (room: HomeRoomID) in
                 HomeHeading(text: room.title)
-                HomeRoomPicture(room: room, furniture: package.rooms[room.rawValue]?.styles[HomeStyleSlot.furniture.rawValue] ?? HomeCatalog.styles(.furniture)[0].id)
+                HomeRoomPicture(room: room, furniture: package.rooms[room.rawValue]?.styles[HomeStyleSlot.furniture.rawValue] ?? HomeCatalog.styles(.furniture)[0].id,
+                                styles: package.rooms[room.rawValue]?.styles ?? [:])
             }
+        }
+    }
+}
+
+struct FriendHomeDoor: View {
+    let placeID: String
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @State private var home: HomeAtPlace?
+    @State private var shown = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let home {
+                Button("Visit " + (home.name ?? "their") + (home.name == nil ? " home" : " at home")) { shown = true }
+                    .buttonStyle(BuildButtonStyle())
+                    .accessibilityIdentifier("city-visit-home")
+                    .navigationDestination(isPresented: $shown) { HomeEntry.screen(home.key, visit: HouseVisit(ownerID: home.ownerID, name: home.name ?? "A friend")) }
+            }
+        }
+        .task(id: placeID) {
+            home = nil
+            guard let online, online.isSignedIn else { return }
+            home = try? await online.service.homeAtPlace(placeID)
         }
     }
 }
@@ -346,6 +370,7 @@ struct FriendHomesPage: View {
         let visit: HomeVisit = home.visit
         return VStack(spacing: MB.Space.s) {
             HomeHeading(text: visit.title + " \u{00B7} " + visit.cityName)
+            HomePhoto(source: HomePictures.photo(countryCode: visit.countryCode, tier: visit.tier), ratio: 1.6, fills: true)
             HomePlotPicture(countryCode: visit.countryCode, tier: visit.tier,
                              cars: visit.cars.enumerated().compactMap { (i: Int, c: HomeVisit.Car) -> HomeCar? in
                                  c.onDrive ? HomeCar(id: "\(i)", title: c.title, value: 0, style: CarStyle(rawValue: c.style) ?? .saloon, artItemID: c.artItemID, homeID: home.key, onDrive: true) : nil
@@ -363,7 +388,13 @@ struct FriendHomesPage: View {
             }
             ForEach(visit.rooms.keys.sorted(), id: \.self) { (key: String) in
                 let liked: Bool = home.liked.contains(key)
-                let pieces: String = visit.things.filter { $0.room == key }.map(\.title).joined(separator: ", ")
+                let here: [HomeVisit.Thing] = visit.things.filter { $0.room == key }
+                let pieces: String = here.map(\.title).joined(separator: ", ")
+                if let room = HomeRoomID(rawValue: key) {
+                    HomeRoomPicture(room: room, furniture: visit.rooms[key]?[HomeStyleSlot.furniture.rawValue] ?? HomeCatalog.styles(.furniture)[0].id,
+                                    styles: visit.rooms[key] ?? [:], art: here.filter { $0.kind == HomeItemKind.art.rawValue }.map(\.artItemID),
+                                    wines: room == .cellar ? here.filter { $0.kind == HomeItemKind.wine.rawValue }.map(\.artItemID) : [])
+                }
                 HStack(spacing: MB.Space.s) {
                     MBRow(title: HomeRoomID(rawValue: key)?.title ?? key, subtitle: pieces.isEmpty ? nil : pieces)
                     if mine {
@@ -378,6 +409,15 @@ struct FriendHomesPage: View {
                     }
                 }
                 MBHairline()
+            }
+            if !visit.plaques.isEmpty {
+                HomeHeading(text: "Collections")
+                VStack(spacing: 0) {
+                    ForEach(visit.plaques.compactMap(HomeCollectionID.init(rawValue:)), id: \.self) { (id: HomeCollectionID) in
+                        MBRow(title: id.title) { Text("Plaque").mbText(.rowFigure, color: MB.gain) }
+                        MBHairline()
+                    }
+                }
             }
             HomeHeading(text: "Guest book")
             ForEach(home.notes) { (n: HomeGuestNote) in
