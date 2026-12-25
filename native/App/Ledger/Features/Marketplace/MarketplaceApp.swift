@@ -148,6 +148,14 @@ struct MarketplaceApp: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds / MBMotion.speed) { MainActor.assumeIsolated { body() } }
     }
 
+    private func openHomes(_ route: HomesRoute) {
+        if route == .designs {
+            store.push(.homeDesigns, hereWhenLocked: true)
+        } else {
+            open(.home(route))
+        }
+    }
+
     private func open(_ target: MarketplaceRoute) {
         MBHaptics.play(.tick)
         opened = target
@@ -463,7 +471,7 @@ struct MarketplaceApp: View {
             activeFilters
             if category != .homes && category != .looks { dealShelf(shelves) }
             if category == .homes {
-                MarketHomesSection(country: browsedCountry, query: query, chooseCountry: { open(.trade(.country)) }, open: { (route: HomesRoute) in open(.home(route)) })
+                MarketHomesSection(country: browsedCountry, query: query, chooseCountry: { open(.trade(.country)) }, open: openHomes)
             } else if category == .looks {
                 LookBrowse(query: query, sort: sort)
             } else if category == .materials {

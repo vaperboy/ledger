@@ -325,7 +325,7 @@ struct HomePage: View {
     @ViewBuilder private func destination(_ target: HousePart) -> some View {
         switch target {
         case .garage: HomeGarageScenePage(homeKey: homeKey)
-        case .all: HouseListPage()
+        case .all: HouseListPage(insideAHomePage: true)
         case .visitors: FriendHomesPage(ownerID: online.profile?.id ?? "", name: "", only: homeKey, mine: true)
         }
     }

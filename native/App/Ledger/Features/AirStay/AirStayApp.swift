@@ -410,6 +410,7 @@ struct AirStayApp: View {
     private struct StayPick: Identifiable, Hashable { let id: Int }
 
     @State private var opened: String?
+    @State private var deal: ContractPurchase?
     @DayKept("airStay") private var tab: StayTab = .explore
     @State private var category: StayKind?
     @State private var query = ""
@@ -665,6 +666,10 @@ struct AirStayApp: View {
 
     private func listingScreen(_ id: String) -> some View {
         listingPage(id)
+            .navigationDestination(item: $deal) { (purchase: ContractPurchase) in
+                ContractDealPush(purchase: purchase) { (made: NavRoute) in closeListing(thenShow: made) }
+                    .environment(store)
+            }
             .airStayScreen(title: listingSummary(id).map { (s: AirStayListingSummary) -> String in String(s.title.split(separator: ",").first ?? "") } ?? "Listing",
                            subtitle: "AirStay")
             .mbPhoneStyle(PhoneApp.airStay.look)
@@ -769,9 +774,13 @@ struct AirStayApp: View {
     }
 
     private func openContract(_ s: AirStayListingSummary) {
-        let purchase: ContractPurchase = .listing(company: s.payerID, offer: s.id)
+        deal = .listing(company: s.payerID, offer: s.id)
+    }
+
+    private func closeListing(thenShow made: NavRoute) {
+        deal = nil
         opened = nil
-        after(MBMotion.medium) { store.push(.contractDeal(purchase)) }
+        after(MBMotion.medium) { store.push(made, here: true) }
     }
 
     private func rentFromCity(_ s: AirStayListingSummary) async -> BrandPayResult {
