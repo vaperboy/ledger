@@ -75,6 +75,7 @@ struct CityMapCardFit<Content: View>: View {
 struct CityMapWideButton: View {
     var title: String
     var main: Bool = true
+    var pale: Bool = false
     var identifier: String
     var action: () -> Void
 
@@ -84,12 +85,12 @@ struct CityMapWideButton: View {
             action()
         } label: {
             Text(title)
-                .mbFace(15, 800, main ? CityMapGlass.paper : MB.ink)
+                .mbFace(15, 800, main ? CityMapGlass.paper : pale ? CityMapGlass.sign : MB.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .padding(.horizontal, MB.Space.m)
                 .frame(maxWidth: .infinity, minHeight: 52)
-                .background(Capsule().fill(main ? CityMapGlass.sign : CityMapGlass.wellFill))
+                .background(Capsule().fill(main ? CityMapGlass.sign : pale ? CityMapGlass.soft : CityMapGlass.wellFill))
                 .contentShape(Capsule())
         }
         .buttonStyle(MBPressStyle())
@@ -161,6 +162,13 @@ struct CityMapSearchLine: View {
             } else {
                 MBHScroll(spacing: MB.Space.s, bleeds: false) {
                     ForEach(chips) { (chip: CityMapChipRead) in pill(chip) }
+                    if !listButton {
+                        Button(action: open) {
+                            Text("Search, colours, list").mbFace(14, 600, MB.inkSoft).lineLimit(1).frame(minHeight: MB.Space.touch)
+                        }
+                        .buttonStyle(MBPressStyle())
+                        .accessibilityIdentifier("city-search-words")
+                    }
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -407,6 +415,7 @@ struct CityExplainCard: View {
     var title: String
     var line: String = ""
     var words: [CityLegendWord] = []
+    var note: String = ""
     var open: (() -> Void)? = nil
 
     var body: some View {
@@ -421,6 +430,7 @@ struct CityExplainCard: View {
                     Text(title).mbFace(14, 800, CityMapGlass.ink).fixedSize(horizontal: false, vertical: true)
                     if !line.isEmpty { Text(line).mbFace(13, 500, CityMapGlass.ink).fixedSize(horizontal: false, vertical: true) }
                     if !words.isEmpty { CityLegendRow(words: words, ink: CityMapGlass.ink) }
+                    if !note.isEmpty { Text(note).mbFace(13, 500, CityMapGlass.ink).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 0)
                 if open != nil { MBIconView(.chevron, size: MB.Icon.s, color: CityMapGlass.ink) }

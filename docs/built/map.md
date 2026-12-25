@@ -60,3 +60,20 @@ CityMapView (stage, loading, foot), CityMapList (the memo closure), CityMapSearc
 | 6, list return inside opened groups | no longer exists: the new list has no groups, every row is its own scroll target. Not seen on a phone |
 | 27, colour is a continuous wash | done for the ground: at most a third of the areas, never touching, none for "usual" (testTheColourOnTheGroundNeverBecomesOneWash). Streets are coloured along their whole length, as drawn |
 | 30, overlapping tags | done: a pin takes a zoom step only if it is free at every closer step too (testPriceTagsNeverLieOnEachOtherAtAnyRank); drawn tags were already checked against each other |
+
+## Second stage: map-city-tapping-places (D118)
+
+Joined first: claude/next-build (batch 37) and claude/w-m-places (its place, resident and city pages; its map card was replaced by the sheet's card, its words kept).
+
+| Picture | State | Where |
+|---|---|---|
+| 1 Prices | built | CityMapPainter, CityMapCalm, CityExplainCard |
+| 2, 3, 4a, 5a, 5c, 5d, 5e, 5f, 5h cards | built as one card | CityPlaceCard |
+| 5b Details | built | CityPlaceCard (opened) |
+| 2b, 2c, 2d, 3b, 3c, 3d, 4, 4b to 4h, 5g, 5i to 5l pages | not mine: the places builder's | |
+
+Where the old card's things are: who lives here, who wants to live here, change use, contests, opening party, sealed bids, shopping centre, build together, pop-up, report or block: Details. Filter: Price of a filter. Garage and Go inside: the home card. Household faces on the card: gone, the sheet moves the people to Details.
+
+Differs from the pictures: no face on a neighbour's card (players have none on the map); the home line is "You live here." (who else does is not known); the contest row has no "part 4 of 7"; the party row has no day or guests; "Places near homes" opens the list inside the card; the record line shows only on someone else's place; a noisy place keeps the sheet's two lines and drops the other reasons; cheap, usual and expensive are judged without your money on the card, with it on the map.
+
+Not compiled, not run. Most likely to fail: CityPlaceCard, the shortened CityPlacePanel.

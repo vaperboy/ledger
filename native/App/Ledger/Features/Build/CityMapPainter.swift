@@ -51,7 +51,7 @@ struct CityMapPainter {
     private var tones: [UInt32] { [CityMapTones.go, CityMapTones.lineYellow, CityMapTones.stop] }
 
     private func drawGroundColour(_ context: CGContext) {
-        if scene.layer == nil || scene.layer == .traffic { return }
+        if scene.layer == nil || scene.layer == .traffic || scene.layer == .prices { return }
         let radius: CGFloat = CGFloat(calm.washRadius)
         let wide: CGRect = clip.insetBy(dx: -radius, dy: -radius)
         for cell in scene.zones where wide.contains(cell.at) {
@@ -60,7 +60,7 @@ struct CityMapPainter {
     }
 
     private func drawStreetColour(_ context: CGContext) {
-        if scene.layer == nil || scene.layer == .traffic || scene.roadTones.count != scene.roads.count { return }
+        if scene.layer == nil || scene.layer == .traffic || scene.layer == .prices || scene.roadTones.count != scene.roads.count { return }
         let seen: [(road: CityMapRoad, tone: Int)] = zip(scene.roads, scene.roadTones).compactMap { (road: CityMapRoad, tone: Int) -> (road: CityMapRoad, tone: Int)? in
             tone >= 0 && (!far || road.main) && near(road) ? (road: road, tone: tone) : nil
         }
@@ -325,7 +325,7 @@ struct CityMapPainter {
         }
     }
 
-    private func picture(_ art: ArtShape, in box: CGRect, alpha: CGFloat, _ context: CGContext) -> Bool {
+    private func picture(_ art: ArtShape, in box: CGRect, alpha: CGFloat, grey: Bool = false, _ context: CGContext) -> Bool {
         let pixels = Int((max(box.width, box.height) * max(zoom, 0.1) * density).rounded(.up))
         guard let image = SpriteShelf.shared.image(art, pixels: pixels) else { return false }
         context.saveGState()
@@ -333,7 +333,14 @@ struct CityMapPainter {
         context.interpolationQuality = .medium
         context.translateBy(x: box.minX, y: box.maxY)
         context.scaleBy(x: 1, y: -1)
-        context.draw(image, in: CGRect(x: 0, y: 0, width: box.width, height: box.height))
+        let frame = CGRect(x: 0, y: 0, width: box.width, height: box.height)
+        context.draw(image, in: frame)
+        if grey {
+            context.clip(to: frame, mask: image)
+            context.setBlendMode(.saturation)
+            context.setFillColor(CityMapTones.colour(CityMapTones.quiet))
+            context.fill(frame)
+        }
         context.restoreGState()
         return true
     }
@@ -398,7 +405,7 @@ struct CityMapPainter {
         rim(item, ground, context)
         if !item.faded { shadow(x: base.x, y: base.y, wide: base.width, deep: base.depth, height: item.height, context) }
         let front: CityLotPoint = CityMapScene.front(item, art)
-        guard picture(art, in: CityMapScene.frame(art, anchoredAt: scene.point(front.x, front.y)), alpha: 1, context) else { return false }
+        guard picture(art, in: CityMapScene.frame(art, anchoredAt: scene.point(front.x, front.y)), alpha: 1, grey: greyed(item), context) else { return false }
         if let sign = item.sign, close, !item.faded { word(String(sign.prefix(18)), at: scene.point(x + side * 0.75, y + side, 0.28), size: 7, context) }
         return true
     }
@@ -410,8 +417,11 @@ struct CityMapPainter {
         return matched && !coloured ? CityMapTones.go : nil
     }
 
+    private func greyed(_ item: CityMapItem) -> Bool { scene.layer == .prices && !item.free && item.shade != .mine }
+
     private func glow(_ item: CityMapItem) -> UInt32? {
-        CityMapPainter.ground(mine: item.shade == .mine, matched: matched(item), coloured: scene.layer != nil)
+        if let tone = scene.priceTones[item.id] { return tones[tone] }
+        return CityMapPainter.ground(mine: item.shade == .mine, matched: matched(item), coloured: scene.layer != nil)
     }
 
     private func rim(_ item: CityMapItem, _ ground: [CGPoint], _ context: CGContext) {

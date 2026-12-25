@@ -128,7 +128,7 @@ struct CityMapCallout: Equatable, Sendable {
     enum Kind: Equatable, Sendable {
         case name
         case street(angle: Double)
-        case price(able: Bool, chosen: Bool)
+        case price(able: Bool, chosen: Bool, tone: Int?)
         case own(CityMapOwn)
         case ownDot
         case note(CityMapTagRead.Tone)
@@ -221,8 +221,8 @@ struct CityMapContent: Sendable {
         if ask.mode == .jobs || plain && !searching && layer == nil && step.detail != .city {
             for job in jobs where ask.mode == .jobs || close || mine.contains(job.placeID) { _ = add(Self.job(job), gap: calm.gap) }
         }
-        if plain && (searching || close && layer == nil) {
-            for pin in pins where pin.own == nil && pin.rank <= step.rank && !pin.text.isEmpty { _ = add(Self.price(pin, chosen: false), gap: calm.tagGap) }
+        if plain && (searching || layer == .prices || close && layer == nil) {
+            for pin in pins where pin.own == nil && pin.rank <= step.rank && !pin.text.isEmpty && (layer != .prices || pin.tone != nil) { _ = add(Self.price(pin, chosen: false), gap: calm.tagGap) }
         }
         if plain && layer == nil && close && !searching {
             for (number, note) in notes.enumerated() { _ = add(CityMapCallout(id: "note.\(number)." + note.text, kind: .note(note.tone), at: note.at, text: note.text), gap: calm.gap) }
@@ -258,7 +258,7 @@ struct CityMapContent: Sendable {
     }
 
     private static func price(_ pin: CityMapPin, chosen: Bool) -> CityMapCallout {
-        CityMapCallout(id: "price." + pin.placeID, kind: .price(able: pin.able, chosen: chosen), at: pin.at, text: pin.text, placeID: pin.placeID)
+        CityMapCallout(id: "price." + pin.placeID, kind: .price(able: pin.able, chosen: chosen, tone: pin.tone), at: pin.at, text: pin.text, placeID: pin.placeID)
     }
 
     private static func job(_ job: CityMapJobSpot) -> CityMapCallout {
@@ -268,7 +268,7 @@ struct CityMapContent: Sendable {
     func seen(_ callouts: [CityMapCallout], in window: CGRect, zoom: CGFloat, step: CityMapStep, calm: CityMapCalm = .bundled) -> [CityMapCallout] {
         var names = 0, streets = 0, prices = 0, notes = 0
         let mostNames: Int = step.detail == .city ? calm.namesFar : calm.namesMiddle
-        let mostPrices: Int = searching ? calm.matchesShown : calm.tagsShown
+        let mostPrices: Int = searching || layer == .prices ? calm.matchesShown : calm.tagsShown
         return callouts.filter { (one: CityMapCallout) -> Bool in
             let frame: CGRect = one.frame(scale: zoom)
             guard frame.intersects(window), frame.minY >= window.minY else { return false }

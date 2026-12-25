@@ -127,7 +127,7 @@ struct CitySceneJob: Sendable {
                             matches: { (p: CityPlaceRead) -> Bool in CityMapText.keeps(p, show: chosen, seller: from, need: wanted) },
                             price: { (p: CityPlaceRead) -> String in
                                 renovated[p.id].map { (flip: HomeFlip) -> String in "Your house, " + HomeFlipStage.of(flip).rawValue.lowercased() }
-                                    ?? (priced ? money.compact(Double(p.asked)) : CityMapText.tag(p, currency: money))
+                                    ?? (priced || shown == .prices && p.status == .free ? money.compact(Double(p.asked)) : CityMapText.tag(p, currency: money))
                             },
                             light: CityMapLight.at(hour: hour, month: month), serial: serial,
                             art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in quick ? nil : CityMapPictures.art(p, slot: slot, engine: e, flips: wear) },

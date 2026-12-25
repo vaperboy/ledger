@@ -157,6 +157,7 @@ struct CityMapPin: Equatable, Sendable {
     var cost: Double = 0
     var name: String = ""
     var able = true
+    var tone: Int? = nil
 
     static func first(_ a: CityMapPin, _ b: CityMapPin, money: Double) -> Bool {
         func order(_ pin: CityMapPin) -> Int { pin.kind == .home ? 0 : pin.own != nil ? 1 : pin.cost <= money ? 2 : 3 }
@@ -322,6 +323,7 @@ final class CityMapScene: Sendable {
     let openSpots: [CGPoint]
     let roadTones: [Int]
     let zones: [CityMapHeat]
+    let priceTones: [String: Int]
     let bestArea: String?
     let built: CGRect
     let layer: CityLayer?
@@ -642,6 +644,12 @@ final class CityMapScene: Sendable {
             tracks.append(CityMapPatch(points, CityLandTones.gravel, width: 2))
         }
         waterways = ground3.waterways() + tracks
+        let judged: [String: Double] = layer.map { $0 == .traffic ? [:] : CityInsight.heat($0, places: places, money: money) } ?? [:]
+        var toned: [String: Int] = [:]
+        if layer == .prices {
+            for item in made where item.free { toned[item.id] = judged[item.id].map { CityMapHeat.tone($0) } }
+        }
+        priceTones = toned
         var found: [CityMapPin] = []
         var open: [CGPoint] = []
         for item in made where item.lifted && (item.shade == .mine || item.shade == .offer || item.free) {
@@ -651,12 +659,11 @@ final class CityMapScene: Sendable {
             let cost: Double = reads[item.id].map { Double($0.asked) } ?? 0
             let named: String = own.map { names[item.id] ?? CityMapScene.ownName($0, landOnly: item.landOnly) } ?? ""
             found.append(CityMapPin(at: CGPoint(x: at.x, y: at.y - CGFloat(item.height * CityMapMetrics.unit)), text: item.label, kind: kind, rank: 2,
-                                    placeID: item.id, own: own, cost: cost, name: named, able: cost <= money))
+                                    placeID: item.id, own: own, cost: cost, name: named, able: cost <= money, tone: toned[item.id]))
             if own == nil { open.append(at) }
         }
         openSpots = open
         pins = CityMapPin.ranked(found.sorted { CityMapPin.first($0, $1, money: money) })
-        let judged: [String: Double] = layer.map { $0 == .traffic ? [:] : CityInsight.heat($0, places: places, money: money) } ?? [:]
         heat = CityMapHeat.cells(made.compactMap { (item: CityMapItem) -> (at: CGPoint, value: Double)? in
             judged[item.id].map { (at: ground3.project(item.middle.x, item.middle.y), value: $0) }
         })

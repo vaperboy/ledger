@@ -119,4 +119,35 @@ final class CityMapMenuTests: XCTestCase {
             }
         }
     }
+
+    func testTheCardKnowsWhatKindOfPlaceWasTapped() {
+        func kind(free: Bool = false, mine: Bool = true, home: Bool = false, floors: Bool = false, business: Bool = false, lease: Bool = false) -> CityCardKind {
+            CityCardKind.of(free: free, mine: mine, isHome: home, floors: floors, business: business, lease: lease, floorM2: 240)
+        }
+        XCTAssertEqual(kind(free: true, mine: false), .free)
+        XCTAssertEqual(kind(mine: false), .theirs)
+        XCTAssertEqual(kind(home: true), .home)
+        XCTAssertEqual(kind(floors: true), .building)
+        XCTAssertEqual(kind(business: true, lease: true), .business)
+        XCTAssertEqual(kind(), .rentedOut)
+        XCTAssertEqual(kind(lease: true), .yours)
+    }
+
+    func testTheCardUsesTheWordsOfTheSheet() {
+        XCTAssertEqual(CityCardWords.offered(.shopBuilding, floorM2: 260, buying: false, address: "Sagveien 22"), "Shop to rent, Sagveien 22")
+        XCTAssertEqual(CityCardWords.offer(buying: false, hard: false), "Empty now. The city rents it out.")
+        XCTAssertEqual(CityCardWords.offer(buying: false, hard: true), "Hard to staff. The city rents it out.")
+        XCTAssertEqual(CityCardWords.staffing(minutes: 48, askPercent: 12, hasStop: false).map(\.text),
+                       ["No bus or tram nearby", "Staff travel about 48 minutes", "Staff ask about 12% more pay"])
+        XCTAssertEqual(CityCardDetail.line([.contest, .party]), "your contest, opening party")
+    }
+
+    func testThePricesViewTagsFreePlacesOnly() {
+        var made = CityMapContent(layer: .prices)
+        made.pins = [CityMapPin(at: .zero, text: "17k", kind: .place, rank: 0, placeID: "free", tone: 0),
+                     CityMapPin(at: CGPoint(x: 900, y: 900), text: "9k", kind: .place, rank: 0, placeID: "taken")]
+        let ids = made.callouts(CityMapAsk(), step: CityMapStep(zoom: 0.8)).map(\.id)
+        XCTAssertTrue(ids.contains("price.free"))
+        XCTAssertFalse(ids.contains("price.taken"))
+    }
 }

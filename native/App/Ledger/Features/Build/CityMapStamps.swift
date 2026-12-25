@@ -47,7 +47,7 @@ struct CityMapStamp {
         switch callout.kind {
         case .name: return name(callout.text, size: 15, angle: 0)
         case .street(let angle): return name(callout.text, size: 12, angle: CGFloat(angle))
-        case .price(let able, let chosen): return price(callout.text, able: able, chosen: chosen)
+        case .price(let able, let chosen, let tone): return price(callout.text, able: able, chosen: chosen, tone: tone)
         case .own(let own): return bubble(own, name: callout.text)
         case .ownDot: return dot()
         case .note(.plaque): return plaque(callout.text)
@@ -83,10 +83,11 @@ struct CityMapStamp {
         }
     }
 
-    private static func price(_ text: String, able: Bool, chosen: Bool) -> CityMapStamp {
+    private static func price(_ text: String, able: Bool, chosen: Bool, tone verdict: Int?) -> CityMapStamp {
         let words: [String] = text.split(separator: " ", maxSplits: 1).map(String.init)
         let led: Bool = words.count == 2 && (words[0] == "Rent" || words[0] == "Buy")
-        let tone: UInt32 = chosen ? CityMapTones.ink : able ? CityMapTones.sign : CityMapTones.quiet
+        let judged: UInt32? = verdict.map { $0 == 0 ? CityMapTones.sign : $0 == 1 ? CityMapTones.usualInk : CityMapTones.stop }
+        let tone: UInt32 = chosen ? CityMapTones.ink : judged ?? (able ? CityMapTones.sign : CityMapTones.quiet)
         let line = NSMutableAttributedString()
         if led { line.append(CityMapInk.string(words[0] + " ", size: 13, chosen ? CityMapTones.ink : CityMapTones.quiet)) }
         line.append(CityMapInk.string(led ? words[1] : text, size: 13, tone))

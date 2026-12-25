@@ -190,20 +190,13 @@ struct CityPlacePanel: View {
 
     var body: some View {
         Group {
-            if choose == nil, place.status == .mine, isHome {
-                home
-            } else if choose == nil, place.status == .mine, let own = floorsRead {
-                OwnBuildingCard(read: own, areaName: place.zoneName.isEmpty ? place.place.area.name() : place.zoneName,
-                                open: { store.push(.ownBuilding(place.id, .floors)) },
-                                details: { store.push(.cityPlace(countryCode: summary.read?.countryCode ?? "", cityID: summary.read?.cityID ?? "", placeID: place.id)) },
-                                close: close)
-            } else if choose == nil, let read = summary.read {
-                SharedPlacePanel(key: CityKey(countryCode: read.countryCode, cityID: read.cityID), place: place, currency: summary.currency, close: close) { standard }
+            if choose == nil, let read = summary.read {
+                SharedPlacePanel(key: CityKey(countryCode: read.countryCode, cityID: read.cityID), place: place, currency: summary.currency, close: close, showsExtras: false) {
+                    CityPlaceCard(summary: summary, place: place, close: close)
+                }
             } else {
                 standard
             }
-            if choose == nil, place.status == .mine, isHome || floorsRead != nil, let request = store.cityListingRequest(place) { listing(request) }
-            if choose == nil, let read = summary.read { CityNeighbourActions(town: CityKey(countryCode: read.countryCode, cityID: read.cityID), place: place) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("city-place")
@@ -211,69 +204,13 @@ struct CityPlacePanel: View {
 
     private func held(_ name: String) -> String { "panel.\(name).\(place.id).\(CityShared.shared.revision)" }
 
-    private var isHome: Bool { store.memo(held("home")) { $0.homeKey(cityPlaceID: place.id) != nil } ?? false }
-
-    private var floorsRead: BuildingFloorsRead? { store.memo(held("floors")) { $0.buildingFloors(placeID: place.id) } ?? nil }
-
-    private func listing(_ request: AppRequest) -> some View {
-        Button("Open in AirStay") { store.openApp(.airStay, request: request) }
-            .buttonStyle(BuildButtonStyle())
-            .accessibilityIdentifier("city-offer-open")
-    }
-
-    private var seekersShown: Bool {
-        choose == nil && place.status == .free && place.place.floorM2 == 0 && (store.memo(held("seekers")) { !$0.cityWantsHome(placeID: place.id).isEmpty } ?? false)
-    }
-
     private var standard: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            if !seekersShown {
-                title
-                households
-                surroundings
-            }
-            if place.status == .taken && choose == nil { FriendHomeDoor(placeID: place.id) }
+            title
+            surroundings
             holderSafety(place)
-            if choose != nil {
-                chooser
-                if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "", select: choose == nil ? nil : show) }
-            } else if place.status == .free && place.place.floorM2 == 0 {
-                CityWantsHome(place: place, price: summary.currency.compact(Double(place.price)), close: close, build: open) { surroundings }
-            } else if place.place.residents() > 0 {
-                HStack(spacing: MB.Space.s) {
-                    Button("Details", action: open)
-                        .buttonStyle(BuildButtonStyle(kind: .outline))
-                        .accessibilityIdentifier("city-see")
-                    residents
-                }
-            } else {
-                Button(CityPlaceWords.cardButton(place.place.kind, free: place.status == .free), action: open)
-                    .buttonStyle(BuildButtonStyle())
-                    .accessibilityIdentifier("city-see")
-            }
-        }
-    }
-
-    @ViewBuilder private var households: some View {
-        if place.place.residents() > 0 {
-            let id: String = place.id
-            let held: CityResidentsSummary? = store.summary("city.residents.\(id)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> CityResidentsSummary in
-                CityResidentsSummary.make(e, placeID: id)
-            }
-            let homes: [CityResidentsSummary.Home] = Array((held?.homes ?? []).prefix(3))
-            if !homes.isEmpty {
-                HStack(alignment: .top, spacing: MB.Space.s) {
-                    ForEach(homes) { (home: CityResidentsSummary.Home) in
-                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                            HouseholdFaces(faces: home.faces, names: home.names)
-                            Text(home.short).mbFace(13, 700, MB.ink).lineLimit(2).minimumScaleFactor(0.8)
-                            if !home.note.isEmpty { Text(home.note).mbFace(12, 500, MB.gain).lineLimit(3) }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-            }
+            chooser
+            if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "", select: show) }
         }
     }
 
@@ -282,11 +219,6 @@ struct CityPlacePanel: View {
         if let read = summary.read {
             if let noise = store.memo(held("noise"), { $0.cityNoise(place.id, in: read) }) ?? nil {
                 CityNoiseRows(note: noise)
-                if place.status == .mine && choose == nil {
-                    Button("See what a filter costs") { store.push(.cityMeasures(placeID: place.id)) }
-                        .buttonStyle(BuildButtonStyle(kind: .outline))
-                        .accessibilityIdentifier("city-filter")
-                }
             } else {
                 CityReasonList(reasons: Array(store.cityWhy(read, placeID: place.id).prefix(3)))
             }
@@ -297,28 +229,6 @@ struct CityPlacePanel: View {
         if let holder = place.holder, !holder.mine {
             AuthorSafetyButton(author: ContentAuthor(kind: .place, ref: place.id, name: holder.name))
         }
-    }
-
-    private var home: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            title
-            CityEmptyNote(placeID: place.id)
-        HomeEntry.mapCard(cityPlaceID: place.id)
-            if floorsRead != nil {
-                Button("Open the building") { store.push(.ownBuilding(place.id, .floors)) }
-                    .buttonStyle(BuildButtonStyle(kind: .outline))
-                    .accessibilityIdentifier("city-open-building")
-            }
-            Button("Place details", action: open)
-                .buttonStyle(BuildButtonStyle(kind: .outline))
-                .accessibilityIdentifier("city-see")
-        }
-    }
-
-    private var residents: some View {
-        Button("Who lives here") { store.push(.cityResidents(placeID: place.id)) }
-            .buttonStyle(BuildButtonStyle(kind: .outline))
-            .accessibilityIdentifier("city-residents")
     }
 
     private var title: some View {
@@ -678,7 +588,7 @@ struct CityPlaceScreen: View {
     }
 }
 
-private struct CityEmptyNote: View {
+struct CityEmptyNote: View {
     var placeID: String
     @State private var hold: CityMineRead.Hold?
 

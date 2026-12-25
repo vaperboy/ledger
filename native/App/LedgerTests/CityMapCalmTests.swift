@@ -45,7 +45,7 @@ final class CityMapCalmTests: XCTestCase {
         XCTAssertGreaterThan(starts(ids(content(), close), "price."), 0)
     }
 
-    func testAColourKeepsTheStreetsReadableAndPutsNoPriceOnAnyPlot() {
+    func testALayerShowsNoNameAndNoMarkPerPlotAtAnyDistance() {
         for layer in CityLayer.allCases {
             for zoom in [far, middle, close] {
                 let shown = ids(content(layer: layer), zoom)
@@ -102,7 +102,7 @@ final class CityMapCalmTests: XCTestCase {
         XCTAssertTrue(seen.allSatisfy { $0.frame(scale: far).minY >= 500 })
     }
 
-    func testOnePlaceFilterOneColourAndVansCanBeOnTogether() {
+    func testOnlyOneViewIsOnAtATime() {
         var choice = CityMapChoice()
         choice.pick(.rent)
         choice.pick(.customers)

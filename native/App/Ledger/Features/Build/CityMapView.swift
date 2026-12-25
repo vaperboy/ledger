@@ -414,7 +414,9 @@ struct CityMapView: View {
     }
 
     @ViewBuilder private func explanation(_ held: CityMapSummary) -> some View {
-        if let layer = choice.layer {
+        if choice.layer == .prices {
+            CityExplainCard(title: "Prices of free places", words: CityMapText.key(.prices).reversed(), note: "Red can also mean you cannot afford it. Grey houses are taken.")
+        } else if let layer = choice.layer {
             CityExplainCard(title: CityMapText.headline(layer), words: CityMapText.key(layer), open: layer == .traffic ? { open = .traffic } : nil)
         } else if choice.searching {
             let found: Int = drawn?.openSpots.count ?? 0
