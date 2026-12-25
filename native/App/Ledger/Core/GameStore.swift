@@ -974,8 +974,14 @@ final class GameStore {
         let origin: AppTab = tab
         Task { @MainActor [weak self] in
             guard let self, self.tab == origin else { return }
+            if Self.needsCompanyUnder(section, of: id, in: self.path(for: origin), on: origin) { self.push(.company(id)) }
             self.push(route)
         }
+    }
+
+    static func needsCompanyUnder(_ section: CompanySection?, of id: Int, in stack: [NavRoute], on tab: AppTab) -> Bool {
+        guard tab == .company, let section, section != .setup, CompanyDetailView.isLeaf(section) else { return false }
+        return !stack.contains { (r: NavRoute) -> Bool in r.key == NavRoute.company(id).key }
     }
 
     func openGroupEntity(companyID: Int, section: String = "expansion") {

@@ -105,7 +105,7 @@ struct MaterialRow: View {
 
 enum MaterialWords {
     static func month(_ change: Double) -> String {
-        "\(change >= 0 ? "+" : "\u{2212}")\(Figures.percent(abs(change), decimals: 0)) this month"
+        "\(change >= 0 ? "+" : "\u{2212}")\(Figures.percent(abs(change), decimals: 0)) since 4 of your weeks ago"
     }
 }
 
@@ -197,8 +197,9 @@ struct MaterialPage: View {
                 if let change = row.monthChange { Text(MaterialWords.month(change)).marketType(13, 700, change >= 0 ? MB.gain : MB.loss) }
             }
             MBGlowChart(points: page.history, range: .year, labels: page.history.indices.map { (i: Int) -> String in i == page.history.count - 1 ? "Now" : "" },
-                        valueLabels: priceMarks(page.history), emptyText: "The chart starts after a week", title: "Price each week")
+                        valueLabels: priceMarks(page.history), emptyText: "The chart starts after one of your weeks", title: "Price in each of your weeks")
                 .frame(height: MBGlowChart.height)
+            RealTimeLabel("The price is shared and moves in real time. The chart notes it once in each of your weeks.", identifier: "material-price-clock")
             Text("Each week").marketType(15, 700)
             demandLine("Wanted", row.wanted, row.unit, fraction: row.wanted / top, tint: MB.caution)
             demandLine("Made", row.made, row.unit, fraction: row.made / top, tint: MB.gain)

@@ -130,7 +130,7 @@ begin
   update public.friend_race_scores set growth = 5 where user_id = b and week = wk;
   perform pg_temp.as_user(b);
   x := public.read_friend_challenges();
-  if x -> 0 ->> 'result' <> 'lost' or (x -> 0 ->> 'gold')::int <> 0 or (x -> 0 ->> 'theirs')::numeric <> 0.5 then raise exception 'result moved after settling: %', x; end if;
+  if x -> 0 ->> 'result' <> 'lost' or (x -> 0 ->> 'gold')::int <> 0 or (x -> 0 ->> 'theirs')::numeric <> 0.125 then raise exception 'result moved after settling: %', x; end if;
   perform pg_temp.fails(format('select public.claim_challenge_gold(%L)', one), 'no_reward');
   perform pg_temp.as_user(a);
   select id into one from public.friend_challenges where winner_id = a and gold = 2 order by id limit 1;

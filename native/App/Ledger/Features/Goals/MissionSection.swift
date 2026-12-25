@@ -7,6 +7,7 @@ struct MissionSection: View {
     let title: String
     let rows: [MissionCardSummary]
     let period: String
+    let resets: PlayMissions.Period
     let flash: String?
     let folded: [String: FoldedClaim]
     let settle: (String, FoldedClaim, [String: CGRect]) -> Void
@@ -16,9 +17,14 @@ struct MissionSection: View {
         let ready: [MissionCardSummary] = rows.filter { (m: MissionCardSummary) -> Bool in m.ready && folded[m.id] == nil }
         let doneCount: Int = rows.filter { (m: MissionCardSummary) -> Bool in m.claimed && folded[m.id] == nil }.count
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            Text(title).mbText(.cardTitle).monospacedDigit().accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(title).mbText(.cardTitle).monospacedDigit().accessibilityAddTraits(.isHeader)
+                TimelineView(.periodic(from: .now, by: 60)) { _ in
+                    RealTimeLabel(resets.resetWords(from: TrustedClock.now()), identifier: "missions-resets-\(resets.rawValue)")
+                }
+            }
             if rows.isEmpty {
-                Text("New goals appear once your first company is open.").mbText(.body, color: MB.inkSoft)
+                Text("New goals appear once your first company is open and has sold something.").mbText(.body, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .mbCard()

@@ -18,8 +18,8 @@ struct MissionsPage: View {
             NextUpCard(summary: summary, folded: folded, settle: settle)
             level
             GoalsPassStrip(pass: summary.pass, open: openPass)
-            MissionSection(title: "Today \u{00B7} " + summary.today.text, rows: summary.daily, period: "today", flash: flash, folded: folded, settle: settle)
-            MissionSection(title: "This week \u{00B7} " + summary.thisWeek.text, rows: summary.weekly, period: "this week", flash: flash, folded: folded, settle: settle)
+            MissionSection(title: "Today \u{00B7} " + summary.today.text, rows: summary.daily, period: "today", resets: .day, flash: flash, folded: folded, settle: settle)
+            MissionSection(title: "Weekly goals \u{00B7} " + summary.thisWeek.text, rows: summary.weekly, period: "this week", resets: .week, flash: flash, folded: folded, settle: settle)
             WeekPlanner(days: summary.weekDays, current: store.engine?.state.day ?? 0)
             StreakCard(streak: summary.streak)
             steps

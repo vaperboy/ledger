@@ -11,6 +11,7 @@ public enum Trophies {
         public let group: String
         let test: (Facts) -> String?
         var ladder: String = ""
+        var rung: Double = 0
     }
     public struct Entry: Identifiable, Equatable {
         public var id: String
@@ -19,6 +20,7 @@ public enum Trophies {
         public var reachedWeek: Int?
         public var text: String
         public var before: Bool
+        public var times: Int = 1
     }
     public static let groups: [(id: String, name: String)] = [
         ("first", "Firsts"), ("money", "Money"), ("people", "People"), ("trades", "Companies and trades"), ("world", "The world"), ("legacy", "Legacy"), ("market", "Markets")]
@@ -43,12 +45,12 @@ public enum Trophies {
         func age(_ c: Company) -> Int { s.week - (c.openedWeek ?? c.foundedWeek) }
         var portfolio: Double { netWorth.crypto + netWorth.funds }
         func money(_ v: Double) -> Double { cur.scaledPrice(v) }
-        func named(_ v: Double) -> Double { max(money(v), v * cur.rate) }
+        func named(_ v: Double) -> Double { Trophies.netWorthMark(v, cur) }
         func words(_ v: Double) -> String { v >= 1e9 ? "\(Int(v / 1e9)) billion" : "\(Int(v / 1e6)) million" }
     }
 
     static func ladder(_ pre: String, _ group: String, _ rungs: [(String, String, Double)], test: @escaping (Facts, Double) -> Bool, text: @escaping (Facts, Double) -> String) -> [Trophy] {
-        rungs.map { r in Trophy(id: pre + r.0, name: r.1, group: group, test: { f in test(f, r.2) ? text(f, r.2) : nil }, ladder: pre) }
+        rungs.map { r in Trophy(id: pre + r.0, name: r.1, group: group, test: { f in test(f, r.2) ? text(f, r.2) : nil }, ladder: pre, rung: r.2) }
     }
 
     public static let all: [Trophy] = {
@@ -115,6 +117,10 @@ public enum Trophies {
 
     public static let quietWeeks = 4
 
+    public static let netWorthMarks: [Double] = [1e6, 5e6, 1e7, 5e7, 1e8, 5e8, 1e9, 5e9, 1e10, 5e10]
+
+    public static func netWorthMark(_ value: Double, _ currency: Currency) -> Double { max(currency.scaledPrice(value), value * currency.rate) }
+
     public static let milestoneGold: [String: Int] = ["million": 5, "tenm": 15, "hm": 40, "bn": 100]
 
     static let netWorthChain: [[String]] = [["million", "nw5m", "tenm", "nw50m", "hm", "nw500m", "bn", "nw5b", "nw10b", "nw50b"]]
@@ -125,7 +131,18 @@ public enum Trophies {
 
     public static func grant(_ s: inout GameState, id: String, text: String) {
         var rec = record(s)
-        guard rec[id].isNull, let trophy = all.first(where: { $0.id == id }) else { return }
+        guard let trophy = all.first(where: { $0.id == id }) else { return }
+        if !rec[id].isNull {
+            guard id.hasPrefix("yg_") else { return }
+            var again: JSONValue = rec[id]
+            let times: Int = max(1, again["n"].int) + 1
+            again["n"] = .number(Double(times))
+            again["t"] = .string(text)
+            rec[id] = again
+            s.rest["ach28"] = rec
+            s.addMessage(from: "Trophy wall", title: trophy.name, body: "\(text) Won \(times) years.", tone: "good")
+            return
+        }
         rec[id] = .object(["w": .number(Double(s.week)), "t": .string(text), "old": .bool(false)])
         s.rest["ach28"] = rec
         s.addMessage(from: "Trophy wall", title: trophy.name, body: text, tone: "good")
@@ -144,7 +161,7 @@ public enum Trophies {
         }.map { (p: (offset: Int, element: Trophy)) -> Trophy in p.element }
         return sorted.map { t in
             let r = rec[t.id]
-            return Entry(id: t.id, name: t.name, group: t.group, reachedWeek: r.isNull ? nil : r["w"].int, text: r["t"].string, before: r["old"].bool)
+            return Entry(id: t.id, name: t.name, group: t.group, reachedWeek: r.isNull ? nil : r["w"].int, text: r["t"].string, before: r["old"].bool, times: max(1, r["n"].int))
         }
     }
 

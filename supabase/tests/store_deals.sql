@@ -25,7 +25,7 @@ insert into cast_ids select 'p', pg_temp.mk_player('Pia Player');
 insert into cast_ids select 'q', pg_temp.mk_player('Quin Quick');
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from cast_ids where k = $1 $$;
 
-update private.store_seasons set starts = private.utc_today() - 100 where season = 1;
+update private.store_seasons set starts = private.utc_today() - 10 where season = 1;
 
 do $$
 declare p uuid := pg_temp.id('p'); q uuid := pg_temp.id('q'); s jsonb; d jsonb; r jsonb; g0 int; again jsonb; day int := private.era_day(); n int;
@@ -39,7 +39,7 @@ begin
   if exists (select 1 from private.daily_deals(day) d join private.season_picks(private.current_season()) s on s.id = d.id) then raise exception 'a deal repeats a season pick'; end if;
   if exists (select 1 from private.daily_deals(day) d where d.price >= d.base or d.price < 1 or d.percent not in (20, 25, 30, 40)) then raise exception 'a discount is not real'; end if;
   if (s -> 'deals' ->> 'endsAt')::double precision <= extract(epoch from now()) or (s -> 'deals' ->> 'endsAt')::double precision > extract(epoch from now()) + 86400 then raise exception 'deal countdown wrong'; end if;
-  if (s -> 'limited' ->> 'daysLeft')::int <> 82 then raise exception 'season days left wrong: %', s -> 'limited'; end if;
+  if (s -> 'limited' ->> 'daysLeft')::int <> 80 then raise exception 'season days left wrong: %', s -> 'limited'; end if;
   if (select array_agg(id order by id) from private.daily_deals(day)) is distinct from (select array_agg(id order by id) from private.daily_deals(day)) then raise exception 'deals not stable'; end if;
   if not exists (select 1 from generate_series(1, 8) i, private.daily_deals(day + i) d where d.id not in (select id from private.daily_deals(day))) then raise exception 'deals never change'; end if;
 
@@ -99,11 +99,11 @@ begin
   perform pg_temp.as_user(p);
   perform public.store_buy('starter', 'starter', 'starter-request-3');
 
-  update private.store_seasons set starts = private.utc_today() - 182 - 5 where season = 1;
+  update private.store_seasons set starts = private.utc_today() - 90 - 5 where season = 1;
   n := private.current_season();
   if n <> 2 then raise exception 'season did not roll: %', n; end if;
   perform pg_temp.expect_error(format('select public.store_buy(''limited'', %L, ''limited-request-9'')', (select id from private.season_picks(1) where id not in (select id from private.season_picks(2)) limit 1)), 'unknown_item');
-  if (private.store_deals_state(p) -> 'limited' ->> 'season')::int <> 2 or (private.store_deals_state(p) -> 'limited' ->> 'daysLeft')::int <> 177 then raise exception 'new season days wrong: %', private.store_deals_state(p) -> 'limited'; end if;
+  if (private.store_deals_state(p) -> 'limited' ->> 'season')::int <> 2 or (private.store_deals_state(p) -> 'limited' ->> 'daysLeft')::int <> 85 then raise exception 'new season days wrong: %', private.store_deals_state(p) -> 'limited'; end if;
 
   perform pg_temp.expect_error('select public.store_buy(''deal'', ''x'', ''bad'')', 'invalid_request');
 end $$;

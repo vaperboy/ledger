@@ -3,6 +3,9 @@ import GameCore
 @testable import Simulation
 
 final class FounderEditionTradeTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     private let t0: Double = 1_000_000
     private let me = "me"
     private let firstIcon = "outfit.s1.pennant"

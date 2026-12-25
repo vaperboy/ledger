@@ -155,7 +155,7 @@ struct CentrePage: View {
         let money: Currency? = store.sharedCurrency()
         if unit.free {
             SharedRow(title: unit.anchor ? "Anchor unit is free" : "Unit \(unit.unit + 1) is free",
-                      detail: "\(unit.m2) m\u{00B2}, \(money?.amount(Double(unit.rent)) ?? "\(unit.rent)") a month", dashed: true) {
+                      detail: "\(unit.m2) m\u{00B2}, \(money?.amount(Double(unit.rent)) ?? "\(unit.rent)") a game month", dashed: true) {
                 if centre.mine, let suggested = unit.suggested {
                     rentControls(unit, suggested: suggested)
                 } else if !centre.mine && mine == nil {
@@ -170,6 +170,15 @@ struct CentrePage: View {
                 if !unit.mine { AuthorSafetyButton(author: ContentAuthor(kind: .unit, ref: "\(placeID)|\(unit.unit)", name: unit.company ?? "this company"), compact: true) }
             }
                 .accessibilityElement(children: .contain)
+            if centre.mine && !unit.mine, let paid = unit.paidAt {
+                RealTimeLabel("Rent last arrived, or the unit was taken, \(RealTimeWords.when(Date(timeIntervalSince1970: paid))).", identifier: "centre-paid-\(unit.unit)")
+            }
+            if centre.mine && unit.unpaid == true {
+                Button("Remove, no rent for 30 real days") { removeUnpaid(unit) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .disabled(sending)
+                    .accessibilityIdentifier("centre-remove-\(unit.unit)")
+            }
         }
     }
 
@@ -213,6 +222,14 @@ struct CentrePage: View {
     private func askLeave(_ centre: CityCentre, unit: CityCentreUnit) {
         pending = PendingAction(title: "Leave \(centre.name)?", message: "You get the deposit back, less any unpaid rent.", button: "Leave", destructive: true) {
             run { await store.leaveCentreUnit(place: placeID, unit: unit.unit, online: online) }
+        }
+    }
+
+    private func removeUnpaid(_ unit: CityCentreUnit) {
+        run {
+            do { _ = try await OnlineBackend.shared.centreRemove(place: placeID, unit: unit.unit) } catch { return SharedBuildWords.refusal(error) }
+            SharedBuildCache.held = [:]
+            return nil
         }
     }
 
@@ -310,10 +327,10 @@ struct CentreRentPage: View {
                     .accessibilityIdentifier("centre-company-\(item.id)")
                 }
             }
-            BuildLine(label: "Rent a month", value: rent)
+            BuildLine(label: "Rent a game month", value: rent)
             BuildLine(label: "Deposit, \(months) months", value: money?.amount(Double(deposit)) ?? "\(deposit)")
             BuildLine(label: "People at your door", value: "\(Figures.percent(Double(CentreWords.newTenantMille(centre, unit: found.unit) - 1000) / 1000, decimals: 0)) more", tint: MB.gain)
-            BuildNote(text: "A month is paid every 4 real days. Miss \(CityTuning.bundled.rules.missedPeriodsLimit) payments and you lose the unit. Leave when you like: you get the deposit back, less any unpaid rent.")
+            BuildNote(text: "Rent is paid when your game reaches month end. Miss \(CityTuning.bundled.rules.missedPeriodsLimit) months and you lose the unit. Leave when you like: you get the deposit back, less any unpaid rent.")
         }
         .padding(MB.Space.l)
         .mbCard(lift: .flat)
@@ -368,8 +385,8 @@ struct CentreSetupPage: View {
                 SharedProblem(why: problem) { Task { await load() } }
             } else if let quote {
                 let money: Currency? = store.sharedCurrency()
-                BuildLine(label: "Anchor, \(quote.anchorM2) m\u{00B2}", value: "\(money?.amount(Double(quote.anchorRent)) ?? "\(quote.anchorRent)") a month")
-                BuildLine(label: "Each other unit, \(quote.unitM2) m\u{00B2}", value: "\(money?.amount(Double(quote.unitRent)) ?? "\(quote.unitRent)") a month")
+                BuildLine(label: "Anchor, \(quote.anchorM2) m\u{00B2}", value: "\(money?.amount(Double(quote.anchorRent)) ?? "\(quote.anchorRent)") a game month")
+                BuildLine(label: "Each other unit, \(quote.unitM2) m\u{00B2}", value: "\(money?.amount(Double(quote.unitRent)) ?? "\(quote.unitRent)") a game month")
                 Button("Open the centre") { open(quote) }
                     .buttonStyle(BuildButtonStyle())
                     .disabled(sending || name.trimmingCharacters(in: .whitespaces).isEmpty)

@@ -16,7 +16,10 @@ On claude/w-o-nav2 (app not compiled, tests not run on a Mac, in no build).
 - Same shapes found elsewhere and fixed: swipe in Off the books, a company section link from a page over the company, the franchise start form under its contract, a signed rental. List and what was left: docs/qa/WAY_BACK_CODE.md.
 
 ## Builds on TestFlight (contents checked)
+- 25 Dec 2026, 12:06 UTC: the live server holds the migrations of build 76's commit (next-build 9f51607cf): 291 files, the highest is 0516_city_surveys. Applied by run 51779261043 on claude/w-go-live-76 after the server tests, a proven backup (kept 90 days) and a trial on the live data that was rolled back; six functions deployed (send-push, admob-ssv, store-purchase, store-notify, apple-revoke, attest); the invite function was left as it is because its page is not online. No file after 0516 is applied to the live server. Every later migration is numbered above 0516: on next-build 0485_place_looks, 0495_museum_likes and 0502_warehouse_floor_area are now 0517, 0518 and 0519, 0497_company_first_seen is 0569, and 0516 carries its live name again (it had been renamed 0516_city_raw_goods_land, same content). Rows that say 0485, 0495, 0497 or 0502 mean these files. The server workflow on next-build now tries the new migrations on the live database inside a rolled-back transaction before it applies them (taken from claude/w-go-live-76).
+- 25 Dec 2026, owner (D111, every paid product reviewed in five stages), built on claude/w-v-plans and joined into next-build (app not compiled, in no build; migrations 0566 to 0568, numbered 0560 to 0562 on the branch, not applied to the live server; the products are not changed in App Store Connect): Plus 4.99 a month or 39.99 a year with 60 gold a month; Pro once is Plus for life with 500 gold; Pro yearly is no longer sold; the Founder's Edition gives Plus for life, 2,500 gold and the Founders wall; a 0.99 starter pack is the first offer; a 99.99 gold pack; the first purchase of each pack size is doubled; seasons last 90 days from 1 Jan 2027; the three Stats charts are free; plan holders double once a real week without an ad; bought money does not count in the friends' race; 2 gold per ad for supporters; 300 premium gold a season; the owner can change the season start in Admin. Still open: no screen lets a player wear the Plus or gilded profile icon. The 13 products and the owner's App Store Connect steps: docs/appstore/purchases.md and docs/appstore/checklist.md.
 - 25 Dec 2026, owner: "no exploits no bugs no cheating". Server audit on claude/w-f-exploits (not on main, in no build, no server file applied live): migrations 0400 to 0419, tests supabase/tests/cheat_*. Closed: marketplace deals that paid the seller without charging the buyer, weekly money compounding, venture payouts creating money, city jobs and warehouse rent multiplied by currency, sold homes sold again, unbacked auction bids and many smaller ones. Server and app must ship together: an older build pays venture dividends twice once 0403 is applied. What an edited app can still do and its limits: docs/qa/SERVER_RESIDUAL_RISKS.md.
+- 25 Dec 2026, owner (D109, two clocks), words and the day report's last two lines, on claude/w-v-clock-words (app not compiled, in no build): a small clock on real-time waits and a calendar on game days, one formatter for each, co-owner, Marketplace, export, funding, contest, event, job, bid and season pages reworded, "Next day: ..." and "In ...: ..." at the foot of the day report. Rent, road, landmark, supply, rebuild, Missions and Battle Pass pages are with other helpers.
 - 25 Dec 2026, on claude/w-h-world (app not compiled, 0505 and 0506 not applied to the live server): signed papers are kept and reopen from Bank, the property, home and building pages; buy-abroad deals; event dates, progress, affected companies and actions; country page "What it means for you" and labelled charts; material chart values; factory "Offer a contract" (weekly deliveries to a computer buyer, signed).
 - 25 Dec 2026, on claude/w-h-world (app not compiled): buying a home or place from another player, offers, bids, accepting a price, buying a city property and buying out a building are signed on a full contract page with signature and stamp; World event cards open the event; the late contract page shows the day boxes; app tests WorldPagesTests.
 - 25 Dec 2026, company pages second pass on claude/w-f-company-a (engine tests run, app not compiled): 'last 7 days' and a real rolling 'last 30 days', manager 'Good call' / 'Ask me next time', suppliers Most reliable/Cheapest/Closest, premises picture on the whole menu, nearby rivals on the price slider, 'Run by you' row and warning dot on Manage.
@@ -993,3 +996,52 @@ Branch claude/w-o-nav-store (parse check and guards only; app not compiled, test
 - "Show me" on a reward card in a box opening closes the card and the box, then opens the place.
 - An ad that does not load or finish now says so, and one that did not load no longer counts as a decline.
 - The wardrobe keeps the chosen business and sub-tabs while you look at another part.
+- 25 Dec 2026, pictures: 116 pictures redrawn and put in place of ones that showed real brand marks, real banknotes, protected emblems or copies of real products (rounds 2 and 3 of the picture check: 49 and 68 redrawn, each looked at beside the one it replaces; two watch cells among them had already been removed as unused). Same file names and sizes. Seven trade pictures (car cleaning, casino, dental, fund, game studio, law, taxi) are now full pictures instead of inset ones; the money mountain matches the green of the other money packs. Still open: 86 pictures with holes or edge lines and 124 that only resemble something real (docs/qa lists).
+
+## 25 Dec: Missions, Battle Pass and long goals (branch claude/w-v-goals2, app not compiled, in no build)
+- Owner: a "Today" goal takes one game week at most and the page shows the time left. Daily money goals now ask for 2 to 3 days of takings (profit 5 days at 60%), takings count day by day, and the target is read from what the shop really takes. A goal can still be missed when a shop's takings are falling. Weekly goals are unchanged.
+- Owner: the Inbox question "What do you want to build? Pick an ambition" is removed, with the promise of it in the first-profit goal. The six paths stay in the rules.
+- Missions show "Resets in ...", the pass page says how much play XP counted today, trophies and year goals show how far they are, goals show their 60 XP, year goal cards name the logo that is given, a net worth mark is celebrated once, and a finished first step can be claimed on the top Home card.
+- To decide: a player who now also finishes the hard daily goal five days a week ends the pass in about 15 weeks instead of 22.
+- Open: the "First acquisition" trophy can never be won, because buying a company is not counted.
+## 25 Dec: the owner's screenshots of build 75, package design-shared (branch claude/w-o-design-shared, not in a build)
+- 15: the faint disc at the Home slot of the bottom bar is gone.
+- 22: evening map colours and the wash are lighter (evening light is switched off in the newest code).
+- 51: the offer is one full page, no card inside a card.
+- 52: two buttons on an offer, 'Pay <fee>' (or 'Take the order') and 'No thanks', with 'Gone when you press Next day'.
+- 55: the offer page has the company picture, a large figure and full-width buttons.
+- 57: a million gold reads 1M.
+- 62: the fade is solid at the top of the bar, so figures no longer show under it.
+- 83: the signature is drawn in dark ink on every signature box.
+- 85: no slow-connection toast; the link mark stays.
+- 101: sheet titles and the back button share one row.
+- 105: a million gold reads 1M.
+- 115: the day move is one full page; only the answer rows are boxes.
+- 116: a company without a logo shows its trade picture, not a question mark.
+- 122: the decision page takes the backdrop colours and the company picture; a mockup still needs the owner's approval.
+- 135: feedback is in the More menu of every header.
+- 137: a talk with only a few answers scrolls as one page.
+- 146: suit portraits are cut inside the grid lines.
+- 154: feedback is in the More menu of every header.
+- 181: nothing shows through the top of the bottom bar.
+- 193: company pages stay on the Home stack; a section opened from Home has its company page under it (the tab still lit is Home).
+- 213: confirms are centred cards, not a drawer from below.
+- 234: Back from Marketing opened on Home goes to the company page first.
+- 243: no disc at Home while another tab is chosen.
+- 247: composed buildings are baked up to the asked size and tiles meet on whole pixels.
+- 252: a real space before a trailing currency symbol.
+- 255: no disc at Home while another tab is chosen.
+- 266: no disc at Home while another tab is chosen.
+- 277: no disc at Home while another tab is chosen.
+## 25 Dec: the six red app tests from the Mac
+Branch claude/w-q-redtests (not on main, app not compiled, the six tests not run again on a Mac, in no build).
+- `testAManageTileStaysCompact`: the tile's minimum height had been raised to 96; it is 92, padding and text unchanged.
+- `testSetupSummaryCountsWhatIsStillNeeded`: the test was wrong (a fresh start opens its first business at once); it now founds one that is still being set up.
+- `testAPlayersVehicleShowsAVehicleOfItsKind`: a listed boat or plane with no model showed the equipment photo; it shows a ship, ferry or plane cell.
+- `testEveryTradeGoodAndMaterialHasAPicture`: the goods' own pictures were already in the app; the list the test and the market read now includes them. No new art needed.
+- `testEveryLibraryEventHasAFamilyIcon`: the 57 events of the newer trades have a family icon.
+- `testHomeFits`: where the Home header does not fit (320 points), the change-background button is left out; "Change your look" in the profile still opens it.
+## 25 Dec: game-rule faults from the owner's screenshots
+On claude/w-r-manager-prices (engine tests run, app not compiled, in no build).
+- [IMG_3904] Manager behind target offered nothing: the page now offers more money, more time and an easier target, each with a real effect, plus Change targets and budget.
+- 25 Dec 2026, owner: "Something's are cheaply made like logos and colors when backdrops exist and properly made logos." CAUSE FOUND for the backdrops: no painted backdrop has loaded since 24 Dec 18:53 (d9abc3ecf, in build 75). The view that waits for the picture became an empty view, and SwiftUI never starts the loading task of an empty view, so Home, every screen, the Store previews and the company banners all kept the stand-in drawing of hills and a moon. Fixed: the waiting view is clear, not empty; a background with only a tall picture uses it in small previews too. Tests: PictureLoadTests.testABackdropStartsLoadingWithNothingCached (fails on the old code), testEveryBackdropHasItsPaintedPicture. Still to draw: 14 screen backgrounds have no tall picture and are stretched from small ones.

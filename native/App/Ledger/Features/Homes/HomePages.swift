@@ -369,7 +369,7 @@ struct HomePage: View {
     }
 
     private func endLease(_ leaseID: String) {
-        pending = PendingAction(title: "End the lease", message: "One month of notice. You pay that month and then move out.", button: "End it", destructive: true, alwaysAsk: true) {
+        pending = PendingAction(title: "End the lease", message: "One game month of notice. You pay that month and then move out.", button: "End it", destructive: true, alwaysAsk: true) {
             Task {
                 do {
                     try await online.service.endHomeLease(leaseID)

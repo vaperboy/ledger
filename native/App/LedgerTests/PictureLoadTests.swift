@@ -1,5 +1,6 @@
 import XCTest
 import SwiftUI
+import Simulation
 @testable import Ledger
 
 @MainActor
@@ -16,6 +17,30 @@ final class PictureLoadTests: XCTestCase {
             try await Task.sleep(nanoseconds: 50_000_000)
         }
         XCTAssertNotNil(ArtLoader.shared.cached(source, pixels: pixels))
+    }
+
+    func testABackdropStartsLoadingWithNothingCached() async throws {
+        for (id, tall) in [("gold.backdrop.brickloft", false), ("screen.brickloft", true), ("screen.skylinewindows", true)] {
+            let reward = try XCTUnwrap(SeasonRewards.item(id), id)
+            let source = try XCTUnwrap(tall ? CosmeticArt.tallSource(reward) ?? CosmeticArt.source(reward) : CosmeticArt.source(reward), id)
+            let size = CGSize(width: 337, height: 701)
+            let pixels = ArtLoader.bucket(points: PictureFill.decodeSize(size), scale: 3)
+            let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+            window.rootViewController = UIHostingController(rootView: BackdropPicture(reward: reward, tall: tall, moving: false)
+                .frame(width: size.width, height: size.height).ignoresSafeArea().environment(\.displayScale, 3))
+            window.makeKeyAndVisible()
+            for _ in 0..<100 where ArtLoader.shared.cached(source, pixels: pixels) == nil {
+                try await Task.sleep(nanoseconds: 50_000_000)
+            }
+            window.isHidden = true
+            XCTAssertNotNil(ArtLoader.shared.cached(source, pixels: pixels), id)
+        }
+    }
+
+    func testEveryBackdropHasItsPaintedPicture() {
+        let sold: [SeasonReward] = GoldCosmetics.all.map(\.item).filter { $0.kind == .backdrop || $0.kind == .screenBackground }
+        XCTAssertGreaterThan(sold.count, 30)
+        XCTAssertEqual(sold.filter { CosmeticArt.source($0) == nil && CosmeticArt.tallSource($0) == nil }.map(\.id), [])
     }
 
     func testASmallPictureIsNotDecodedAtTheSizeOfTheScreen() {

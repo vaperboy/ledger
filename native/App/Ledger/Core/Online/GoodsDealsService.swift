@@ -60,6 +60,8 @@ struct WarehouseSpaceWire: Decodable, Equatable, Sendable, Identifiable {
     var spaceM2: Int?
     var rented: Bool
     var tenants: [String]?
+    var unpaid: Int?
+    var arrivedAt: Double?
 }
 
 struct WarehousePlaceWire: Decodable, Equatable, Sendable, Identifiable {
@@ -110,6 +112,10 @@ extension SupabaseOnlineService {
 
     func warehouseSpaceLeave(_ space: String) async throws {
         _ = try await rpcData("warehouse_space_leave", ["p_space": space])
+    }
+
+    func warehouseSpaceRemoveIdle(_ space: String) async throws {
+        _ = try await rpcData("warehouse_space_remove_idle", ["p_space": space])
     }
 
     func warehouseSpaceClose(_ space: String) async throws {
