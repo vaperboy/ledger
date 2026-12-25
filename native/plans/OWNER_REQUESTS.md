@@ -1755,3 +1755,5 @@ On claude/w-m-supplies (engine tests run on Linux, app not compiled, app and UI 
 ## 25 Dec: build pages second round and homes and plots from players (branch claude/w-m-build, app not compiled, in no build)
 - D116: plot pages are cream by day and dark by night. Pay now says who builds, offers two friends, and warns when the daily payments empty the account. Land tax is on the contract for plots bought from the city.
 - D118 sheet map-property-homes-market built; what differs is in docs/built/build.md.
+## 25 Dec: approved people pages
+On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI tests not run, in no build). Person, how they are doing, extra duty, course, contract, manager hiring, candidates, pay offer, talk to the manager and the manager page rebuilt to the approved pictures; talk, loan, chat and team faults. What was built and what was not: docs/built/people.md.
