@@ -350,9 +350,13 @@ end $$;
 
 create function public.look_list(p_look text, p_price int, p_method text, p_hours int, p_request text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); prev jsonb; g public.cosmetic_grants; l public.look_listings; out jsonb;
+declare uid uuid := private.require_player(); prev jsonb; g public.cosmetic_grants; l public.look_listings; out jsonb; stopped boolean := false;
 begin
   perform private.look_player(uid);
+  if to_regprocedure('private.is_suspended(uuid, text)') is not null then
+    execute 'select private.is_suspended($1, $2)' into stopped using uid, 'listing';
+    if stopped then raise exception 'suspended' using errcode = 'P0001'; end if;
+  end if;
   prev := private.store_request(uid, p_request, 'look_list', 20, 60);
   if prev is not null then return prev || private.look_snapshot(uid); end if;
   if p_look is null or p_price is null or p_method is null or p_method not in ('price', 'auction') or (p_method = 'auction' and (p_hours is null or p_hours not in (1, 6, 24))) then
