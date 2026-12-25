@@ -283,7 +283,7 @@ struct VentureStartPage: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @Environment(\.dismiss) private var dismiss
-    @State private var kind: BuildingKind = .apartments
+    @State private var kind: BuildingKind?
     @State private var floors = 3
     @State private var friends: [PlayerProfile]?
     @State private var builder: String?
@@ -299,7 +299,7 @@ struct VentureStartPage: View {
     var body: some View {
         SharedPage(title: "Build together", identifier: "venture-start-page") {
             BuildNote(text: "You give the land, a friend builds and a friend lends. When it is sold, the lender is paid back first, then your land. The rest is split by what each put in.")
-            MBSegmented(selection: $kind, items: Self.kinds, title: { (item: BuildingKind) -> String in VentureWords.kind(item) }, label: "What to build")
+            MBSegmented(selection: $kind, items: Self.kinds.map { Optional($0) }, title: { (item: BuildingKind?) -> String in item.map(VentureWords.kind) ?? "" }, label: "What to build")
                 .accessibilityIdentifier("venture-kind")
             HStack {
                 Text(BuildText.floors(floors)).mbFace(14, 700, MB.ink)
@@ -314,6 +314,8 @@ struct VentureStartPage: View {
                 BuildLine(label: "Builder fee, \(Figures.percentPoints(Double(quote.feePercent)))", value: money(quote.builderFee))
                 BuildLine(label: "To be lent", value: money(quote.loan))
                 BuildLine(label: "Your land counts as", value: money(quote.landValue))
+            } else if kind == nil {
+                BuildNote(text: "Choose what to build.")
             } else {
                 SharedBusy()
             }
@@ -324,7 +326,7 @@ struct VentureStartPage: View {
                 .accessibilityIdentifier("venture-send")
             raiseDoor
         }
-        .task(id: "\(kind.rawValue).\(floors)") { await price() }
+        .task(id: "\(kind?.rawValue ?? "").\(floors)") { await price() }
         .task { await loadFriends() }
     }
 
@@ -350,7 +352,7 @@ struct VentureStartPage: View {
     }
 
     private func raise(_ audience: String) {
-        guard !sending else { return }
+        guard !sending, let kind else { return }
         sending = true
         Task { @MainActor in
             defer { sending = false }
@@ -404,6 +406,7 @@ struct VentureStartPage: View {
     private func price() async {
         quote = nil
         problem = nil
+        guard let kind else { return }
         do { quote = try await OnlineBackend.shared.ventureQuote(place: placeID, kind: kind.rawValue, floors: floors, builder: true) } catch {
             if !Task.isCancelled { problem = SharedBuildWords.refusal(error) }
         }
@@ -419,7 +422,7 @@ struct VentureStartPage: View {
     }
 
     private func send() {
-        guard !sending, let builder, let lender else { return }
+        guard !sending, let kind, let builder, let lender else { return }
         sending = true
         Task { @MainActor in
             defer { sending = false }

@@ -68,8 +68,8 @@ final class DoorScreensTests: XCTestCase {
         XCTAssertEqual(CityResidentWords.line(people: 8, shopping: 3), "8 people live here. 3 shop with you.")
         XCTAssertEqual(CityResidentWords.line(people: 1, shopping: 0), "1 person lives here.")
         XCTAssertEqual(CityResidentWords.mix([.worker, .older, .worker]), "2 working, 1 older")
-        XCTAssertEqual(CityWantsWords.headline, "Who would live here")
-        XCTAssertEqual(CityWantsWords.caption, "Out of every 100 who would move in")
-        XCTAssertEqual(Set([CityWantsWords.icon(.family), CityWantsWords.icon(.worker), CityWantsWords.icon(.older), CityWantsWords.icon(.student)]).count, 4)
+        XCTAssertEqual(CityWantsWords.headline, "Who wants to live here?")
+        XCTAssertEqual(CityWantsWords.caption, "of 100 people")
+        XCTAssertEqual(Set([CityLifeStage.family, .worker, .older, .student].map(CityWantsWords.title)).count, 4)
     }
 }

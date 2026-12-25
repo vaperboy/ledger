@@ -266,29 +266,29 @@ struct CityPlacePanel: View {
             .accessibilityIdentifier("city-offer-open")
     }
 
-    private var seekersShown: Bool {
-        choose == nil && place.status == .free && place.place.floorM2 == 0 && (store.memo(held("seekers")) { !$0.cityWantsHome(placeID: place.id).isEmpty } ?? false)
+    private var freeCard: Bool {
+        choose == nil && place.status == .free && place.offer == nil && (place.place.floorM2 == 0 || place.place.kind == .house || place.place.kind == .farm)
     }
 
-    private var standard: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            if !seekersShown {
+    @ViewBuilder private var standard: some View {
+        if freeCard {
+            CityFreeCard(summary: summary, place: place, details: open, close: close)
+        } else {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
                 title
                 surroundings
+                if place.status == .taken && choose == nil { FriendHomeDoor(placeID: place.id) }
+                holderSafety(place)
+                if choose != nil {
+                    chooser
+                    if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "", select: choose == nil ? nil : show) }
+                } else {
+                    Button(CityPlaceWords.cardButton(place.place.kind, free: place.status == .free), action: open)
+                        .buttonStyle(BuildButtonStyle())
+                        .accessibilityIdentifier("city-see")
+                }
+                if place.place.residents() > 0 && choose == nil { residents }
             }
-            if place.status == .taken && choose == nil { FriendHomeDoor(placeID: place.id) }
-            holderSafety(place)
-            if choose != nil {
-                chooser
-                if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "", select: choose == nil ? nil : show) }
-            } else if place.status == .free && place.place.floorM2 == 0 {
-                CityWantsHome(place: place, price: summary.currency.compact(Double(place.price)), close: close, build: open) { surroundings }
-            } else {
-                Button(CityPlaceWords.cardButton(place.place.kind, free: place.status == .free), action: open)
-                    .buttonStyle(BuildButtonStyle())
-                    .accessibilityIdentifier("city-see")
-            }
-            if place.place.residents() > 0 && choose == nil { residents }
         }
     }
 
@@ -378,6 +378,7 @@ struct CityPlaceScreen: View {
     var countryCode: String
     var cityID: String
     var placeID: String
+    var full = false
     @Environment(GameStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @Environment(OnlineSession.self) private var online: OnlineSession?
@@ -392,6 +393,15 @@ struct CityPlaceScreen: View {
     var body: some View {
         let held: CityMapSummary? = store.cityMapSummary(key)
         let plot: BuildPlotRead? = held?.read?.place(placeID).flatMap { ownPlot($0) }
+        if let plot, !full {
+            PlotScreen(plotID: plot.id)
+                .task { await CityShared.shared.load(key) }
+        } else {
+            page(held, plot: plot)
+        }
+    }
+
+    private func page(_ held: CityMapSummary?, plot: BuildPlotRead?) -> some View {
         VStack(spacing: 0) {
             BuildHeader(title: plot != nil ? "Plot" : held?.read?.place(placeID)?.place.address ?? "Place")
             MBScroll(lazy: false) {
@@ -400,13 +410,13 @@ struct CityPlaceScreen: View {
                         if let plot {
                             CityOwnPlotTop(place: place, plot: plot, dress: { dressing = PlotToDress(plot: plot.ref) })
                         } else if isCityLand(place) {
-                            CityLandCard(place: place, close: { dismiss() }, seePrice: { openPurchase(place, shared: held.shared) })
+                            plotDetails(place, shared: held.shared)
                         } else {
                             PlaceArtLayer(key: .city(place.id)) { EmptyView() }
                                 .frame(height: 180)
                                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
                         }
-                        facts(place, currency: held.currency, headed: plot == nil)
+                        facts(place, currency: held.currency, headed: plot == nil && !isCityLand(place))
                         if place.status == .taken { CityPlaceStory(read: read, place: place, currency: held.currency) }
                         renovation(read, key: key)
                         CityReasonList(reasons: store.cityWhy(read, placeID: placeID))
@@ -431,7 +441,7 @@ struct CityPlaceScreen: View {
             }
         }
         .buildPage()
-        .mbPageLook(cityLandShown || plot != nil ? MBAppLook.city : nil)
+        .mbPageLook(plot != nil ? MBAppLook.city : nil)
         .accessibilityIdentifier("city-place-page")
         .mbSheet(isPresented: $letting, title: "Let out a place", detent: .page) { lettingSheet }
         .mbSheet(item: $dressing, title: { (_: PlotToDress) -> String in "Dress your plot" }, detent: .page) { (p: PlotToDress) in
@@ -451,8 +461,20 @@ struct CityPlaceScreen: View {
         place.status == .free && place.place.floorM2 == 0 && place.offer == nil
     }
 
-    private var cityLandShown: Bool {
-        store.cityMapSummary(key)?.read?.place(placeID).map { isCityLand($0) } ?? false
+    @ViewBuilder private func plotDetails(_ place: CityPlaceRead, shared: Bool) -> some View {
+        let seekers: [CityHomeSeeker] = store.citySeekers(placeID: place.id)
+        let flats: Bool = !seekers.isEmpty && PlotFit.refusal(.apartments, at: place.place, country: countryCode, city: cityID) == nil
+        PlotBanner(placeID: place.id, squareMetres: Double(place.place.landM2),
+                   pieces: store.engine?.plotDressing(placeID: place.id, area: place.place.area) ?? [], narrow: place.place.area == .oldTown)
+        Text(flats ? "Flats would do best here." : "Plot for sale").mbFace(24, 800, MB.ink, .title).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        if !seekers.isEmpty { CitySeekerList(place: place, seekers: seekers) }
+        let reserved: String? = store.engine.flatMap { CityPlaceWords.reservedRefusal($0, place) }
+        if let reserved { BuildNote(text: reserved) }
+        Button("Buy for \(store.cityMapSummary(key)?.currency.amount(Double(place.price)) ?? "")") { openPurchase(place, shared: shared) }
+            .buttonStyle(BuildButtonStyle())
+            .disabled(reserved != nil)
+            .accessibilityIdentifier("city-buy")
+        Text("Good and bad").mbFace(15, 800, MB.brass).accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder private func renovation(_ read: CityMapRead, key: CityKey) -> some View {
