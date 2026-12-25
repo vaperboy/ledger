@@ -30,15 +30,23 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 
 ## 25 Dec: the owner's screenshots of build 75, package home-inbox
 On claude/w-o-home-inbox (not on main, app not compiled, tests not run, in no build). Numbers are the review faults.
-- 56, 102, 123: Home header wider than the phone: feedback button and gold pill left the row, the date line can shrink; width test at 375 and 402.
-- 57, 105: gold "1M": pill is off Home; the short format itself is not changed here.
-- 58, 124: header holds only the look button and the bell.
-- 59, 104: one level mark, "Level N, 25 Oct", no badge, flag or year.
+- 56: Home header wider than the phone: feedback button and gold pill left the row, the date line can shrink; width test at 375 and 402.
+- 102: Home header wider than the phone: feedback button and gold pill left the row, the date line can shrink; width test at 375 and 402.
+- 123: Home header wider than the phone: feedback button and gold pill left the row, the date line can shrink; width test at 375 and 402.
+- 57: gold "1M": pill is off Home; the short format itself is not changed here.
+- 105: gold "1M": pill is off Home; the short format itself is not changed here.
+- 58: header holds only the look button and the bell.
+- 124: header holds only the look button and the bell.
+- 59: one level mark, "Level N, 25 Oct", no badge, flag or year.
+- 104: one level mark, "Level N, 25 Oct", no badge, flag or year.
 - 60: bell shows a red dot.
-- 61, 127: tile says name, one figure, one plain line (plus the payback countdown); net worth line reads "Up X in N days".
-- 62, 181: fade behind the bottom bar is design-shared, not changed here.
+- 61: tile says name, one figure, one plain line (plus the payback countdown); net worth line reads "Up X in N days".
+- 127: tile says name, one figure, one plain line (plus the payback countdown); net worth line reads "Up X in N days".
+- 62: fade behind the bottom bar is design-shared, not changed here.
+- 181: fade behind the bottom bar is design-shared, not changed here.
 - 103: header has a soft fade in the backdrop's tone.
-- 106, 107: news is off Home; Around town shows city changes only.
+- 106: news is off Home; Around town shows city changes only.
+- 107: news is off Home; Around town shows city changes only.
 - 108: a finished goal says "Goal done" and has Claim.
 - 109: the two bank figures say Bank, the date, Paid in, Paid out.
 - 110: "Yesterday you lost X", "better" or "worse than the day before".
