@@ -12,6 +12,7 @@ struct PlaceRow: Equatable, Sendable, Identifiable {
     var figure: String
     var figureNote: String
     var closed: Bool
+    var payback: String = ""
     var id: Int { line.id }
 }
 
@@ -22,6 +23,7 @@ struct PlacesSummary: ScreenSummary {
     var squareMetres: Double
     var leaseMonthsLeft: Int?
     var currency: Currency
+    var unplaced: String = ""
 
     var headline: String { rows.count == 1 ? "One place" : "\(rows.count) places" }
 
@@ -65,7 +67,8 @@ struct PlacesSummary: ScreenSummary {
                 (figure, note, closed) = ("Closed", "", true)
             }
             return PlaceRow(line: l, picture: TradeArt.hero(tradeID: trade, premisesKind: kind, squareMetres: l.squareMetres, companyID: companyID + pair.offset),
-                            detail: parts.joined(separator: " \u{00B7} "), figure: figure, figureNote: note, closed: closed)
+                            detail: parts.joined(separator: " \u{00B7} "), figure: figure, figureNote: note, closed: closed,
+                            payback: e.storePayback(companyID: companyID, building: l.id)?.text ?? "")
         }
         var months: Int?
         if let main = lines.first(where: { (l: BusinessLocations.Line) -> Bool in l.isFlagship }), !main.owned,
@@ -75,7 +78,8 @@ struct PlacesSummary: ScreenSummary {
         return PlacesSummary(rows: rows, capacityUse: e.operationsFigures(companyID: companyID)?.capacityUse,
                              monthlyRent: lines.reduce(0) { $0 + $1.monthlyRent },
                              squareMetres: lines.reduce(0) { $0 + $1.squareMetres },
-                             leaseMonthsLeft: months, currency: currency)
+                             leaseMonthsLeft: months, currency: currency,
+                             unplaced: lines.isEmpty ? e.companyStorePaybacks(companyID: companyID).first?.payback.text ?? "" : "")
     }
 
     var facts: [MBFigureItem] {
@@ -164,6 +168,12 @@ struct BusinessLocationsSection: View {
                     .accessibilityIdentifier("location-\(r.id)")
             }
             MBHairline()
+            if !summary.unplaced.isEmpty {
+                Text(summary.unplaced).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, MB.Space.s)
+                    .accessibilityIdentifier("location-payback")
+            }
         }
     }
 
@@ -175,6 +185,10 @@ struct BusinessLocationsSection: View {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(r.line.title).mbText(.name, color: MB.ink)
                 Text(r.detail).mbText(.caption, color: MB.inkSoft)
+                if !r.payback.isEmpty {
+                    Text(r.payback).mbText(.caption, color: MB.ink)
+                        .accessibilityIdentifier("location-payback-\(r.id)")
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: MB.Space.s)
