@@ -54,13 +54,19 @@
     "0013_accounts_admin_rules.sql",
     "0015_admin_code_hash.sql",
     "0044_admin_app.sql",
-    "0049_grant_notices.sql"
+    "0049_grant_notices.sql",
+    "0390_text_filter.sql",
+    "0391_moderation.sql",
+    "0392_game_name.sql"
    ],
    "sqltests": [
     "admin_app.sql",
     "admin_reset.sql",
     "store_admin.sql",
-    "feature_usage.sql"
+    "feature_usage.sql",
+    "game_name.sql",
+    "moderation.sql",
+    "text_filter.sql"
    ]
   },
   "Ads (rewarded, one a week)": {
