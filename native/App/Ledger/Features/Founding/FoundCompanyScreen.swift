@@ -31,6 +31,7 @@ struct FoundCompanyScreen: View {
     @State private var skillOnly = false
     @State private var sector = "All"
     @State var showCities = false
+    @State private var pickedTown = false
     @State private var refusal: String?
     @State var signature = SignatureInk()
     @State private var founding = false
@@ -41,7 +42,11 @@ struct FoundCompanyScreen: View {
     @State private var firstPick: String?
 
     private var key: String {
-        FoundingRefresh.key(draft: draft, cash: summary?.cash ?? 0, shown: estimator.shown)
+        FoundingRefresh.key(draft: draft, cash: summary?.cash ?? 0, shown: estimator.shown) + "|\(CityTowns.shared.revision)"
+    }
+
+    private func firstTown(_ e: GameEngine) -> String {
+        CityTownRow.rows(e.cityTownFacts(), reads: CityTowns.shared.reads).forFounding(home: e.state.homeCountryCode).landing(e.state.player.cityID)
     }
 
     var body: some View {
@@ -65,13 +70,21 @@ struct FoundCompanyScreen: View {
         .mbBack(backMove == .leave ? nil : { back() })
         .swipeBackEnabled(canStep: { backMove != .leave }, step: { back() })
         .mbPageLook(MBAppLook.city)
-        .mbSheet(isPresented: $showCities, title: "City", detent: .page) { cityList }
+        .mbSheet(isPresented: $showCities, title: "City", detent: .fit) { cityList }
+        .task(id: showCities) {
+            guard let home = store.engine?.state.homeCountryCode else { return }
+            await CityTowns.shared.load([home])
+        }
+        .onChange(of: CityTowns.shared.revision) { _, _ in
+            guard !pickedTown, step == .trade, !draft.cityID.isEmpty, let e = store.engine else { return }
+            draft.cityID = firstTown(e)
+        }
         .mbSheet(isPresented: $showDetails, title: "Price details", detent: .page) {
             if let s = summary { detailsSheet(s) }
         }
         .task(id: "\(draft.cityID)|\(draft.tradeID)") {
             guard let e = store.engine else { return }
-            if draft.cityID.isEmpty { draft.cityID = e.state.player.cityID; return }
+            if draft.cityID.isEmpty { draft.cityID = firstTown(e); return }
             estimator.warm(e, cityID: draft.cityID, chosen: draft.tradeID)
         }
         .task(id: key) { await rebuild() }
@@ -83,7 +96,8 @@ struct FoundCompanyScreen: View {
         guard let e = store.engine, !draft.cityID.isEmpty else { return }
         let d: NewCompanyDraft = draft
         let done: [String: StartEstimate] = estimator.done
-        let built = await Task.detached(priority: .userInitiated) { FoundCompanySummary.make(e, draft: d, estimates: done) }.value
+        let reads: [String: CityCountryRead] = CityTowns.shared.reads
+        let built = await Task.detached(priority: .userInitiated) { FoundCompanySummary.make(e, draft: d, estimates: done, reads: reads) }.value
         if !Task.isCancelled, built != summary { summary = built }
     }
 
@@ -197,6 +211,7 @@ struct FoundCompanyScreen: View {
     }
 
     private func pickCity(_ id: String) {
+        pickedTown = true
         draft.cityID = id
         if step == .trade { draft.tradeID = "" }
         draft.pick = nil
@@ -207,11 +222,13 @@ struct FoundCompanyScreen: View {
         VStack(spacing: 0) {
             ForEach(summary?.cities ?? []) { c in
                 Button { pickCity(c.id) } label: {
-                    MBRow(title: c.name) {
+                    MBRow(title: c.name, subtitle: c.detail) {
                         if c.id == draft.cityID { Text("Chosen").mbText(.caption, color: MB.brass) }
                     }
                 }
                 .buttonStyle(MBRowButtonStyle())
+                .disabled(!c.choosable)
+                .accessibilityIdentifier("found-city-\(c.id)")
             }
         }
     }
