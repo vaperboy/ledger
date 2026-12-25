@@ -241,13 +241,18 @@ public enum RoleEffects {
     public static let receptionistGain = 0.08
 
     struct Extra { var id: String; var effect: String }
+    static func points(_ v: Double) -> Int { Int((v * 100).rounded()) }
+
+    static let pairedRoles: [String: (other: String, words: String)] = [
+        "acct": ("cleaner", " Adds to the cleaner's help."), "cleaner": ("acct", " Adds to the accountant's help.")]
+
     static let table: [String: Extra] = [
         "guard": Extra(id: "guard", effect: "Cuts losses from theft and shrinkage by 65%."),
-        "marketer": Extra(id: "marketer", effect: "Campaigns reach 15% more people, 30% while you work somewhere else."),
-        "advisor": Extra(id: "advisor", effect: "Shows what a new product or service would do to profit and market share."),
-        "acct": Extra(id: "acct", effect: "Inspections find fewer faults (10 points lower chance)."),
-        "cleaner": Extra(id: "cleaner", effect: "Inspections find fewer faults (8 points lower chance)."),
-        "recept": Extra(id: "recept", effect: "The front door brings 8% more awareness."),
+        "marketer": Extra(id: "marketer", effect: "Ads reach \(points(marketingGain))% more people. \(points(marketingGainOwnerAway))% more if you work here under \(Int(ownerAwayHours)) hours a week."),
+        "advisor": Extra(id: "advisor", effect: "Shows what a new product or service would do to profit and market share. Does not set prices."),
+        "acct": Extra(id: "acct", effect: "Safety checks fine you less often (\(points(accountantInspection)) fewer in 100)."),
+        "cleaner": Extra(id: "cleaner", effect: "Safety checks fine you less often (\(points(cleanerInspection)) fewer in 100)."),
+        "recept": Extra(id: "recept", effect: "Ads and word of mouth make \(points(receptionistGain))% more people hear of you."),
     ]
 
     public static func extraIDs(forTrade bd: Trade) -> [String] {
@@ -276,8 +281,10 @@ public enum RoleEffects {
         for (r, _) in bd.standardStaff where seen.insert(r).inserted {
             out.append(RoleOption(id: r, name: t[r]?.name ?? r, isCore: true, effect: "", filled: state.staff(of: co).contains { $0.role == r }))
         }
-        for r in extraIDs(forTrade: bd) where seen.insert(r).inserted {
-            out.append(RoleOption(id: r, name: t[r]?.name ?? r, isCore: false, effect: table[r]?.effect ?? "", filled: filled(state, co, r)))
+        let extras = extraIDs(forTrade: bd)
+        for r in extras where seen.insert(r).inserted {
+            let pair = pairedRoles[r].flatMap { extras.contains($0.other) ? $0.words : nil } ?? ""
+            out.append(RoleOption(id: r, name: t[r]?.name ?? r, isCore: false, effect: (table[r]?.effect ?? "") + pair, filled: filled(state, co, r)))
         }
         return out
     }
@@ -307,6 +314,18 @@ public enum RoleEffects {
     }
 }
 
+public enum WorkVerdict: Equatable, Sendable {
+    case better, expected, below
+
+    public var sentence: String {
+        switch self {
+        case .better: return "Doing better than the pay leads you to expect."
+        case .expected: return "About what the pay leads you to expect."
+        case .below: return "Below what the pay leads you to expect."
+        }
+    }
+}
+
 public struct WorkerProfile: Equatable, Sendable {
     public var employeeID: Int
     public var name: String
@@ -325,7 +344,8 @@ public struct WorkerProfile: Equatable, Sendable {
     public var moodBad: [String]
     public var performance: Double
     public var expectedPerformance: Double
-    public var meetsExpectation: Bool
+    public var verdict: WorkVerdict
+    public var meetsExpectation: Bool { verdict != .below }
     public var performanceNote: String
     public var skillStars: Int
     public var lastWeekHours: Double?
@@ -333,6 +353,10 @@ public struct WorkerProfile: Equatable, Sendable {
 
 public enum WorkerProfiles {
     public static func expected(wage: Double, market: Double) -> Double { clamp(55 * wage / max(1, market), 20, 90) }
+
+    public static func verdict(performance: Double, expected: Double) -> WorkVerdict {
+        performance >= expected + 10 ? .better : performance >= expected - 5 ? .expected : .below
+    }
 
     public static func profile(_ s: GameState, companyID: Int, employeeID: Int, data: GameData) -> WorkerProfile? {
         guard let co = s.company(companyID), let m = s.staff(of: co).first(where: { $0.id == employeeID }), let n = s.people[employeeID] else { return nil }
@@ -342,14 +366,13 @@ public enum WorkerProfiles {
         let perf = StaffModel.skill(m, person: n, salesRoles: data.catalog.tables.salesRoles)
         let market = StaffProfile.marketPay(s, co, m, data: data)
         let exp = expected(wage: m.monthlyWage + m.num("bnEma"), market: market)
-        let met = perf >= exp - 5
-        let note = perf >= exp + 10 ? "Doing better than the pay leads you to expect." : met ? "About what the pay leads you to expect." : "Below what the pay leads you to expect."
+        let result = verdict(performance: perf, expected: exp)
         return WorkerProfile(employeeID: employeeID, name: n.name, role: m.role, roleName: data.catalog.tables.roles[m.role]?.name ?? m.role,
                              duty: m.value("duty").isNull ? nil : m.str("duty"), monthlyWage: m.monthlyWage, payBasis: m.payBasis,
                              contract: EmploymentContract.summary(s, companyID: companyID, personID: employeeID, data: data), hoursPerWeek: hours,
                              hoursWorked: Double(weeks) * hours, weeksEmployed: weeks, promises: PromiseReminders.promises(s, personID: employeeID, companyID: companyID),
                              mood: mood?.word ?? "Content", moodGood: mood?.good ?? [], moodBad: mood?.bad ?? [], performance: perf, expectedPerformance: exp,
-                             meetsExpectation: met, performanceNote: note,
+                             verdict: result, performanceNote: result.sentence,
                              skillStars: StaffProfile.stars(perf), lastWeekHours: m.lastWeekHours)
     }
 }

@@ -249,4 +249,16 @@ final class StaffFactsTests: XCTestCase {
         XCTAssertFalse(profile.feedback.enoughToJudge)
         XCTAssertEqual(profile.feedback.summary, "No work report yet. It comes after \(WorkLog.minimumWeeks) weeks of work.")
     }
+
+    func testACourseAtTheTopIsNotWorthPaying() {
+        XCTAssertEqual(StaffProfile.courseOutlook(performance: 50), .worthwhile)
+        XCTAssertEqual(StaffProfile.courseOutlook(performance: 85), .littleToGain)
+        XCTAssertEqual(StaffProfile.courseOutlook(performance: 100), .nothingToGain)
+    }
+
+    func testOneThreeWayVerdictForTheWork() {
+        XCTAssertEqual(WorkerProfiles.verdict(performance: 70, expected: 55), .better)
+        XCTAssertEqual(WorkerProfiles.verdict(performance: 55, expected: 55), .expected)
+        XCTAssertEqual(WorkerProfiles.verdict(performance: 40, expected: 55), .below)
+    }
 }
