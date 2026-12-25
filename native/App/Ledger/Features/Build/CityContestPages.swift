@@ -170,7 +170,7 @@ struct CityContestScreen: View {
         CityNeighbourFacts(icon: .tag, title: "Your prices: \(price < 0 ? "cheap" : price > 0 ? "dear" : "normal")",
                            detail: price < 0 ? "Cheap prices bring more guests" : "Cheaper would bring more guests")
         if let id = companyID(c) {
-            Button("See my business") { store.openCompany(id) }
+            Button("See my \(store.engine.map { $0.cityServiceTradeName(c.trade).lowercased() } ?? "business")") { store.openCompany(id) }
                 .buttonStyle(MBPrimaryButtonStyle())
                 .accessibilityIdentifier("city-contest-company")
         }
@@ -182,12 +182,15 @@ struct CityContestScreen: View {
         if won { CitySticker() }
         Text(won ? "You won" : level ? "It ended level" : "They had more guests").mbFace(30, 800, MB.ink, .title).multilineTextAlignment(.center)
         if won, let until = c.stickerUntil {
-            Text("The sticker is yours until \(CityNeighbourWords.when(until)).").mbFace(14, 500, MB.inkSoft).multilineTextAlignment(.center)
+            Text("The sticker is in your window until \(CityNeighbourWords.when(until)). Everyone who passes can see it.").mbFace(14, 500, MB.inkSoft).multilineTextAlignment(.center)
         }
         HStack(alignment: .top) {
             figure(c.myGuests.formatted(), "your guests")
             figure(c.theirGuests.formatted(), c.theirCompany ?? "their guests")
             figure((c.myGuests - c.theirGuests).formatted(.number.sign(strategy: .always(includingZero: false))), "the gap")
+        }
+        if won, c.hasSticker(now: Date().timeIntervalSince1970) {
+            CityNeighbourFacts(icon: .star, title: "On the map", detail: "\(c.myCompany ?? "Your business") wears the sticker")
         }
         HStack(spacing: MB.Space.s) {
             Button("Ask again") { again(c) }
@@ -195,7 +198,7 @@ struct CityContestScreen: View {
                 .disabled(working)
                 .accessibilityIdentifier("city-contest-again")
             if let town = town(c) {
-                Button("Show the place") { store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: c.mine)) }
+                Button("Show the map") { store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: c.mine)) }
                     .buttonStyle(MBPrimaryButtonStyle())
                     .accessibilityIdentifier("city-contest-map")
             }

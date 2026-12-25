@@ -239,7 +239,9 @@ struct FundProjectScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             FundingSection(title: "Already in", side: f.givers == 1 ? "1 person" : "\(f.givers) people")
             if f.givers == 0 { BuildNote(text: "Nobody has lent yet.") }
-            ForEach(Array(f.funders.enumerated()), id: \.offset) { (_: Int, funder: CityFunder) in funderRow(funder, f) }
+            if f.funders.count > 1 { together(f) } else {
+                ForEach(Array(f.funders.enumerated()), id: \.offset) { (_: Int, funder: CityFunder) in funderRow(funder, f) }
+            }
         }
         if f.takesPledges && !f.mine {
             let amount: Int = lending(f)
@@ -272,18 +274,48 @@ struct FundProjectScreen: View {
         }
     }
 
+    private func together(_ f: CityFunding) -> some View {
+        let names: [String] = f.funders.map { $0.mine ? "You" : ($0.name ?? "A player") }
+        let title: String = names.count == 2 ? names.joined(separator: " and ") : "\(names[0]), \(names[1]) and \(names.count - 2) more"
+        let detail: String = f.funders.prefix(2).map { short($0.amount) }.joined(separator: " and ")
+        let total: Int = f.funders.reduce(0) { $0 + $1.amount }
+        return FundingRow(title: title, detail: detail, value: FundingWords.percent(f.target > 0 ? total * 1000 / f.target : 0)) {
+            HStack(spacing: -14) {
+                ForEach(Array(names.prefix(3).enumerated()), id: \.offset) { (_: Int, name: String) in
+                    PlayerFace(identity: PlayerIdentity(id: name, name: name, isYou: name == "You"), size: 40)
+                }
+            }
+        }
+    }
+
+    private func nudge(_ icon: MBIcon, _ label: String, _ id: String, _ action: @escaping () -> Void) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            action()
+        } label: {
+            MBIconView(icon, size: MB.Icon.s, color: look.ink)
+                .frame(width: MB.Space.touch, height: MB.Space.touch)
+                .background(Circle().fill(look.tile))
+                .contentShape(Circle())
+        }
+        .buttonStyle(MBScalePressStyle(scale: 0.94))
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
+    }
+
     private func loanCard(_ f: CityFunding) -> some View {
         let amount: Int = lending(f)
         let sale: Int = f.saleExample()
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             FundingSection(title: "This is a loan, not a gift")
             VStack(spacing: 0) {
-                FundingRow(title: "You lend", detail: "Held until the \(short(f.target)) is reached", value: money(amount)) { FundingIcon(icon: .tag) }
+                FundingRow(title: "You lend", detail: "Held until the \(short(f.target)) is reached", value: money(amount), ruled: false) { FundingIcon(icon: .tag) }
                 HStack(spacing: MB.Space.s) {
-                    FundingButton(label: "Less", filled: false, id: "funding-less") { lend = max(f.smallestPledge, amount - step(f)) }
-                    FundingButton(label: "More", filled: false, id: "funding-more") { lend = min(f.remaining, amount + step(f)) }
+                    Spacer()
+                    nudge(.minus, "Less", "funding-less") { lend = max(f.smallestPledge, amount - step(f)) }
+                    nudge(.plus, "More", "funding-more") { lend = min(f.remaining, amount + step(f)) }
                 }
-                .padding(.vertical, MB.Space.xs)
+                .padding(.bottom, MB.Space.xs)
                 if sale > 0 && f.landValue != nil {
                     FundingRow(title: "If it sells for \(short(sale))", detail: "Loans first, then land, then profit",
                                value: short(f.lenderReturn(lend: amount, sale: sale)), under: "you get about") { FundingIcon(icon: .chartUp) }

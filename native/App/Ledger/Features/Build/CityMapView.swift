@@ -34,6 +34,7 @@ struct CityMapView: View {
     @State private var aim = CityMapAim()
     @State private var drawn: CityMapScene?
     @State private var jobsOnly = false
+    @State private var centres: [CityCentreRow] = []
     @State private var showsVans = false
     @State private var vanTrip: String?
 
@@ -69,6 +70,10 @@ struct CityMapView: View {
         .onChange(of: key) { drawn = nil }
         .navigationDestination(item: $roadPage) { (page: RoadPage) in RoadPageView(page: page, key: key) }
         .task(id: "roads." + key.text) { await RoadStore.shared.load(key, store: store) }
+        .task(id: "centres." + key.text) {
+            centres = []
+            if case .loaded(let city) = await store.sharedBuildCity(key, cached: true) { centres = city.centres }
+        }
         .task(id: "flips." + key.text) {
             guard let online, online.isSignedIn else { return }
             await CityFlips.shared.load(country: key.countryCode, service: online.service)
@@ -100,7 +105,9 @@ struct CityMapView: View {
         let town = Set(shared.contests.map(\.mine).filter { scene.centre($0) != nil })
         let near: [CityJobPin] = CityJobPin.neighbourPins(shared.contests, openings: shared.parties[key]?.near ?? [], town: town, now: Date().timeIntervalSince1970)
         let taken = Set(jobs.map(\.placeID))
-        return jobs + near.filter { !taken.contains($0.placeID) }
+        let shops: [CityJobPin] = CityJobPin.centrePins(centres)
+        let extra: [CityJobPin] = (near + shops).filter { !taken.contains($0.placeID) }
+        return jobs + extra
     }
 
     private func onTheRoad(hour: Int) -> [CityVan] {
