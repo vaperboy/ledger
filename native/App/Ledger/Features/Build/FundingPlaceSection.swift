@@ -134,7 +134,7 @@ struct FundingStartScreen: View {
                 try await service.fundingStart(place: placeID, kind: kind, floors: floors, audience: friendsOnly ? "friends" : "open")
                 let all: [CityFunding] = try await service.fundingList(country: countryCode, city: cityID)
                 started = all.first { (f: CityFunding) -> Bool in f.placeID == placeID && f.owned }?.ref
-                MBHaptics.play(.success)
+                MBHaptics.play(.outcomeGood)
             } catch {
                 store.show(FundingWords.refusal(error), tone: "warn")
             }
