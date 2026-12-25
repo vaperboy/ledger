@@ -88,3 +88,24 @@ extension MacShotFaultTests {
         XCTAssertFalse(e.companyGaps(companyID: out.companyID).requiredEquipment.isEmpty)
     }
 }
+
+extension MacShotFaultTests {
+    func testWhenPeopleWereTurnedAwayNoSentenceSaysThereIsRoom() throws {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9, story: .fresh, tutorial: true)
+        let city: String = e.state.player.cityID
+        guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: city, size: nil, name: nil, pick: nil) else { return XCTFail("not founded") }
+        var seen = 0
+        for _ in 0..<40 {
+            _ = e.nextDay()
+            let co = try XCTUnwrap(e.state.companies.first { $0.id == out.companyID })
+            let away: Int = e.customerHours(companyID: co.id)?.turnedAway ?? 0
+            guard away > 0 else { continue }
+            seen += 1
+            let limit: SalesLimit = e.salesLimit(co)
+            XCTAssertFalse(limit.text.contains("Room for more"), limit.text)
+            XCTAssertTrue(limit.text.contains("turned away"), limit.text)
+            XCTAssertFalse(e.insights(for: co).contains { $0.text.contains("Room for more") })
+        }
+        XCTAssertGreaterThan(seen, 0, "no day turned anyone away, so nothing was checked")
+    }
+}
