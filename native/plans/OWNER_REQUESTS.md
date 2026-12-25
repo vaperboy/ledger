@@ -910,3 +910,13 @@ Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and nex
 - Owner decisions: one headline with the cause on the day report and a button to the page that caused it; a short stamp when a choice from the last week paid off; a countdown to payback on the store's page and on Home.
 - Built in the engine with tests (DayPayoffTests); the screens are written but not compiled and not seen.
 - Not covered: opening hours (the game has none), stores and first places opened before this version (no opening cost was kept), stores opened by an event choice.
+
+## 25 Dec: no way back and wrong Back, area map (branch claude/w-o-nav-map, app not compiled on a Mac, tests not run, in no build)
+- Store map picker (Open another store, Choose on the city map): buttons that opened pages hidden behind the picker are gone there (Who lives here, filter, open business); places near homes now move the picker's map.
+- A listing opened from the map, a rent list or a place page is one page; Back returns to where it was opened.
+- After building, contracting or buying, Back no longer walks into the design, builder or sale forms already used.
+- Homes: the offer and design pages stay behind the contract and land pages; they are cleared once bought.
+- Production plan: the button says "Back to the building" when the building is the page behind.
+- Contest result: "Show the map" now says "See the place" (or "Back to the place").
+- Homes for sale: the country list opens over the page; the chosen tab stays and closing it closes only the list.
+- Map overlays: the traffic panel and the delivery card have Close while loading, offline or when the delivery has ended.
