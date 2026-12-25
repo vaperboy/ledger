@@ -13,7 +13,7 @@ PICTURES = {
     "screen.library": "backdrop.screen.library.tall.jpg", "screen.tradingfloor": "backdrop.screen.tradingfloor.tall.jpg",
     "screen.dawn": "backdrop.screen.dawn.tall.jpg", "screen.sand": "backdrop.screen.sand.tall.jpg",
     "screen.harbour": "backdrop.screen.harbour.tall.jpg", "screen.yachtsunset": "backdrop.screen.yachtsunset.tall.jpg",
-    "screen.velvetvault": "backdrop.backdrop.ev.heist.velvetvault.jpg", "screen.aurorapeaks": "backdrop.backdrop.ev.alpine.aurorapeaks.jpg",
+    "screen.velvetvault": "backdrop.screen.velvetvault.tall.jpg", "screen.aurorapeaks": "backdrop.screen.aurorapeaks.tall.jpg",
     "screen.marblelobby": "backdrop.screen.marblelobby.tall.jpg",
     "screen.clayarches": "backdrop.screen.clayarches.tall.jpg",
     "screen.steelpanels": "backdrop.screen.steelpanels.tall.jpg",
@@ -46,7 +46,7 @@ def contrast(a, b):
     return (max(a, b) + 0.05) / (min(a, b) + 0.05)
 
 
-def worst(path, dim):
+def framed(path):
     im = Image.open(path).convert("RGB")
     w, h = im.size
     ratio = WIDTH / HEIGHT
@@ -56,7 +56,11 @@ def worst(path, dim):
     else:
         nh = int(w / ratio)
         im = im.crop((0, (h - nh) // 2, w, (h - nh) // 2 + nh))
-    px = np.asarray(im.resize((WIDTH, HEIGHT)).filter(ImageFilter.BoxBlur(6)), dtype=float)
+    return np.asarray(im.resize((WIDTH, HEIGHT)).filter(ImageFilter.BoxBlur(6)), dtype=float)
+
+
+def worst(path, dim):
+    px = framed(path)
     y = np.percentile(luminance(px * (1 - dim) + rgb(GROUND) * dim), PERCENTILE)
     return min(contrast(float(luminance(rgb(SOFT))), float(y)), contrast(float(luminance(rgb(FAINT))), float(y)))
 
@@ -74,16 +78,7 @@ def kit(name):
 
 
 def button_worst(path, dim, tint_hex):
-    im = Image.open(path).convert("RGB")
-    w, h = im.size
-    ratio = WIDTH / HEIGHT
-    if w / h > ratio:
-        nw = int(h * ratio)
-        im = im.crop(((w - nw) // 2, 0, (w - nw) // 2 + nw, h))
-    else:
-        nh = int(w / ratio)
-        im = im.crop((0, (h - nh) // 2, w, (h - nh) // 2 + nh))
-    px = np.asarray(im.resize((WIDTH, HEIGHT)).filter(ImageFilter.BoxBlur(6)), dtype=float)
+    px = framed(path)
     under, tint, sheen = kit("underlayStrength"), kit("tintStrength"), kit("sheenStrength")
     px = px * (1 - dim) + rgb(GROUND) * dim
     px = px * (1 - under) + rgb(GROUND) * under
@@ -113,30 +108,72 @@ def check_buttons(table):
     return bad
 
 
+def phone_looks():
+    looks = {}
+    source = (ROOT / "Design" / "Tokens" / "MBAppLook.swift").read_text()
+    for part in re.split(r"(?m)^    (?=static let |var panel)", source):
+        head = re.match(r"static let (\w+)(?:: MBAppLook)? = (MBAppLook\(|\{)", part)
+        if not head:
+            continue
+        name, derived = head.group(1), head.group(2) == "{"
+        if derived:
+            look = dict(looks[re.search(r"var look: MBAppLook = \.(\w+)", part).group(1)])
+            field = r"look\.(\w+) = "
+        else:
+            look = {"glows": "glows: true" in part, "picture": None}
+            field = r"(\w+): "
+        for key, hexv, opacity in re.findall(field + r"Color\(hex: 0x([0-9A-Fa-f]{6})(?:, opacity: ([0-9.]+))?\)", part):
+            look[key] = (rgb(int(hexv, 16)), float(opacity or 1))
+        picture = re.search(("look\\.picture = " if derived else "picture: ") + r'"([^"]+)"', part)
+        if picture:
+            look["picture"] = picture.group(1)
+        looks[name] = look
+    return looks
+
+
+def over(paint, under):
+    colour, alpha = paint
+    return under * (1 - alpha) + colour * alpha
+
+
 def check_phone():
     palette = (ROOT / "Design" / "Tokens" / "MBPhonePalette.swift").read_text()
-    accents = (ROOT / "Design" / "Tokens" / "MBAccent.swift").read_text()
-
-    def token(name):
-        return rgb(int(re.search(name + r" = Color\(hex: 0x([0-9A-Fa-f]{6})", palette).group(1), 16))
-
-    def strength(name):
-        return float(re.search(r"static let " + name + r" = ([0-9.]+)", palette).group(1))
-
-    ground, surface = token("phoneGround"), token("phoneSurface")
-    inks = {"ink": token("phoneInk"), "soft ink": token("phoneInkSoft")}
+    glow = float(re.search(r"static let topGlow = ([0-9.]+)", palette).group(1))
+    homes = (ROOT / "Design" / "Navigation" / "NavigationHomes.swift").read_text()
+    apps = re.findall(r"case \.\w+: return \.(\w+)", (ROOT / "Design" / "Tokens" / "MBAppLook.swift").read_text().split("var look: MBAppLook {")[1])
+    draws_pictures = "return .picture(.file(picture))" in homes
+    looks = phone_looks()
+    listed = re.findall(r"\.(\w+)", re.search(r"static let all: \[MBAppLook\] = \[(.*)\]", (ROOT / "Design" / "Tokens" / "MBAppLook.swift").read_text()).group(1))
     bad = 0
-    for app, hexv in re.findall(r"case \.([A-Za-z]+): return MBAccent\(0x([0-9A-Fa-f]{6})", accents):
-        accent = rgb(int(hexv, 16))
-        card = ground * (1 - strength("surface")) + surface * strength("surface")
-        surfaces = [ground * (1 - strength("topGlow")) + accent * strength("topGlow"), card]
-        low = min(contrast(float(luminance(i)), float(luminance(b))) for i in inks.values() for b in surfaces)
-        heart = surface * (1 - strength("tileGlow")) + accent * strength("tileGlow")
-        low = min(low, contrast(float(luminance(inks["ink"])), float(luminance(heart))))
-        low = min(low, contrast(float(luminance(accent)), float(luminance(surface))), contrast(float(luminance(ground)), float(luminance(accent))))
+    for name in listed:
+        look = looks[name]
+        ground = look["ground"][0]
+        grounds = {"ground": ground}
+        if look["glows"]:
+            grounds["glow"] = over((look["accent"][0], glow), ground)
+        if draws_pictures and name in apps and look["picture"]:
+            grounds["picture " + look["picture"]] = framed(ART / (look["picture"] + ".webp"))
+        pairs = []
+        for where, under in grounds.items():
+            card = over(look["surface"], under)
+            for ink in ("ink", "inkSoft"):
+                pairs.append((ratio_on(look[ink], under), f"{ink} on {where}"))
+                pairs.append((ratio_on(look[ink], card), f"{ink} on card over {where}"))
+            pairs.append((ratio_on(look["ink"], over(look["selected"], card)), f"ink on selected over {where}"))
+            pairs.append((ratio_on(look["accent"], card), f"accent on card over {where}"))
+        pairs.append((ratio_on(look["onAccent"], look["accent"][0]), "onAccent on accent"))
+        low, pair = min(pairs)
         bad += 0 if low >= NEEDED else 1
-        print(f"phone {app}: worst {low:.2f}:1 {'ok' if low >= NEEDED else 'TOO LOW'}")
+        print(f"phone {name}: worst {low:.2f}:1 ({pair}) {'ok' if low >= NEEDED else 'TOO LOW'}")
     return bad
+
+
+def ratio_on(paint, under):
+    text = luminance(over(paint, under))
+    back = luminance(under)
+    worst_back = np.percentile(back, PERCENTILE) if back.ndim else back
+    worst_text = np.percentile(text, PERCENTILE) if text.ndim else text
+    return contrast(float(worst_text), float(worst_back))
 
 
 def main():

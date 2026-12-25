@@ -20,7 +20,7 @@ PANEL_ALPHA = {True: 0.93, False: 0.95}
 BLOCK_WORDS = ((0x1B, 0x1A, 0x22), (0x0E, 0x6A, 0x3C), (0xA3, 0x20, 0x1A))
 
 HAND = {
-    "screen.aurorapeaks": (False, "E0EEFC", "14619E", "6B3FA0"),
+    "screen.aurorapeaks": (True, "4D427F", "6CF2A0", "9CE0FF"),
     "screen.bluerotunda": (True, "1F1C55", "AFB2FF", "F2C97D"),
     "screen.brickloft": (False, "F7EADB", "A2401F", "3F6B55"),
     "screen.citynight": (True, "20335C", "FFB03A", "9CC4FF"),
@@ -41,8 +41,8 @@ HAND = {
     "screen.shopstreet": (True, "2B2838", "FFD86B", "FF9C9C"),
     "screen.skylinewindows": (True, "0B525E", "8DF5E4", "C4DBFF"),
     "screen.steelpanels": (True, "303236", "DCE6F2", "9AD0FF"),
-    "screen.steelwarehouse": (True, "2A3B3A", "6FE8B4", "B8D8D0"),
-    "screen.sunsetterrace": (True, "3B3A0E", "FF9DB0", "F2D272"),
+    "screen.steelwarehouse": (True, "225A39", "6FE8B4", "B8D8D0"),
+    "screen.sunsetterrace": (True, "3B2539", "FF8F66", "F2D272"),
     "screen.tradingfloor": (True, "18222C", "4FE39A", "79B8FF"),
     "screen.velvetvault": (True, "4C0A1F", "F6D08C", "FF9EB0"),
     "screen.yachtsunset": (True, "55213F", "FFAE4A", "FFC7D9"),
