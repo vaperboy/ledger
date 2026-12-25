@@ -7,6 +7,7 @@ import Simulation
 
 struct BrandBlock: View {
     var line: FranchiseShelfSummary.Line
+    var hero = false
 
     private var status: String? {
         switch line.status {
@@ -20,15 +21,17 @@ struct BrandBlock: View {
 
     var body: some View {
         let pair = PosterColours.pair(at: EmblemCatalog.hash(line.brand.id))
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(line.brand.name).mbText(.cardTitle, color: .white).lineLimit(2)
+        VStack(alignment: hero ? .center : .leading, spacing: MB.Space.xs) {
+            Text(line.brand.name).mbText(hero ? .pageTitle : .storyTitle, color: .white).lineLimit(2).multilineTextAlignment(hero ? .center : .leading)
+            if !hero { Spacer(minLength: MB.Space.l) }
             Text("\(line.entryText) to join, \(line.royaltyText) of sales").mbText(.caption, color: .white)
             if let status { Text(status).mbText(.caption, color: .white).bold() }
         }
         .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: hero ? 180 : 110, alignment: hero ? .center : .leading)
         .background(LinearGradient(colors: [pair.0, pair.1], startPoint: .topLeading, endPoint: .bottomTrailing))
-        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: hero ? 0 : MB.Radius.card, style: .continuous))
+        .padding(.horizontal, hero ? -MB.Space.page : 0)
         .accessibilityElement(children: .combine)
     }
 }
@@ -47,7 +50,7 @@ struct BrandPage: View {
             if let e = store.engine, let b = e.franchiseBrand(brandID),
                let shelf = store.memo("summary.franchiseShelf", { (g: GameEngine) -> FranchiseShelfSummary in FranchiseShelfSummary.make(g) }),
                let line = shelf.lines.first(where: { $0.id == brandID }) {
-                BrandBlock(line: line)
+                BrandBlock(line: line, hero: true)
                 compare(b, e.homeCurrency)
                 if let rules = e.franchiseRules(brandID: brandID) { decides(b, rules) }
                 FranchiseBrandRow(line: line) { _ in signing = true }
