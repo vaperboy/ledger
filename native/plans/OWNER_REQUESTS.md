@@ -1676,3 +1676,7 @@ Branch claude/w-o-map (engine suites CityInsightTests and AreaLifeTests pass; ap
 - 90 No second amount that contradicts "You pay now".
 - 91 The monthly figure reads "You pay each month".
 - 92 Monthly wages follow Core team or Full team.
+
+## 25 Dec: D118 second stage, your place and theirs, your places (branch claude/w-m-places, app not compiled, in no build)
+- The two sheets are built as far as `docs/built/places.md` says, including what differs.
+- The city chooser and other full-page sheets go back with an edge swipe.
