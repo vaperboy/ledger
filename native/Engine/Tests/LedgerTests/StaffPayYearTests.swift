@@ -27,7 +27,7 @@ final class StaffPayYearTests: XCTestCase {
         return e.hire(personID: pid, companyID: id, monthlyWage: e.state.people[pid]!.askingMonthlyWage * 1.5, terms: terms) == .ok ? pid : nil
     }
 
-    private struct Year { var rev = 0.0, wages = 0.0, oth = 0.0, cash = 0.0, bonusSeen = false, gaps = 0; var allowance = 0.0 }
+    private struct Year { var rev = 0.0, wages = 0.0, oth = 0.0, cash = 0.0, training = 0.0, bonusSeen = false, gaps = 0 }
 
     private func estateYear(seed: Int, plans: Bool) throws -> Year {
         var (e, id) = try open("estate", seed: seed)
@@ -72,20 +72,18 @@ final class StaffPayYearTests: XCTestCase {
             if (e.state.company(id)?.num("bnPend") ?? 0) > 0 { y.bonusSeen = true }
         }
         let co = try XCTUnwrap(e.state.company(id))
+        y.training = -AccountingLedger.rows(e.state, businessID: id).filter { $0.label == "Staff expenses: training allowance" }.reduce(0) { $0 + $1.amount }
         y.rev = co.activity.total["rev"] ?? 0; y.wages = co.activity.total["wages"] ?? 0; y.oth = co.activity.total["oth"] ?? 0; y.cash = e.state.cash; y.gaps = Ledger.gaps(e.state).count
-        var after = e.state
-        StaffExpenses.weekly(&after, data: e.data)
-        y.allowance = (after.company(id)?.activity.total["oth"] ?? 0) - y.oth
         return y
     }
 
     func testAManagedShopWithBonusPlansPerksAndExpensesForAYear() throws {
         for seed in [3, 7, 11] {
             let with = try cafeYear(seed: seed, plans: true), without = try cafeYear(seed: seed, plans: false)
+            XCTAssertGreaterThan(with.training, 0, "seed \(seed): the training allowance is booked as an expense")
+            XCTAssertEqual(without.training, 0, "seed \(seed)")
             print("YEAR cafe seed \(seed): plans: revenue \(Int(with.rev)) wages \(Int(with.wages)) other \(Int(with.oth)) bonus paid \(with.bonusSeen) | none: revenue \(Int(without.rev)) wages \(Int(without.wages)) other \(Int(without.oth))")
             XCTAssertEqual(with.gaps, 0, "seed \(seed)"); XCTAssertEqual(without.gaps, 0)
-            XCTAssertGreaterThan(with.allowance, 0, "seed \(seed): the training allowance is booked as an expense")
-            XCTAssertEqual(without.allowance, 0, accuracy: 0.001, "seed \(seed)")
             XCTAssertLessThan(with.wages, without.wages * 1.5, "seed \(seed)")
             XCTAssertGreaterThanOrEqual(with.wages, without.wages * 0.8, "seed \(seed)")
         }
