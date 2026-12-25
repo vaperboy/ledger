@@ -28,6 +28,12 @@ struct CityScheme {
     var heart = CityVector.zero
     var arms: [Double] = []
     var gap: (toward: Double, width: Double) = (0, 0)
+    var square: Double?
+
+    func squared(_ angle: Double) -> Double {
+        guard let square else { return angle }
+        return square + ((angle - square) / (Double.pi / 2)).rounded() * (Double.pi / 2)
+    }
 }
 
 struct CityPlanner {
@@ -72,7 +78,8 @@ struct CityPlanner {
 
     private mutating func warp(_ scale: Double) {
         let strength = type == .grid ? draw.between(1.0, 1.12) : draw.between(1.08, 1.4)
-        let bend = CityWarp(axis: CityVector.turned(draw.between(0, 3.14)), stretch: strength, scale: scale)
+        let skew = draw.between(0, 3.14)
+        let bend = CityWarp(axis: CityVector.turned(scheme.square ?? skew), stretch: strength, scale: scale)
         for index in scheme.land.rivers.indices { scheme.land.rivers[index].width /= scale.squareRoot() }
         scheme.land.warp = bend
         scheme.trunks = scheme.trunks.map { (Self.fill($0.line.map(bend.apply)), $0.level) }
@@ -193,7 +200,8 @@ struct CityPlanner {
         chain(points, level: 1, sway: 1.2)
         for offset in [draw.between(-24, -8), draw.between(12, 30)] {
             let join = scheme.heart + out * (away + bow * offset * offset / 40) + out.side * offset
-            trunk(scheme.heart + (join - scheme.heart).unit * 6, join + out * 3, level: 2)
+            let start = scheme.square == nil ? scheme.heart + (join - scheme.heart).unit * 6 : scheme.heart + out * 6 + out.side * offset
+            trunk(start, join + out * 3, level: 2, sway: scheme.square == nil ? nil : 0)
         }
     }
 
@@ -394,7 +402,7 @@ struct CityPlanner {
 
     private mutating func grid() {
         let tilt = draw.between(-0.55, 0.55)
-        let other = tilt + draw.between(0.45, 0.8) * draw.sign()
+        scheme.square = tilt
         let coast = water == "coast" || water.isEmpty && geography.shore == "sea"
         let east = tilt + Double(draw.count(0, 3)) * 1.5708
         if coast {
@@ -418,14 +426,14 @@ struct CityPlanner {
         scheme.arms = [tilt, tilt + 1.57, tilt + 3.14, tilt + 4.71]
         let green = a * draw.between(-13, 13) + b * draw.between(10, 17) * draw.sign()
         scheme.parks.append(CityBlob(at: green, radius: draw.between(5.5, 8.5), phase: 0.4, stretch: draw.between(1.4, 2.1), tilt: tilt))
-        site(.oldTown, CityVector.turned(other) * 7, 8, angle: other, stretch: 1.1, style: .grid, firm: true)
-        site(.centre, CityVector.turned(other) * -6, 8.5, angle: other, stretch: 1.1, style: .grid, firm: true)
+        site(.oldTown, CityVector.turned(tilt + 0.6) * 7, 8, angle: tilt, stretch: 1.1, style: .grid, firm: true)
+        site(.centre, CityVector.turned(tilt + 0.6) * -6, 8.5, angle: tilt, stretch: 1.1, style: .grid, firm: true)
         site(.centre, a * 8 + b * -10, 8, angle: tilt, style: .grid)
-        site(.oldTown, a * -16 + b * 7, 6.5, angle: other, style: .grid)
+        site(.oldTown, a * -16 + b * 7, 6.5, angle: tilt, style: .grid)
         site(.centre, a * -12 + b * -12, 7, angle: tilt, style: .grid)
         for number in 0..<10 {
             let at = CityVector.turned(draw.between(0, 6.28)) * (17 + Double(number) * 3.5)
-            site(.riverside, at, 8, angle: number % 3 == 0 ? other : tilt, style: .grid)
+            site(.riverside, at, 8, angle: tilt, style: .grid)
         }
         hamlets([tilt, tilt + 1.57, tilt + 3.14, tilt + 4.71, tilt + 0.8], from: 31, area: .suburbs, count: 16)
         let away = draw.between(29, 38) * draw.sign()

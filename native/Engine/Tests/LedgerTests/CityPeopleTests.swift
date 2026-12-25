@@ -97,7 +97,7 @@ final class CityPeopleTests: XCTestCase {
         var game = try cafe()
         refresh(&game.engine)
         let company = try XCTUnwrap(game.engine.state.company(game.company))
-        let view = try XCTUnwrap(game.engine.state.cityTownView("NO.\(company.cityID)", data: game.engine.data, engine: game.engine))
+        let view = try XCTUnwrap(game.engine.state.cityTownView("\(game.engine.state.homeCountryCode).\(company.cityID)", data: game.engine.data, engine: game.engine))
         let mine = try XCTUnwrap(view.shops(state: game.engine.state, data: game.engine.data).first { $0.placeID == game.place })
         XCTAssertEqual(mine.pull, company.value(CompanyKey.cityFootfall).double, accuracy: 0.001)
         XCTAssertEqual(mine.word, Satisfaction.word(company, try XCTUnwrap(game.engine.data.catalog["cafe"])), accuracy: 0.000001)

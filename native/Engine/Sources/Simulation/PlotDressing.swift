@@ -59,32 +59,41 @@ public enum PlotLayout {
         guard polygon.count >= 3 else { return [] }
         let area = squareMetres(polygon)
         var taken: [PlotPoint] = []
-        var spots: [PlotSpot] = []
+        var drawnSlots: [(item: PremisesLookItem, tile: String, draw: Draw, attempts: Int, points: [PlotPoint])] = []
+        var fences: [PlotSpot] = []
         for slot in [PremisesLookSlot.sign, .trees, .tables, .lights, .plants, .fence] {
             guard let item = pieces.first(where: { $0.slot == slot }), let tile = item.art else { continue }
             if slot == .fence {
-                spots += along(polygon).filter { clear(footprint, $0, margin: 0.5) }.map { PlotSpot(item: item.id, tile: tile, x: $0.x, y: $0.y) }
+                fences = along(polygon).filter { clear(footprint, $0, margin: 0.5) }.map { PlotSpot(item: item.id, tile: tile, x: $0.x, y: $0.y) }
                 continue
             }
             var draw = Draw(text: seed + "." + slot.rawValue)
             let rule = rule(slot, squareMetres: area)
-            var drawn = 0
-            var found: [PlotPoint] = []
-            for _ in 0..<600 where found.count < rule.count {
+            var points: [PlotPoint] = []
+            var attempts = 0
+            while attempts < 600 && points.count < rule.count {
+                attempts += 1
                 let p = PlotPoint(x: draw.between(polygon.map(\.x)), y: draw.between(polygon.map(\.y)))
                 guard contains(polygon, p, margin: rule.margin), taken.allSatisfy({ distance($0, p) >= rule.gap }) else { continue }
-                if drawn < rule.count {
-                    drawn += 1
-                    taken.append(p)
-                    if clear(footprint, p, margin: rule.margin) { found.append(p) }
-                } else if clear(footprint, p, margin: rule.margin) {
-                    taken.append(p)
-                    found.append(p)
-                }
+                points.append(p)
+                taken.append(p)
             }
-            spots += found.map { PlotSpot(item: item.id, tile: tile, x: $0.x, y: $0.y) }
+            drawnSlots.append((item, tile, draw, attempts, points))
         }
-        return spots
+        var spots: [PlotSpot] = []
+        for var slot in drawnSlots {
+            let rule = rule(slot.item.slot, squareMetres: area)
+            var found = slot.points.filter { clear(footprint, $0, margin: rule.margin) }
+            while slot.attempts < 600 && found.count < slot.points.count {
+                slot.attempts += 1
+                let p = PlotPoint(x: slot.draw.between(polygon.map(\.x)), y: slot.draw.between(polygon.map(\.y)))
+                guard contains(polygon, p, margin: rule.margin), clear(footprint, p, margin: rule.margin), taken.allSatisfy({ distance($0, p) >= rule.gap }) else { continue }
+                taken.append(p)
+                found.append(p)
+            }
+            spots += found.map { PlotSpot(item: slot.item.id, tile: slot.tile, x: $0.x, y: $0.y) }
+        }
+        return spots + fences
     }
 
     public static func unplaced(_ pieces: [PremisesLookItem], in spots: [PlotSpot]) -> [PremisesLookItem] {
