@@ -2,77 +2,109 @@ import SwiftUI
 import Countries
 import Simulation
 
-struct TradeChoiceCard: View, Equatable {
-    var choice: TradeChoice
-    var selected: Bool
-    var currency: Currency
-    var action: () -> Void
-
-    static func == (a: TradeChoiceCard, b: TradeChoiceCard) -> Bool {
-        a.choice == b.choice && a.selected == b.selected
-    }
-
-    private var status: (text: String, state: MBStatusPill.State)? {
-        switch choice.pill {
-        case .easier?: return ("Easier start", .ok)
-        case .care?: return ("Needs care", .tight)
-        case .lowCost?: return ("Low cost", .ok)
+enum TradeCardWords {
+    static func tag(_ pill: StartEstimate.Pill?) -> String? {
+        switch pill {
+        case .easier?: return "Easier start"
+        case .care?: return "Needs care"
+        case .lowCost?: return "Low cost"
         case nil: return nil
         }
     }
 
-    private var spokenCost: String { currency.amount(choice.cost ?? 0) }
+    static func payback(_ choice: TradeChoice) -> String {
+        guard choice.choosable else { return choice.reason ?? "" }
+        if let p = choice.payback { return "\(p) to earn back" }
+        return "Working out payback"
+    }
 
-    private var spoken: String {
-        var s = "\(choice.name), \(choice.sector), start-up cost \(spokenCost)"
+    static func spoken(_ choice: TradeChoice, cost: String) -> String {
+        var s: String = "\(choice.name), \(choice.sector), \(cost) to open"
         if let p = choice.payback { s += ", payback \(p)" }
+        s += ", " + TradeListWords.demand(choice.demand)
         if !choice.choosable, let r = choice.reason { s += ", not available: \(r)" }
         return s
     }
 
+    static func demandTone(_ choice: TradeChoice) -> Color {
+        switch choice.demand {
+        case .high: return MB.gain
+        case .medium: return MB.inkSoft
+        case .low: return MB.caution
+        }
+    }
+}
+
+struct SuggestedTradeCard: View {
+    var choice: TradeChoice
+    var currency: Currency
+    var action: () -> Void
+
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 0) {
-                MBPictureBand(art: .cell(sheet: "premises", cell: choice.premisesKey), kind: "",
-                              status: choice.choosable ? status : nil, height: 66)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                TradeTilePicture(trade: choice.id, width: 130, height: 110)
+                    .frame(maxWidth: .infinity)
+                    .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
                     .overlay(alignment: .bottomLeading) {
-                        CompanyCrest(art: .file("trade.\(choice.id)"), size: .s44, label: choice.name)
-                            .offset(x: MB.Space.l, y: 22)
+                        if let tag = TradeCardWords.tag(choice.pill) {
+                            Text(tag).mbText(.caption, color: MB.ink)
+                                .padding(.horizontal, MB.Space.s)
+                                .padding(.vertical, MB.Space.xxs)
+                                .background(Capsule().fill(MB.ground))
+                                .padding(MB.Space.s)
+                        }
                     }
-                    .padding(.horizontal, -MB.Space.card)
-                    .padding(.top, -MB.Space.card)
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(choice.name).mbText(.name, color: MB.ink)
-                    MBRollingFigure(value: choice.cost ?? 0, currency: currency, role: .rowFigure, kind: .cost)
-                    caption
-                }
-                .padding(.top, MB.Space.stageSide)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Spacer(minLength: 0)
+                Text(choice.name).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text(choice.cost.map { currency.amount($0) + " to open" } ?? "Adding up the cost").mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+                Text(TradeCardWords.payback(choice)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text(TradeListWords.demand(choice.demand)).mbText(.caption, color: TradeCardWords.demandTone(choice))
             }
-            .mbCard(lift: .card)
-            .frame(minHeight: 188)
-            .overlay {
-                if selected {
-                    RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.selectedEdge, lineWidth: 1.5)
-                }
-            }
-            .opacity(choice.choosable ? 1 : 0.4)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
         .accessibilityIdentifier("trade-\(choice.id)")
-        .accessibilityLabel(spoken)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityLabel(TradeCardWords.spoken(choice, cost: currency.amount(choice.cost ?? 0)))
     }
+}
 
-    @ViewBuilder private var caption: some View {
-        if !choice.choosable, let r = choice.reason {
-            Text(r).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
-        } else if let p = choice.payback {
-            Text("Payback \(p)").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                .transition(.opacity)
-        } else if selected {
-            Text("Working out payback").mbText(.caption, color: MB.inkFaint)
+struct TradeRow: View {
+    var choice: TradeChoice
+    var currency: Currency
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: MB.Space.m) {
+                TradeTilePicture(trade: choice.id, width: 52, height: 52)
+                    .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
+                    .grayscale(choice.choosable ? 0 : 1)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(choice.name).mbText(.name, color: MB.ink)
+                    Text(TradeCardWords.payback(choice)).mbText(.caption, color: choice.choosable ? MB.inkSoft : MB.caution)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: MB.Space.s)
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                    if let cost = choice.cost {
+                        Text(currency.amount(cost)).mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+                        Text("to open").mbText(.caption, color: MB.inkSoft)
+                        Text(TradeListWords.demand(choice.demand)).mbText(.caption, color: TradeCardWords.demandTone(choice))
+                    } else {
+                        Text("Adding up the cost").mbText(.caption, color: MB.inkFaint)
+                    }
+                }
+            }
+            .padding(.vertical, MB.Space.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .opacity(choice.choosable ? 1 : 0.7)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("trade-\(choice.id)")
+        .accessibilityLabel(TradeCardWords.spoken(choice, cost: currency.amount(choice.cost ?? 0)))
     }
 }

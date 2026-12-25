@@ -157,7 +157,7 @@ private struct TeamEmpty: View {
         let s: TeamNeedSummary? = store.summary("teamNeed.\(id)") { (e: GameEngine) -> TeamNeedSummary in TeamNeedSummary.make(e, companyID: id) }
         VStack(alignment: .leading, spacing: MB.Space.xl) {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text("No staff yet").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
+                Text(store.engine?.noStaffWords(companyID: id) ?? "No staff yet").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Text(s?.reason ?? TeamNeedSummary.plainReason)
                     .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

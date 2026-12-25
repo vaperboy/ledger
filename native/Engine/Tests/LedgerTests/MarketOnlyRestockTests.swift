@@ -46,8 +46,9 @@ final class MarketOnlyRestockTests: XCTestCase {
             XCTAssertLessThanOrEqual(shortWeeks[trade, default: 0], 3, "\(trade) ran short of goods in \(shortWeeks[trade, default: 0]) weeks")
             XCTAssertEqual(soldOutWeeks[trade, default: 0], 0, "\(trade) had weeks without any sale")
         }
-        let goodsTrades = e.state.marketWorld.market.trades.filter { if case .good = $0.subject { return true } else { return false } }
-        XCTAssertFalse(goodsTrades.isEmpty, "the goods came from market trades")
+        let contracts = ids.values.flatMap { SupplierBook.contracts(e.state, companyID: $0) }
+        XCTAssertFalse(contracts.isEmpty)
+        XCTAssertTrue(contracts.allSatisfy { !$0.isOwn && $0.delivered > 0 && $0.spent > 0 }, "the goods and the help came through supplier contracts: \(contracts)")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 }

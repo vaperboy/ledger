@@ -54,17 +54,16 @@ struct CoachScript: Equatable {
 
     private var founding: [CoachMark] {
         [CoachMark(stop: .dealSign, text: "Tap this button to sign the deal."),
-         CoachMark(stop: .foundPay, text: "Now tap Found to open it!"),
+         CoachMark(stop: .foundPay, text: "Now tap Open to start!"),
          CoachMark(stop: .foundSign, text: "Sign your name here with your finger."),
          CoachMark(stop: .dealNext, text: "Read the deal, then tap this button."),
-         CoachMark(stop: .foundReady, text: "Pick how big, then tap Next."),
-         CoachMark(stop: .foundLook, text: "Name your shop, pick a colour, tap Next."),
+         CoachMark(stop: .foundLook, text: "Give it a name, then tap Next."),
          CoachMark(stop: .mapChoose, text: "Now tap Choose this place."),
          CoachMark(stop: .cityPicker, text: "Tap a free place on the map."),
          CoachMark(stop: .foundPlace, text: "Pick a place, then tap Take this place."),
          CoachMark(stop: .foundWork, text: "No place to pick here. Tap Next."),
          CoachMark(stop: .foundContinue, text: "Tap Open my own to choose this one."),
-         CoachMark(stop: .tradeOpen, text: "Now tap the gold button."),
+         CoachMark(stop: .tradeOpen, text: "Now tap Open."),
          CoachMark(stop: .tradeList, text: "Tap the business you want to run."),
          CoachMark(stop: .startBusiness, text: "Tap here to start your first business.")]
     }
@@ -81,7 +80,7 @@ struct CoachScript: Equatable {
             return [CoachMark(stop: .nextDay, text: "Tap Next day and see who buys.")]
         case .marketing:
             return [CoachMark(stop: .marketingChoose, text: "Go with this one, if you like it.", ack: Self.later),
-                    CoachMark(stop: .marketingAsk, text: "Read your wish, then tap Ask agencies for ideas.", ack: Self.later),
+                    CoachMark(stop: .marketingAsk, text: "Read your wish, then tap Ask three agencies.", ack: Self.later),
                     CoachMark(stop: .marketingRunning, text: "People are hearing about your shop now.", ack: Self.gotIt)]
                 + inCompany(.manageMarketing, "Tell people about your shop. Tap Marketing.")
         case .customers:

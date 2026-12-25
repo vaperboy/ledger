@@ -129,7 +129,17 @@ public enum ArtifactCatalog {
     }
 
     public static func label(_ item: ArtifactItem) -> String {
-        "\(item.serial) of \(def(item.defID)?.edition ?? 0)"
+        "No. " + grouped(item.serial) + " of " + grouped(def(item.defID)?.edition ?? 0)
+    }
+
+    static func grouped(_ n: Int) -> String {
+        let digits: [Character] = Array(String(n))
+        var out = ""
+        for (i, c) in digits.enumerated() {
+            if i > 0 && (digits.count - i) % 3 == 0 { out.append(",") }
+            out.append(c)
+        }
+        return out
     }
 }
 

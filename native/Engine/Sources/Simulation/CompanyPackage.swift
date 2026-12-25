@@ -124,6 +124,10 @@ enum CompanyPackage {
         company.heldFrom = nil
         company.raw["jv"] = nil
         company.set(boughtDayKey, .number(Double(s.week * 7 + s.day)))
+        var accrual = DayAccrual.store(company)
+        accrual.accrued = [:]
+        accrual.accruedInterest = 0
+        company.set(DayAccrual.key, accrual.json)
         var assets: [Int: Int] = [:]
         var refs: [AssetRef: AssetRef] = [:]
         var people: [Int: Int] = [:]

@@ -681,14 +681,14 @@ extension FeatureToursTests {
             var problems: [String] = []
             pause(2.0)
             snap("founding-review")
-            if tapID("founding-details", wait: 3, search: true) || tapWhere(wait: 2, search: true, { $0.label.hasPrefix("See details") }) {
+            if tapID("founding-details", wait: 3, search: true) || tapWhere(wait: 2, search: true, { $0.label.hasSuffix("all price details.") }) {
                 pause(1.5)
                 snap("founding-details")
                 if !has("founding-details-sheet", wait: 2) { problems.append("the details row opened no sheet") }
                 if !tapID("popup-close", wait: 2) { problems.append("the details sheet has no close button") }
                 pause(0.8)
             } else {
-                problems.append("no See details row on the review step")
+                problems.append("no price details row on the review step")
             }
             if case .fail(let m) = primaryInView("new-company-pay") { problems.append(m) }
             if !tapEnabled("new-company-pay", wait: 3) { problems.append("Found is not tappable") }
@@ -712,9 +712,9 @@ extension FeatureToursTests {
     }
 
     func testT24_OtherPopups() {
-        step("store: the plans are on the Store front page") {
-            guard goTab("Store") else { return .fail("no Store tab") }
-            guard has("plan-plus", wait: 4) || scrollToFind(limit: 30, { $0.id == "plan-plus" }) != nil else { return .fail("no plan-plus card on the Store front page") }
+        step("store: the plans are behind the Plans door") {
+            guard goTab("Store"), tapID("store-door-plans", wait: 4) else { return .fail("no Plans door") }
+            guard has("plan-plus", wait: 4) || scrollToFind(limit: 30, { $0.id == "plan-plus" }) != nil else { return .fail("no plan-plus row on the Plans page") }
             return health("store plans")
         }
         step("luxury: an item opens its page and goes back to the showroom") {
