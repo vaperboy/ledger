@@ -21,9 +21,10 @@ public extension JointVenture {
         save(&s, i, st)
     }
 
-    static func linkInvite(_ s: inout GameState, companyID: Int, inviteID: Int, remoteID: String) {
+    static func linkInvite(_ s: inout GameState, companyID: Int, inviteID: Int, remoteID: String, endsAt: Double? = nil) {
         guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), let k = st.invites.firstIndex(where: { $0.id == inviteID }) else { return }
         st.invites[k].remoteID = remoteID
+        if let endsAt { st.invites[k].endsAt = endsAt }
         save(&s, i, st)
     }
 
