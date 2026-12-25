@@ -3,6 +3,7 @@ import GameCore
 import Businesses
 import Employees
 import Property
+import Finance
 @testable import Simulation
 
 final class CityJobsTests: XCTestCase {
@@ -75,11 +76,12 @@ final class CityJobsTests: XCTestCase {
         earned["rev", default: 0] -= 100_000
         var charged = e.state
         charged.chargeCityShopTax(companyIndex: index, before: earned, data: e.data)
-        XCTAssertEqual(charged.companies[index].activity.total["oth", default: 0] - now["oth", default: 0], 3_000, accuracy: 1)
+        XCTAssertEqual(TaxBills.owed(charged) - TaxBills.owed(e.state), 3_000, accuracy: 1)
+        XCTAssertEqual(charged.cash, e.state.cash)
         var lost = now
         lost["rev", default: 0] += 100_000
         var spared = e.state
         spared.chargeCityShopTax(companyIndex: index, before: lost, data: e.data)
-        XCTAssertEqual(spared.companies[index].activity.total["oth", default: 0], now["oth", default: 0])
+        XCTAssertEqual(TaxBills.owed(spared), TaxBills.owed(e.state))
     }
 }

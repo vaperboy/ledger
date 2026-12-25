@@ -188,6 +188,11 @@ struct DealScreen: View {
             }
             Button { talking = true } label: { Text("Chat with \(d.otherName)").frame(maxWidth: .infinity) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .overlay(alignment: .topTrailing) {
+                    let n: Int = ChatUnreadCounts.shared.count(.deal(d.id))
+                    if n > 0 { MBBadge(count: n).allowsHitTesting(false) }
+                }
+                .task { if let me = online.accountID { ChatUnreadCounts.shared.start(accountID: me) } }
                 .accessibilityIdentifier("deal-open-chat")
             actions(d, ask: ask)
         }

@@ -65,6 +65,7 @@ public struct CityPlaceRead: Equatable, Sendable, Identifiable {
     public var cityID = ""
     public var zoneName = ""
     public var allowed: [String] = []
+    public var hoardingFee = 0
 
     public var civic: String? { place.civic }
     public var role: CityRole { place.role }
@@ -220,7 +221,8 @@ public extension GameEngine {
                     monthlyLandTax: CityHoldingRules.monthlyLandTax(value: place.basePrice, held: mine ? held : held + 1, open: places.count, areaTaxPercent: taxPercent[area] ?? 100),
                     landValue: place.landValue(in: profile),
                     buildingValue: place.buildingValue(in: profile),
-                    offer: offers[place.id], countryCode: profile.countryCode, cityID: profile.cityID, zoneName: zoneName, allowed: allowed))
+                    offer: offers[place.id], countryCode: profile.countryCode, cityID: profile.cityID, zoneName: zoneName, allowed: allowed,
+                    hoardingFee: CityHoldingRules.demanded(CityHoldingRules.hoardingLevy(place, heldAlready: held, open: places.count), mille: demandMille[area])))
             }
             areas.append(CityAreaRead(
                 area: area, name: area.name(), openBlocks: blocks[area] ?? 0, places: places.count, free: places.count - taken, mine: held,

@@ -30,6 +30,7 @@ struct CompanySuppliers: View {
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("suppliers-deals")
                 }
+                CompanyVansCard(companyID: company.id)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .navigationDestination(item: $opened) { (r: SupplierNeedRoute) in SupplierListScreen(companyID: company.id, need: r).modifier(CompanyColours(companyID: company.id)) }

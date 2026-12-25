@@ -5,7 +5,31 @@ import Countries
 import Finance
 import Businesses
 
+public struct DiscountRead: Equatable, Sendable {
+    public var options: [Int]
+    public var percent: Int
+    public var weeksLeft: Int
+    public var raisedWeeksAgo: Int
+}
+
 public extension GameEngine {
+    func discountRead(companyID: Int) -> DiscountRead? {
+        guard let co = state.company(companyID), co.status == .open else { return nil }
+        let options = PriceMoves.discountOptions(co.type)
+        guard !options.isEmpty else { return nil }
+        let percent = Int((Pricing.discount(co, state.week) * 100).rounded())
+        let end = co.value(CompanyKey.campaign)["end"].int
+        return DiscountRead(options: options, percent: percent, weeksLeft: percent > 0 ? max(0, end - state.week) : 0,
+                            raisedWeeksAgo: PriceMoves.raisedWeeksAgo(co, week: state.week, balance: data.balance))
+    }
+
+    @discardableResult
+    mutating func startDiscount(companyID: Int, percent: Int, weeks: Int) -> SettingResult {
+        var why: String?
+        update { s, d, _ in why = PriceMoves.startCampaign(&s, companyID: companyID, percent: percent, weeks: weeks, data: d) }
+        return why.map { .refused($0) } ?? .applied
+    }
+
     enum RenameResult: Equatable, Sendable { case ok, tooShort, nameTaken, notEnoughCash, cooldown, unknown }
     static let renameCooldownWeeks = 26
     enum CloseResult: Equatable, Sendable { case ok, unknown, notOpen, restricted(String) }

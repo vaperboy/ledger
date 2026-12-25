@@ -74,6 +74,12 @@ final class ServerChatThread: ChatThreadSource {
         return "Sent"
     }
 
+    var shown: [MBChatMessage] {
+        var out: [MBChatMessage] = messages
+        if let line = deliveryLine, let i = out.lastIndex(where: { (m: MBChatMessage) -> Bool in m.kind == .yours }) { out[i].receipt = line }
+        return out
+    }
+
     func open() {
         guard ticket == nil else { return }
         if thread.allowsTyping { OnlineLive.shared.watch(thread: thread.channel) }
@@ -134,7 +140,7 @@ final class ServerChatThread: ChatThreadSource {
         guard let client else { return }
         guard let batch = try? await client.chatSince(thread: thread.key, after: lastServerID == 0 ? nil : lastServerID) else { return }
         guard case .object(let o) = batch else { return }
-        if case .object(let theirs)? = o["theirs"], case .object(let mark)? = theirs[other.lowercased()] ?? theirs[other] {
+        if case .object(let theirs)? = o["theirs"], case .object(let mark)? = theirs[other.lowercased()] ?? theirs[other] ?? (other.isEmpty ? theirs.values.first : nil) {
             if let d = mark["delivered"].flatMap(Self.int) { withAnimation(MBMotion.fade) { delivered = d } }
             if let r = mark["read"].flatMap(Self.int) { withAnimation(MBMotion.fade) { read = r } }
         }
@@ -241,13 +247,16 @@ final class ChatUnreadCounts {
     static let shared = ChatUnreadCounts()
     private(set) var byThread: [String: Int] = [:]
     @ObservationIgnored private var ticket: LiveTicket?
+    @ObservationIgnored private var account: String?
 
     var total: Int { byThread.values.reduce(0, +) }
 
     func count(_ thread: ChatThreadKey) -> Int { byThread[thread.key] ?? 0 }
 
     func start(accountID: String) {
-        guard ticket == nil else { return }
+        if account != accountID { stop() }
+        guard ticket == nil else { Task { await refetch() }; return }
+        account = accountID
         ticket = OnlineLive.shared.subscribe([.user(accountID)], screen: .other, owner: "chat-unread") { [weak self] (e: LiveEvent) in
             guard e.kind == "chat" || e.kind == "chat-read" || e.isReset else { return }
             Task { await self?.refetch() }
@@ -258,6 +267,8 @@ final class ChatUnreadCounts {
     func stop() {
         if let t = ticket { OnlineLive.shared.unsubscribe(t) }
         ticket = nil
+        account = nil
+        byThread = [:]
     }
 
     func refetch() async {

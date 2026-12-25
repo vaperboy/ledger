@@ -84,6 +84,7 @@ enum GroupOfficeRules {
     }
 
     static func savings(_ s: GameState, role: String, skill: Double, data: GameData) -> Double {
+        guard Directors.roles.contains(role) else { return 0 }
         let rules = LateTuning.bundled.directors
         let open = s.companies.filter { $0.status == .open }
         let base = open.reduce(0) { $0 + CompanyCosts.groupCostBase($1) }

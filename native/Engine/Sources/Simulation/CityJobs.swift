@@ -47,10 +47,24 @@ enum CityAdditions {
     static let park = "park"
     static let tramPassengers = 2000
     static let shopTaxKey = "cityShopTax"
+    static let shopTaxPaidKey = "townTax"
     static let countsKey = "cityJobCounts"
     static let shopTaxMostPermille = 80
     static let smallShopM2 = 200
     static let parkLift = 1.03
+}
+
+public struct TownShopTaxRead: Equatable, Sendable {
+    public struct Row: Equatable, Sendable, Identifiable {
+        public var companyID: Int
+        public var shop: String
+        public var town: String
+        public var permille: Int
+        public var id: Int { companyID }
+    }
+
+    public var thisYear: Double
+    public var rows: [Row]
 }
 
 extension GameState {
@@ -99,7 +113,14 @@ extension GameState {
         let profit = PeriodTotals.profit(companies[i].activity.total) - PeriodTotals.profit(before)
         let amount = (profit * Double(cityShopPermille(town)) / 1000).rounded()
         guard amount > 0 else { return }
-        Payments.companyPays(&self, companyID: companies[i].id, amount: amount, category: "oth", label: "City small shop tax")
+        TaxBills.accrue(&self, amount)
+        let year = GameCalendar.year(week: week)
+        rest[CityAdditions.shopTaxPaidKey] = .object(["y": .number(Double(year)), "a": .number(townShopTaxThisYear + amount)])
+    }
+
+    var townShopTaxThisYear: Double {
+        let held = rest[CityAdditions.shopTaxPaidKey] ?? .null
+        return held["y"].int == GameCalendar.year(week: week) ? held["a"].double : 0
     }
 }
 
@@ -115,6 +136,19 @@ public extension GameEngine {
     }
 
     func cityShopPermille(_ town: String) -> Int { state.cityShopPermille(town) }
+
+    var townShopTax: TownShopTaxRead {
+        var rows: [TownShopTaxRead.Row] = []
+        for co in state.companies where co.status.isLive {
+            guard let town = state.smallShopTown(co, data: data) else { continue }
+            let permille = state.cityShopPermille(town)
+            guard permille > 0 else { continue }
+            let parts = town.split(separator: ".").map(String.init)
+            let name = data.countries[parts[0]]?.city(parts[1])?.name ?? town
+            rows.append(TownShopTaxRead.Row(companyID: co.id, shop: co.name, town: name, permille: permille))
+        }
+        return TownShopTaxRead(thisYear: state.townShopTaxThisYear, rows: rows)
+    }
 
     func cityAdditions(_ town: String) -> [CityAddition] { state.cityAdditionList(town) }
 
