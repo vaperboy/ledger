@@ -72,6 +72,7 @@ final class CompanyTodayTests: XCTestCase {
     func testSupplyWords() {
         XCTAssertEqual(CompanyTodayWords.running(SupplyShortage(names: ["Milk"], days: 1)), "Milk runs out tomorrow")
         XCTAssertEqual(CompanyTodayWords.running(SupplyShortage(names: ["A", "B", "C"], days: 0)), "3 supplies run out today")
+        XCTAssertEqual(CompanyTodayWords.running(SupplyShortage(names: ["A", "B", "C"], days: 7)), "3 supplies run out in 7 days")
         XCTAssertEqual(CompanyTodayWords.list(["Accounting hours", "Legal hours", "Marketing hours"]), "Accounting hours, Legal hours and Marketing hours")
     }
 }

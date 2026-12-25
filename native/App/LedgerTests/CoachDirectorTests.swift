@@ -127,6 +127,30 @@ final class CoachDirectorTests: XCTestCase {
         XCTAssertEqual(found?.help, .arrow)
     }
 
+    func testTheMapStepSeesThatTheMapIsOpen() {
+        let onMap: CoachScene = CoachScene(sights: [.mapActions: .seen(rect), .tabItem("build"): .seen(rect)], openTab: "build")
+        let here: CoachCue? = CoachDirector.cue(marks: script.marks(.map), scene: onMap, words: script.routeWords)
+        XCTAssertEqual(here?.stop, .mapActions)
+        XCTAssertEqual(here?.ack, CoachScript.gotIt)
+    }
+
+    func testAStepNeverAsksForATabThatIsAlreadyOpen() {
+        for (step, tab) in [(TutorialStep.map, "build"), (.phone, "phone"), (.bank, "phone")] {
+            let bar: [CoachStop: CoachSight] = [.tabItem(tab): .seen(rect)]
+            XCTAssertNil(CoachDirector.cue(marks: script.marks(step), scene: CoachScene(sights: bar, openTab: tab), words: script.routeWords))
+            let later: CoachCue? = CoachDirector.cue(marks: script.marks(step), scene: CoachScene(sights: bar, idle: CoachTiming.ring, openTab: tab), words: script.routeWords)
+            XCTAssertEqual(later?.ack, CoachScript.later)
+            XCTAssertEqual(CoachDirector.cue(marks: script.marks(step), scene: CoachScene(sights: bar), words: script.routeWords)?.stop, .tabItem(tab))
+        }
+    }
+
+    func testTheMapItselfCarriesTheMapMark() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<2 { root.deleteLastPathComponent() }
+        let line = try String(contentsOf: root.appendingPathComponent("Ledger/Features/Build/CityMapSearch.swift"), encoding: .utf8)
+        XCTAssertTrue(line.contains(".coachAnchor(.mapActions)"))
+    }
+
     func testAStopOfEightSecondsStartsThePulse() {
         XCTAssertEqual(CoachTiming.ring, 8)
         XCTAssertEqual(cue(.nextDay, [.nextDay: .seen(rect)], idle: 7)?.help, .glow)
@@ -213,7 +237,7 @@ final class CoachDirectorTests: XCTestCase {
         case .tabItem, .tabBar, .customTab: return ["\"tab-\\("]
         case .back: return ["\"back-button\""]
         case .sheetBack, .sheetClose: return ["\"popup-close\""]
-        case .mapActions: return ["\"build-buy-plot\"", "\"build-rent-place\""]
+        case .mapActions: return ["\"city-search-line\""]
         case .customersPage, .supplierList, .teamWall, .results, .hireTalk, .phoneHome, .bankAccount, .bankTax, .insuranceHome, .goalsPage,
              .groupCard, .appHeader: return []
         }

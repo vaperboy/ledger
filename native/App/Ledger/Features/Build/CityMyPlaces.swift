@@ -145,7 +145,6 @@ struct CityMyPlacesCard: View {
                 CityMapWideButton(title: "Rent a place", identifier: "build-rent-place") { store.openAirStay(companyID: 0) }
                 CityMapWideButton(title: "Buy land", main: false, identifier: "build-buy-plot") { store.push(.findLand(nil)) }
             }
-            .coachAnchor(.mapActions)
             if !summary.shared {
                 Text(CityShared.shared.trouble[key] ?? "Other players appear when the city is online.").mbFace(12, 500, MB.inkSoft)
             }

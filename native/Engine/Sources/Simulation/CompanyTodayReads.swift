@@ -132,7 +132,7 @@ public enum CompanyTodayWords {
     }
 
     public static func running(_ shortage: SupplyShortage) -> String {
-        let when = shortage.days < 1 ? "today" : "tomorrow"
+        let when = shortage.days < 1 ? "today" : (shortage.days == 1 ? "tomorrow" : "in \(shortage.days) days")
         if shortage.names.count == 1 { return "\(shortage.names[0]) runs out \(when)" }
         return "\(shortage.names.count) supplies run out \(when)"
     }

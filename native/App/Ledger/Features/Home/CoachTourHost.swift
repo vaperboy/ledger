@@ -116,7 +116,7 @@ private struct CoachTourLayer: View {
     private func frame(_ geo: GeometryProxy, blockers: Set<CoachBlocker>) -> CoachFrame {
         let sheet: Bool = blockers.contains(.sheet)
         let seenNow: [CoachStop: CoachSight] = sights(geo, sheet: sheet)
-        let scene: CoachScene = CoachScene(sights: seenNow, blockers: blockers, idle: idle)
+        let scene: CoachScene = CoachScene(sights: seenNow, blockers: blockers, idle: idle, openTab: atRoot(store.tab) ? store.tab.rawValue : nil)
         let words: CoachRouteWords = script.routeWords
         var tour: CoachTour? = nil
         let cue: CoachCue?
