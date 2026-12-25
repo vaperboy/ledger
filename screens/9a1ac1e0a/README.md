@@ -8,3 +8,4 @@
 - firstrun: A18-tutorial-equipment: the company page did not open
 - firstrun: A19-tutorial-suppliers: the company page did not open
 - firstrun: A21-first-day-report: no report after the first day
+- home: B13-group-company-management: no group-tab-Management
