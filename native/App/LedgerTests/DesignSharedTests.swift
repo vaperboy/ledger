@@ -150,12 +150,13 @@ final class DesignSharedTests: XCTestCase {
         let e = try GameEngine.showcase(wealthy: false)
         let currency: Currency = e.homeCurrency
         let lease = OfferChoice.make(DayOffer(kind: .cheapLease, companyID: 1, title: "t", detail: "d", fee: 3646, saving: 23700), currency: currency)
-        XCTAssertEqual(lease.yes, "Pay " + currency.amount(3646))
+        XCTAssertEqual(lease.yes, "Take the offer")
         XCTAssertEqual(lease.figureLabel, "You save")
         XCTAssertEqual(lease.figure, 23700)
         XCTAssertEqual(OfferChoice.no, "No thanks")
         XCTAssertEqual(OfferChoice.warning(daysLeft: 1), "Last day: it ends when you press Next day")
-        XCTAssertEqual(OfferChoice.warning(daysLeft: nil), "Open until you answer")
+        XCTAssertEqual(OfferChoice.warning(daysLeft: nil), "It waits in your Inbox until you answer")
+        XCTAssertEqual(OfferChoice.warning(daysLeft: 6), "It waits in your Inbox for 6 days")
     }
 
     func testACompanyWithoutALogoStillHasAPictureOnItsChoice() throws {

@@ -62,8 +62,8 @@ final class PageChromeTests: XCTestCase {
     }
 
     func testLargeTextStacksTheProfitCard() {
-        XCTAssertFalse(HomeProfitCard.stacks(.xxxLarge))
-        XCTAssertTrue(HomeProfitCard.stacks(.accessibility1))
+        XCTAssertFalse(DynamicTypeSize.xxxLarge.isAccessibilitySize)
+        XCTAssertTrue(DynamicTypeSize.accessibility1.isAccessibilitySize)
     }
 
     func testLuxuryTitleNeverBreaksAWord() {

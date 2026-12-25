@@ -83,6 +83,28 @@ public struct DayReportRival: Equatable, Sendable, Identifiable {
     public var placeID: String
 }
 
+public struct DayBefore: Equatable, Sendable {
+    public var profit: Double
+    public var change: Double
+    public var weekday: String
+
+    public init(profit: Double, change: Double, weekday: String) {
+        self.profit = profit
+        self.change = change
+        self.weekday = weekday
+    }
+}
+
+public struct DayProfit: Equatable, Sendable {
+    public var weekday: String
+    public var profit: Double
+
+    public init(weekday: String, profit: Double) {
+        self.weekday = weekday
+        self.profit = profit
+    }
+}
+
 public struct DayReport: Equatable, Sendable {
     public var week: Int
     public var day: Int
@@ -108,6 +130,8 @@ public struct DayReport: Equatable, Sendable {
     public var missed: [DayReportReason] = []
     public var cashMoves: [DayReportItem] = []
     public var recentProfits: [Double] = []
+    public var recentDays: [DayProfit] = []
+    public var dayBefore: DayBefore? = nil
     public var nextStep: DayNextStep? = nil
     public var why: DayWhy? = nil
     public var win: DayWin? = nil
@@ -127,6 +151,24 @@ public extension GameEngine {
         (state.rest[Self.dayProfitKey]?.array ?? []).map { $0["p"].double }
     }
 
+    var recentDayList: [DayProfit] {
+        (state.rest[Self.dayProfitKey]?.array ?? []).map { (v: JSONValue) -> DayProfit in
+            DayProfit(weekday: Self.weekdayName(day: v["d"].int), profit: v["p"].double)
+        }
+    }
+
+    var dayBefore: DayBefore? {
+        let kept: [JSONValue] = state.rest[Self.dayProfitKey]?.array ?? []
+        guard let last = kept.last,
+              let before = kept.dropLast().last(where: { $0["d"].int == last["d"].int - 1 }) else { return nil }
+        let was: Double = before["p"].double
+        return DayBefore(profit: was, change: last["p"].double - was, weekday: Self.weekdayName(day: before["d"].int))
+    }
+
+    static func weekdayName(day: Int) -> String {
+        weekdayNames[GameCalendar.date(week: day / 7, dayOffset: day % 7).weekday]
+    }
+
     mutating func dayReportKept(from before: GameEngine, fresh: [Message]) -> DayReport {
         var report: DayReport = dayReport(from: before, fresh: fresh)
         dayPayoff(report: &report)
@@ -137,6 +179,8 @@ public extension GameEngine {
         kept.append(.object(["d": .number(Double(today)), "p": .number(report.profit)]))
         update { s, _, _ in s.rest[Self.dayProfitKey] = .array(kept) }
         report.recentProfits = kept.map { $0["p"].double }
+        report.recentDays = recentDayList
+        report.dayBefore = dayBefore
         report.nextStep = dayNextStep()
         report.nextDay = nextDayPromise()
         report.rivals = dayRivals()

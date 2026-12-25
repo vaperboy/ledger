@@ -1,0 +1,129 @@
+import XCTest
+import GameCore
+import Finance
+import Businesses
+import PlayerMarket
+@testable import Simulation
+
+final class SupplyByHandTests: XCTestCase {
+    private func cafe(managed: Bool = false, seed: Int = 61) throws -> (GameEngine, Int) {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed, computerPlayers: .full)
+        e.update { s, _, _ in Ledger.move(&s, 2_000_000, why: "Test funds"); s.rest["ldr"] = nil }
+        let id = ScenarioTests.start(&e, "cafe")
+        _ = e.openCompany(companyID: id)
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open; }; if managed { s.appointManager(personID: 999_999, ofBusiness: id, monthlyWage: 0) } }
+        e.supplierPickCheapest(companyID: id)
+        emptyShelves(&e)
+        return (e, id)
+    }
+
+    private func emptyShelves(_ e: inout GameEngine) {
+        e.update { s, _, _ in
+            for r in s.holdings.held(by: s.playerOwner, kind: .stockLot) where r.detail[MarketStockDetail.quantity] != nil { _ = try? s.holdings.remove(r.ref) }
+        }
+    }
+
+    private func delivered(_ e: GameEngine, _ id: Int) -> Int {
+        SupplierBook.contracts(e.state, companyID: id).filter { !ServiceHelp.isService($0.good) }.reduce(0) { $0 + $1.delivered }
+    }
+
+    private func runSlot(_ e: inout GameEngine, _ id: Int) {
+        let slot = GameCalendar.slot(ofCompany: id)
+        e.update { s, _, _ in s.day = slot }
+        e.runCompanyModels(day: slot)
+    }
+
+    func testWithoutAManagerTheWeekBuysNothing() throws {
+        var (e, id) = try cafe()
+        let before = delivered(e, id)
+        runSlot(&e, id)
+        XCTAssertEqual(delivered(e, id), before)
+    }
+
+    func testWithAManagerTheGoodsComeByThemselves() throws {
+        var (e, id) = try cafe(managed: true)
+        let before = delivered(e, id)
+        runSlot(&e, id)
+        XCTAssertGreaterThan(delivered(e, id), before)
+        XCTAssertTrue(try XCTUnwrap(e.supplyOutlook(companyID: id)).short.isEmpty)
+        XCTAssertTrue(e.supplyAlerts().isEmpty)
+    }
+
+    func testTheOutlookSaysWhatRunsOutAndTheLastDayToOrder() throws {
+        let (e, id) = try cafe()
+        let outlook = try XCTUnwrap(e.supplyOutlook(companyID: id))
+        XCTAssertTrue(outlook.byHand)
+        XCTAssertFalse(outlook.short.isEmpty)
+        let line = try XCTUnwrap(outlook.short.first)
+        XCTAssertEqual(line.orderByDays, line.runsOutInDays - line.leadDays)
+        XCTAssertTrue((1 ... 2).contains(line.leadDays))
+        XCTAssertFalse(outlook.lines.contains { ServiceHelp.isService($0.good) })
+        XCTAssertEqual(e.supplyAlerts().map(\.companyID), [id])
+    }
+
+    func testOneTapOrdersEverythingShortOnceAndTheBooksBalance() throws {
+        var (e, id) = try cafe()
+        let cash = e.state.cash
+        let quoted = e.shortSupplyCost(companyID: id)
+        XCTAssertEqual(e.state.cash, cash)
+        let first = e.orderShortSupplies(companyID: id)
+        XCTAssertGreaterThan(first.orders, 0)
+        XCTAssertEqual(first.paid, quoted, accuracy: 0.01)
+        XCTAssertEqual(cash - e.state.cash, first.paid, accuracy: 0.01)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+        XCTAssertTrue(try XCTUnwrap(e.supplyOutlook(companyID: id)).short.isEmpty)
+        let paidAfter = e.state.cash
+        let second = e.orderShortSupplies(companyID: id)
+        XCTAssertEqual(second.orders, 0)
+        XCTAssertNotNil(second.refusal)
+        XCTAssertEqual(e.state.cash, paidAfter)
+    }
+
+    func testAnOrderArrivesAfterItsWaitingTimeAndNoEarlier() throws {
+        var (e, id) = try cafe()
+        let result = e.orderShortSupplies(companyID: id)
+        XCTAssertGreaterThan(result.arrivesInDays, 0)
+        let onTheWay = try XCTUnwrap(e.supplyOutlook(companyID: id)).lines.reduce(0) { $0 + $1.onTheWay }
+        XCTAssertEqual(onTheWay, result.units)
+        XCTAssertEqual(try XCTUnwrap(e.supplyOutlook(companyID: id)).lines.reduce(0) { $0 + $1.onHand }, 0)
+        for _ in 0 ..< 2 { _ = e.nextDay() }
+        XCTAssertEqual(try XCTUnwrap(e.supplyOutlook(companyID: id)).lines.reduce(0) { $0 + $1.onTheWay }, 0)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+    }
+
+    func testALateOrderStillRunsTheDayAndTheShortGoodsSellLess() throws {
+        var (e, id) = try cafe()
+        let slot = GameCalendar.slot(ofCompany: id)
+        e.update { s, _, _ in s.day = (slot + 6) % 7 }
+        let line = try XCTUnwrap(try XCTUnwrap(e.supplyOutlook(companyID: id)).short.first { $0.leadDays == 2 } ?? e.supplyOutlook(companyID: id)?.short.first)
+        XCTAssertEqual(line.runsOutInDays, 1)
+        XCTAssertEqual(line.isLate, line.leadDays > 1)
+        let company = try XCTUnwrap(e.state.company(id))
+        let trade = try XCTUnwrap(e.data.catalog[company.type])
+        XCTAssertLessThan(GoodsFlow.availability(e.state, company, trade, World(state: e.state, data: e.data)), 1)
+        _ = e.nextDay()
+        XCTAssertFalse(e.state.isGameOver)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+    }
+
+    func testAnOldSaveKeepsItsStockAndDealsAndIsToldOnce() throws {
+        var (e, id) = try cafe()
+        e.orderShortSupplies(companyID: id)
+        for _ in 0 ..< 8 { _ = e.nextDay() }
+        e.update { s, _, _ in s.rest[SupplyOrders.ruleKey] = nil; s.messages.removeAll() }
+        let saved = try JSONEncoder().encode(e.state)
+        let back = try JSONDecoder().decode(GameState.self, from: saved)
+        e.update { s, _, _ in s = back }
+        let deals = SupplierBook.contracts(e.state, companyID: id).map(\.sellerID)
+        _ = e.nextDay()
+        _ = e.nextDay()
+        XCTAssertEqual(SupplierBook.contracts(e.state, companyID: id).map(\.sellerID), deals)
+        XCTAssertEqual(e.state.messages.filter { $0.title == "You now order supplies yourself" }.count, 1)
+    }
+
+    func testANewGameIsNotToldAboutAChange() throws {
+        var (e, _) = try cafe()
+        for _ in 0 ..< 10 { _ = e.nextDay() }
+        XCTAssertFalse(e.state.messages.contains { $0.title == "You now order supplies yourself" })
+    }
+}

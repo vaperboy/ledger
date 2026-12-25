@@ -71,6 +71,10 @@
 - Branches that only share the plan documents with this one were not merged: it would have pulled other teams' unfinished work into this package.
 - Commit messages carry the model that wrote them, not the line quoted in the brief.
 
+## 25 Dec: Home (package w-m-home)
+- "The day before" is only the calendar day before; if that day was not reported, no comparison is shown.
+- The week headline names the company that lost or earned most in the last 7 days.
+- The season uses one word, "step", everywhere. The names "Battle Pass" (page) and "Season Pass" (product) are unchanged until the owner picks one.
 ## 25 Dec, package map-calm
 - **Where names, tags and marks live.** In one layer above the map tiles (`CityMapTagLayer`), fed by one plan (`CityMapContent.callouts`). Tiles are drawn at a rounded zoom and cannot know the selection, so sizes, limits and "only the selected place" could not be right there.
 - **Every threshold is in `CityMapCalm`.** Far is under zoom 0.55, close is from 1.5. The map opens at 1.0, so a new player sees streets and their own places, and no price tag.

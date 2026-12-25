@@ -11,7 +11,8 @@ final class RestockOncePerWeekTests: XCTestCase {
         e.update { s, _, _ in Ledger.move(&s, 2_000_000_000, why: "Test funds"); s.rest["ldr"] = nil }
         let id = ScenarioTests.start(&e, "cafe")
         _ = e.openCompany(companyID: id)
-        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open }
+            s.appointManager(personID: 999_999, ofBusiness: id, monthlyWage: 0) }
         for row in e.supplierGoods(companyID: id) {
             if let offer = e.supplierOffers(companyID: id, good: row.good).first { _ = e.supplierChoose(companyID: id, good: row.good, sellerID: offer.sellerID) }
         }
@@ -22,7 +23,7 @@ final class RestockOncePerWeekTests: XCTestCase {
     }
 
     private func unitsDelivered(_ e: GameEngine, _ id: Int) -> Int {
-        SupplierBook.contracts(e.state, companyID: id).reduce(0) { $0 + $1.delivered }
+        SupplierBook.contracts(e.state, companyID: id).filter { !ServiceHelp.isService($0.good) }.reduce(0) { $0 + $1.delivered }
     }
 
     func testOneWeekPlacesOneRestockNotTwo() throws {

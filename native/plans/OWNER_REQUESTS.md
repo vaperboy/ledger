@@ -2,6 +2,15 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: second stage (D118), sheets home-first-days and home-day-turn
+On claude/w-m-home (not compiled, in no build). Open for the owner: "Hold to buy" is drawn but hold buttons are forbidden by the design guard. Not done: big moment pages, alarm extra rows, order of moments and questions.
+
+## 25 Dec: approved Home mockups (D115), package Home
+On claude/w-m-home (app not compiled, not run on a Mac, in no build). Details and what differs: docs/built/home.md.
+- Home, More, Results, the day report, The whole day, the choice and the offer page rebuilt as drawn.
+- Home and the day report count the day before in one way (test HomeWordsTests).
+- The home-goals fault list is worked through; not done and why are listed in docs/built/home.md.
+
 ## 25 Dec: the owner's newest screenshots, package cities
 On claude/w-p-cities (engine and SQL tests run on Linux; app not compiled, app tests not run, migration 0570 not applied to the live server, in no build).
 - 1, every town could be chosen: the three pickers (map, buy land, founding) offer open towns and towns where you already hold or run something; the others cannot be chosen and say 'Opens when <town> is full' or the date; city_register no longer opens towns (0570). Tests CityOpenTownsTests, LandScreensTests, supabase/tests/city_register_open.sql.
@@ -1474,6 +1483,8 @@ Branch claude/w-o-day-report. Not compiled on a Mac and not in a build yet.
 - 53: the cheaper rent offer says who pays, what changes and about what is left.
 - 117: day card titles no longer repeat the company name.
 - 121: day card options say "on the next open day" or "in N days".
+
+- 33, the painted background never loads: the same fix.
 ## 25 Dec: the owner's screenshots of build 75, package marketing
 - 182: Marketing shows the building scene instead of the rectangle shop front. In code, not yet compiled on a Mac.
 - 183: The poster picture stays inside its own frame. In code, not yet compiled on a Mac.
