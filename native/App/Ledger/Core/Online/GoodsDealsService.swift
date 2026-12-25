@@ -123,26 +123,36 @@ final class GoodsDealsStore: ObservableObject {
 
     @Published private(set) var inbox: GoodsDealInbox?
     @Published private(set) var board: WarehouseBoardWire?
-    @Published private(set) var unavailable = false
+    @Published private(set) var problem: ServerFeatureProblem?
+
+    var unavailable: Bool { problem != nil }
 
     func sync(store: GameStore, service: SupabaseOnlineService) async {
         do {
             let read: GoodsDealInbox = try await service.goodsDealInbox()
             inbox = read
-            unavailable = false
+            problem = nil
             let rented: Set<String> = Set(read.rentedCountries)
             store.act { (e: inout GameEngine) in e.applyRentedWarehouseSpace(countryCodes: rented, rentedOutM2: read.rentedOutM2 ?? [:]) }
         } catch {
-            unavailable = true
+            problem = Self.problem(error)
         }
     }
 
     func loadBoard(country: String, service: SupabaseOnlineService) async {
         do {
             board = try await service.warehouseSpaceBoard(country: country)
-            unavailable = false
+            problem = nil
         } catch {
-            unavailable = true
+            problem = Self.problem(error)
+        }
+    }
+
+    static func problem(_ error: Error) -> ServerFeatureProblem {
+        switch error {
+        case OnlineError.notSignedIn: return .signIn
+        case OnlineError.notAvailable: return .missing
+        default: return .failed
         }
     }
 

@@ -12,6 +12,10 @@ enum SupplierSort: Hashable, CaseIterable {
         case .closest: return "Closest"
         }
     }
+
+    static func offered(isService: Bool) -> [SupplierSort] {
+        isService ? allCases.filter { $0 != .closest } : allCases
+    }
 }
 
 struct SupplierRowModel: Equatable, Identifiable {
@@ -30,6 +34,7 @@ struct SupplierRowModel: Equatable, Identifiable {
     var deliveryDays: Int
     var comparison: String?
     var place: String? = nil
+    var character: String? = nil
     var metres: Int? = nil
 }
 
@@ -62,6 +67,16 @@ enum SupplierListModel {
             else if c.coverage < 1 { seller = (seller ?? "") + ", covers \(Figures.percent(c.coverage, decimals: 0))" }
         }
         return [seller, stock].compactMap { $0 }.joined(separator: " \u{00B7} ")
+    }
+
+    static func contractLine(_ c: SupplierContractRow, weekly: String) -> String {
+        if c.isOwn { return "Your own production supplies this" }
+        if c.isService { return "\(c.sellerName) helps about \(c.amountText) a week, about \(weekly) a week, paid as you use it" }
+        return "\(c.sellerName) supplies \(c.amountText) a week, \(weekly) a week, paid when ordered"
+    }
+
+    static func cheaperLine(_ seller: String, amount: String) -> String {
+        "\(seller) would cost \(amount) less a week than the supplier you use."
     }
 
     static func perUnit(_ unit: String) -> String {
@@ -150,7 +165,8 @@ enum SupplierListModel {
             return SupplierRowModel(id: o.sellerID, name: o.sellerName, tag: tag(o.source), priceText: priceText(o, cur), stars: stars(quality: o.quality),
                                     isCurrent: isCurrent, noticeWeeksLeft: isCurrent ? current?.noticeWeeksLeft : nil, isFull: o.isFull, source: o.source,
                                     companyID: o.companyID, isService: o.isService, reliability: o.reliability, deliveryDays: o.deliveryDays,
-                                    comparison: comparison(o.priceAfterGroup, average: average), place: places[o.sellerID], metres: metres[o.sellerID])
+                                    comparison: comparison(o.priceAfterGroup, average: average), place: places[o.sellerID],
+                                    character: o.character.isEmpty ? nil : o.character, metres: metres[o.sellerID])
         }
     }
 
