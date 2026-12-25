@@ -34,6 +34,12 @@ public enum LogoCatalogue {
 
     public static func logo(_ id: String) -> Logo? { all.first { $0.id == id } }
 
+    static let fitted: [String: String] = [
+        "venue": "leaf", "retail": "square", "svc": "ring", "logi": "anchor", "project": "triangle", "energy": "spark", "club": "wave", "prod": "square",
+    ]
+
+    public static func fitting(family: String) -> String { fitted[family] ?? "mark" }
+
     public static func isUnlocked(_ l: Logo, level: Int, ladderOn: Bool, owned: Set<String>, perks: Set<String> = []) -> Bool {
         switch l.source {
         case .free: return true

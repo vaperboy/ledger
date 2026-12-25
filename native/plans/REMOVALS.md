@@ -390,3 +390,14 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - 25 Dec 2026, owner (D114): "Colors can be removed fully I think unless you can figure out a way to make them sexy even with custom colors." The Colour tab of the company look editor and its flat colour choices are removed; a company's colours come from the banner or backdrop it wears. All colours were free, so nothing bought is lost; a company that had picked a colour keeps its banner and takes that banner's colours.
 - 25 Dec 2026, owner (D114): "when doing reallistic logos they don't need to be company specific since they are mostly unlockables and purchasable." The symbol-in-a-rounded-square marks (one per kind of business) are no longer offered as logo choices; the drawn logo pictures are the logos, and a company that wore a symbol mark gets a free drawn logo in its place. The symbols themselves stay where they mark a kind of business in lists and on the map.
 - 25 Dec 2026, owner (D114): "old unused code needs to be deleted." Code that nothing calls and that is no feature may be deleted, each item checked by a second reader first.
+- `native/App/Ledger/Features/Wardrobe/CompanyLookStudio.swift`: owner, 25 Dec 2026 (D115, Company look approved to be built as drawn; D114). Replaced by CompanyLookPage.swift, CompanyLookPages.swift and CompanyLookModel.swift.
+- `native/App/Ledger/Features/Wardrobe/WardrobeBusinessPart.swift`: same approval and replacement.
+- `native/App/Ledger/Features/Wardrobe/WardrobeYouPart.swift`: owner, 25 Dec 2026 (D115, My look approved to be built as drawn). Replaced by WardrobeView.swift (My look) and MyLookPages.swift.
+- `test testCompanyColoursAndBadgeAreKeptPerCompany`: D114, colours come from the banner. Now testACompanysColoursComeFromTheBannerItWears and testEveryCompanyWearsADrawnLogo.
+- `test testPickingAColourKeepsTheLogoAndASymbolReplacesIt`: D114. Now testEveryCompanyTileIsADrawnLogo and testTheColoursComeFromTheBanner.
+- `test testTheLogosComeBeforeTheSymbols`: D114, no symbols any more. Now testEveryCompanyTileIsADrawnLogo.
+- `test testEveryColourTileIsTheCompanysPaintingUnderThatColour`: D114. Now testTheColoursComeFromTheBanner.
+- `test testNoBannerShowsThePictureTheCompanyReallyWears`: D115 rebuild. Now testNoBannerStaysAChoiceAndBuyableBannersShowTheirPrice.
+- `test testEveryLookPartKeepsItsIdentifierAndPageTitle`: D114 and D115. Now testCompanyLookHasThreePartsAndNoColourPart.
+- `test testEditorPreviewStaysSmallEnoughForTheRows`: D115, the fixed preview editor is replaced by scrolling pages.
+- `test testTheWardrobeHoldsTheChosenCompanyAndTabs`: D115 rebuild. Now testTheWardrobeAsksForThePageThatHoldsTheThing.

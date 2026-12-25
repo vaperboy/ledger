@@ -56,7 +56,7 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
     public var anim: String = ""
     public var use: Use?
 
-    public enum Use: String, Sendable { case profile, company }
+    public enum Use: String, Sendable { case profile, company, both }
 
     static func parseUse(_ kind: Kind, _ raw: String) -> Use? {
         kind == .backdrop ? (Use(rawValue: raw) ?? .profile) : nil
@@ -66,6 +66,7 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
         switch use {
         case .profile: return "Profile backdrop"
         case .company: return "Company backdrop"
+        case .both: return kind.label
         case nil: return kind.label
         }
     }
