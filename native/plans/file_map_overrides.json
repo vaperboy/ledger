@@ -171,7 +171,9 @@
     "0361_late_game_app_reads.sql",
     "0340_city_street_votes.sql",
     "0345_city_service_deals.sql",
-    "0350_together_app_reads.sql"
+    "0350_together_app_reads.sql",
+    "0351_together_bargain_age.sql",
+    "0352_together_social_pushes.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -180,7 +182,9 @@
     "together.sql",
     "late_game_pushes.sql",
     "late_game_app_reads.sql",
-    "together_reads.sql"
+    "together_reads.sql",
+    "together_bargain_age.sql",
+    "together_social_pushes.sql"
    ],
    "engine": [
     "LateGame"
