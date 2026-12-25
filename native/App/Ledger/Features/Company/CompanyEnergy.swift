@@ -225,10 +225,7 @@ private struct PlantPicture: View {
     let tradeID: String
 
     var body: some View {
-        MBArt(.file("trade." + tradeID), contentMode: .fit)
-            .frame(maxWidth: .infinity)
-            .frame(height: 210)
-            .accessibilityHidden(true)
+        CompanyTradeScene(tradeID: tradeID, fallback: .file("trade." + tradeID), height: 250)
     }
 }
 
@@ -425,7 +422,7 @@ struct CompanyEnergy: View {
 
     private func plantFacts(_ s: PlantPageSummary, _ cur: Currency) -> [PlantFact] {
         var out: [PlantFact] = [
-            PlantFact(value: "\(Int(saturating: s.plant.outputMWh.rounded()).formatted()) MWh", label: "made last week"),
+            PlantFact(value: "\(Int(saturating: s.plant.outputMWh.rounded()).formatted()) MWh", label: "made, last 7 days"),
             PlantFact(value: cur.amount(s.plant.averagePrice), label: "per MWh"),
         ]
         if let profit = s.weekProfit { out.append(PlantFact(value: cur.change(profit, compact: true), label: "last 7 days")) }
@@ -493,7 +490,7 @@ struct CompanyEnergy: View {
             }
             PlantFacts(facts: [
                 PlantFact(value: cur.amount(s.barrelPrice), label: "a barrel today"),
-                PlantFact(value: Int(saturating: s.barrelsLastWeek.rounded()).formatted(), label: "barrels last week"),
+                PlantFact(value: Int(saturating: s.barrelsLastWeek.rounded()).formatted(), label: "barrels, last 7 days"),
                 PlantFact(value: Figures.percent(s.profitTax, decimals: 0), label: "goes to tax"),
             ])
             VStack(spacing: 0) {

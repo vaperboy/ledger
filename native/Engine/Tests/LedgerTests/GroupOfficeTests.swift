@@ -84,4 +84,42 @@ final class GroupOfficeTests: XCTestCase {
         XCTAssertNil(Headquarters.ownSite(loaded))
         XCTAssertTrue(Ledger.gaps(loaded).isEmpty, "\(Ledger.gaps(loaded))")
     }
+
+    func testAnOwnedOfficeEndsTheRentAndADismissedDirectorIsNoLongerPaid() throws {
+        var e = try group(12)
+        XCTAssertEqual(e.rentOffice(tier: "small"), .ok)
+        appoint(&e, "acc", skill: 50)
+        func monthly() -> Double {
+            var paid = 0.0
+            e.update { s, d, _ in
+                let cash = s.cash
+                Headquarters.monthly(&s, data: d)
+                paid = cash - s.cash
+            }
+            return paid
+        }
+        let rent = try XCTUnwrap(e.groupOffice().office).rentMonthly
+        XCTAssertGreaterThan(rent, 0)
+        XCTAssertEqual(monthly(), rent * 1.02 + 5_000 * 1.14, accuracy: 1)
+        let ref = BuildTestSupport.addBuilding(&e, kind: .office)
+        XCTAssertEqual(e.useOwnOffice(buildingID: ref.id), .ok)
+        XCTAssertEqual(e.groupOffice().office?.rentMonthly, 0)
+        XCTAssertEqual(monthly(), 5_000 * 1.14, accuracy: 1)
+        let director = try XCTUnwrap(seat(e, "acc").holderID)
+        XCTAssertTrue(e.letDirectorGo(personID: director))
+        XCTAssertFalse(e.letDirectorGo(personID: director))
+        XCTAssertNil(try seat(e, "acc").holderID)
+        XCTAssertEqual(monthly(), 0, accuracy: 1)
+    }
+
+    func testAnOwnedOfficeWithTooFewDesksIsRefused() throws {
+        var e = try group(3)
+        XCTAssertEqual(e.rentOffice(tier: "small"), .ok)
+        let ref = BuildTestSupport.addBuilding(&e, kind: .office)
+        let building = try XCTUnwrap(e.state.building(ref))
+        let desks = try XCTUnwrap(GroupOfficeRules.tier(forDesks: GroupOfficeRules.desks(of: building), data: e.data)).desks
+        for n in 0...desks { appoint(&e, "extra\(n)", skill: 50) }
+        XCTAssertEqual(e.useOwnOffice(buildingID: ref.id), .desks)
+        XCTAssertNil(Headquarters.ownSite(e.state))
+    }
 }

@@ -177,7 +177,7 @@ struct WorkerProfileSummary: ScreenSummary {
         r.skillText = skillText(p.skillStars)
         r.skillWord = StaffProfile.band(p.performance)
         r.hours = Int(saturating: (p.lastWeekHours ?? p.hoursPerWeek).rounded())
-        r.hoursLabel = p.lastWeekHours == nil ? "a week" : "last week"
+        r.hoursLabel = p.lastWeekHours == nil ? "a week" : "last 7 days"
         r.contractLine = contractLine(type: p.contract?.typeLabel ?? "Permanent", warnings: s?.warnings ?? 0)
         r.duties = [Duty(id: nil, name: "No extra duty", effect: "")] + roles.filter { !$0.isCore }.map { Duty(id: $0.id, name: $0.name, effect: $0.effect) }
         r.contractRows = contractRows(p, s)

@@ -41,6 +41,7 @@ extension FilmTests {
     func testF8cD3_Prices() {
         launch(["-ui-slow", "4", "-ui-open", "app:market"])
         hold(1.5)
+        app.buttons["market-tab-Exchange"].tap()
         app.buttons["market-tab-Prices"].tap()
         hold(4)
     }
@@ -48,6 +49,7 @@ extension FilmTests {
     func testF8cD4_Players() {
         launch(["-ui-slow", "4", "-ui-open", "app:market"])
         hold(1.5)
+        app.buttons["market-tab-Exchange"].tap()
         app.buttons["market-tab-Players"].tap()
         hold(4)
     }

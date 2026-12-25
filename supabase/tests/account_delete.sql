@@ -79,6 +79,8 @@ begin
   insert into auth.users (id, aud, role) values (g, 'authenticated', 'authenticated');
   perform pg_temp.as_user(g);
   if jsonb_array_length(public.account_deletion_preview() -> 'items') <> 0 then raise exception 'a guest has things to settle'; end if;
+  insert into public.apple_tokens (user_id, refresh_token) values (g, 'kept-for-apple');
   perform public.delete_my_account();
   if exists (select 1 from auth.users where id = g) then raise exception 'the guest account is still there'; end if;
+  if not exists (select 1 from public.apple_revocations where refresh_token = 'kept-for-apple') then raise exception 'the unrevoked Apple token was lost'; end if;
 end $$;

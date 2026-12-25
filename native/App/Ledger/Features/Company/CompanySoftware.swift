@@ -126,7 +126,7 @@ struct CompanySoftwareSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBPictureBand(art: TradeArt.hero(tradeID: company.type, premisesKind: "office", squareMetres: 120, companyID: company.id), kind: "", height: 220)
+            CompanyPageArt(height: 220) { MBArt(TradeArt.hero(tradeID: company.type, premisesKind: "office", squareMetres: 120, companyID: company.id)) }
             if let p = engine.softwareProduct(companyID: company.id) {
                 product(company, p)
             } else if SoftwareProducts.canBuild(company) {
@@ -238,7 +238,7 @@ struct CompanySoftwareSection: View {
                   trailing: { Text(cur.compact(p.spent)).mbText(.rowFigure, color: MB.ink) })
             MBFigureGrid(items: [
                 MBFigureItem(label: p.phase == .beta ? "Want to try it" : "Customers", value: "\(p.customers)"),
-                MBFigureItem(label: "Sales last week", value: cur.compact(p.weeklyRevenue)),
+                MBFigureItem(label: "Sales, last 7 days", value: cur.compact(p.weeklyRevenue)),
                 MBFigureItem(label: "Team a month", value: cur.compact(Double(p.coders) * coder)),
             ])
             .mbCard()

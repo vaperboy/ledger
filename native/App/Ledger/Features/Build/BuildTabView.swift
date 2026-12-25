@@ -187,6 +187,10 @@ struct CityBuildPage: View {
         summary.places.filter { $0.cityID == city && ($0.rentedByCity || $0.id == focus) }
     }
 
+    private var held: Int {
+        store.cityMapSummary(store.cityKey(summary.city(cityID).id))?.read?.places.filter { $0.status == .mine }.count ?? 0
+    }
+
     private var panel: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             let shown: [OfferedPlace] = marked(summary.city(cityID).id)
@@ -197,10 +201,12 @@ struct CityBuildPage: View {
                     .buttonStyle(BuildButtonStyle(kind: .outline))
                     .accessibilityIdentifier("build-city-rentals")
             }
-            if summary.isEmpty {
+            if !summary.isEmpty {
+                worth
+            } else if held == 0 {
                 empty
             } else {
-                worth
+                BuildNote(text: held == 1 ? "You rent 1 place here." : "You rent \(held) places here.")
             }
             actions
             LateGameMapRow { (p: LatePage) in latePage = p }

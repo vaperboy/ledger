@@ -28,6 +28,18 @@ final class CompanyScreensTests: XCTestCase {
         XCTAssertEqual(buy.personalLeft, max(0, buy.available - buy.registrationAndCapital - buy.intoCompany), accuracy: 0.5)
     }
 
+    func testFirstCompanyWarningsUsePlainWords() throws {
+        let e = try game()
+        let city = e.state.player.cityID
+        for id in ["cafe", "cons"] {
+            let plan = try XCTUnwrap(e.newCompanyPlan(tradeID: id, cityID: city, size: 1))
+            XCTAssertFalse(plan.risks.isEmpty)
+            for word in ["Share capital", "limited company", "taxed"] {
+                XCTAssertFalse(plan.risks.contains { $0.contains(word) }, "\(id): \(word)")
+            }
+        }
+    }
+
     func testPlanForHomeAndNoPremisesTrades() throws {
         let e = try game()
         let city = e.state.player.cityID

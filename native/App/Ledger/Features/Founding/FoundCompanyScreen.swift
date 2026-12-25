@@ -328,6 +328,8 @@ struct FoundCompanyScreen: View {
         return summary?.placeBlocks == true ? summary?.placeRefusal : nil
     }
 
+    var picksPlace: Bool { summary?.plan?.premisesKind == .place }
+
     var selectedChoice: TradeChoice? {
         summary?.trades.first { $0.id == draft.tradeID && $0.choosable }
     }
@@ -366,7 +368,7 @@ struct FoundCompanyScreen: View {
                 .coachAnchor(.foundContinue, enabled: selectedChoice != nil)
                 .accessibilityIdentifier("new-company-start")
         case .place:
-            nextButton("Take this place", .look, blocked: summary?.plan == nil || (summary?.placeBlocks == true))
+            nextButton(picksPlace ? "Take this place" : "Next", .look, blocked: summary?.plan == nil || blockedReason != nil)
         case .look:
             nextButton("Next, get ready to open", .ready, blocked: false)
         case .ready:
@@ -384,7 +386,7 @@ struct FoundCompanyScreen: View {
         Button(title) { go(next) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .disabled(blocked)
-            .coachAnchor(next == .look ? CoachStop.foundPlace : next == .ready ? CoachStop.foundLook : CoachStop.foundReady)
+            .coachAnchor(next == .look ? (picksPlace ? CoachStop.foundPlace : CoachStop.foundWork) : next == .ready ? CoachStop.foundLook : CoachStop.foundReady)
             .accessibilityIdentifier("new-company-review")
     }
 

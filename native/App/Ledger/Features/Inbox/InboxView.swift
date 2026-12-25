@@ -160,9 +160,12 @@ struct InboxView: View {
     private var inbox: some View {
         ScrollViewReader { (proxy: ScrollViewProxy) in
             MBScroll {
-                offersRow
-                CityInboxSection()
-                if let s = summary { list(s) }
+                if let s = summary {
+                    list(s)
+                } else {
+                    offersRow
+                    CityInboxSection()
+                }
             }
             .onChange(of: scrollTarget) { _, id in
                 guard let id else { return }
@@ -192,7 +195,10 @@ struct InboxView: View {
                   onOpen: { (r: InboxRowSummary) in show(r) },
                   onAnswer: { (r: InboxRowSummary, a: InboxAnswer) in answer(r, a) },
                   onGroup: { (k: String) in groupKey = k },
-                  onMore: { limit += Self.page })
+                  onMore: { limit += Self.page }) {
+            offersRow
+            CityInboxSection()
+        }
     }
 
     private func toggleSearch() {

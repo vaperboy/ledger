@@ -219,7 +219,7 @@ final class LateGameBalanceTests: XCTestCase {
         XCTAssertFalse(MuseumRules.canOpen(hasGallery: false, pieces: 9))
         XCTAssertTrue(MuseumRules.canOpen(hasGallery: true, pieces: 3))
         XCTAssertEqual(MuseumRules.themes(kinds: ["art", "art", "car", "art", "car"]), ["art"])
-        XCTAssertFalse(e.openMuseum("b1"))
+        XCTAssertFalse(e.setMuseumHome("b1"))
     }
 }
 
