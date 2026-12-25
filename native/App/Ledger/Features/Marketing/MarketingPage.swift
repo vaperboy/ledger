@@ -56,8 +56,8 @@ struct MarketingPage: View {
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .padding(.bottom, MB.Space.xl)
             }
-            .mbScreen(title: "Marketing", subtitle: m.companyName)
             .safeAreaInset(edge: .bottom, spacing: 0) { bar(m) }
+            .mbScreen(title: "Marketing", subtitle: m.companyName)
             .mbConfirm($pending)
             .modifier(CompanyColours(companyID: companyID))
         } else {
@@ -81,16 +81,19 @@ struct MarketingPage: View {
             CampaignRunning(campaign: c, week: m.week, currency: m.currency,
                             channels: m.running.filter { c.channels.contains($0.id) }.map(\.name),
                             onExtend: { extend(c, m) }, onStop: { stop(c) })
+                .coachAnchor(.marketingRunning)
             others(m.running.filter { !c.channels.contains($0.id) }, m)
         } else if !m.running.isEmpty {
             others(m.running, m)
+                .coachAnchor(.marketingRunning)
         } else {
             if let c = m.campaign, !asking {
-                CampaignResult(campaign: c, week: m.week, currency: m.currency, companyName: m.companyName, art: m.art, onRate: { stars in rate(stars) }) {
+                CampaignResult(campaign: c, week: m.week, currency: m.currency, companyName: m.companyName, art: m.art, onRate: { stars in rate(stars, c) }) {
                     goal = c.goal
                     crowd = c.crowd
                     asking = true
                 }
+                .coachAnchor(.marketingRunning)
             } else {
                 brief(m)
             }
@@ -112,6 +115,7 @@ struct MarketingPage: View {
             VStack(spacing: MB.Space.xs) {
                 Button("Go with this one") { choose(o, m) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .coachAnchor(.marketingChoose)
                     .accessibilityIdentifier("marketing-offer-\(o.id)")
                 Button("Change what you asked for") { MBHaptics.play(.tick); self.offers = nil; asking = true }
                     .buttonStyle(MBQuietButtonStyle(role: .cancel))
@@ -125,6 +129,7 @@ struct MarketingPage: View {
             Button("Ask agencies for ideas") { ask(budgets[min(budgetStep, max(0, budgets.count - 1))]) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(budgets.isEmpty)
+                .coachAnchor(.marketingAsk, enabled: !budgets.isEmpty)
                 .accessibilityIdentifier("marketing-ask")
                 .padding(.horizontal, MB.Space.page)
                 .padding(.vertical, MB.Space.s)
@@ -333,7 +338,31 @@ struct MarketingPage: View {
         }
     }
 
-    private func rate(_ stars: Int) {
+    private func rate(_ stars: Int, _ c: Agencies.Campaign) {
+        guard let order: String = c.orderID else { keepRating(stars); return }
+        Task {
+            guard await reachedAgency(order, stars) else {
+                MBHaptics.play(.refuse)
+                store.show("The rating did not reach the agency. Try again.", tone: "warn")
+                return
+            }
+            keepRating(stars)
+        }
+    }
+
+    private func reachedAgency(_ order: String, _ stars: Int) async -> Bool {
+        guard let service = ServerWorldStore.shared.service else { return false }
+        do {
+            try await service.rateAgency(orderID: order, stars: stars)
+            return true
+        } catch OnlineError.rejected {
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private func keepRating(_ stars: Int) {
         let id: Int = companyID
         if store.act({ (e: inout GameEngine) -> Bool in e.rateCampaign(companyID: id, stars: stars) }) == true { store.saved("agency rated") }
     }

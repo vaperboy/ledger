@@ -40,7 +40,6 @@ struct LateGameMapRow: View {
 struct LateGameMapRoutes: ViewModifier {
     var key: CityKey
     @Binding var page: LatePage?
-    var show: (String) -> Void
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
 
@@ -49,8 +48,6 @@ struct LateGameMapRoutes: ViewModifier {
             .overlay(alignment: .bottom) {
                 if let kind = LandmarkShelf.shared.tapped, let row = LandmarkShelf.shared.rows[key.text]?.first(where: { $0.kind == kind }) {
                     LandmarkSiteCard(key: key, row: row, open: { (p: LatePage) in page = p })
-                } else {
-                    NewPlayerHeadStart(key: key, show: show)
                 }
             }
             .task(id: key) {
@@ -114,10 +111,21 @@ struct LandmarkSiteCard: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            details
+            ScrollView { details }
+        }
+        .mbCard()
+        .padding(MB.Space.page)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("landmark-card")
+    }
+
+    private var details: some View {
         let finished: Bool = row.status == "open"
         let needed: Double = row.materialNeeded ?? 0
         let supplied: Double = row.materialSupplied ?? 0
-        VStack(alignment: .leading, spacing: MB.Space.s) {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(finished ? "\(EventWords.cityName(key, store: store)) \(LandmarkWords.title(row.kind))" : "\(LandmarkWords.title(row.kind)), stage \(row.stagesDone + 1) of \(row.stages)").mbText(.name)
@@ -171,10 +179,6 @@ struct LandmarkSiteCard: View {
             }
         }
         .padding(MB.Space.page)
-        .mbCard()
-        .padding(MB.Space.page)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("landmark-card")
     }
 }
 

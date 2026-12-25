@@ -16,7 +16,7 @@ struct CityKey: Hashable, Sendable {
 @MainActor @Observable final class CityShared {
     static let shared = CityShared()
 
-    struct Town: Equatable {
+    struct Town: Equatable, Sendable {
         var browse: CityBrowseRead
         var records: CityRecordsRead?
     }
@@ -158,9 +158,26 @@ extension GameStore {
 
     func cityMapSummary(_ key: CityKey, live: Bool = true) -> CityMapSummary? {
         let town: CityShared.Town? = CityShared.shared.town(key)
-        return summary("city.map.\(key.text).\(CityShared.shared.revision)", live: live) { (e: GameEngine) -> CityMapSummary in
+        return summary("city.map.\(key.text)", stamp: "\(CityShared.shared.revision)", live: live) { (e: GameEngine) -> CityMapSummary in
             CityMapSummary.make(e, key: key, town: town)
         }
+    }
+
+    func cityMapShown(_ key: CityKey, live: Bool) -> CityMapSummary? {
+        let town: CityShared.Town? = CityShared.shared.town(key)
+        return refreshedSummary("city.map.\(key.text)", stamp: "\(CityShared.shared.revision)", live: live) { (e: GameEngine) -> CityMapSummary in
+            CityMapSummary.make(e, key: key, town: town)
+        }
+    }
+
+    func prepareMapScreens() {
+        guard let e = engine else { return }
+        let towns: [String: CityTownState] = CityShared.shared.states
+        let stamp: String = "\(CityShared.shared.revision)"
+        prepare("build.root", stamp: stamp) { (held: GameEngine) -> BuildRootSummary in BuildRootSummary.make(held, towns: towns) }
+        let key: CityKey = cityKey(e.state.player.cityID)
+        let town: CityShared.Town? = CityShared.shared.town(key)
+        prepare("city.map.\(key.text)", stamp: stamp) { (held: GameEngine) -> CityMapSummary in CityMapSummary.make(held, key: key, town: town) }
     }
 
     func citySceneJob(_ key: CityKey, summary held: CityMapSummary, filter: CityMapFilter, need: CityPlaceNeed?, hour: Int, layer: CityLayer? = nil) -> CitySceneJob? {

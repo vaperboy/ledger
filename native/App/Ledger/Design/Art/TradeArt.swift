@@ -14,6 +14,7 @@ enum TradeArt {
 
     static func hero(tradeID: String, premisesKind: String?, squareMetres: Double, companyID: Int) -> MBArtKey {
         if let cell = cellOverrides[tradeID] { return .cell(sheet: "items", cell: cell) }
+        if tradeID == "theatre" { return .file("trade.theatre") }
         if let rule = ruleOverrides[tradeID] {
             return premises(kind: rule.kind, squareMetres: rule.squareMetres ?? squareMetres, variant: companyID % 3)
         }

@@ -61,6 +61,13 @@ enum StoreTimer {
         return "\(max(1, m))m"
     }
 
+    static func long(_ seconds: Double) -> String {
+        let m: Int = max(0, Int(seconds / 60))
+        if m >= 1_440 { return "\(m / 1_440) d \((m % 1_440) / 60) h" }
+        if m >= 60 { return "\(m / 60) h \(m % 60) min" }
+        return "\(max(1, m)) min"
+    }
+
     static var nextServerDay: Date {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC") ?? .current

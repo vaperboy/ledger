@@ -77,6 +77,30 @@ struct CompanyPageArt<Art: View>: View {
     }
 }
 
+struct CompanyTradeScene: View {
+    var tradeID: String
+    var fallback: MBArtKey
+    var height: CGFloat = 240
+    @State private var image: CGImage?
+
+    var body: some View {
+        CompanyPageArt(height: height) {
+            if let image {
+                Image(decorative: image, scale: 1).resizable().scaledToFit()
+            } else {
+                MBArt(fallback, contentMode: .fit)
+            }
+        }
+        .task(id: tradeID) {
+            guard let art = PremisesArt.scene(trade: tradeID) else {
+                image = nil
+                return
+            }
+            image = await Task.detached { SpriteShelf.shared.image(art, pixels: 1200) }.value
+        }
+    }
+}
+
 struct CompanyColours: ViewModifier {
     @Environment(GameStore.self) private var store
     let companyID: Int

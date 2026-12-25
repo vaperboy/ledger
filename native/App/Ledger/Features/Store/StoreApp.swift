@@ -176,15 +176,16 @@ struct StoreApp: View {
                 LazyVStack(spacing: 0) {
                     front.id(StoreRow.top)
                     StoreLookShelf(part: .cards, tryOn: preview).id(StoreRow.looks)
-                    matchingShelf(sets)
+                    StoreLookShelf(part: .backdrops, tryOn: preview).padding(.bottom, MB.Space.page).id(StoreRow.backdrops)
                     todayShelf
+                    StoreGoldShelf().id(StoreRow.gold)
+                    StorePassShelf(offer: summary.offer, openPass: { store.openGoals(tab: .pass) }).id(StoreRow.pass)
+                    matchingShelf(sets)
                     outfitShelves(sets).id(StoreRow.outfits)
-                    backdropShelves(sets).id(StoreRow.backdrops)
+                    backdropShelves(sets)
                     collectionShelves
                     boxShelves.id(StoreRow.boxes)
-                    StoreGoldShelf().id(StoreRow.gold)
                     moneyShelf.id(StoreRow.money)
-                    StorePassShelf(offer: summary.offer, openPass: { store.openGoals(tab: .pass) }).id(StoreRow.pass)
                     planShelves.id(StoreRow.plans)
                     endShelf
                 }
@@ -216,7 +217,9 @@ struct StoreApp: View {
 
     private var todayShelf: some View {
         StoreTodayShelf(deals: session.deals, ends: session.dealsEnd, ask: ask)
-            .storeScene(top: MBStoreTone.dealTop, ray: MBStoreTone.dealRay, empty: session.deals.isEmpty)
+            .padding(.horizontal, MB.Space.page)
+            .padding(.vertical, session.deals.isEmpty ? 0 : MB.Space.page)
+            .frame(maxWidth: .infinity)
             .id(StoreRow.deals)
     }
 
@@ -245,12 +248,9 @@ struct StoreApp: View {
     }
 
     private func backdropShelves(_ sets: [ItemBundle]) -> some View {
-        VStack(spacing: MB.Space.l) {
-            StoreLookShelf(part: .backdrops, tryOn: preview)
-                .padding(.horizontal, -MB.Space.page)
-            StoreBundleShelf(title: "Backdrop sets", starter: nil, sets: sets.filter { $0.kind == .backdrop }, bundles: [], ask: ask, open: { (o: StorePageOffer) in offer = o })
-        }
-        .storeScene(top: MBStoreTone.backdropTop, ray: MBStoreTone.backdropRay)
+        let grounds: [ItemBundle] = sets.filter { $0.kind == .backdrop }
+        return StoreBundleShelf(title: "Backdrop sets", starter: nil, sets: grounds, bundles: [], ask: ask, open: { (o: StorePageOffer) in offer = o })
+            .storeScene(top: MBStoreTone.backdropTop, ray: MBStoreTone.backdropRay, empty: grounds.isEmpty)
     }
 
     private var boxShelves: some View {

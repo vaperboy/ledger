@@ -2,7 +2,7 @@ import SwiftUI
 import Simulation
 
 enum StoreAisle: String, CaseIterable, Identifiable {
-    case cards, outfits, backdrops, boxes, gold, season, plans
+    case cards, backdrops, gold, season, outfits, boxes, plans
 
     var id: String { rawValue }
     var title: String { rawValue.capitalized }

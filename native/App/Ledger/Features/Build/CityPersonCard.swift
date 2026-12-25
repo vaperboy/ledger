@@ -63,7 +63,7 @@ struct CityPersonSummary: ScreenSummary {
             out.work = "Works at \(address)"
             let parts: [String] = place.split(separator: ".").map(String.init)
             if parts.count > 2, let read = e.cityMap(cityID: parts[1], countryCode: parts[0]),
-               let distance = read.neighbourhood().distance(day.person.homeID, place) {
+               let distance = read.neighbourhood().metres(day.person.homeID, place) {
                 let walks: Bool = distance <= PeopleTuning.bundled.staff.walkLimit
                 out.workNote = "\(CityStaffHomes.minutes(distance: distance)) minutes " + (walks ? "on foot" : "away")
             }
@@ -78,7 +78,7 @@ struct CityPersonCard: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        let held: CityPersonSummary? = store.summary("city.person.\(personID).\(CityShared.shared.revision)") { (e: GameEngine) -> CityPersonSummary in
+        let held: CityPersonSummary? = store.summary("city.person.\(personID)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> CityPersonSummary in
             CityPersonSummary.make(e, personID: personID)
         }
         if let held, let person = held.person {

@@ -435,7 +435,7 @@ struct MuseumVisitPage: View {
                 MBRow(title: n.author ?? "A player", subtitle: n.body)
                 MBHairline()
             }
-            HStack(spacing: MB.Space.s) {
+            WrapRow(spacing: MB.Space.s) {
                 ForEach(Self.lines, id: \.self) { (text: String) in
                     BuildChip(title: text, selected: line == text, identifier: "museum-line-\(text)") { line = text }
                 }

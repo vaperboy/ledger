@@ -110,6 +110,12 @@ final class SpriteShelf: @unchecked Sendable {
         return bake(art, share: min(1, Double(bucket) / longest)).map { keep($0, in: pictures, key: key) }
     }
 
+    func held(_ art: ArtShape, pixels: Int) -> CGImage? {
+        let size: Int = Self.bucket(pixels)
+        let key: String = art.wear > 0 ? "\(art.name)|wear\(art.wear)|\(size)" : "\(art.name)|\(size)"
+        return pictures.object(forKey: key as NSString)?.image
+    }
+
     private func worn(_ image: CGImage, by amount: Double) -> CGImage? {
         let box = CGRect(x: 0, y: 0, width: image.width, height: image.height)
         guard let context = Self.canvas(width: Double(image.width), height: Double(image.height)) else { return nil }

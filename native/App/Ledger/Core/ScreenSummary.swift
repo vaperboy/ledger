@@ -4,12 +4,41 @@ import Simulation
 protocol ScreenSummary: Equatable, Sendable {}
 
 extension GameStore {
-    func summary<S: ScreenSummary>(_ key: String, live: Bool = true, _ build: (GameEngine) -> S) -> S? {
+    func summary<S: ScreenSummary>(_ key: String, stamp: String = "", live: Bool = true, _ build: (GameEngine) -> S) -> S? {
         if !live, let raw = keptSummaries[key], let held = raw as? S { return held }
-        let made: S? = memo("summary." + key, build)
-        if let made { keptSummaries[key] = made }
+        let made: S? = memo("summary.\(key).\(stamp)", build)
+        if let made { keep(made, key: key, stamp: stamp) }
         return made
     }
+
+    func refreshedSummary<S: ScreenSummary>(_ key: String, stamp: String = "", live: Bool = true, _ build: @escaping @Sendable (GameEngine) -> S) -> S? {
+        _ = preparedSummaries
+        guard let raw = keptSummaries[key], let held = raw as? S else { return summary(key, stamp: stamp, live: live, build) }
+        if live { prepare(key, stamp: stamp, build) }
+        return held
+    }
+
+    func prepare<S: ScreenSummary>(_ key: String, stamp: String = "", _ build: @escaping @Sendable (GameEngine) -> S) {
+        guard let e = engine else { return }
+        let wanted: String = "\(revision).\(stamp)"
+        guard keptStamps[key] != wanted, preparing[key] != wanted else { return }
+        preparing[key] = wanted
+        Task { @MainActor [weak self] in
+            let made: S = await Task.detached(priority: .userInitiated) { build(e) }.value
+            guard let self, self.preparing[key] == wanted else { return }
+            self.keep(made, key: key, stamp: stamp)
+            if wanted == "\(self.revision).\(stamp)" { self.seedMemo("summary.\(key).\(stamp)", made) }
+            self.preparedSummaries &+= 1
+        }
+    }
+
+    private func keep<S: ScreenSummary>(_ made: S, key: String, stamp: String) {
+        keptSummaries[key] = made
+        keptStamps[key] = "\(revision).\(stamp)"
+        preparing[key] = nil
+    }
+
+    var keptSummaryCount: Int { keptSummaries.count }
 }
 
 extension Optional: ScreenSummary where Wrapped: ScreenSummary {}

@@ -54,6 +54,8 @@ public struct CityServiceInbox: Codable, Equatable, Sendable {
     public var sent: [CityServiceOffer]
     public var muted: [CityServiceMute]
     public var authority: [String: Int]
+    public var lapsed: [CityServiceJob]?
+    public var now: Double?
 
     public var waiting: Int { jobs.filter { $0.stage == "waiting" }.count + toAnswer.filter { $0.status == "open" }.count }
 

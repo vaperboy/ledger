@@ -11,6 +11,7 @@ enum HomeFlipStage: String {
         return .worn
     }
 
+    var pictureSuffix: String? { self == .worn ? "worn" : (self == .working ? "work" : nil) }
     var saturation: Double { self == .worn ? 0.25 : (self == .working ? 0.6 : 1) }
     var brightness: Double { self == .worn ? -0.08 : 0 }
 }
@@ -21,9 +22,10 @@ struct HomeFlipPhoto: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            HomePhoto(source: HomePictures.photo(design: design), ratio: 1.6, fills: true)
-                .saturation(stage.saturation)
-                .brightness(stage.brightness)
+            let own: ArtSource? = HomePictures.photo(design: design, stage: stage.pictureSuffix)
+            HomePhoto(source: own ?? HomePictures.photo(design: design), ratio: 1.6, fills: true)
+                .saturation(own == nil ? stage.saturation : 1)
+                .brightness(own == nil ? stage.brightness : 0)
             Text(stage.rawValue).mbText(.caption, color: MB.inkSoft)
         }
         .accessibilityElement(children: .ignore)
