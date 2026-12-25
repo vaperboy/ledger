@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 79 (tabs 6, phone apps 11, systems 59, screens 3).
 - Features with no files: 2.
-- Files read: app 982, engine 1027, tours 78, migrations 251, server functions 12, SQL tests 162.
+- Files read: app 982, engine 1027, tours 78, migrations 252, server functions 12, SQL tests 163.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
-- Orphans (match no feature and no shared group): 0.
+- Orphans (match no feature and no shared group): 2.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -803,7 +803,12 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-- None.
+
+**Server migrations (1)**
+- `S:./`: 0433_company_hidden_debt.sql
+
+**Server SQL tests (1)**
+- `supabase/tests/./`: company_hidden_debt.sql
 
 ## Duplicates and dead code
 
