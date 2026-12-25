@@ -33,10 +33,10 @@ public enum GoodsFlow {
         GoodsMarket.landedPrice(good, GoodsUse.unitPrice(good, co, w))
     }
 
-    public static func weeklyUnits(_ co: Company, _ bd: Trade, _ w: World) -> [(good: GoodID, quantity: Double)] {
+    public static func weeklyUnits(_ co: Company, _ bd: Trade, _ w: World, headroom: Bool = true) -> [(good: GoodID, quantity: Double)] {
         var out: [GoodID: Double] = [:]
         if let plan = plan(co), plan.share > 0 {
-            for need in stockNeeds(valueAtReference: weeklyNeed(co, bd, w), plan: plan, co, w) { out[need.good, default: 0] += need.quantity }
+            for need in stockNeeds(valueAtReference: weeklyNeed(co, bd, w) / (headroom ? 1 : restockHeadroom), plan: plan, co, w) { out[need.good, default: 0] += need.quantity }
         }
         for input in FarmFactory.weeklyInputs(w.state, co) { out[input.good, default: 0] += input.quantity }
         let base = CompanyCosts.fixedOverhead(co, bd, w)

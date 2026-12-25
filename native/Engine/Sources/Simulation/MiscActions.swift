@@ -132,10 +132,11 @@ public extension GameEngine {
     private static func windUpTerms(_ co: Company, _ state: GameState, _ ctx: FinanceContext, keepingMachines: Bool) -> WindUpTerms {
         let s = withoutOwnedBuildings(state, co)
         let kept: Double = keepingMachines ? s.keptMachineValue(of: co.id) : 0
-        let sale: Double = max(0, CompanyFigures.assets(co, in: s) - kept) * 0.55
+        let lastDays: Double = jsRound(PeriodTotals.profit(DayAccrual.store(co).accrued))
+        let sale: Double = max(0, CompanyFigures.assets(co, in: s) - kept) * 0.55 + max(0, lastDays)
         let loans = s.loans(onAssetsOf: co.id)
         let owedOnLoans: Double = loans.reduce(0.0) { $0 + $1.balance + Banking.accruedInterest(of: $1, state: s, context: ctx) }
-        let bills: Double = CompanyFigures.billsOwed(co, bills: s.bills)
+        let bills: Double = CompanyFigures.billsOwed(co, bills: s.bills) + max(0, -lastDays)
         let debts = owedOnLoans + bills
         let fromAccount = jsRound(max(0, debts - sale))
         return WindUpTerms(saleValue: sale, loans: owedOnLoans, bills: bills, debts: debts, fromAccount: fromAccount, toOwner: max(0, sale - debts) * co.ownership / 100)
@@ -147,6 +148,7 @@ public extension GameEngine {
             guard let i = s.companyIndex(companyID), s.companies[i].status.isLive, Dismissal.closingRefusal(s, companyID: companyID) == nil else { return }
             let co = s.companies[i]
             let t = Self.windUpTerms(co, s, ctx, keepingMachines: keepingMachines)
+            DayAccrual.close(&s, openDaysOf: i)
             var end = CompanyEnd(s, co, kind: .closed)
             end.bill = CompanyEnd.Bill(things: t.saleValue, loans: t.loans, bills: t.bills, others: t.fromAccount > 0 ? 0 : max(0, t.saleValue - t.debts - t.toOwner),
                                        paid: t.toOwner, fromAccount: t.fromAccount)

@@ -1,30 +1,5 @@
 import SwiftUI
 
-struct MBMoreLine: View {
-    var hint: String
-    var id: String
-    var action: () -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            MBHairline()
-            Button { MBHaptics.play(.select); action() } label: {
-                HStack(spacing: MB.Space.s) {
-                    Text("More").mbText(.name, color: MB.ink)
-                    Spacer(minLength: MB.Space.s)
-                    Text(hint).mbText(.caption, color: MB.inkSoft).lineLimit(2).multilineTextAlignment(.trailing)
-                    MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
-                }
-                .frame(minHeight: MB.Space.touch + MB.Space.s)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(MBRowButtonStyle())
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier(id)
-        }
-    }
-}
-
 struct MBFeedbackRow: View {
     var place: String
     var oneLine: Bool = false

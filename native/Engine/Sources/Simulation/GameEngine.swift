@@ -9,7 +9,12 @@ import Events
 import SaveSystem
 
 public struct GameEngine: Sendable {
-    public private(set) var state: GameState { didSet { stateStamp = ReadMemo.nextStamp() } }
+    public private(set) var state: GameState {
+        didSet {
+            if state.companies.contains(where: DayAccrual.gone) { DayAccrual.settleGone(&state) }
+            stateStamp = ReadMemo.nextStamp()
+        }
+    }
     var stateStamp: UInt64 = ReadMemo.nextStamp()
     let readMemo = ReadMemo()
     public let data: GameData
@@ -294,6 +299,8 @@ public struct GameEngine: Sendable {
         Valuation.recordDayNetWorth(&state, trades: data.catalog)
         GoodsMarket.step(&state, countries: data.countries)
         PlayerMarketWeek.arrive(&state)
+        SupplyOrders.noteRuleChange(&state)
+        SupplyOrders.refreshOrdered(&state)
         runCompanyModels(day: day)
         runWorldProcesses(day: day)
         state.transient.simulatingWeek = false
@@ -317,7 +324,7 @@ public struct GameEngine: Sendable {
             let booked: [String: Double] = state.companies[i].activity.total
             let named: [GameState.DayCost] = state.transient.dayCosts[state.companies[i].id] ?? []
             UsedCarMarketBuying.run(&state, companyIndex: i, data: data)
-            SupplierRestock.run(&state, companyIndex: i, data: data)
+            if SupplyOrders.byHand(state.companies[i]) { SupplyOrders.keepDeals(&state, companyIndex: i, data: data) } else { SupplierRestock.run(&state, companyIndex: i, data: data) }
             CompanyWeek.run(&state, companyIndex: i, data: data, marketing: marketing)
             state.chargeCityShopTax(companyIndex: i, before: booked, data: data)
             DayAccrual.noteWeek(&state, companyIndex: i, before: booked, named: named)

@@ -36,7 +36,7 @@ struct CloseReceipt: Equatable {
     var total: Double
 
     static func make(_ t: GameEngine.WindUpTerms) -> CloseReceipt {
-        var lines: [Line] = [Line(label: "Equipment, stock and deposits sold", amount: t.saleValue)]
+        var lines: [Line] = [Line(label: "Equipment, stock, deposits and last takings", amount: t.saleValue)]
         if t.loans > 0.5 { lines.append(Line(label: "Loans paid back", amount: -t.loans)) }
         if t.bills > 0.5 { lines.append(Line(label: "Bills paid", amount: -t.bills)) }
         if t.fromAccount > 0 {

@@ -27,10 +27,10 @@ struct MBCountUp<Content: View>: View {
     @State private var shown: Double
     @State private var appeared = false
 
-    init(value: Double, from: Double = 0, @ViewBuilder content: @escaping (Double) -> Content) {
+    init(value: Double, from: Double? = nil, @ViewBuilder content: @escaping (Double) -> Content) {
         self.value = value
         self.content = content
-        _shown = State(initialValue: MBMotionContext.shared.reduceMotion ? value : from)
+        _shown = State(initialValue: MBMotionContext.shared.reduceMotion ? value : from ?? value)
     }
 
     var body: some View {

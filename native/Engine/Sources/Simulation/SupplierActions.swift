@@ -279,7 +279,8 @@ public extension GameEngine {
             return .refused("Not enough in the account for that order.")
         }
         var result = gone
-        switch s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: companyID, buyerCountryCode: co.countryCode, world: &world, catalog: catalog, weather: d.balance.weather) {
+        switch s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: companyID, buyerCountryCode: co.countryCode, world: &world, catalog: catalog, weather: d.balance.weather,
+                             arrivalDays: SupplyOrders.byHand(co) ? SupplyOrders.leadDays(s, sellerID: sellerID, good: good) : nil) {
         case .success(let got):
             if let i = s.companyIndex(companyID) { s.companies[i].inventory += got.paid }
             result = .done
@@ -377,7 +378,7 @@ extension GameState {
         return SupplierOffer(sellerID: id, sellerName: supplierSellerName(listing.seller, good: good, catalog: catalog), sellerKind: governs ? .government : .player, good: good, listedPrice: listing.unitPrice,
                              priceAfterGroup: SupplierRules.cents(listing.unitPrice * (1 - group)), referencePrice: marketBasePrice(of: listing, catalog: catalog) ?? 0,
                              capacity: min(capacity, 1_000_000), promised: promised, freeCapacity: min(free, 1_000_000), weeklyOrder: order,
-                             coverage: min(1, Double(free) / Double(order)), isFull: free < 1, deliveryDays: service ? 0 : supplierShownDays(sellerID: id, good: good),
+                             coverage: min(1, Double(free) / Double(order)), isFull: free < 1, deliveryDays: service ? 0 : SupplyOrders.byHand(co) ? SupplyOrders.leadDays(self, sellerID: id, good: good) : supplierShownDays(sellerID: id, good: good),
                              packUnits: catalog.production.good(good).map { SupplierPack.units($0.unit, weekly: order) } ?? 1,
                              packName: catalog.production.good(good).map { SupplierPack.name($0.unit, weekly: order) } ?? "1",
                              source: governs ? .government : .otherPlayer, isService: service,
@@ -399,7 +400,7 @@ extension GameState {
         let share = SupplierRules.overbookedShare(limit: limit, clients: others + 1)
         return SupplierOffer(sellerID: id, sellerName: seller.name, sellerKind: .player, good: offer.good, listedPrice: offer.unitPrice,
                              priceAfterGroup: SupplierRules.cents(offer.unitPrice * (1 - group)), referencePrice: offer.unitPrice, capacity: capacity, promised: promised,
-                             freeCapacity: free, weeklyOrder: order, coverage: min(1, Double(free) / Double(order)), isFull: false, deliveryDays: ServiceHelp.isService(offer.good) ? 0 : 1,
+                             freeCapacity: free, weeklyOrder: order, coverage: min(1, Double(free) / Double(order)), isFull: false, deliveryDays: ServiceHelp.isService(offer.good) ? 0 : SupplyOrders.byHand(co) ? SupplyOrders.leadDays(self, sellerID: id, good: offer.good) : 1,
                              packUnits: catalog.production.good(offer.good).map { SupplierPack.units($0.unit, weekly: order) } ?? 1,
                              packName: catalog.production.good(offer.good).map { SupplierPack.name($0.unit, weekly: order) } ?? "1",
                              source: .ownCompany, companyID: seller.id, isService: catalog.production.good(offer.good)?.kind == .service,

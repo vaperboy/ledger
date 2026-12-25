@@ -50,7 +50,6 @@ public struct SupplyShortage: Equatable, Sendable {
 public extension GameEngine {
     static let menuTradeIDs: Set<String> = ["cafe", "restaurant", "foodtruck", "bakery", "pub", "icecream", "nightclub", "brewery", "vineyard"]
     static let serviceTradeIDs: Set<String> = ["cleaning", "carclean", "photo", "handy", "webdev", "mktg", "law", "acctfirm", "staffing", "barber", "drivsk", "physio", "estate", "pets", "carrepair", "electrician", "plumber", "engcons", "dental", "vet", "laundry", "moving", "phonerepair"]
-    static let shortSupplyDays = 2.0
 
     func companyWeek(companyID: Int) -> CompanyWeekMoney? {
         guard let figures = businessResults(companyID: companyID)?.lastSevenDays else { return nil }
@@ -90,13 +89,9 @@ public extension GameEngine {
     }
 
     func supplyShortage(companyID: Int) -> SupplyShortage? {
-        guard let co = state.company(companyID), !Delegation.hasManager(co) else { return nil }
-        let short = stockOutlook(companyID: companyID, supplies: true).filter { row in
-            row.onTheWay == 0 && (row.daysLeft.map { $0 < GameEngine.shortSupplyDays } ?? false)
-        }
-        guard let least = short.compactMap(\.daysLeft).min() else { return nil }
-        let ordered = short.sorted { ($0.daysLeft ?? 0, $0.name) < ($1.daysLeft ?? 0, $1.name) }
-        return SupplyShortage(names: ordered.map(\.name), days: Int(saturating: least.rounded(.down)))
+        guard let outlook = supplyOutlook(companyID: companyID), outlook.byHand, let first = outlook.runsOutInDays else { return nil }
+        let ordered = outlook.short.sorted { ($0.runsOutInDays, $0.name) < ($1.runsOutInDays, $1.name) }
+        return SupplyShortage(names: ordered.map(\.name), days: first)
     }
 }
 

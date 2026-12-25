@@ -113,6 +113,8 @@ enum MB {
     static let gain = Color(hex: 0x5AD79B, paper: 0x1D6B44)
     static let gainInk = Color(hex: 0x06281A)
     static let loss = Color(hex: 0xF28D7C, paper: 0xA52F1E)
+    static let mapArrow = Color(hex: 0x17261D)
+    static let mapPlate = Color(hex: 0xFFFFFF)
     static let lossInk = Color(hex: 0x2B0B06)
     static let caution = Color(hex: 0xF3B562, paper: 0x8A5200)
     static let cautionInk = Color(hex: 0x2A1903)

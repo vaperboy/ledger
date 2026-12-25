@@ -78,14 +78,14 @@ final class StoreShelfTests: XCTestCase {
         }
     }
 
-    func testTheShelfLeadsWithWhatIsNotOwnedAndKeepsEveryBackground() throws {
+    func testTheShelfLeadsWithWhatIsOwnedAndKeepsEveryBackground() throws {
         let all = StoreLooks.backgrounds
         let mine: Set<String> = Set(all.prefix(3).map(\.id))
         let row = StoreLooks.shelf(all, owned: mine)
         XCTAssertEqual(row.count, all.count)
         XCTAssertEqual(Set(row.map(\.id)), Set(all.map(\.id)))
-        let firstOwned = try XCTUnwrap(row.firstIndex { StoreLooks.isOwned($0.id, mine) })
-        XCTAssertFalse(row[firstOwned...].contains { !StoreLooks.isOwned($0.id, mine) })
+        let firstMissing = try XCTUnwrap(row.firstIndex { !StoreLooks.isOwned($0.id, mine) })
+        XCTAssertFalse(row[firstMissing...].contains { StoreLooks.isOwned($0.id, mine) })
         XCTAssertEqual(StoreLooks.backgroundsHeading, "Home backgrounds")
     }
 
@@ -98,7 +98,7 @@ final class StoreShelfTests: XCTestCase {
         let card = try XCTUnwrap(SeasonRewards.item(try XCTUnwrap(StoreLooks.bankCards.first).id))
         XCTAssertEqual(TryOnSurface.list(card).map { $0.title(for: card) }, ["Close up", "On Home"])
         XCTAssertEqual(TryOnSurface.list(card).map(\.rawValue), ["Item", "Home"])
-        XCTAssertEqual(TryOnStage.useTitle(card), "Use this card")
+        XCTAssertEqual(TryOnStage.useTitle(card), "Use it")
         XCTAssertEqual(TryOnStage.wornTitle(card), "In use")
         XCTAssertEqual(TryOnStage.rarityLine(.bankCard, .common), MBRarity.common.title + " card")
     }

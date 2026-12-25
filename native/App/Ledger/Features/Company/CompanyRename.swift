@@ -146,17 +146,27 @@ struct CompanyNamePage: View {
     }
 
     private func rename(_ name: String, skip: Bool) {
-        let id: Int = companyID
+        if CompanyRenameHost.rename(store, companyID, to: name, skip: skip) { dismiss() }
+    }
+}
+
+@MainActor
+enum CompanyRenameHost {
+    static var skipPrice: Int { CompanyNamePage.skipPrice }
+
+    @discardableResult
+    static func rename(_ store: GameStore, _ id: Int, to name: String, skip: Bool) -> Bool {
         switch store.act({ $0.renameCompany(companyID: id, to: name, skipCooldown: skip) }) {
         case .ok?:
             MBHaptics.play(.outcomeGood)
             store.show("Now called \(name).", tone: "good")
-            dismiss()
+            return true
         case nil: break
         case let result?:
             MBHaptics.play(.refuse)
-            store.show(Self.message(blocked: false, check: result) ?? "The name cannot change yet.", tone: "warn")
+            store.show(CompanyNamePage.message(blocked: false, check: result) ?? "The name cannot change yet.", tone: "warn")
         }
+        return false
     }
 }
 

@@ -174,6 +174,7 @@ struct CompanyAlertButtonStyle: ButtonStyle {
             .background(Capsule().fill(filled ? accent.ink : Color.clear))
             .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
+            .mbPressSource(configuration.isPressed, radius: MB.Radius.stage)
     }
 }
 

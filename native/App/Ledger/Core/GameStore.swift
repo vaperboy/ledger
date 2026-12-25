@@ -111,9 +111,12 @@ final class GameStore {
     var isAdvancing = false
     var isDayTurning = false
     var dayReport: DayReportSummary?
+    var lastDayReport: DayReportSummary?
     var dayCover: DayCover?
     var awayReport: WelcomeBackSummary?
     var decisionQueue: [DecisionPopupItem] = []
+    var decisionTotal = 0
+    var decisionAnswered: DecisionAnswered?
     @ObservationIgnored var decisionsBefore: Set<Int> = []
     @ObservationIgnored var dayClock: DayClock?
     private(set) var revision: Int = 0
@@ -1014,8 +1017,13 @@ final class GameStore {
     private func setStack(_ tab: AppTab, _ next: [NavRoute]) {
         guard path(for: tab) != next else { return }
         MBInputGate.shared.lock()
+        let forward: Bool = next.count >= path(for: tab).count
         NavMeter.begin(next.count > path(for: tab).count ? "push" : "pop")
-        stackBoxes[tab]?.routes = next
+        let still: Bool = MBMotionContext.shared.reduceMotion
+        if forward, let top = next.last { MBZoomTaps.shared.claim(top, still: still) }
+        var move = Transaction()
+        move.disablesAnimations = still
+        withTransaction(move) { stackBoxes[tab]?.routes = next }
     }
 
     private func clearStack(_ tab: AppTab) { setStack(tab, []) }
@@ -1337,7 +1345,7 @@ final class GameStore {
         for box in stackBoxes.values where !box.routes.isEmpty { box.routes = [] }
         rootTokens = [:]; appRequest = nil
         dayTaps = DayTapGuard()
-        dailySheet = nil; dayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
+        dailySheet = nil; dayReport = nil; lastDayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
     }
 
     func go(_ action: Suggestion.Action) {

@@ -4,7 +4,7 @@ import Observation
 @MainActor @Observable
 final class MBInputGate {
     static let shared = MBInputGate()
-    static let settle: TimeInterval = 0.25
+    static let settle: TimeInterval = 0.15
 
     private(set) var locked = false
     @ObservationIgnored private var until = Date.distantPast

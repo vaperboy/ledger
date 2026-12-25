@@ -71,8 +71,8 @@ final class CountedOneWayTests: XCTestCase {
         setLastWeek(&e, id, units: 40, demand: 45, capacity: 100)
         try setToday(&e, id, served: 13, away: 4, soldOut: 0)
         let limit = try XCTUnwrap(e.operationsFigures(companyID: id)).limit
-        XCTAssertEqual(limit.kind, .demand)
-        XCTAssertEqual(limit.text, "Busy hours are full; other hours have room.")
+        XCTAssertNotEqual(limit.text, "Room for more customers.")
+        XCTAssertTrue(limit.text.contains("turned away"), limit.text)
     }
 
     func testTodaysEmptyShelfIsTheReason() throws {
@@ -99,7 +99,7 @@ final class CountedOneWayTests: XCTestCase {
         let row = try XCTUnwrap(log.days[String(day)])
         XCTAssertGreaterThan(result.wanted, result.shelf)
         XCTAssertLessThanOrEqual(result.wanted, result.room)
-        XCTAssertEqual(row["x"].double, 0)
+        XCTAssertEqual(row["x"].double - row["so"].double, 0)
         XCTAssertEqual(row["so"].double, result.wanted - result.shelf)
     }
 

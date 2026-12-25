@@ -4,7 +4,7 @@ import GameCore
 struct TalkTray: View {
     static func cap(forScreen height: CGFloat) -> CGFloat { height / 3 }
 
-    static func scrollsAsOnePage(hasTerms: Bool, hasComposer: Bool, hasTrack: Bool) -> Bool { !hasTerms && !hasComposer && !hasTrack }
+    static func scrollsAsOnePage(hasTerms: Bool, hasComposer: Bool, hasTrack: Bool) -> Bool { !hasTerms && !hasComposer }
 
     static func badge(for option: MBChatOption, in options: [MBChatOption]) -> MBIcon {
         switch option.role {

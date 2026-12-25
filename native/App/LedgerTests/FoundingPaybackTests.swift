@@ -70,7 +70,7 @@ final class FoundingPaybackTests: XCTestCase {
         XCTAssertTrue(screen.contains("showsBack: true)"))
         XCTAssertTrue(screen.contains(".mbBack(backMove == .leave ? nil : { back() })"))
         XCTAssertTrue(screen.contains(".swipeBackEnabled(canStep: { backMove != .leave }, step: { back() })"))
-        for step in [FoundCompanyScreen.Step.about, .place, .look, .ready, .sign] {
+        for step in [FoundCompanyScreen.Step.about, .place, .look, .ready] {
             XCTAssertNotEqual(FoundingBack.from(step, seeingAll: false, hasFirstChoices: false), .leave)
         }
     }
@@ -94,10 +94,39 @@ final class FoundingPaybackTests: XCTestCase {
         XCTAssertTrue(steps.contains("CompanySign("))
         XCTAssertTrue(steps.contains("MBPictureBand("))
         XCTAssertFalse(steps.contains("Rectangle().fill(MB.well)"))
-        XCTAssertTrue(steps.contains("Text(\"Colour\")"))
-        XCTAssertTrue(steps.contains("Text(\"Sign\")"))
-        XCTAssertFalse(steps.contains("Text(\"Make it yours\")"))
-        XCTAssertFalse(steps.contains("Text(\"Ready to open\")"))
+        XCTAssertFalse(steps.contains("shop-colour-"))
+        XCTAssertTrue(steps.contains("Text(\"Backdrop\")"))
+        XCTAssertTrue(steps.contains("Kind of sign"))
+    }
+
+    func testThereAreFourStepsAndSigningIsOnTheLastOne() throws {
+        XCTAssertEqual(FoundCompanyScreen.stepTotal, 4)
+        XCTAssertEqual(FoundCompanyScreen.stepLine(.ready), "Step 4 of 4")
+        XCTAssertEqual(FoundCompanyScreen.stepLine(.trade), "Step 1 of 4")
+        XCTAssertTrue(try source("FoundCompanySteps.swift").contains("FoundingTotalCard("))
+        XCTAssertFalse(try source("FoundCompanyScreen.swift").contains("case .sign"))
+    }
+
+    func testASizeThatChangesNothingIsNotOffered() throws {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .fresh, tutorial: true)
+        let draft = NewCompanyDraft(tradeID: "tutor", cityID: e.state.player.cityID, name: "", pick: nil)
+        var options = OpeningOptions(try XCTUnwrap(draft.plan(e)))
+        options.stock = false
+        options.team = false
+        options.equipment = false
+        XCTAssertEqual(options.sizes, [])
+        options.equipment = true
+        XCTAssertEqual(options.sizes, [.standard, .all])
+        options.stock = true
+        XCTAssertEqual(options.sizes, [.small, .standard, .all])
+    }
+
+    func testAServiceTradeDoesNotPromiseBulkOrders() {
+        for id in ["cleaning", "security", "staffing", "plumber", "electrician", "webdev", "mktg"] {
+            let words: String = SalesChannelWords.pitch(.business, tradeID: id).lowercased()
+            XCTAssertFalse(words.contains("bulk"), id)
+            XCTAssertFalse(words.contains("deliver"), id)
+        }
     }
 
     func testTheOpeningChoicesSayWhatTheyGive() {
@@ -122,12 +151,12 @@ final class FoundingPaybackTests: XCTestCase {
         let sheet: String = try source("FoundingTotalCard.swift")
         XCTAssertTrue(sheet.contains("MBSignaturePad("))
         XCTAssertTrue(sheet.contains("Sign here"))
-        XCTAssertTrue(sheet.contains("You pay each month"))
+        XCTAssertTrue(sheet.contains("Costs each month about"))
         XCTAssertFalse(sheet.contains(".displayFigure"))
-        XCTAssertFalse(sheet.contains("To open"))
         let steps: String = try source("FoundCompanySteps.swift")
         XCTAssertFalse(steps.contains("Text(\"Risks\")"))
         XCTAssertFalse(steps.contains("MBSignaturePad("))
+        XCTAssertTrue(try source("FoundCompanyScreen.swift").contains("FoundingSignStrip("))
         XCTAssertTrue(try source("FoundingDetailsSheet.swift").contains("MBCardSection(\"Risks\")"))
     }
 }

@@ -126,7 +126,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         let when: String = left <= 1 ? "tomorrow" : "in \(left) days"
         if open > 0 { return "\(open) \(open == 1 ? "reward is" : "rewards are") waiting. The season ends \(when); anything you have earned but not claimed is added to your account then." }
         if isComplete { return nil }
-        return "The season ends \(when). You are at tier \(tier) of \(Self.tierCount); the next tier is \(xpToNextTier) XP away."
+        return "The season ends \(when). You are at step \(tier) of \(Self.tierCount); the next step is \(xpToNextTier) XP away."
     }
 
     public var xpToNextTier: Int { isComplete ? 0 : Self.xpPerTier - xpIntoTier }
@@ -174,8 +174,8 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public var tierProgress: Double { isComplete ? 1 : Double(xpIntoTier) / Double(Self.xpPerTier) }
 
     public var progressText: String {
-        if isComplete { return "Season complete: all \(Self.tierCount) tiers reached" }
-        return "Tier \(tier) of \(Self.tierCount). \(xpIntoTier) of \(Self.xpPerTier) XP to tier \(tier + 1)"
+        if isComplete { return "Season complete: all \(Self.tierCount) steps reached" }
+        return "Step \(tier) of \(Self.tierCount). \(xpIntoTier) of \(Self.xpPerTier) XP to step \(tier + 1)"
     }
 
     @discardableResult

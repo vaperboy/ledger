@@ -26,7 +26,7 @@ final class FeatureToursTests: FeatureTourCase {
         }
         step("store: the front page opens on the box and plans sit further down") {
             guard goTab("Store") else { return .fail("no Store tab") }
-            guard find(wait: 6, { $0.id == "store-hero-open" || $0.id == "store-deals" || $0.id == "store-season" || $0.id == "store-open-all" }) != nil else { return .fail("the Store front page shows no banner, deals, season picks or boxes: " + signature().text) }
+            guard find(wait: 6, { $0.id == "store-hero-open" || $0.id == "store-open-pass" || $0.id == "store-door-boxes" || $0.id == "store-open-all" }) != nil else { return .fail("the Store front page shows no banner, deals, season picks or boxes: " + signature().text) }
             return find({ $0.id == "plan-plus" }) == nil ? .pass(has("store-hero-open") ? "box on top" : "no box on top") : .fail("the plans show above the fold")
         }
         _ = goTab("Home")

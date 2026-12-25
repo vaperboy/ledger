@@ -281,11 +281,11 @@ public enum DailyTrade {
         var sold = max(0, min(L.queue, room))
         let wanted = L.queue
         var stocked = Double.infinity
-        var emptyShelf = 0.0
+        var soldOut = 0.0
         if shelfOn {
             let have = max(0, (co.num(CompanyKey.shelf) + 1e-9).rounded(.down))
             stocked = have
-            if sold > have { emptyShelf = sold - have; L.lost += emptyShelf; L.soldOutDays += 1; sold = have }
+            if sold > have { soldOut = sold - have; L.lost += soldOut; L.soldOutDays += 1; sold = have }
             co.set(CompanyKey.shelf, max(0, co.num(CompanyKey.shelf) - sold))
         }
         L.queue -= sold
@@ -293,8 +293,8 @@ public enum DailyTrade {
         let cash = jsRound(sold * price * (1 + vr) * (1 - CustomerMix.invoicedShare(bd)))
         var row: [String: JSONValue] = ["u": .number(sold), "r": .number(sold * price), "wd": .number(Double(wd))]
         if s > 0 && servesWalkIns(bd) {
-            row["x"] = .number(max(0, L.queue - emptyShelf).rounded())
-            if emptyShelf > 0 { row["so"] = .number(emptyShelf.rounded()) }
+            row["x"] = .number(L.queue.rounded())
+            if soldOut > 0 { row["so"] = .number(min(soldOut, L.queue).rounded()) }
         }
         L.days[String(d)] = .object(row)
         L.units += sold

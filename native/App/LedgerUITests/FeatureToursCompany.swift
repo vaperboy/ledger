@@ -28,6 +28,7 @@ extension FeatureToursTests {
         step("suppliers: a row opens the profile") {
             guard opened else { return .skip("company not opened") }
             guard tapPrefix("supplier-row-", wait: 4) else { return .fail("no supplier row in the list") }
+            guard tapID("suppliers-see-seller", wait: 3) else { return .fail("no See the seller under the button") }
             guard has("supplier-profile", wait: 4), has("supplier-sign", wait: 2) else { return .fail("the profile or its Sign contract button is missing") }
             return health("supplier profile")
         }
@@ -36,7 +37,7 @@ extension FeatureToursTests {
             guard tapID("supplier-sign", wait: 3) else { return .fail("no Sign contract button") }
             pause(1.5)
             guard has("supplier-profile", wait: 1) == false else { return .fail("the profile stayed open after signing") }
-            guard find(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("supplier-cancel-") }) != nil else { return .fail("no Cancel contract on the signed supplier") }
+            guard find(wait: 3, { (h: Hit) -> Bool in h.id == "suppliers-yours" }) != nil else { return .fail("the signed supplier is not marked Yours") }
             return health("supplier signed")
         }
     }
@@ -180,8 +181,8 @@ extension FeatureToursTests {
             guard openHiring(), tapID("hire-talk-terms", wait: 4, search: true) else { return .waiting("no applicant waiting") }
             guard find(wait: 12, { $0.id.hasPrefix("chat-answer-") }) != nil else { return .fail("the talk showed no answers: \(signature().text)") }
             var problems: [String] = []
-            if has("hire-talk-send", wait: 2) {
-                for title in ["Pay less than most", "Pay what most pay", "Pay more than most"] where bringIn(answerCard(title), wait: 2) == nil { problems.append("no '\(title)' answer") }
+            if has("hire-talk-walk", wait: 2) {
+                for title in ["Below usual", "The usual", "Above usual"] where bringIn(answerCard(title), wait: 2) == nil { problems.append("no '\(title)' answer") }
                 if bringIn({ (h: Hit) -> Bool in h.id == "hire-talk-walk" }, wait: 2) == nil { problems.append("no Walk away") }
                 if case .fail(let m) = health("hire talk", clip: false) { problems.append(m) }
                 return problems.isEmpty ? .pass("offer page: three wage picks") : .fail(problems.joined(separator: "; "))
@@ -195,7 +196,7 @@ extension FeatureToursTests {
         }
         step("hire: Offer the going rate with a tap and the talk answers") {
             guard openHiring(), tapID("hire-talk-terms", wait: 4, search: true) else { return .waiting("no applicant waiting") }
-            guard tapWhere(wait: 4, answerCard("Offer the going rate")) || (tapWhere(wait: 2, answerCard("Pay what most pay")) && tapID("hire-talk-send", wait: 3)) else { return .fail("no going-rate answer") }
+            guard tapWhere(wait: 4, answerCard("Offer the going rate")) || tapWhere(wait: 2, answerCard("The usual")) else { return .fail("no going-rate answer") }
             if find(wait: 1, { $0.id.hasPrefix("chat-hold-") }) != nil { return .fail("the answer still asks for a hold") }
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }

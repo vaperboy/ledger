@@ -34,7 +34,7 @@ extension FoundingFactsTests {
         choices.colour = "club"
         choices.sign = "neon"
         let out = try e.startCompanyChoosingPremises(tradeID: "barber", cityID: e.state.player.cityID, size: nil, name: "Kip", pick: nil, choices: choices).get()
-        XCTAssertEqual(e.companyStyle(companyID: out.companyID).theme, "club")
+        XCTAssertEqual(e.state.company(out.companyID)?.value("hue").string, "club")
         XCTAssertEqual(e.state.company(out.companyID)?.value("sign").string, "neon")
     }
 }

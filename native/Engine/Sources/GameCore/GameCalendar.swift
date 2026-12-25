@@ -12,6 +12,8 @@ public enum GameCalendar {
         public var weekday: Int
     }
 
+    public static func weekNumber(_ index: Int) -> Int { index + 1 }
+
     public static func date(week: Int, dayOffset: Int = 0) -> Date {
         let d = startDay + week * 7 + dayOffset
         let c = civilFromDays(d)
@@ -40,8 +42,6 @@ public enum GameCalendar {
     public static func slot(ofCompany id: Int) -> Int { ((id % 7) + 7) % 7 }
 
     public static func cycle(companyID: Int, week: Int, day: Int) -> Int { week - (day < slot(ofCompany: companyID) ? 1 : 0) }
-
-    public static func weekNumber(_ index: Int) -> Int { index + 1 }
 
     public static func weeksIntoYear(week: Int) -> Int {
         let day = startDay + week * 7

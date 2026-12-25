@@ -9,16 +9,11 @@ struct WorthCard: View {
     var recordsFrame: (CGRect) -> Void = { (_: CGRect) in }
     @Environment(\.dynamicTypeSize) private var type
 
-    static let ratio: CGFloat = 2.75
-    static let lowest: CGFloat = 124
-    static let highest: CGFloat = 138
+    static let ratio: CGFloat = 3.3
+    static let lowest: CGFloat = 104
+    static let highest: CGFloat = 112
 
     static func height(width: CGFloat) -> CGFloat { min(highest, max(lowest, width / ratio)) }
-
-    static func changeLine(_ summary: MBGlossCardSummary) -> String {
-        guard let change = summary.change, summary.changeDays > 0 else { return "" }
-        return ChangeWords.line(summary.currency.amount(abs(change)), amount: change, days: summary.changeDays)
-    }
 
     private var height: CGFloat { Self.height(width: width) }
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous) }
@@ -42,20 +37,18 @@ struct WorthCard: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let layout: AnyLayout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xxs))
+            : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: MB.Space.s))
+        return VStack(alignment: .leading, spacing: 0) {
             records
-            Text(bank)
-                .mbText(.bodyStrong, color: .white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            HStack(alignment: .lastTextBaseline, spacing: MB.Space.s) {
-                Text(Self.changeLine(summary))
-                    .mbText(.caption, color: .white)
+            Spacer(minLength: MB.Space.xxs)
+            layout {
+                Text(bank)
+                    .mbText(.bodyStrong, color: .white)
                     .lineLimit(type.isAccessibilitySize ? 3 : 1)
-                    .minimumScaleFactor(0.7)
-                Spacer(minLength: MB.Space.xs)
+                    .minimumScaleFactor(0.6)
+                if !type.isAccessibilitySize { Spacer(minLength: MB.Space.xs) }
                 Text("\u{2022}\u{2022}\u{2022}\u{2022} " + String(summary.digits.suffix(4)))
                     .mbText(.caption, color: .white)
                     .mbFixedUnlessLarge()

@@ -61,6 +61,7 @@ enum SharedRent {
 
     static func monthEnd(_ s: inout GameState) {
         var record = s.sharedRentRecord
+        guard !record.lines.isEmpty else { return }
         let date = GameCalendar.date(week: s.week, dayOffset: s.day)
         let month = date.year * 12 + date.month
         guard !record.reports.contains(where: { $0.month >= month }) else { return }

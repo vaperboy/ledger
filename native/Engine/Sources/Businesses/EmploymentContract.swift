@@ -131,7 +131,7 @@ public enum ContractHistory {
         if a.basis != b.basis || a.plan != b.plan {
             out.append(("basis", "Pay basis changed: \(a.plan.isEmpty ? (a.basis == "fix" ? "fixed monthly salary" : "hourly") : a.plan) to \(b.plan.isEmpty ? (b.basis == "fix" ? "fixed monthly salary" : "hourly") : b.plan)."))
         }
-        if a.end != b.end { out.append(("term", b.end == nil ? "Contract made permanent." : "Contract ends in week \(b.end ?? 0).")) }
+        if a.end != b.end { out.append(("term", b.end == nil ? "Contract made permanent." : "Contract ends in week \(GameCalendar.weekNumber(b.end ?? 0)).")) }
         if a.seasons != b.seasons { out.append(("season", b.seasons.isEmpty ? "No longer seasonal." : "Season: \(StaffTalks.seasonText(b.seasons)).")) }
         if a.bonus != b.bonus { out.append(("benefit", b.bonus.isEmpty ? "Bonus plan removed." : "Bonus plan changed.")) }
         if a.ownCar != b.ownCar { out.append(("benefit", b.ownCar ? "Own car with mileage." : "Company car.")) }

@@ -48,7 +48,8 @@ extension LivingWorld {
         while stamp >= 0 && now - stamp < 2 * averagedDays && rows.count < averagedDays {
             let row = DailyTrade.soldOn(co, week: stamp / 7, day: stamp % 7)
             if !row.isNull && shape[DailyTrade.weekday(week: stamp / 7, day: stamp % 7)] > 0 {
-                rows.append((stamp, Int(max(0, row["u"].double).rounded()), row["x"].isNull ? nil : row["x"].int, row["so"].int))
+                let soldOut = max(0, row["so"].int)
+                rows.append((stamp, Int(max(0, row["u"].double).rounded()), row["x"].isNull ? nil : max(0, row["x"].int - soldOut), soldOut))
             }
             stamp -= 1
         }
@@ -61,7 +62,14 @@ extension LivingWorld {
         let shifts = covered(shifts(s, co, p, tradingDays: tradingDays), co, p)
         return CustomerHours(openFrom: p.from, openTo: p.to, daysAgo: now - last.stamp, lastDay: spread(last.units, w), average: sums.map { $0 / Double(rows.count) },
                              daysAveraged: rows.count, served: last.units, turnedAway: last.away, soldOut: last.soldOut, theyWait: DailyTrade.keepShare(bd, shape) > 0,
-                             staffByHour: shifts.byHour, staffTotal: shifts.total)
+                             staffByHour: covered(shifts.byHour, total: shifts.total, co, p), staffTotal: shifts.total)
+    }
+
+    static func covered(_ byHour: [Int], total: Int, _ co: Company, _ p: Profile) -> [Int] {
+        guard total > 0, co.managerID != nil || co.ownerHours > 0 else { return byHour }
+        var out = byHour
+        for h in max(0, p.from)..<min(24, max(p.from, p.to)) where out[h] == 0 { out[h] = 1 }
+        return out
     }
 
     private static func covered(_ crew: (byHour: [Int], total: Int), _ co: Company, _ p: Profile) -> (byHour: [Int], total: Int) {

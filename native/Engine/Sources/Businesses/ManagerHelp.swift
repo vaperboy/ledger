@@ -30,8 +30,8 @@ extension ManagerModel {
         }
     }
 
-    static func easierProfit(_ co: Company, _ s: GameState, data: GameData) -> Double? {
-        let now = weeklyProfit(co), goal = profitTarget(of: co, s, data: data)
+    static func easierProfit(_ co: Company, _ s: GameState, data: GameData, weekProfit: Double? = nil) -> Double? {
+        let now = weekProfit ?? weeklyProfit(co), goal = profitTarget(of: co, s, data: data)
         guard now < goal else { return nil }
         let half = World(state: s, data: data).currency(co).roundedStep((now + goal) / 2, about: 100)
         return half < goal && half > now ? half : nil
@@ -44,7 +44,7 @@ extension ManagerModel {
         return now < goal && next < goal - 1e-9 && next >= 1 ? next : nil
     }
 
-    static func help(_ s: GameState, _ co: Company, name: String, data: GameData) -> [ManagerHelp] {
+    static func help(_ s: GameState, _ co: Company, name: String, data: GameData, weekProfit: Double? = nil) -> [ManagerHelp] {
         let cur = World(state: s, data: data).currency(co)
         var out: [ManagerHelp] = []
         if let budget = moreBudget(co, s, data: data) {
@@ -58,7 +58,7 @@ extension ManagerModel {
                                    detail: "The next month end will not count against \(name), and they like the job a bit more. The company earns the same.",
                                    done: "\(name) has more time."))
         }
-        if let profit = easierProfit(co, s, data: data) {
+        if let profit = easierProfit(co, s, data: data, weekProfit: weekProfit) {
             let goal = profit < 0 ? "lose no more than \(cur.amount(-profit)) a week" : "make \(cur.amount(profit)) a week"
             out.append(ManagerHelp(kind: .target, title: "Set a target \(name) can reach",
                                    detail: "New target: \(goal). It is half way from today.",
@@ -72,7 +72,7 @@ extension ManagerModel {
         return out
     }
 
-    public static func giveHelp(_ s: inout GameState, companyID: Int, kind: ManagerHelp.Kind, data: GameData) -> Bool {
+    public static func giveHelp(_ s: inout GameState, companyID: Int, kind: ManagerHelp.Kind, data: GameData, weekProfit: Double? = nil) -> Bool {
         guard let ci = s.companyIndex(companyID), let managerID = s.companies[ci].managerID else { return false }
         let co = s.companies[ci]
         switch kind {
@@ -86,7 +86,7 @@ extension ManagerModel {
             s.companies[ci].set(timeKey, .object(["u": .number(Double(until)), "m": .number(Double(managerID))]))
             s.companies[ci].set(CompanyKey.mood, clamp(mood(co) + timeMood, 0, 100))
         case .target:
-            if let profit = easierProfit(co, s, data: data) {
+            if let profit = easierProfit(co, s, data: data, weekProfit: weekProfit) {
                 setProfitTarget(&s, companyID: companyID, amount: profit)
             } else if let rating = easierRating(co) {
                 setRatingTarget(&s, companyID: companyID, rating: rating)

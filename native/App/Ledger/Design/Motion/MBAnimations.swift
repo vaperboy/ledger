@@ -269,11 +269,9 @@ private struct MBFold<Outgoing: View, Incoming: View>: View {
     var body: some View {
         ZStack(alignment: .top) {
             if folded {
-                incoming
-                    .transition(AnyTransition.opacity.animation(MBMotion.fade.delay(motion.reduceMotion ? 0 : 0.12)))
+                incoming.transition(.opacity.animation(MBMotion.fade.delay(motion.reduceMotion ? 0 : 0.12)))
             } else {
-                outgoing
-                    .transition(AnyTransition.opacity.animation(MBMotion.fade))
+                outgoing.transition(.opacity.animation(MBMotion.fade))
             }
         }
         .animation(MBMotion.enter, value: folded)

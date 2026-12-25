@@ -390,3 +390,18 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - 25 Dec 2026, owner (D114): "Colors can be removed fully I think unless you can figure out a way to make them sexy even with custom colors." The Colour tab of the company look editor and its flat colour choices are removed; a company's colours come from the banner or backdrop it wears. All colours were free, so nothing bought is lost; a company that had picked a colour keeps its banner and takes that banner's colours.
 - 25 Dec 2026, owner (D114): "when doing reallistic logos they don't need to be company specific since they are mostly unlockables and purchasable." The symbol-in-a-rounded-square marks (one per kind of business) are no longer offered as logo choices; the drawn logo pictures are the logos, and a company that wore a symbol mark gets a free drawn logo in its place. The symbols themselves stay where they mark a kind of business in lists and on the map.
 - 25 Dec 2026, owner (D114): "old unused code needs to be deleted." Code that nothing calls and that is no feature may be deleted, each item checked by a second reader first.
+- `native/App/Ledger/Features/Store/StoreAisles.swift`: owner, 25 Dec 2026 (D115, D118, approved Store boxes picture): a box row says "Rare or better" in one line. The full chances stay on each box page and in Store, More.
+- `test testTheShelfLeadsWithWhatIsNotOwnedAndKeepsEveryBackground`: owner, 25 Dec 2026 (D115, approved Looks picture): owned backdrops come first. Now testTheShelfLeadsWithWhatIsOwnedAndKeepsEveryBackground.
+- `native/App/Ledger/Features/Build/DesignBuildingScreen.swift`: owner, 25 Dec 2026 (D115, the "Plot to building" mockup approved as drawn, and D116, one set of pages in three steps). Its page is replaced by BuildHereScreen (What, How big, Pay), opened by the same route; what moved where is in docs/built/plot-to-building.md.
+- `native/App/Ledger/Features/Build/CityWantsHome.swift`: owner, 25 Dec 2026 (D115, "Plot to building", and D118, "Tapping a place"). The same people with their share and reason are CitySeekerList, in Details on the map's place card and on the plot's own page.
+- `native/App/Ledger/Features/Wardrobe/CompanyLookStudio.swift`: owner, 25 Dec 2026 (D115, Company look approved to be built as drawn; D114). Replaced by CompanyLookPage.swift, CompanyLookPages.swift and CompanyLookModel.swift.
+- `native/App/Ledger/Features/Wardrobe/WardrobeBusinessPart.swift`: same approval and replacement.
+- `native/App/Ledger/Features/Wardrobe/WardrobeYouPart.swift`: owner, 25 Dec 2026 (D115, My look approved to be built as drawn). Replaced by WardrobeView.swift (My look) and MyLookPages.swift.
+- `test testCompanyColoursAndBadgeAreKeptPerCompany`: D114, colours come from the banner. Now testACompanysColoursComeFromTheBannerItWears and testEveryCompanyWearsADrawnLogo.
+- `test testPickingAColourKeepsTheLogoAndASymbolReplacesIt`: D114. Now testEveryCompanyTileIsADrawnLogo and testTheColoursComeFromTheBanner.
+- `test testTheLogosComeBeforeTheSymbols`: D114, no symbols any more. Now testEveryCompanyTileIsADrawnLogo.
+- `test testEveryColourTileIsTheCompanysPaintingUnderThatColour`: D114. Now testTheColoursComeFromTheBanner.
+- `test testNoBannerShowsThePictureTheCompanyReallyWears`: D115 rebuild. Now testNoBannerStaysAChoiceAndBuyableBannersShowTheirPrice.
+- `test testEveryLookPartKeepsItsIdentifierAndPageTitle`: D114 and D115. Now testCompanyLookHasThreePartsAndNoColourPart.
+- `test testEditorPreviewStaysSmallEnoughForTheRows`: D115, the fixed preview editor is replaced by scrolling pages.
+- `test testTheWardrobeHoldsTheChosenCompanyAndTabs`: D115 rebuild. Now testTheWardrobeAsksForThePageThatHoldsTheThing.

@@ -34,7 +34,7 @@ enum MBTalkSamples {
             line("h3", candidate, "I am asking for £52,000 a year."),
             MBChatMessage(id: "h4", kind: .payTrack, payTrack: MBPayTrackModel(
                 theirAsk: 52_000, yourOffer: 46_000, range: 40_000...60_000,
-                marks: [MBPayTrackModel.Mark(label: "Market", value: 48_000)], currency: "£")),
+                marks: [MBPayTrackModel.Mark(label: "Market", value: 48_000)], currency: "£", gapUnit: "a year")),
         ],
         options: [
             MBChatOption(id: "0", title: "Hold firm", consequence: "He may walk away", role: .refusal),
