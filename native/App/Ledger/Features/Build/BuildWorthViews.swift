@@ -101,10 +101,10 @@ struct PremisesPlacePage: View {
                 .accessibilityIdentifier("premises-sell")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbSheet(isPresented: $letting, title: "Let out a place", detent: .page) {
+        .mbSheet(isPresented: $letting, title: "Let it out", detent: .page) {
             TradeListingEditor(target: .place(item.ref), listed: {}).environment(store)
         }
-        .mbSheet(isPresented: $selling, title: "Sell the building", detent: .page) {
+        .mbSheet(isPresented: $selling, title: "Sell it", detent: .page) {
             TradeListingEditor(target: .property(item.ref), listed: {}).environment(store)
         }
     }
