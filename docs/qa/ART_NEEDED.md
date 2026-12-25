@@ -332,3 +332,13 @@ Each is a transparent layer, the same pixel size as its room picture, drawn on t
 | `room.dock.classic.light.evening.webp` | Evening light, classic dock | `room.dock.classic.webp` | 1000 x 783 |
 | `room.dock.designer.light.soft.webp` | Soft lamp light, designer dock | `room.dock.designer.webp` | 1000 x 805 |
 | `room.dock.designer.light.evening.webp` | Evening light, designer dock | `room.dock.designer.webp` | 1000 x 805 |
+## Outfits with holes
+See-through areas inside `avatar.body.<name>.webp`, found by a flood fill from the canvas border (alpha under 200). Redraw on the same 512 x 563 canvas.
+Not repaired or not fully repaired, needs a new drawing:
+| File | Hole | Size in pixels |
+|---|---|---|
+| `ev.hearts.locketwaistcoat` | Ragged patch on the left front, x 149-215, y 349-421 | 2217 |
+| `ev.carnival.harlequinvest` | One diamond on each front, x 143-177 and 336-370, y 379-419 | 777 and 771 |
+| `rank.merchant` | Triangle under the scarf, x 244-276, y 432-484 | 1063 |
+| `ev.neon.glowstickvest` | Pink sticks cut out; the see-through parts are filled dark, the sticks are still missing | 248 |
+Repaired by filling from the neighbouring pixels: `astronaut` (39), `ev.alpine.retroskisuit` (119), `ev.garden.gardenpartyshirt` (11), `ev.harvest.stallholdersapron` (52), `ev.jungle.vinegreenutilityvest` (14), `ev.neon.lasertux` (730, thin piping lines), `ev.space.lunarwalkersuit` (63), `ev.winter.snowflakeknit` (5), `s1.clerkvest` (6), `s2.sprout` (73), `s3.finisher` (12), `sunlinen` (14).
