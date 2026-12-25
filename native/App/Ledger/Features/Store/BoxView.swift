@@ -52,8 +52,13 @@ struct BoxView: View {
     private var xray: Bool { current.isPaid && !paidAllowed }
     private var scan: XRayScan? { session.scans[current.rawValue] }
 
+    private var event: EventBox? { EventBoxes.box(current) }
+
+    private var heading: String { event?.setTitle ?? current.title }
+
     private var subtitle: String {
         if xray { return "X-ray: see it, then buy it" }
+        if event != nil { return StoreOdds.tierTitle(current) + " box" }
         return current.isPaid ? "Paid with gold" : "A gift from the Season Pass"
     }
 
@@ -68,6 +73,7 @@ struct BoxView: View {
                     tiers
                     odds
                     prizes
+                    if showsBlurbLast { story(stock: stock) }
                 }
                 .padding(.horizontal, MB.Space.page)
                 .padding(.vertical, MB.Space.s)
@@ -79,7 +85,7 @@ struct BoxView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(MBStoreTone.navy.ignoresSafeArea())
-        .mbScreen(title: current.title, subtitle: subtitle, accent: MBAccent.store) {
+        .mbScreen(title: heading, subtitle: subtitle, accent: MBAccent.store) {
             HStack(spacing: MB.Space.s) {
                 MBRoundButton(icon: .info, label: "Odds and rules") { showInfo = true }
                     .accessibilityIdentifier("box-info")
@@ -146,9 +152,9 @@ struct BoxView: View {
             let all: [GoldCosmetic] = rarities.flatMap { (rarity: BoxRarity) -> [GoldCosmetic] in items(rarity) }
             let rest: [GoldCosmetic] = Array(all.dropFirst())
             VStack(alignment: .leading, spacing: MBStoreTone.gap) {
-                if let lead = all.first { prizeTile(lead, height: 140, width: 140) }
+                if let lead = all.first { prizeTile(lead, height: 160, width: 150) }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MBStoreTone.gap, alignment: .top), count: type.isAccessibilitySize ? 1 : 2), spacing: MBStoreTone.gap) {
-                    ForEach(rest) { (c: GoldCosmetic) in prizeTile(c, height: 128, width: 100) }
+                    ForEach(rest) { (c: GoldCosmetic) in prizeTile(c, height: 152, width: 116) }
                 }
                 if rarities.contains(where: { (rarity: BoxRarity) -> Bool in items(rarity).isEmpty }) {
                     Text("Other rarities give cosmetics and pieces from the everyday boxes.").storeText(.note, MBStoreTone.faint)
@@ -206,14 +212,22 @@ struct BoxView: View {
                     RewardFacts(item: Unlockable(scan.result), rarity: scan.result.rarity)
                     if scan.result.guaranteed { Text("A guaranteed rare.").storeText(.note, MBStoreTone.gold) }
                 }
-            } else {
-                Text(xray ? "X-ray shows the item inside this box before you pay. It is free." : current.blurb)
-                    .storeText(.body, MBStoreTone.soft)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+            } else if !showsBlurbLast {
+                story(stock: stock)
             }
-            Text(statusLine(stock)).storeText(.note, MBStoreTone.faint).multilineTextAlignment(.center)
             if xray, let why = session.problem { Text(why).storeText(.note, MBStoreTone.urgent).multilineTextAlignment(.center) }
+        }
+    }
+
+    private var showsBlurbLast: Bool { event != nil && !xray }
+
+    private func story(stock: Int) -> some View {
+        VStack(spacing: MB.Space.m) {
+            Text(xray ? "X-ray shows the item inside this box before you pay. It is free." : current.blurb)
+                .storeText(.body, MBStoreTone.soft)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(statusLine(stock)).storeText(.note, MBStoreTone.faint).multilineTextAlignment(.center)
         }
     }
 

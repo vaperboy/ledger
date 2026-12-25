@@ -27,7 +27,7 @@ struct StoreShelfTitle: View {
     @ViewBuilder private var side: some View {
         if let ends {
             TimelineView(.periodic(from: .now, by: 60)) { (tl: TimelineViewDefaultContext) in
-                Text(StoreTimer.text(ends.timeIntervalSince(tl.date)) + " left").storeText(.body, MBStoreTone.urgent)
+                Text(StoreTimer.long(ends.timeIntervalSince(tl.date)) + " left").storeText(.body, MBStoreTone.urgent)
             }
         } else if !note.isEmpty {
             Text(note).storeText(.body, MBStoreTone.urgent)
@@ -150,92 +150,6 @@ struct StoreTileGrid<Content: View>: View {
     }
 }
 
-struct StoreSpotlight: View {
-    var deal: StoreDeal
-    var was: Int?
-    var left: String
-    var action: () -> Void
-    @ObservedObject private var local = ProfileLocal.shared
-
-    private static let height: CGFloat = 250
-
-    private var reward: SeasonReward { deal.item.item }
-    private var rarity: MBRarity { MBRarity(deal.item.rarity) }
-
-    var body: some View {
-        Button { MBHaptics.play(.tick); action() } label: {
-            VStack(spacing: 0) {
-                stage
-                    .frame(height: Self.height)
-                    .frame(maxWidth: .infinity)
-                    .clipped()
-                    .overlay(alignment: .topLeading) { StoreLimitedMark(text: left).padding(MB.Space.s) }
-                    .mbSheen(cornerRadius: .zero)
-                VStack(spacing: MB.Space.s) {
-                    VStack(spacing: MB.Space.xxs) {
-                        Text(reward.title).storeText(.title).multilineTextAlignment(.center)
-                        Text(rarity.title + " \u{00B7} " + reward.kindLabel).storeText(.note, rarity.vivid)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    if let was {
-                        HStack(spacing: MB.Space.s) {
-                            Text(was.formatted()).storeText(.name, MBStoreTone.faint).strikethrough().monospacedDigit()
-                            StoreSaveMark(amount: was - deal.price)
-                        }
-                    }
-                    StoreCoinLabel(lead: "Get it for", amount: deal.price)
-                        .storeText(.button, MBStoreTone.goldInk)
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                        .background(Capsule().fill(LinearGradient(colors: [MBStoreTone.goldHi, MBStoreTone.goldLo], startPoint: .top, endPoint: .bottom)))
-                }
-                .padding(MB.Space.m)
-            }
-            .storeTile(edge: rarity.vivid.opacity(0.8), glow: true)
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel([reward.title, rarity.title, left, StoreText.gold(deal.price), was.map { "usually " + StoreText.gold($0) } ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
-        .accessibilityAddTraits(.isButton)
-    }
-
-    private var stage: some View {
-        GeometryReader { (g: GeometryProxy) in
-            ZStack(alignment: .bottom) {
-                ground(g.size)
-                MBStoreRays(color: rarity.vivid, size: 420, strength: 0.4)
-                    .frame(maxHeight: .infinity)
-                item(g.size)
-            }
-            .frame(width: g.size.width, height: g.size.height)
-        }
-        .accessibilityHidden(true)
-    }
-
-    @ViewBuilder private func ground(_ size: CGSize) -> some View {
-        if let home = SeasonRewards.item(PlayerLook.equippedBackgroundID()) {
-            StorePrizeArt(reward: home, width: size.width, height: size.height)
-        }
-        RadialGradient(colors: [rarity.vivid.opacity(0.45), MBStoreTone.navy.opacity(0.55)], center: .center, startRadius: 0, endRadius: size.width * 0.6)
-    }
-
-    @ViewBuilder private func item(_ size: CGSize) -> some View {
-        if reward.isWearable {
-            HalfBodyAvatar(look: Wearing.look(local.avatar, wearing: reward) ?? local.avatar, width: size.height * 0.86)
-        } else if reward.kind == .bankCard {
-            BankCardFace(cardID: reward.id, balance: "", digits: "", width: size.width * 0.7, holder: StorePlayer.name)
-                .frame(maxHeight: .infinity)
-        } else if reward.kind == .screenBackground {
-            StoreHomeFrame(backgroundID: reward.id, width: size.height * 0.52, height: size.height * 0.9, ring: MBStoreTone.gold)
-                .frame(maxHeight: .infinity)
-        } else {
-            CosmeticScene(reward: reward)
-                .frame(width: size.width * 0.66, height: size.height * 0.8)
-                .clipShape(RoundedRectangle(cornerRadius: MBStoreTone.radius, style: .continuous))
-                .frame(maxHeight: .infinity)
-        }
-    }
-}
-
 struct StoreTodayShelf: View {
     private static let tints: [UInt32] = [0xC98A3A, 0xD9603F, 0x2E9A72]
     var deals: [StoreDeal]
@@ -248,18 +162,12 @@ struct StoreTodayShelf: View {
     }
 
     var body: some View {
-        if let first = deals.first {
+        if !deals.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                StoreShelfTitle(title: "Today only", ends: ends, line: "New items every day.")
-                TimelineView(.periodic(from: .now, by: 60)) { (tl: TimelineViewDefaultContext) in
-                    StoreSpotlight(deal: first, was: was(first), left: StoreTimer.text(ends.timeIntervalSince(tl.date)) + " left") { ask(.deal(first)) }
-                        .accessibilityIdentifier("store-deal-" + first.id)
-                }
-                if deals.count > 1 {
-                    StoreTileGrid(columns: StoreGrid.columns(count: deals.count - 1, most: 2)) {
-                        ForEach(Array(deals.enumerated().dropFirst()), id: \.element.id) { (entry: EnumeratedSequence<[StoreDeal]>.Element) in
-                            tile(entry.element, at: entry.offset)
-                        }
+                StoreShelfTitle(title: "Today only", ends: ends)
+                StoreTileGrid(columns: StoreGrid.columns(count: deals.count, most: 3)) {
+                    ForEach(Array(deals.enumerated()), id: \.element.id) { (entry: EnumeratedSequence<[StoreDeal]>.Element) in
+                        tile(entry.element, at: entry.offset)
                     }
                 }
             }
@@ -270,7 +178,7 @@ struct StoreTodayShelf: View {
 
     private func tile(_ d: StoreDeal, at index: Int) -> some View {
         let tint: Color = MB.swatch(Self.tints[index % Self.tints.count])
-        return StoreItemTile(reward: d.item.item, rarity: MBRarity(d.item.rarity), price: d.price, was: was(d), tint: tint, mark: "Today") { ask(.deal(d)) }
+        return StoreItemTile(reward: d.item.item, rarity: MBRarity(d.item.rarity), price: d.price, was: was(d), tint: tint) { ask(.deal(d)) }
             .accessibilityIdentifier("store-deal-" + d.id)
     }
 }
