@@ -984,3 +984,5 @@ Branch claude/w-o-nav-store (parse check and guards only; app not compiled, test
 ## 25 Dec: game-rule faults from the owner's screenshots
 On claude/w-r-manager-prices (engine tests run, app not compiled, in no build).
 - [IMG_3904] Manager behind target offered nothing: the page now offers more money, more time and an easier target, each with a real effect, plus Change targets and budget.
+- [IMG_3905] "Use this price" showed with nothing changed: it now shows only when the price was changed (and in the tutorial's set-price step).
+- [IMG_3905] No reason for the loss: the price page now says "Why it loses money" when each sale pays for its materials but not wages and rent, naming the biggest cost.

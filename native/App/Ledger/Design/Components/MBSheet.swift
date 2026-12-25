@@ -347,6 +347,11 @@ extension View {
         return preference(key: MBSheetFooterKey.self, value: AnyView(MBSheetFooterBar { built }))
     }
 
+    func mbSheetFooter<F: View>(when shown: Bool, @ViewBuilder _ f: () -> F) -> some View {
+        let built: F = f()
+        return preference(key: MBSheetFooterKey.self, value: shown ? AnyView(MBSheetFooterBar { built }) : nil)
+    }
+
     func mbSheetLocked(_ locked: Bool = true) -> some View {
         preference(key: MBSheetLockKey.self, value: locked)
     }
