@@ -2,6 +2,9 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: the approved Map built (D115, branch claude/w-m-map, app not compiled, in no build)
+- One white search line replaces the rows of buttons; one sheet asks what to see; a list, My places, More and the event cards as drawn. What differs is in docs/built/map.md.
+
 ## 25 Dec: ways back, second round
 On claude/w-o-nav2 (app not compiled, tests not run on a Mac, in no build).
 - Item 1, tab tapped again on Map: every Map local page closes (head start, landmarks, garage, renovation, road). Test NavSecondRoundTests.

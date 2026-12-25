@@ -399,7 +399,7 @@ struct CityMapView: View {
             CityAwayCard(town: key, read: held.read, changes: away, fly: { (id: String) in show(id) })
         } else if !looked && choice.isEmpty, let opening = shared.openParty(key) {
             CityMapCard(identifier: "city-party") {
-                CityPartyCard(town: key, opening: opening) { shared.closedParties.insert(opening.placeID) }
+                CityPartyCard(town: key, opening: opening, close: { shared.closedParties.insert(opening.placeID) }, short: true)
             }
         } else {
             explanation(held)
