@@ -14,6 +14,7 @@ enum WardrobeArt: Equatable, Sendable {
     case skin(MBSkinItem)
     case emblem(EmblemSpec)
     case logo(String)
+    case painting(banner: String, trade: String, hue: String?)
 }
 
 struct WardrobeItem: Equatable, Identifiable, Sendable {
