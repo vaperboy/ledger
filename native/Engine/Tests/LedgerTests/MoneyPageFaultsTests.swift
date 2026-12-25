@@ -1,6 +1,6 @@
 import XCTest
 import GameCore
-import Finance
+@testable import Finance
 import Businesses
 import Investments
 @testable import Simulation
