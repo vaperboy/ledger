@@ -209,6 +209,7 @@ struct CityPlaceScreen: View {
     @State private var letting = false
     @State private var dressing: PlotToDress?
     @State private var renovating: String?
+    @State private var cityRetry: (() -> Void)?
 
     private var key: CityKey { CityKey(countryCode: countryCode, cityID: cityID) }
 
@@ -237,6 +238,7 @@ struct CityPlaceScreen: View {
                                 .accessibilityIdentifier("city-page-residents")
                         }
                         land(place, read: read)
+                        if let cityRetry { MBEmptyState.error(title: CityWords.unreachable, retry: cityRetry) }
                         actions(place, held: held)
                         CityNeighbourActions(town: key, place: place)
                         FundingPlaceSection(countryCode: countryCode, cityID: cityID, placeID: placeID, emptyPlot: place.status == .mine && place.place.floorM2 == 0 && place.holder?.tenure == .own && place.holder?.companyKey == nil, mine: place.status == .mine)
@@ -475,6 +477,7 @@ struct CityPlaceScreen: View {
     private func deal(_ order: CityDealOrder, place: CityPlaceRead, price: Int, currency: Currency) {
         guard !sending else { return }
         sending = true
+        cityRetry = nil
         let picked: CityPlaceChoice = choice(place, price: price)
         Task { @MainActor in
             defer { sending = false }
@@ -482,6 +485,7 @@ struct CityPlaceScreen: View {
             case .done:
                 MBHaptics.play(.outcomeGood)
                 store.show("\(picked.address) is yours.", tone: "good")
+            case .refused(let why) where why == CityWords.unreachable: cityRetry = { deal(order, place: place, price: price, currency: currency) }
             case .refused(let why): store.show(why, tone: "warn")
             }
         }

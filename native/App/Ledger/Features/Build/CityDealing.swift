@@ -36,6 +36,8 @@ extension CityShared {
 }
 
 enum CityWords {
+    static let unreachable = "The city can't be reached right now. Try again."
+
     static func refusal(_ result: CityDealResult?) -> String {
         switch result {
         case .notEnoughCash?: return "You do not have enough money for this."
@@ -109,7 +111,13 @@ extension GameStore {
         guard !cityNeedsAccount(order) else { return .refused("The city needs your account first.") }
         let key = CityKey(countryCode: choice.countryCode, cityID: choice.cityID)
         if await cityTown(key) != nil { return await cityDealOnline(order, at: choice, online: online) }
+        if AccountGate.shared.cityIsShared() { return .refused(CityWords.unreachable) }
         return cityDealOffline(order, at: choice)
+    }
+
+    func cityReachable(for ref: AssetRef) async -> Bool {
+        guard AccountGate.shared.cityIsShared(), let spot = cityKey(of: ref) else { return true }
+        return await cityTown(spot.key) != nil
     }
 
     private func cityNeedsAccount(_ order: CityDealOrder) -> Bool {
@@ -223,8 +231,11 @@ extension GameStore {
     }
 
     func cityPermit(plot: Int, kind: BuildingKind, floors: Int) async -> String? {
-        guard let spot = cityKey(of: AssetRef(kind: .plot, id: plot)), await cityTown(spot.key) != nil else { return nil }
-        guard let hold = await cityHold(spot.placeID), hold.tenure == "own" else { return nil }
+        guard let spot = cityKey(of: AssetRef(kind: .plot, id: plot)) else { return nil }
+        let offPhone: String? = AccountGate.shared.cityIsShared() ? CityWords.unreachable : nil
+        guard await cityTown(spot.key) != nil else { return offPhone }
+        guard let mine = try? await CityShared.shared.service.cityMine() else { return offPhone }
+        guard let hold = mine.holds.first(where: { (h: CityMineRead.Hold) -> Bool in h.placeID == spot.placeID }), hold.tenure == "own" else { return nil }
         do { try await CityShared.shared.service.cityBuild(place: spot.placeID, kind: kind.rawValue, floors: floors) } catch { return CityWords.refusal(error) }
         if let style = engine?.state.buildStyle(plotID: plot) { try? await CityShared.shared.service.cityStyle(place: spot.placeID, style: style) }
         await CityShared.shared.load(spot.key)
