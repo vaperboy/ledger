@@ -26,7 +26,7 @@ struct BusinessResultsView: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Sales and estimated profit").mbText(.cardTitle, color: MB.ink)
             MBRowStack {
-                periodRow("week", 0, "This week", s.results.week, s.currency)
+                periodRow("week", 0, "Last 7 days", s.results.lastSevenDays, s.currency)
                 periodRow("month", 1, "This month", s.results.month, s.currency)
                 periodRow("year", 2, "This year", s.results.year, s.currency)
             }

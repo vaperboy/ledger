@@ -171,7 +171,7 @@ struct HomeProfitCard: View {
         let figures: AnyLayout = row(spacing: MB.Space.m)
         return VStack(alignment: .leading, spacing: MB.Space.xxs) {
             head {
-                Text("Profit this " + range.rawValue).mbText(.caption, color: look.soft).lineLimit(2).accessibilityIdentifier("home-profit-title")
+                Text(range.heading).mbText(.caption, color: look.soft).lineLimit(2).accessibilityIdentifier("home-profit-title")
                 if !Self.stacks(type) { Spacer(minLength: MB.Space.s) }
                 MBPillToggle(selection: $range, items: HomeProfitRange.allCases, title: { $0.title },
                              identifier: { "profit-range-" + $0.rawValue }, label: "Profit period")
@@ -294,7 +294,7 @@ struct HomeCompanyTile: View, Equatable {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
                 Text(summary.currency.change(shown, compact: true)).mbText(.rowFigure, color: tint(shown, colours)).lineLimit(1).minimumScaleFactor(0.6)
                     .contentTransition(.numericText(value: shown))
-                Text(summary.today == nil ? "this week" : "today").mbText(.micro, color: colours.soft).lineLimit(1).minimumScaleFactor(0.7)
+                Text(summary.today == nil ? "last 7 days" : "today").mbText(.micro, color: colours.soft).lineLimit(1).minimumScaleFactor(0.7)
             }
             Text(summary.customers.isEmpty ? (summary.isOpen ? "No customers counted yet" : summary.statusText) : summary.customers)
                 .mbText(.caption, color: colours.ink).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.7)

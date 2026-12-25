@@ -63,7 +63,7 @@ struct SalesSummary: ScreenSummary {
             offeredRows.first { (r: ItemRowSummary) -> Bool in r.id == c.id }
                 ?? ItemRowSummary(id: c.id, name: c.name, isService: c.isService, artKeys: ProductArt.keys(co, name: c.name), subtitle: c.reason ?? "Not on sale", price: 0, note: "", tone: .neutral, isOffered: false)
         }
-        return SalesSummary(week: co.lastWeekRevenue, revenue: Array(health.revenueSeries.suffix(12)), caption: caption, marketing: spend,
+        return SalesSummary(week: e.lastSevenDays(co).sales, revenue: Array(health.revenueSeries.suffix(12)), caption: caption, marketing: spend,
                             supportsAddons: DealerAddons.supports(co),
                             service: !rows.isEmpty && rows.allSatisfy { (i: ItemRowSummary) -> Bool in i.isService },
                             items: rows,
@@ -146,7 +146,7 @@ struct CompanySales: View {
 
     private func salesCard(_ s: SalesSummary, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Sales last week").mbText(.overline, color: MB.inkSoft)
+            Text("Sales, last 7 days").mbText(.overline, color: MB.inkSoft)
             MBRollingFigure(value: s.week, currency: cur, role: .bigFigure, kind: .amount)
             MBSparkline(points: s.revenue)
                 .frame(height: 40)

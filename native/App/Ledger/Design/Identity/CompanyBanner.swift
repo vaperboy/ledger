@@ -76,7 +76,7 @@ struct CompanyBanner: View, Equatable {
     @ViewBuilder private var thisWeek: some View {
         if let text = identity.weekProfitText, let profit = identity.weekProfit {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                Text("This week").mbText(.caption, color: MB.inkSoft)
+                Text("Last 7 days").mbText(.caption, color: MB.inkSoft)
                 Spacer(minLength: MB.Space.xs)
                 Text(text).mbText(.rowFigure, color: profit < 0 ? MB.loss : MB.gain).lineLimit(1).minimumScaleFactor(0.6)
             }

@@ -64,11 +64,10 @@ struct PlantPageSummary: ScreenSummary {
         guard let co = e.state.company(companyID), let plant = e.powerPlant(companyID: companyID) else { return nil }
         let last = co.value("lastW")
         let capacity: Double = last["cap"].double
-        let days: [Double] = Array(e.companyDayProfits(companyID: companyID).suffix(7))
         return PlantPageSummary(
             plant: plant,
             outputShare: capacity > 0 ? min(1, last["units"].double / capacity) : 0,
-            weekProfit: days.isEmpty ? nil : days.reduce(0, +),
+            weekProfit: e.companyDayProfits(companyID: companyID).isEmpty ? nil : e.lastSevenDays(co).estimatedProfit,
             priceHistory: e.energyPriceHistory("power"),
             priceWeekChange: EnergyMarket.snapshot(e.state).weekChange,
             marketIndex: e.state.economy.power,
@@ -414,7 +413,7 @@ struct CompanyEnergy: View {
             PlantFact(value: "\(Int(saturating: s.plant.outputMWh.rounded()).formatted()) MWh", label: "made last week"),
             PlantFact(value: cur.amount(s.plant.averagePrice), label: "per MWh"),
         ]
-        if let profit = s.weekProfit { out.append(PlantFact(value: cur.change(profit, compact: true), label: "last week")) }
+        if let profit = s.weekProfit { out.append(PlantFact(value: cur.change(profit, compact: true), label: "last 7 days")) }
         return out
     }
 

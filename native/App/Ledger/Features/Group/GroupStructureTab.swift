@@ -62,8 +62,8 @@ struct StructureSummary: ScreenSummary {
                     spoken.insert(s.roleLabel, at: 1)
                     spoken.append(e.homeCurrency.compact(s.value))
                 }
-                if let week = e.businessResults(companyID: id)?.week.estimatedProfit {
-                    spoken.append((week >= 0 ? "+" : "-") + e.homeCurrency.compact(abs(week)) + " this week")
+                if let week = e.businessResults(companyID: id)?.lastSevenDays.estimatedProfit {
+                    spoken.append((week >= 0 ? "+" : "-") + e.homeCurrency.compact(abs(week)) + " in the last 7 days")
                 }
                 if needs { spoken.append("needs you") }
             case .venture:
