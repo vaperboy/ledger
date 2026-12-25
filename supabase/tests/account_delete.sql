@@ -43,6 +43,9 @@ begin
   insert into public.exchange_orders (listing_id, trader_id, side, shares, remaining, price) values (e2, a, 'buy', 10, 10, 1);
 
 
+  insert into public.chat_messages (thread, sender_id, kind, body) values ('friend:' || a::text || ':' || b::text, a, 'text', 'Written by A'),
+    ('friend:' || a::text || ':' || b::text, b, 'text', 'Written by B');
+
   perform pg_temp.as_user(a);
   items := public.account_deletion_preview() -> 'items';
   if jsonb_array_length(items) < 8 or not items::text like '%Alpha Bakery is closed%' or not items::text like '%Cora Cars goes back to its owner%' then
@@ -57,6 +60,8 @@ begin
   perform public.delete_my_account();
 
   if exists (select 1 from auth.users where id = a) then raise exception 'the account is still there'; end if;
+  if exists (select 1 from public.chat_messages where sender_id = a and kind = 'text') then raise exception 'the chat text of a deleted player is still there'; end if;
+  if not exists (select 1 from public.chat_messages where sender_id = b and body = 'Written by B') then raise exception 'another players words were removed'; end if;
   if (select amount from public.settlements where recipient_id = b and kind = 'venture_dissolved') <> round(2000 * private.market_fx('USD'), 2) then raise exception 'partner not paid the value of the shares'; end if;
   if (select amount from public.settlements where recipient_id = b and kind = 'exchange_buyout') <> round(500 * private.market_fx('USD'), 2) then raise exception 'shareholder not paid what the shares cost'; end if;
   if not exists (select 1 from public.settlements where recipient_id = b and kind = 'market_refund') then raise exception 'waiting buyer not refunded'; end if;
