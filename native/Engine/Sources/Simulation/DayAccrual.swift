@@ -150,9 +150,42 @@ public enum DayAccrual {
         }
     }
 
-    static func lift(_ s: inout GameState) { shift(&s, sign: -1) }
+    static func lift(_ s: inout GameState) {
+        shift(&s, sign: -1)
+        s.transient.accrualLifted = true
+    }
 
-    static func apply(_ s: inout GameState) { shift(&s, sign: 1) }
+    static func apply(_ s: inout GameState) {
+        shift(&s, sign: 1)
+        s.transient.accrualLifted = false
+    }
+
+    static func gone(_ co: Company) -> Bool { !co.status.isLive && !co.isHeldForSale && !co.value(key)["ac"].isNull }
+
+    static func settleGone(_ s: inout GameState) {
+        guard !s.transient.accrualLifted else { return }
+        for i in s.companies.indices where gone(s.companies[i]) {
+            let owed = jsRound(PeriodTotals.profit(store(s.companies[i]).accrued))
+            let label = "Last days of \(s.companies[i].name)"
+            close(&s, openDaysOf: i)
+            if owed > 0 { Payments.playerReceives(&s, owed, label: label) }
+            if owed < 0 { Payments.playerPays(&s, -owed, label: label) }
+        }
+    }
+
+    static func close(_ s: inout GameState, openDaysOf i: Int) {
+        var st = store(s.companies[i])
+        guard !st.accrued.isEmpty || st.accruedInterest != 0 else { return }
+        if st.accruedInterest != 0 {
+            var activity = s.companies[i].activity
+            activity.accrue("int", -st.accruedInterest)
+            s.companies[i].activity = activity
+            s.books.accrue("int", -st.accruedInterest)
+        }
+        st.accrued = [:]
+        st.accruedInterest = 0
+        s.companies[i].set(key, st.json)
+    }
 
     static func reverse(_ s: inout GameState, companyIndex i: Int) {
         var st = store(s.companies[i])
