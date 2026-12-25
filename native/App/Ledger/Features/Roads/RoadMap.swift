@@ -147,8 +147,9 @@ struct RoadMapPanel: View {
             if let state = RoadStore.shared.state(key) {
                 content(state)
             } else if RoadStore.shared.failed.contains(key.text) {
-                BuildNote(text: "Traffic appears when the city is online.")
+                head("Traffic", line: "Traffic appears when the city is online.")
             } else {
+                head("Traffic", line: "Loading the streets.")
                 MBSkeletonCard(kind: .strip)
             }
         }
