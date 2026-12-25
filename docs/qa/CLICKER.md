@@ -182,8 +182,17 @@ Walked so far: first launch and founding (cafe), Home (top), company pages, Home
 
 Build: origin/claude/mac-fixes **28b0cc7e3**, iPhone 17e simulator, `-showcase`. It builds with `CODE_SIGNING_ALLOWED=NO` (the CI flag). With signing on, my local build fails at CodeSign on the `LedgerEngine_*.bundle` resource bundles.
 
-**The walk on this build is not done yet.** Checked so far: Play, terms, face, name, country. Then the Mac became overloaded (load average over 500, four simulators booted), so I shut mine down and am waiting.
+**The walk on this build stopped early, and batch 39 is not being walked further.** The coordinating session asked for the Mac back. I will walk batch 41 instead, once `docs/qa/MAC_COMPILE.md` says it is green.
 
-To check, not yet confirmed as a fault: after founder setup the app sat on the loading screen at 100% CPU, twice. A sample of the main thread showed it in `CoachAnchorKey.reduce` (`Core/Coach/TutorialTours.swift:18`) from `MBTabBar.body` (`Design/Components/MBTabBar.swift:108`), and batch 39 changed `MBTabBar.swift`. The load on the Mac may explain the slowness, so I will repeat it on a quiet machine before calling it a fault.
+### Fault: the game crashes on the loading screen (worst)
 
-The 11 old faults: none re-checked on this build yet.
+Steps: new player: Play, accept terms, face, hair, outfit, name, United Kingdom, Start. Close the app and open it again.
+Saw: the loading screen sits at full CPU for about 3 minutes, then the app closes to the iPhone home screen. Both relaunches I checked for a crash log had one (started 17:19 and 17:43).
+Expected: Home.
+
+Crash: `KERN_PROTECTION_FAILURE` at the stack guard (stack overflow) on the main thread. Ledger frames in both logs: `CoachAnchorKey.reduce` (`Core/Coach/TutorialTours.swift:18`); one also has `TabBarShape`. A live sample of the stuck app also showed `MBTabBar.body` (`Design/Components/MBTabBar.swift:108`). Batch 39 changed `MBTabBar.swift`. The Mac was heavily loaded at the time, which explains slowness but not a stack overflow.
+Logs: `~/Library/Logs/DiagnosticReports/Ledger-2026-12-25-172242.ips` and `-174712.ips` on the Mac.
+
+Pages seen before it: start, terms, face, name, country.
+
+The 11 old faults: not re-checked. They will be checked on batch 41.
