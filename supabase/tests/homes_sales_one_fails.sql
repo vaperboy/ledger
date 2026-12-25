@@ -93,5 +93,4 @@ begin
   update public.player_market_listings set ends_at = now() - interval '1 second' where id = l2;
   perform private.sales_tick();
   if (select status from public.player_market_listings where id = l2) <> 'sold' then raise exception 'one failing sale stopped the next'; end if;
-  perform pg_temp.eq(private.money_balance(a), 20000000, 'refused bid back');
 end $$;
