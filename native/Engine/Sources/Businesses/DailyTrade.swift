@@ -140,7 +140,7 @@ public enum DailyTrade {
         var company: Company
         var staff: [StaffMember]
         var log: Log
-        var result: (sold: Double, cash: Double, writeOff: Double)
+        var result: (sold: Double, cash: Double, writeOff: Double, wanted: Double, room: Double, shelf: Double)
         var random: DeterministicRandom
         var figures: DayFigures
     }
@@ -189,6 +189,7 @@ public enum DailyTrade {
             facts.unserved = run.log.queue
             facts.leaving = (run.log.queue * (1 - keepShare(bd, shape(bd)))).rounded()
             facts.stockLost = run.figures.lost
+            facts.trace = trace(co0, bd, setup: u, run: run, cycle: cycle, day: d, world: World(state: s, data: data))
             s.transient.dayFacts[co0.id] = facts
             var co = run.company
             co.set(CompanyKey.dayLog, run.log.json)
@@ -200,6 +201,27 @@ public enum DailyTrade {
             SalesItems.recordDay(&s, companyIndex: i, bd, units: run.figures.units, week: cycle, day: d, World(state: s, data: data))
         }
         return day
+    }
+
+    static func trace(_ co: Company, _ bd: Trade, setup u: Setup, run: Run, cycle: Int, day d: Int, world w: World) -> DayTrace {
+        var t = DayTrace()
+        t.factors = Dictionary(u.demand.parts.map { ($0.name, $0.value) }, uniquingKeysWith: { $0 * $1 })
+        let effect = Weather.effect(for: co, trade: bd, week: w.week, seed: w.state.seed, tables: w.balance.weather)
+        if effect.demand != 1 || effect.capacity != 1 {
+            t.weather = Weather.draw(country: co.countryCode, week: w.week, seed: w.state.seed, tables: w.balance.weather).kind
+        }
+        t.weatherRoom = effect.capacity
+        t.shape = shape(bd)[weekday(week: cycle, day: d)]
+        t.price = u.price
+        t.unitCost = u.unitCost
+        t.sold = run.figures.units
+        t.takenPrice = run.figures.units > 0 ? run.figures.revenue / run.figures.units : u.price
+        t.wanted = run.result.wanted
+        t.room = run.result.room.isFinite ? run.result.room : -1
+        t.shelf = run.result.shelf.isFinite ? run.result.shelf : -1
+        t.lost = run.figures.lost
+        t.capacity = u.capacity.capacity
+        return t
     }
 
     public static func trades(_ bd: Trade, week: Int, day: Int) -> Bool { shape(bd)[weekday(week: week, day: day)] > 0 }
@@ -219,7 +241,7 @@ public enum DailyTrade {
 
     static func tradeDay(_ co: inout Company, _ staff: inout [StaffMember], _ bd: Trade, _ L: inout Log, week wk: Int, day d: Int, demand D: Double, capacity cap: Double,
                          price basePrice: Double, vat vr: Double, stockFactor: Double, salesRoles: Set<String>, people: [Int: Person],
-                         mods: DayMods = .none, random r: inout DeterministicRandom) -> (sold: Double, cash: Double, writeOff: Double) {
+                         mods: DayMods = .none, random r: inout DeterministicRandom) -> (sold: Double, cash: Double, writeOff: Double, wanted: Double, room: Double, shelf: Double) {
         let wd = weekday(week: wk, day: d)
         let sh = shape(bd)
         let s = sh[wd]
@@ -249,8 +271,11 @@ public enum DailyTrade {
             room = max(0, (min(L.capacity! * stretch + L.carry - L.units, L.cumulativeRoom!) + 1e-9).rounded(.down))
         }
         var sold = max(0, min(L.queue, room))
+        let wanted = L.queue
+        var stocked = Double.infinity
         if shelfOn {
             let have = max(0, (co.num(CompanyKey.shelf) + 1e-9).rounded(.down))
+            stocked = have
             if sold > have { L.lost += sold - have; L.soldOutDays += 1; sold = have }
             co.set(CompanyKey.shelf, max(0, co.num(CompanyKey.shelf) - sold))
         }
@@ -264,7 +289,7 @@ public enum DailyTrade {
         L.revenue += sold * price
         L.paid += cash
         attributeSales(&co, &staff, bd, units: sold, price: price, week: wk, salesRoles: salesRoles, people: people, random: &r)
-        return (sold, cash, writeOff)
+        return (sold, cash, writeOff, wanted, room, stocked)
     }
 
     static func attributeSales(_ co: inout Company, _ staff: inout [StaffMember], _ bd: Trade, units n: Double, price: Double, week wk: Int, salesRoles: Set<String>,

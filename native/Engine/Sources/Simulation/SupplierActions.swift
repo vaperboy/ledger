@@ -152,6 +152,7 @@ public extension GameEngine {
     mutating func supplierChoose(companyID: Int, good: GoodID, sellerID: String) -> SupplierChoice {
         var result = SupplierChoice.refused("That supplier is not selling this right now.")
         update { s, d, _ in result = Self.choose(&s, data: d, companyID: companyID, good: good, sellerID: sellerID) }
+        if case .signed = result { notePayoff(.supplier, companyID: companyID) }
         return result
     }
 
@@ -264,6 +265,7 @@ public extension GameEngine {
     mutating func supplierPickCheapest(companyID: Int) -> Int {
         var signed = 0
         update { s, d, _ in signed = Self.pickCheapest(&s, data: d, companyID: companyID) }
+        if signed > 0 { notePayoff(.supplier, companyID: companyID) }
         return signed
     }
 

@@ -145,6 +145,7 @@ public extension GameEngine {
         var r = Hiring.HireResult.refused
         if let co = state.company(companyID), Workplaces.hireBlock(state, co, role: state.people[personID]?.role, data: data) != nil { return .refused }
         update { s, data, _ in r = Hiring.hire(personID, into: companyID, monthlyWage: monthlyWage, state: &s, data: data, terms: terms) }
+        if r == .ok { notePayoff(.hire, companyID: companyID, wage: monthlyWage) }
         return r
     }
     func busyMonths(companyID: Int) -> [Int] { state.company(companyID).map { StaffTalks.busyMonths($0, data: data) } ?? [] }
