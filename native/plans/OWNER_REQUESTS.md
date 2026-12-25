@@ -1680,3 +1680,7 @@ Branch claude/w-o-map (engine suites CityInsightTests and AreaLifeTests pass; ap
 ## 25 Dec: D118 second stage, your place and theirs, your places (branch claude/w-m-places, app not compiled, in no build)
 - The two sheets are built as far as `docs/built/places.md` says, including what differs.
 - The city chooser and other full-page sheets go back with an edge swipe.
+## 25 Dec: build pages second round and homes and plots from players (branch claude/w-m-build, app not compiled, in no build)
+- D116: plot pages are cream by day and dark by night. Pay now says who builds, offers two friends, and warns when the daily payments empty the account. Land tax is on the contract for plots bought from the city.
+- D118 sheet map-property-homes-market built; what differs is in docs/built/build.md.
+
