@@ -410,7 +410,7 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - The second like button on a museum visit (likes for the gallery room): approved picture city-life/museum-fairness.jpg 3, one heart count (D120). The museum heart stays; room likes stay on the house visit page.
 - `native/App/Ledger/Design/Events/MBMomentObject.swift`: owner, 25 Dec 2026 (D118, sheet "home-day-turn" approved as drawn: big moments are full pages; D114 "old unused code needs to be deleted"). The flying object of the old moment card has no place on the full page (Design/Events/MBMoment.swift).
 - 25 Dec 2026, owner (D111): the product "Magnate Pro, yearly" (com.ledger.pro.yearly, 39.99) is removed; Pro once becomes Plus for life. The full-screen Pro offer after the first profitable month is replaced by the starter pack offer. The lock on the three Stats charts is removed (they are free).
-- `native/App/Ledger/Features/Build/BuildingScreen.swift` (BuildingScreen page and PremisesPlacePage): D122 owner 25 Dec. Now BuildingFloorsPage.swift, and the place page in CityPlacePanel.swift.
+- `native/App/Ledger/Features/Build/BuildingScreen.swift`: D122 owner 25 Dec (BuildingScreen page and PremisesPlacePage). Now BuildingFloorsPage.swift, and the place page in CityPlacePanel.swift.
 - "Extend it" and "Sell it" rows after moving a business in (BuildingUseSheets.swift): D122 owner 25 Dec. Extend and Sell on the building page.
 - Second "Go inside" and "Open the property" for a home on the place page: D122 owner 25 Dec. The home part's Go inside; the home page leads to the building.
 - Tapping the tags on the home photo (HomeScenePages.swift): D122 owner 25 Dec. Room cards and the Garage row.
