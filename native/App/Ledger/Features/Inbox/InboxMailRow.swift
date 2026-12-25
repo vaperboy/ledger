@@ -218,27 +218,117 @@ struct InboxMailRow: View {
     }
 }
 
+struct InboxPairDisc<First: View, Second: View>: View {
+    @ViewBuilder let first: () -> First
+    @ViewBuilder let second: () -> Second
+
+    private static var scale: CGFloat { 0.72 }
+
+    var body: some View {
+        ZStack {
+            first()
+                .frame(width: InboxMetrics.disc, height: InboxMetrics.disc)
+                .scaleEffect(Self.scale, anchor: .topLeading)
+            second()
+                .frame(width: InboxMetrics.disc, height: InboxMetrics.disc)
+                .scaleEffect(Self.scale, anchor: .bottomTrailing)
+        }
+        .frame(width: InboxMetrics.disc, height: InboxMetrics.disc)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct InboxSummedRow<Disc: View>: View {
+    let title: String
+    let line: String
+    let time: String?
+    let timeIcon: MBIcon
+    let identifier: String
+    let onOpen: () -> Void
+    @ViewBuilder let disc: () -> Disc
+
+    var body: some View {
+        VStack(spacing: MB.Space.s) {
+            Button { MBHaptics.play(.tick); onOpen() } label: {
+                HStack(alignment: .top, spacing: InboxMetrics.gap) {
+                    disc()
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                                Text(title).mbText(.name)
+                                Spacer(minLength: MB.Space.s)
+                                when
+                            }
+                            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                                Text(title).mbText(.name).fixedSize(horizontal: false, vertical: true)
+                                when
+                            }
+                        }
+                        Text(line).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.top, MB.Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.leading)
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .combine)
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier(identifier)
+            InboxSeparator().padding(.leading, InboxMetrics.disc + InboxMetrics.gap)
+        }
+    }
+
+    @ViewBuilder private var when: some View {
+        if let time {
+            HStack(spacing: MB.Space.xs) {
+                MBIconView(timeIcon, size: MB.Icon.s, color: MB.brass)
+                Text(time).mbText(.caption, color: MB.brass)
+            }
+            .fixedSize()
+        }
+    }
+}
+
 struct InboxGroupRow: View {
     let group: InboxRowGroup
     let onOpen: () -> Void
 
     var body: some View {
-        VStack(spacing: MB.Space.s) {
-            Button { MBHaptics.play(.tick); onOpen() } label: {
-                HStack(alignment: .center, spacing: InboxMetrics.gap) {
-                    InboxGlyphDisc(icon: group.rows.first?.glyph ?? .newspaper)
-                    Text(group.label + ", \(group.rows.count)").mbText(.name).fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: MB.Space.s)
-                    MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
-                }
-                .padding(.top, MB.Space.m)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .accessibilityElement(children: .combine)
+        InboxSummedRow(title: "\(group.label), \(group.rows.count)", line: InboxWords.group(group.label, count: group.rows.count) + ".",
+                       time: group.daysLeft.map { InboxWords.left($0) }, timeIcon: .calendar, identifier: "inbox-group", onOpen: onOpen) {
+            if group.rows.count > 1 {
+                InboxPairDisc(first: { InboxSenderDisc(row: group.rows[0]) }, second: { InboxSenderDisc(row: group.rows[1]) })
+            } else {
+                InboxGlyphDisc(icon: group.rows.first?.glyph ?? .newspaper)
             }
-            .buttonStyle(MBRowButtonStyle())
-            .accessibilityIdentifier("inbox-group")
-            InboxSeparator().padding(.leading, InboxMetrics.disc + InboxMetrics.gap)
+        }
+    }
+}
+
+struct InboxOffersRow: View {
+    let offers: [PrivateOffer]
+    let money: (Double) -> String
+    let onOpen: () -> Void
+
+    var body: some View {
+        let live: [PrivateOffer] = offers.filter(\.isLive)
+        let urgent: PrivateOffer? = PrivateOfferWords.urgent(offers)
+        let title: String = urgent.map { PrivateOfferWords.rowTitle(count: live.count, first: $0.otherName) } ?? "Private offers"
+        let line: String = urgent.map { (o: PrivateOffer) -> String in
+            PrivateOfferWords.sentence(o, amount: money(o.amount), counter: o.counter.map { money($0) })
+        } ?? (offers.count == 1 ? "1 finished offer." : "\(offers.count) finished offers.")
+        InboxSummedRow(title: title, line: line,
+                       time: urgent.flatMap { $0.status == "agreed" ? nil : PrivateOfferWords.daysLeft($0.daysLeft) },
+                       timeIcon: .clock, identifier: "inbox-offers", onOpen: onOpen) {
+            if live.count > 1 {
+                InboxPairDisc(first: { TeamInitials(name: live[0].otherName, size: InboxMetrics.disc) },
+                              second: { TeamInitials(name: live[1].otherName, size: InboxMetrics.disc) })
+            } else if let urgent {
+                TeamInitials(name: urgent.otherName, size: InboxMetrics.disc)
+            } else {
+                InboxGlyphDisc(icon: .inbox)
+            }
         }
     }
 }
@@ -350,7 +440,7 @@ struct MessageDetail: View {
     static func dueWords(_ days: Int) -> String {
         if days < 0 { return "Late" }
         if days == 0 { return "Due today" }
-        return days == 1 ? "1 day left" : "\(days) days left"
+        return GameDaysWords.left(days)
     }
 
     private func figure(_ label: String, _ value: String) -> some View {

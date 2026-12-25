@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 enum HomePart: String, CaseIterable, Identifiable, Sendable {
-    case shortcuts, businesses, offer, today, goal, season
+    case shortcuts, profit, businesses, offer, today, goal, season
 
     var id: String { rawValue }
 }
@@ -16,6 +16,7 @@ extension HomeSummary {
         return HomePart.allCases.filter { (part: HomePart) -> Bool in
             switch part {
             case .shortcuts, .offer: return true
+            case .profit: return trading && !starting
             case .businesses: return !companies.isEmpty && !starting
             case .today: return (today.trade != nil || !today.lines.isEmpty) && !starting
             case .goal: return goal != nil && !starting
@@ -331,28 +332,21 @@ struct HomeTodayCard: View {
     }
 
     private func figure(_ trade: HomeTodaySummary.Line) -> some View {
-        Button {
-            MBHaptics.play(.tick)
-            store.openApp(.profile, request: .stats)
-        } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                if let currency = store.engine?.homeCurrency {
-                    Text(currency.change(summary.profit))
-                        .mbText(.displayFigure, color: look.money(summary.profit))
-                        .contentTransition(.numericText(value: summary.profit))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                }
-                (Text(summary.mood + " ") + Text(mark).foregroundStyle(summary.change > 0 ? look.gain : look.loss) + Text(trade.detail))
-                    .mbText(.body, color: look.ink)
-                    .lineLimit(type.isAccessibilitySize ? 5 : 2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.leading)
+        VStack(alignment: .leading, spacing: 0) {
+            if let currency = store.engine?.homeCurrency {
+                Text(currency.change(summary.profit))
+                    .mbText(.displayFigure, color: look.money(summary.profit))
+                    .contentTransition(.numericText(value: summary.profit))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            (Text(summary.mood + " ") + Text(mark).foregroundStyle(summary.change > 0 ? look.gain : look.loss) + Text(trade.detail))
+                .mbText(.body, color: look.ink)
+                .lineLimit(type.isAccessibilitySize ? 5 : 2)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
         }
-        .buttonStyle(MBPressStyle())
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(trade.title + ". " + trade.detail)
         .accessibilityIdentifier("home-today-trading")
@@ -365,21 +359,13 @@ struct HomeTodayCard: View {
 
     @ViewBuilder private var money: some View {
         if let currency = store.engine?.homeCurrency {
-            Button {
-                MBHaptics.play(.tick)
-                store.openApp(.bank)
-            } label: {
-                Text(HomeTodaySummary.moneyWords(cashIn: currency.amount(summary.cashIn), cashOut: currency.amount(summary.cashOut),
-                                                 contracts: summary.contractsPaid > 0 ? currency.amount(summary.contractsPaid) : nil, lost: summary.profit < -0.5))
-                    .mbText(.caption, color: look.soft)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityHint("Opens the bank")
-            .accessibilityIdentifier("home-money")
+            Text(HomeTodaySummary.moneyWords(cashIn: currency.amount(summary.cashIn), cashOut: currency.amount(summary.cashOut),
+                                             contracts: summary.contractsPaid > 0 ? currency.amount(summary.contractsPaid) : nil, lost: summary.profit < -0.5))
+                .mbText(.caption, color: look.soft)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("home-money")
         }
     }
 
@@ -413,7 +399,7 @@ struct HomeTodayCard: View {
     private func open(_ line: HomeTodaySummary.Line) {
         switch line.kind {
         case .supply: store.openCompany(line.companyID, section: .suppliers)
-        case .trading: store.openApp(.profile, request: .stats)
+        case .trading: break
         case .weather: store.openApp(.inbox, tab: .news)
         case .delivery: store.push(.company(line.companyID))
         case .team:

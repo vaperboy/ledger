@@ -1,4 +1,5 @@
 import XCTest
+@testable import Businesses
 @testable import Ledger
 
 @MainActor
@@ -9,8 +10,9 @@ final class PeoplePagesBuildTests: XCTestCase {
     }
 
     func testThePersonPageSaysWhatIsWrong() {
-        XCTAssertEqual(WorkerProfileSummary.headline(first: "H\u{00E5}kon", leaving: false, topic: nil, underpaid: true, problem: false, mood: "Unhappy"), "H\u{00E5}kon wants more pay")
-        XCTAssertEqual(WorkerProfileSummary.headline(first: "H\u{00E5}kon", leaving: false, topic: nil, underpaid: false, problem: false, mood: "Happy"), "H\u{00E5}kon is doing fine")
+        XCTAssertEqual(WorkerProfileSummary.requestTitle("H\u{00E5}kon"), "H\u{00E5}kon would like more pay")
+        XCTAssertEqual(WorkerProfileSummary.moodLabel("Unhappy", wantsPay: true), "Wants more pay")
+        XCTAssertEqual(WorkerProfileSummary.moodLabel("Happy", wantsPay: false), "Happy")
         XCTAssertEqual(WorkerProfileSummary.line(role: "Tutor", weeks: 0, underpaid: true, duty: nil), "Tutor, new this week. Top tutors earn more.")
     }
 
@@ -26,9 +28,33 @@ final class PeoplePagesBuildTests: XCTestCase {
     }
 
     func testEveryExtraDutyShowsItsFigure() {
-        XCTAssertFalse(WorkerProfileSummary.dutyValue("marketer").isEmpty)
-        XCTAssertFalse(WorkerProfileSummary.dutyValue("guard").isEmpty)
-        XCTAssertTrue(WorkerProfileSummary.dutyValue(nil).isEmpty)
+        for (id, duty) in RoleEffects.table where id != "advisor" {
+            XCTAssertNotNil(duty.effect.rangeOfCharacter(from: .decimalDigits), id)
+        }
+    }
+
+    func testHowSomeoneIsDoingLeadsToOneButton() {
+        XCTAssertEqual(WorkerProfileSummary.move(leaving: true, problem: true, below: true, waits: false, hasCourses: true), .raise)
+        XCTAssertEqual(WorkerProfileSummary.move(leaving: false, problem: true, below: false, waits: true, hasCourses: false), .talkProblem)
+        XCTAssertEqual(WorkerProfileSummary.move(leaving: false, problem: false, below: true, waits: false, hasCourses: true), .course)
+        XCTAssertEqual(WorkerProfileSummary.move(leaving: false, problem: false, below: false, waits: false, hasCourses: true), .talk)
+        XCTAssertEqual(WorkerProfileSummary.doingTitle(first: "Nadia", weeksLeft: 3, waits: false, mood: "Leaving", verdict: .better, .she), "Nadia leaves in 3 weeks")
+        XCTAssertEqual(WorkerProfileSummary.doingTitle(first: "Nadia", weeksLeft: 0, waits: true, mood: "Mixed", verdict: .better, .she), "She does well, but waits for a raise")
+    }
+
+    func testTheCourseResultSaysWhatHappened() {
+        var news = CourseNews(course: "Barista", result: "Great result", poached: true, first: "Nadia", face: nil, role: "Barista", company: "Nilsen", pronoun: .she)
+        XCTAssertEqual(news.title, "A competitor hired Nadia")
+        news.poached = false
+        XCTAssertEqual(news.title, "Nadia got better")
+        news.result = "Nothing sticks. Wasted money"
+        XCTAssertEqual(news.title, "Nadia learned nothing new")
+    }
+
+    func testTheFullReportLeadsWithTheVerdict() {
+        XCTAssertEqual(PersonReportBody.title(tier: 1, skill: "Strong", .she), "She could grow into a bigger job")
+        XCTAssertEqual(PersonReportBody.title(tier: nil, skill: "Strong", .she), "She is strong at her work")
+        XCTAssertEqual(PersonReportBody.money(-12, "12"), "Lost 12")
     }
 
     func testTheHirePageSaysGoodsAreOrderedOnlyWithAManager() throws {

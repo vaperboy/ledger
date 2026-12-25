@@ -65,9 +65,11 @@ extension GameState {
             if let day = arrivals[ref] { setBuildingDetail(ref, MarketHoldingDetail.arrival, .number(Double(day))) }
         }
         guard let soldCompanyID, let ci = companyIndex(soldCompanyID) else { return }
+        let end = CompanyEnd(self, companies[ci], kind: .sold)
         clearEquipmentLines(of: soldCompanyID)
         removeMarketStock(ofBusiness: soldCompanyID)
         companies[ci].status = .sold
+        companies[ci].end = end
         stats.companiesSold += 1
     }
 

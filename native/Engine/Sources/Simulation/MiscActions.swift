@@ -31,6 +31,11 @@ public extension GameEngine {
     }
 
     enum RenameResult: Equatable, Sendable { case ok, tooShort, nameTaken, notEnoughCash, cooldown, unknown }
+
+    func renameCheck(companyID: Int, to newName: String, skipCooldown: Bool = false) -> RenameResult {
+        var trial = self
+        return trial.renameCompany(companyID: companyID, to: newName, skipCooldown: skipCooldown)
+    }
     static let renameCooldownWeeks = 26
     enum CloseResult: Equatable, Sendable { case ok, unknown, notOpen, restricted(String) }
 
@@ -80,6 +85,7 @@ public extension GameEngine {
                 s.releasePremises(ofBusiness: companyID)
             }
             s.companies[i].status = .closed
+            s.companies[i].noteClosedByOwner()
             s.companies[i].set(CompanyKey.closedWeeksLeft, max(1, weeks)); s.companies[i].set("closeTot", max(1, weeks))
             s.companies[i].set("subPause", pauseSubscriptions)
             s.companies[i].set(CompanyKey.idle, 0)
@@ -93,6 +99,7 @@ public extension GameEngine {
         update { s, _, _ in
             guard let i = s.companyIndex(companyID) else { return }
             guard s.companies[i].status == .closed else { r = .notOpen; return }
+            if s.companies[i].closedReason == .authorities { r = .restricted("The authorities closed it. It opens by itself."); return }
             s.companies[i].status = .open
             s.companies[i].set(CompanyKey.closedWeeksLeft, 0); s.companies[i].set("subPause", false); s.companies[i].set(CompanyKey.idle, 0)
             r = .ok
@@ -142,6 +149,9 @@ public extension GameEngine {
             let co = s.companies[i]
             let t = Self.windUpTerms(co, s, ctx, keepingMachines: keepingMachines)
             DayAccrual.close(&s, openDaysOf: i)
+            var end = CompanyEnd(s, co, kind: .closed)
+            end.bill = CompanyEnd.Bill(things: t.saleValue, loans: t.loans, bills: t.bills, others: t.fromAccount > 0 ? 0 : max(0, t.saleValue - t.debts - t.toOwner),
+                                       paid: t.toOwner, fromAccount: t.fromAccount)
             s.idleOwnedBuildings(of: co.id)
             let interest = s.loans(onAssetsOf: co.id).reduce(0.0) { $0 + Banking.accruedInterest(of: $1, state: s, context: ctx) }
             if interest > 0 { Payments.book(&s, companyID: co.id, category: "int", amount: interest) }
@@ -158,6 +168,7 @@ public extension GameEngine {
             s.removeMarketStock(ofBusiness: co.id)
             s.endLeasedBuildings(of: co.id)
             s.companies[i].status = .sold
+            s.companies[i].end = end
             s.stats.companiesSold += 1
             for k in s.messages.indices where s.messages[k].companyID == co.id && s.messages[k].status == "open" { s.messages[k].set("status", "done") }
             s.note("\(co.name) is closed down, its things sold and its debts paid.", companyID: co.id)

@@ -16,7 +16,7 @@ struct FriendRaceBoard: View {
 
     var body: some View {
         let race: [RaceEntry] = model.race
-        Group {
+        VStack(alignment: .leading, spacing: 0) {
             if race.count >= 2, let at = race.firstIndex(where: { (r: RaceEntry) -> Bool in r.isYou }) {
                 VStack(alignment: .leading, spacing: 0) {
                     standing(race, at: at)

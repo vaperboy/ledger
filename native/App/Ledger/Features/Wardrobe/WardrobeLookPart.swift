@@ -23,7 +23,7 @@ struct HomeLookPreview: View {
                                       digits: e.map { (g: GameEngine) -> String in HomeSummary.cardDigits(g) } ?? "0000", spoken: "Net worth")
         return ZStack(alignment: .top) {
             LookBackdrop(backgroundID: backgroundID)
-            WorthCard(cardID: cardID, summary: card, width: Self.cardFull, openRecords: {}, openBank: {})
+            HomeBankCard(cardID: cardID, summary: card, width: Self.cardFull)
                 .fixedSize(horizontal: false, vertical: true)
                 .scaleEffect(Self.cardShown / Self.cardFull, anchor: .top)
                 .frame(width: Self.cardShown, alignment: .top)

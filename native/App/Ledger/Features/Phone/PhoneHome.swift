@@ -5,6 +5,7 @@ import Simulation
 import Businesses
 
 struct PhoneHome: View {
+    @Environment(OnlineSession.self) private var online
     @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var type
@@ -82,17 +83,19 @@ struct PhoneHome: View {
         .onChange(of: openApps) { _, now in if tabActive { sweep(now) } }
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("phone-home")
+        .task(id: tabActive) { if tabActive { await PrivateOffersModel.shared.refresh(online, store: store) } }
         .mbTabLive()
     }
 
     private func top(_ s: PhoneHomeSummary, look: PlayerLook) -> some View {
-        let line: String = PhoneHomeWords.line(waiting: s.waiting, dueToday: s.dueToday)
+        let waiting: Int = s.waiting + PrivateOffersModel.shared.waiting
+        let line: String = PhoneHomeWords.line(waiting: waiting, dueToday: s.dueToday)
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(s.dayTitle + " \u{00B7} " + s.dayLine)
                     .mbText(.bodyStrong, color: look.ink)
                     .accessibilityLabel(s.daySpoken)
-                Text(PhoneHomeWords.headline(waiting: s.waiting))
+                Text(PhoneHomeWords.headline(waiting: waiting))
                     .mbText(.dashFigure, color: look.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)

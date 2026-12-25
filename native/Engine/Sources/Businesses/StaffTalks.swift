@@ -52,6 +52,14 @@ public enum StaffTalks {
         raise(&s, companyIndex: i, staffID: staffID, percent: percent, data: data)
     }
 
+    public static func raiseToStay(_ s: GameState, companyID: Int, staffID: Int, data: GameData) -> Double? {
+        guard let co = s.company(companyID), let m = s.staff(of: co).first(where: { $0.id == staffID }), m.noticeWeeks > 0 else { return nil }
+        let cur = World(state: s, data: data).currency(co)
+        let exact = m.monthlyWage * raiseNeeded(role: m.role, tables: data.catalog.tables)
+        let step = cur.stepSize(about: 100)
+        return step > 0 ? (exact / step - 1e-9).rounded(.up) * step : exact
+    }
+
     public static func raise(_ s: inout GameState, companyIndex i: Int, staffID: Int, percent: Double, data: GameData) {
         guard let k = s[staffAt: i].firstIndex(where: { $0.id == staffID }), let n = s.people[staffID] else { return }
         let w = World(state: s, data: data)

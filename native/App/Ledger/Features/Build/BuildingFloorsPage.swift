@@ -108,6 +108,7 @@ struct BuildingFloorsPage: View {
                         FrozenNotice(asset: read.ref)
                         ContractRowsCard(source: .asset(read.ref))
                     }
+                    if let placeID { BuildingJobRow(placeID: placeID) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {

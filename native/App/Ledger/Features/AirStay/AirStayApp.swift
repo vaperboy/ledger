@@ -93,6 +93,12 @@ enum StayWords {
         return "This is a \(plain) in \(city). None of your companies can use it."
     }
 
+    static func rentHeadline(_ count: Int, company: String? = nil) -> String {
+        let places: String = count == 1 ? "1 place" : "\(count) places"
+        if let company { return places + " for " + company }
+        return places + " to rent"
+    }
+
     static func rentLine(cities: [String], from: String?) -> String {
         var line: String = ""
         if cities.count == 1 { line = "In " + cities[0] }
@@ -272,6 +278,7 @@ struct AirStayExploreSummary: ScreenSummary {
     var headline: String = ""
     var subline: String = ""
     var shownCount: Int = 0
+    var rentCount: Int = 0
 
     static func make(_ e: GameEngine, category: StayKind?, query: String, focus: Int, towns: [String: CityTownState] = [:]) -> AirStayExploreSummary {
         make(AirStayDirectory.make(e, focus: focus, towns: towns), category: category, query: query)
@@ -297,9 +304,9 @@ struct AirStayExploreSummary: ScreenSummary {
         return AirStayExploreSummary(offers: StayWords.apart(StayWords.fittingFirst(rents) + forSale), chosen: category, resultsLine: line,
                                      emptyText: empty, focusName: directory.focusName,
                                      cities: Array(Set(directory.rows.map { (r: AirStayDirectory.Row) -> String in r.city })).sorted(),
-                                     headline: RentPlaceWords.headline(count: rents.count, fitting: rents.filter { (c: StayCard) -> Bool in c.fits != nil }.count),
+                                      headline: directory.focusName == nil ? RentPlaceWords.headline(count: rents.count, fitting: rents.filter { (c: StayCard) -> Bool in c.fits != nil }.count) : StayWords.rentHeadline(rents.count, company: directory.focusName),
                                      subline: StayWords.rentLine(cities: cities, from: low.map { (c: StayCard) -> String in c.currency.amount(c.amount) }),
-                                     shownCount: shown.count)
+                                     shownCount: shown.count, rentCount: rents.count)
     }
 
     fileprivate static func card(_ e: GameEngine, _ o: PlaceMarket.Offer, focus: Int, showsCity: Bool) -> StayCard {
@@ -686,19 +693,24 @@ struct AirStayApp: View {
             }
         }
         .mbSheet(isPresented: $searching, title: "Search", detent: .page) {
-            searchSheet(d, count: s?.shownCount ?? 0)
+            searchSheet(d, count: (s?.shownCount ?? 0) + shownRentals.count)
         }
     }
 
     private func headline(_ s: AirStayExploreSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(s.headline).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
+            Text(StayWords.rentHeadline(s.rentCount + shownRentals.count, company: s.focusName)).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            Text(s.subline).stayType(15, 400, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            Text(s.rentCount == 0 ? homeSubline ?? s.subline : s.subline).stayType(15, 400, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MB.Space.page)
         .padding(.bottom, MB.Space.m)
+    }
+
+    private var homeSubline: String? {
+        guard let cur = store.engine?.homeCurrency, let low = shownRentals.map(\.unitPrice).min() else { return nil }
+        return StayWords.rentLine(cities: [], from: cur.amount(low))
     }
 
     private func sections(rented: Int) -> some View {
@@ -823,15 +835,6 @@ struct AirStayApp: View {
         }
     }
 
-    private var filterLine: String? {
-        var parts: [String] = []
-        if let category { parts.append(category.rawValue) }
-        if let city { parts.append(city) }
-        let q: String = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !q.isEmpty { parts.append(q) }
-        return parts.isEmpty ? nil : parts.joined(separator: ", ")
-    }
-
     private var shownRentals: [HomeRentRow] {
         guard focusCompany == 0, city == nil, category == nil || category == .homes else { return [] }
         let q: String = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -866,21 +869,15 @@ struct AirStayApp: View {
 
     private func exploreList(_ s: AirStayExploreSummary) -> some View {
         MBScroll {
-            if let name = s.focusName {
-                MBChip(title: "Places for " + name, icon: .close, isSelected: true) { focusCompany = 0 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if let filtered = filterLine {
-                MBChip(title: filtered, icon: .close, isSelected: true) { query = ""; category = nil; city = nil }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
             if s.offers.isEmpty && shownRentals.isEmpty {
-                MBEmptyState.nothingFound(title: s.emptyText, actionTitle: query.isEmpty && s.chosen == nil ? nil : "Show all places",
-                             action: query.isEmpty && s.chosen == nil ? nil : {
+                let narrowed: Bool = !query.isEmpty || category != nil || city != nil || focusCompany != 0
+                MBEmptyState.nothingFound(title: s.emptyText, actionTitle: narrowed ? "Show all places" : nil,
+                             action: narrowed ? {
                                  query = ""
                                  category = nil
                                  city = nil
-                             })
+                                 focusCompany = 0
+                             } : nil)
             } else {
                 LazyVStack(spacing: MB.Space.l) {
                     ForEach(s.offers) { (c: StayCard) in stayCard(c) }

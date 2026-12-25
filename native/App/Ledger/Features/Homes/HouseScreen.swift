@@ -221,9 +221,7 @@ struct HouseListPage: View {
             .mbDayNightLook()
     }
 
-    private func browse() {
-        if store.appOpen(.marketplace) { store.openMarketHomes() } else { store.push(.homesForSale, hereWhenLocked: true) }
-    }
+    private func browse() { store.openHomesMarket() }
 
     @ViewBuilder private var list: some View {
         if let s = store.summary("homes.yours", HomesYoursSummary.make) {
@@ -364,7 +362,6 @@ struct MapPriceTag: View {
 }
 
 struct HomesForSalePage: View {
-    var start: MarketHomesFilter? = nil
     @Environment(GameStore.self) private var store
     @Environment(\.mbTabActive) private var tabActive
     @State private var opened: HomesRoute?
@@ -375,7 +372,7 @@ struct HomesForSalePage: View {
         let code: String = country.isEmpty ? (store.engine?.homeCountry.code ?? "") : country
         let countries: [(code: String, name: String)] = store.engine?.marketCountryChoices ?? []
         MBScroll {
-            MarketHomesSection(country: code, start: start, chooseCountry: { choosing = true }, open: { (route: HomesRoute) in
+            MarketHomesSection(country: code, chooseCountry: { choosing = true }, open: { (route: HomesRoute) in
                 if !store.openHomesPage(route) { opened = route }
             })
         }
@@ -397,6 +394,11 @@ struct HomesForSalePage: View {
 }
 
 extension GameStore {
+    func openHomesMarket(start: MarketHomesFilter? = nil) {
+        homesMarketStart = start
+        if appOpen(.marketplace) { openMarketHomes() } else { push(.homesForSale, hereWhenLocked: true) }
+    }
+
     func openAllHomes() { push(.house(""), hereWhenLocked: true, above: true) }
 
     func openListedHome(_ id: String) { push(.house(id), hereWhenLocked: true, above: true) }
@@ -483,7 +485,6 @@ enum MarketHomesFilter: String, CaseIterable, Hashable { case ready = "Ready bui
 struct MarketHomesSection: View {
     let country: String
     var query = ""
-    var start: MarketHomesFilter? = nil
     let chooseCountry: () -> Void
     let open: (HomesRoute) -> Void
     @Environment(GameStore.self) private var store
@@ -494,7 +495,6 @@ struct MarketHomesSection: View {
     @State private var buildings: [PlaceSaleRow] = []
     @State private var loaded = false
     @State private var failure: String?
-    @State private var started = false
 
     var body: some View {
         VStack(spacing: MB.Space.m) {
@@ -514,10 +514,10 @@ struct MarketHomesSection: View {
             }
         }
         .accessibilityIdentifier("homes-browse")
-        .onAppear {
-            guard !started, let start else { return }
-            started = true
-            filter = start
+        .onChange(of: store.homesMarketStart, initial: true) { _, wanted in
+            guard let wanted else { return }
+            filter = wanted
+            store.homesMarketStart = nil
         }
         .task(id: country) {
             await HomeUpkeep.run(store: store, online: online)

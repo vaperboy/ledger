@@ -170,13 +170,12 @@ struct ContractAgreementSummary: ScreenSummary {
 }
 
 private enum ContractPaymentSheet: String, Identifiable {
-    case daily, part, loan
+    case daily, part
     var id: String { rawValue }
     var title: String {
         switch self {
         case .daily: return "Change daily amount"
         case .part: return "Pay part of it"
-        case .loan: return "Loan"
         }
     }
 }
@@ -187,6 +186,7 @@ struct ContractAgreementScreen: View {
     @Environment(GameStore.self) private var store
     @State private var extra: Double = 0
     @State private var sheet: ContractPaymentSheet?
+    @State private var showsLoan = false
     @State private var pending: PendingAction?
 
     var body: some View {
@@ -202,11 +202,15 @@ struct ContractAgreementScreen: View {
             }
         }
         .mbConfirm($pending)
+        .navigationDestination(isPresented: $showsLoan) {
+            LoanDetailSheet(loanID: id)
+                .environment(\.popupClose, { showsLoan = false })
+                .mbPhoneStyle(PhoneApp.bank.look)
+        }
         .mbSheet(item: $sheet, title: { (c: ContractPaymentSheet) -> String in c.title }, detent: .page, paper: true) { (c: ContractPaymentSheet) in
             switch c {
             case .daily: ContractAmountSheet(contractID: id, limits: s.change, mode: .daily)
             case .part: ContractAmountSheet(contractID: id, limits: s.part, mode: .part)
-            case .loan: LoanDetailSheet(loanID: id)
             }
         }
     }
@@ -220,7 +224,7 @@ struct ContractAgreementScreen: View {
             late(s)
         } else {
             if s.isMortgage {
-                Button("Pay or pay off") { sheet = .loan }
+                Button("Pay or pay off") { showsLoan = true }
                     .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("contract-loan")
             } else {

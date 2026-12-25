@@ -32,6 +32,7 @@ struct InboxView: View {
     @State private var groupKey: String?
     @State private var searching = false
     @State private var showOffers = false
+    @State private var chosenOffer: String?
     @State private var showFilter = false
     @State private var helpShown = false
     @State private var feedback: FeedbackModel?
@@ -46,11 +47,13 @@ struct InboxView: View {
         company != nil || kind != nil || (tab != .all && tab != .needsYou)
     }
 
+    static func tabForFiltering(_ tab: InboxFilter) -> InboxFilter { tab == .needsYou ? .all : tab }
+
     private var isFiltering: Bool { Self.isFiltering(tab, company: companyFilter, kind: kind) }
 
     private var shownCount: Int {
         guard let e = store.engine else { return 0 }
-        return InboxSummary.count(e, filter: tab == .needsYou ? .all : tab, companyFilter: companyFilter, kind: kind)
+        return InboxSummary.count(e, filter: Self.tabForFiltering(tab), companyFilter: companyFilter, kind: kind)
     }
 
     private var pinned: Set<Int> { Set(pinnedText.split(separator: ",").compactMap { Int($0) }) }
@@ -151,7 +154,10 @@ struct InboxView: View {
                 }
             }
             .onChange(of: kind) { _, _ in limit = Self.page }
-            .onChange(of: store.depth(.phone)) { _, _ in detailID = nil }
+            .onChange(of: store.depth(.phone)) { _, _ in
+                detailID = nil
+                showOffers = false
+            }
             .navigationDestination(isPresented: sheetShown) { messagePage }
             .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .page, onDismiss: sendFeedback) { optionsSheet(summary) }
             .mbSheet(isPresented: $showFilter, title: "Filter", detent: .page) {
@@ -161,7 +167,7 @@ struct InboxView: View {
             }
             .mbFeedbackHost($feedback)
             .mbConfirm($pending)
-            .mbSheet(isPresented: $showOffers, title: "Private offers", detent: .page) { PrivateOffersList().environment(store).environment(online) }
+            .navigationDestination(isPresented: $showOffers) { offersPage }
             .task { await PrivateOffersModel.shared.refresh(online, store: store) }
             .peoplePage(title: PhoneApp.inbox.title) { header }
     }
@@ -180,15 +186,46 @@ struct InboxView: View {
         })
     }
 
+    private var offersPage: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: MB.Space.xs) {
+                MBAppBack().environment(\.mbBack, {
+                    if chosenOffer == nil { showOffers = false } else { chosenOffer = nil }
+                })
+                Spacer(minLength: MB.Space.xs)
+            }
+            .overlay {
+                Text(chosenOffer == nil ? "Private offers" : "Offer").mbText(.screenTitle).lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, MB.Space.touch * 2)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .mbHeaderRow(inset: MB.Space.s)
+            ScrollView {
+                PrivateOffersList(chosen: $chosenOffer)
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.vertical, MB.Space.m)
+            }
+        }
+        .mbAppPage()
+        .mbPhoneStyle(PhoneApp.inbox.look)
+        .environment(store)
+        .environment(online)
+        .onDisappear { chosenOffer = nil }
+    }
+
     private var header: some View {
         let count: Int = shownCount
         let company: String? = companyFilter.map { (id: Int) -> String in summary?.companies.first { $0.id == id }?.name ?? "A former company" }
-        let headline: String = isFiltering ? InboxWords.filtered(count: count, filter: tab, kind: kind) : InboxWords.headline(waiting: summary?.waiting ?? 0)
+        let waiting: Int = (summary?.waiting ?? 0) + PrivateOffersModel.shared.waiting
+        let headline: String = isFiltering ? InboxWords.filtered(count: count, filter: tab, kind: kind) : InboxWords.headline(waiting: waiting)
         let line: String = isFiltering
             ? InboxWords.filteredLine(company: company, unread: summary?.unread ?? 0)
-            : InboxWords.line(waiting: summary?.waiting ?? 0, dueToday: summary?.dueToday ?? 0, unread: summary?.unread ?? 0)
-        return InboxHeader(tab: $tab, headline: headline, line: line, waiting: summary?.waiting ?? 0, isFiltering: isFiltering,
-                           chips: filterChips(company), onShowAll: showAll, onFilter: { showFilter = true }, onOptions: {
+            : InboxWords.line(waiting: waiting, dueToday: summary?.dueToday ?? 0, unread: summary?.unread ?? 0)
+        return InboxHeader(tab: $tab, headline: headline, line: line, waiting: waiting, isFiltering: isFiltering,
+                           chips: filterChips(company), onShowAll: showAll, onFilter: {
+            tab = Self.tabForFiltering(tab)
+            showFilter = true
+        }, onOptions: {
             helpShown = false
             showOptions = true
         })
@@ -250,18 +287,11 @@ struct InboxView: View {
     }
 
     @ViewBuilder private var offersRow: some View {
-        let model = PrivateOffersModel.shared
-        let count: Int = model.offers.count
-        if count > 0 {
-            let waiting: Int = model.waiting
-            Button { showOffers = true } label: {
-                MBRow(title: "Private offers", subtitle: waiting > 0 ? "\(waiting) waiting for you" : (count == 1 ? "1 offer" : "\(count) offers"), chevron: true,
-                      leading: { EmptyView() }, trailing: { EmptyView() })
-                    .frame(minHeight: MB.Space.touch)
-            }
-            .buttonStyle(MBRowButtonStyle())
-            .mbCard()
-            .accessibilityIdentifier("inbox-offers")
+        let offers: [PrivateOffer] = PrivateOffersModel.shared.offers
+        if !offers.isEmpty {
+            InboxOffersRow(offers: offers, money: { (v: Double) -> String in
+                store.engine.map { (e: GameEngine) -> String in OfferMoney.text(v, e) } ?? ""
+            }, onOpen: { showOffers = true })
         }
     }
 
@@ -345,7 +375,7 @@ struct InboxView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             ForEach(groupRows) { (r: InboxRowSummary) in
-                InboxMessageView(row: r, onOpen: { show(r) }, onAnswer: { (a: InboxAnswer) in answer(r, a) })
+                InboxMessageView(row: r, asCard: r.id == groupRows.first?.id, onOpen: { show(r) }, onAnswer: { (a: InboxAnswer) in answer(r, a) })
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -360,13 +390,13 @@ struct InboxView: View {
                     messageOptions = false
                 }
             }
-            option("Help with messages", icon: .inbox, id: "message-help") { helpShown.toggle() }
+            option("Help with messages", icon: .question, id: "message-help") { helpShown.toggle() }
             if helpShown, let text = PhoneApp.inbox.helpText {
                 Text(text).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, MB.Space.m)
             }
             if FeedbackAccess.shared.canSend {
-                option("Send feedback", icon: .newspaper, id: "header-feedback") {
+                option("Send feedback", icon: .feedback, id: "header-feedback") {
                     wantsFeedback = true
                     messageOptions = false
                 }
@@ -383,13 +413,13 @@ struct InboxView: View {
             }
             option("Mark all as read", icon: .check, id: "inbox-read-all") { markAllRead() }
                 .disabled((s?.unread ?? 0) == 0)
-            option("Help with the Inbox", icon: .inbox, id: "inbox-help") { helpShown.toggle() }
+            option("Help with the Inbox", icon: .question, id: "inbox-help") { helpShown.toggle() }
             if helpShown, let text = PhoneApp.inbox.helpText {
                 Text(text).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, MB.Space.m)
             }
             if FeedbackAccess.shared.canSend {
-                option("Send feedback", icon: .newspaper, id: "header-feedback") {
+                option("Send feedback", icon: .feedback, id: "header-feedback") {
                     wantsFeedback = true
                     showOptions = false
                 }

@@ -6,7 +6,7 @@ import Property
 import Simulation
 
 enum CityCardDetail: String, CaseIterable, Sendable, Identifiable {
-    case contest, askContest, party, sealed, together, residents, seekers, changeUse, seePlace, records, prices, fits, safety
+    case contest, askContest, party, sealed, together, residents, changeUse, seePlace, records, prices, fits, safety
 
     var id: String { rawValue }
 
@@ -18,7 +18,6 @@ enum CityCardDetail: String, CaseIterable, Sendable, Identifiable {
         case .sealed: return "sealed bids"
         case .together: return "build together"
         case .residents: return "who lives here"
-        case .seekers: return "who wants to live here"
         case .changeUse: return "change use"
         case .seePlace: return "see the place"
         case .records: return "more records"
@@ -65,6 +64,16 @@ enum CityCardWords {
     static func offer(buying: Bool, hard: Bool) -> String {
         let city: String = buying ? "The city sells it." : "The city rents it out."
         return (hard ? "Hard to staff. " : "Empty now. ") + city
+    }
+
+    static func factLine(_ facts: [CityCardFact]) -> String {
+        facts.map { fact in fact.value + " " + fact.words + (fact.verdict.isEmpty ? "" : ", " + fact.verdict) }.joined(separator: " \u{00B7} ")
+    }
+
+    static func homeLine(cars: Int, outside: Int) -> String {
+        if cars == 0 { return "Your home" }
+        let held: String = "Your home, " + (cars == 1 ? "1 car" : "\(cars) cars")
+        return outside == 0 ? held : held + ", \(outside) parked outside"
     }
 
     static func floors(_ count: Int) -> String { count == 1 ? "1 floor" : "\(count) floors" }
@@ -157,9 +166,8 @@ struct CityPlaceCard: View {
         if let shared, !SharedPlaceOption.make(place, city: shared).isEmpty { out.append(.together) }
         if place.place.residents() > 0 && place.status != .free { out.append(.residents) }
         if canChangeUse { out.append(.changeUse) }
-        if kind == .home { out.append(.seePlace) }
+        if kind == .home || kind == .building { out.append(.seePlace) }
         if kind == .theirs && records.count > 1 { out.append(.records) }
-        if wanted { out.append(.seekers) }
         if kind == .free { out.append(contentsOf: [.prices, .fits]) }
         if let holder = place.holder, !holder.mine, online?.isSignedIn == true { out.append(.safety) }
         return out
@@ -182,20 +190,15 @@ struct CityPlaceCard: View {
 
     @ViewBuilder private var front: some View {
         header(title, line)
-        let facts: [CityCardFact] = self.facts
-        if !facts.isEmpty {
-            MBHairline()
-            HStack(alignment: .top, spacing: MB.Space.s) {
-                ForEach(facts) { (fact: CityCardFact) in factView(fact) }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("city-stats")
-            MBHairline()
+        if kind != .home && kind != .building {
+            let words: String = CityCardWords.factLine(facts)
+            if !words.isEmpty { Text(words).mbFace(14, 700).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("city-stats") }
         }
         if let record = records.first, kind == .theirs { banner(record, icon: .trophy) }
         if place.place.starter && place.status != .taken { banner(CityPlaceWords.reserved, icon: .lock).accessibilityIdentifier("city-reserved") }
         if place.status == .mine { CityEmptyNote(placeID: place.id) }
         lines
+        if wanted { CitySeekerList(place: place, seekers: store.citySeekers(placeID: place.id)) }
         if nearHomes { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "") }
         if let problem { Text(problem).mbFace(12, 600, MB.loss) }
         buttons
@@ -236,8 +239,8 @@ struct CityPlaceCard: View {
         let p = place.place
         switch kind {
         case .free: return CityCardWords.offered(p.kind, floorM2: p.floorM2, buying: place.forBuying, address: p.address)
-        case .home: return "Your home, \(p.address)"
-        case .building: return "Your building"
+        case .home: return home?.title ?? "Your home, \(p.address)"
+        case .building: return "\(p.address), yours"
         case .business: return company?.name ?? "Your business"
         case .rentedOut, .yours: return "Your " + CityCardWords.kind(p.kind, floorM2: p.floorM2).lowercased()
         case .theirs: return place.holder?.company ?? "\(CityCardWords.kind(p.kind, floorM2: p.floorM2)), \(p.address)"
@@ -249,8 +252,13 @@ struct CityPlaceCard: View {
         let trade: String = (company?.type ?? place.holder?.trade).flatMap { store.engine?.data.catalog[$0]?.name.lowercased() } ?? CityCardWords.kind(p.kind, floorM2: p.floorM2).lowercased()
         switch kind {
         case .free: return CityCardWords.offer(buying: place.forBuying, hard: staffing != nil)
-        case .home: return "You live here."
-        case .building: return "\(p.address), yours"
+        case .home:
+            let cars: [HomeCar] = homeKey.flatMap { key in store.memo(held("cars")) { e in e.parkedCars(in: key) } } ?? []
+            return CityCardWords.homeLine(cars: cars.count, outside: cars.filter(\.onDrive).count)
+        case .building:
+            let area: String = place.zoneName.isEmpty ? p.area.name() : place.zoneName
+            guard let read = floorsRead else { return area }
+            return "\(area), \(CityCardWords.floors(read.floors)), \(store.buildingMoney(read.monthlyIncome)) a month in rent"
         case .business: return (place.holder?.tenure == .lease ? "Your rented \(trade)" : "Your \(trade)") + ", \(p.address)"
         case .rentedOut: return "\(p.address), yours"
         case .yours: return "\(p.address), " + (place.holder?.tenure == .lease ? "you rent it" : "you own it")
@@ -314,15 +322,6 @@ struct CityPlaceCard: View {
         }
     }
 
-    private func factView(_ fact: CityCardFact) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(fact.value).mbFace(17, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
-            Text(fact.words).mbFace(12, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            if !fact.verdict.isEmpty { Text(fact.verdict).mbFace(12, 800, fact.tone == 0 ? MB.gain : fact.tone == 2 ? MB.loss : MB.caution) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     private func banner(_ text: String, icon: MBIcon) -> some View {
         HStack(spacing: MB.Space.s) {
             MBIconView(icon, size: MB.Icon.m, color: MB.caution)
@@ -349,11 +348,11 @@ struct CityPlaceCard: View {
     }
 
     @ViewBuilder private var lines: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
+        VStack(alignment: .leading, spacing: 0) {
             if let noise, kind != .building {
                 reason(.close, MB.loss, "It is loud. Homes next door are worth " + Figures.percentPoints(Double(noise.homeDropPercent), decimals: 0) + " less")
                 if noise.filterPercent > 0 { reason(.filter, MB.gain, "A filter would take away " + Figures.percentPoints(Double(noise.filterPercent), decimals: 0) + " of the noise and smoke") }
-            } else {
+            } else if kind != .home {
                 ForEach(Array(reasons.enumerated()), id: \.offset) { (_: Int, one: CityReason) in
                     reason(one.good ? .check : .close, one.good ? MB.gain : MB.loss, one.text)
                 }
@@ -363,9 +362,14 @@ struct CityPlaceCard: View {
     }
 
     private func reason(_ icon: MBIcon, _ tint: Color, _ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-            MBIconView(icon, size: MB.Icon.s, color: tint)
-            Text(text).mbFace(14, 600).fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: 0) {
+            MBHairline()
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                MBIconView(icon, size: MB.Icon.s, color: tint)
+                Text(text).mbFace(14, 600).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, MB.Space.s)
         }
         .accessibilityElement(children: .combine)
     }
@@ -385,7 +389,6 @@ struct CityPlaceCard: View {
                     second("Garage", "city-garage") { garageShown = true }
                     main("Go inside", "city-home-inside") { if let homeKey { store.openHouse(homeKey) } }
                 case .building:
-                    second("See the place", "city-see", open)
                     main("Open the building", "city-open-building") { store.push(.ownBuilding(place.id, .floors)) }
                 case .free where staffing != nil:
                     second("Places near homes", "city-near-homes-open") { nearHomes.toggle() }
@@ -453,8 +456,6 @@ struct CityPlaceCard: View {
         case .together:
             SharedPlacePanel(key: key, place: place, currency: summary.currency, close: close) { EmptyView() }
         case .residents: detailRow("Who lives here", CityPlaceWords.homes(residents: place.place.residents()), row) { store.push(.cityResidents(placeID: place.id)) }
-        case .seekers:
-            CitySeekerList(place: place, seekers: store.citySeekers(placeID: place.id))
         case .changeUse: detailRow("Change use", "Turn it into something else", row) { store.push(.cityLife(.useChange(key, placeID: place.id))) }
         case .seePlace: detailRow("See the place", place.place.address, row, open)
         case .records: detailRow("Records", records.dropFirst().joined(separator: " "), row, open)
