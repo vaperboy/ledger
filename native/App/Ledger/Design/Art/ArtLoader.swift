@@ -73,6 +73,7 @@ final class ArtLoader: @unchecked Sendable {
     private let queue: OperationQueue
     private let lock = NSLock()
     private var inFlight: [String: Task<UIImage?, Never>] = [:]
+    private var pinned: [String: (key: String, image: UIImage)] = [:]
 
     private init() {
         cache.totalCostLimit = 64 * 1024 * 1024
@@ -89,12 +90,22 @@ final class ArtLoader: @unchecked Sendable {
     private static func key(_ source: ArtSource, _ pixels: Int) -> String { "\(source)|\(pixels)" }
 
     func cached(_ source: ArtSource, pixels: Int) -> UIImage? {
-        cache.object(forKey: Self.key(source, pixels) as NSString)
+        let key: String = Self.key(source, pixels)
+        if let hit = cache.object(forKey: key as NSString) { return hit }
+        lock.lock()
+        defer { lock.unlock() }
+        return pinned.values.first { $0.key == key }?.image
+    }
+
+    func pin(_ image: UIImage, source: ArtSource, pixels: Int, slot: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        pinned[slot] = (key: Self.key(source, pixels), image: image)
     }
 
     func image(_ source: ArtSource, pixels: Int, scale: CGFloat) async -> UIImage? {
         let key = Self.key(source, pixels)
-        if let hit = cache.object(forKey: key as NSString) { return hit }
+        if let hit = cached(source, pixels: pixels) { return hit }
         lock.lock()
         let task: Task<UIImage?, Never>
         if let existing = inFlight[key] {

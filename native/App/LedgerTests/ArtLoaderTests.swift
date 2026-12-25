@@ -67,7 +67,7 @@ final class ArtLoaderTests: XCTestCase {
         let reward: SeasonReward = try XCTUnwrap(SeasonRewards.item("screen.skylinewindows"))
         let source = try XCTUnwrap(CosmeticArt.tallSource(reward) ?? CosmeticArt.source(reward))
         let size = CGSize(width: 397, height: 801)
-        let pixels = ArtLoader.bucket(points: PictureFill.decodeSize(size), scale: 2)
+        let pixels = ArtLoader.bucket(points: BackdropPicture.decodeSize(size), scale: 2)
         XCTAssertNil(ArtLoader.shared.cached(source, pixels: pixels))
         let window = UIWindow(frame: CGRect(origin: .zero, size: size))
         let picture = BackdropPicture(reward: reward, tall: true, moving: false)
