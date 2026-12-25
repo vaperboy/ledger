@@ -84,7 +84,7 @@ struct GroupHome: View {
                 GroupNameButton(name: engine.groupName)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(currency.amount(engine.netWorth.companies))
-                        .mbText(.dashFigure, color: .white)
+                        .mbText(.pageFigure, color: .white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                     if !changeText.isEmpty { Text(changeText).mbText(.caption, color: .white).fixedSize(horizontal: false, vertical: true) }
@@ -200,7 +200,7 @@ struct GroupHome: View {
             GroupLinkRow(icon: .team, title: "People", detail: "\(sum.staff) staff", look: look, identifier: "group-home-tab-People") { onPage(.people) }
             GroupLinkRow(icon: .projects, title: "Work", detail: sum.jobs == 0 ? "No jobs going" : (sum.jobs == 1 ? "1 job going" : "\(sum.jobs) jobs going"), look: look,
                          identifier: "group-home-tab-Work") { onPage(.work) }
-            GroupLinkRow(icon: .chartUp, title: "Results", detail: currency.change(sum.profit, compact: true) + " this month", look: look,
+            GroupLinkRow(icon: .chartUp, title: "Results", detail: currency.change(sum.profit, compact: true), look: look,
                          identifier: "group-results") { onPage(.results) }
             GroupLinkRow(icon: .building, title: "Companies", detail: "\(sum.companies)", look: look, identifier: "group-companies") { onPage(.companies) }
             GroupLinkRow(icon: .storefront, title: "Brand",
@@ -214,8 +214,6 @@ struct GroupHome: View {
             }
             GroupLinkRow(icon: .handshake, title: "Partners", detail: "", look: look, identifier: "group-partners") { onPage(.partners) }
             GroupLinkRow(icon: .gift, title: "Giving back", detail: "", look: look, identifier: "group-giving") { onPage(.giving) }
-            Button { onPage(.office) } label: { GroupRunningCostCard(look: look) }
-                .buttonStyle(MBPressStyle())
         }
     }
 }
@@ -339,7 +337,7 @@ struct GroupResultsPage: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Profit this month").mbText(.body, color: look.soft)
             Text(engine.homeCurrency.change(sum.profit))
-                .mbText(.dashFigure, color: look.money(sum.profit))
+                .mbText(.pageFigure, color: look.money(sum.profit))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
         }

@@ -3,6 +3,26 @@ import GameCore
 import Businesses
 import Simulation
 
+enum GoalWords {
+    static func detail(_ option: YearGoalOption, money: (Double) -> String) -> String {
+        guard option.kind == .profit, option.from > 0 else { return option.detail }
+        return "From \(money(option.from)) to \(money(option.target)) in the year"
+    }
+
+    static func ended(_ goal: YearGoalRecord, money: (Double) -> String) -> String {
+        guard let got = goal.got else { return goal.done ? "Good name +\(goal.kind.points)" : "Cost nothing" }
+        let count: Int = Int(got)
+        switch goal.kind {
+        case .chain: return count == 0 ? "No gaps left" : (count == 1 ? "1 gap still open" : "\(count) gaps still open")
+        case .profit: return "You got to \(money(got)) of \(money(goal.target))"
+        case .noLosers: return count == 0 ? "Every company made money" : "\(count) lost money"
+        case .country: return count == 1 ? "You work in 1 other country" : "You work in \(count) other countries"
+        case .grow: return "You run \(count) of \(Int(goal.target)) companies"
+        case .directors: return "\(count) of \(Int(goal.target)) seats filled"
+        }
+    }
+}
+
 struct GroupGoalsPage: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
@@ -61,6 +81,7 @@ struct GroupGoalsPage: View {
 
     private func card(_ option: YearGoalOption, _ look: PlayerLook) -> some View {
         let on: Bool = picked.contains(option.kind)
+        let words: String = GoalWords.detail(option) { (v: Double) -> String in engine.homeCurrency.compact(v) }
         let reward: String = "Good name +\(option.kind.points)" + (option.unlockName.map { (n: String) -> String in ", \(n) logo" } ?? "")
         return Button {
             MBHaptics.play(.select)
@@ -71,33 +92,34 @@ struct GroupGoalsPage: View {
             }
         } label: {
             HStack(alignment: .top, spacing: MB.Space.m) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous).strokeBorder(on ? look.accent : look.soft, lineWidth: 1.5)
-                    if on {
-                        RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous).fill(look.accent)
-                        MBIconView(.check, size: MB.Icon.s, color: look.buttonInk)
-                    }
-                }
-                .frame(width: 24, height: 24)
+                PickMark(on: on, look: look)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(option.title).mbText(.name, color: look.ink).multilineTextAlignment(.leading)
-                    Text(option.detail).mbText(.caption, color: look.soft).multilineTextAlignment(.leading)
-                    Text(reward).mbText(.caption, color: look.accent).multilineTextAlignment(.leading)
-                    if option.boardAsks {
-                        Text("Board asks").mbText(.caption, color: look.ink).padding(.horizontal, MB.Space.s)
-                            .background(Capsule().strokeBorder(look.line, lineWidth: 1))
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: MB.Space.s) { heading(option, look) }
+                        VStack(alignment: .leading, spacing: MB.Space.xxs) { heading(option, look) }
                     }
+                    Text(words).mbText(.caption, color: look.soft).multilineTextAlignment(.leading)
+                    Text(reward).mbText(.caption, color: look.accent).multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
             }
             .padding(MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
+            .overlay(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).strokeBorder(on ? look.accent : Color.clear, lineWidth: 1.5))
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
         .accessibilityAddTraits(on ? [.isSelected] : [])
         .accessibilityIdentifier("goal-" + option.kind.rawValue)
+    }
+
+    @ViewBuilder private func heading(_ option: YearGoalOption, _ look: PlayerLook) -> some View {
+        Text(option.title).mbText(.name, color: look.ink).multilineTextAlignment(.leading)
+        if option.boardAsks {
+            Text("Board asks").mbText(.caption, color: look.ink).padding(.horizontal, MB.Space.s)
+                .background(Capsule().fill(look.line))
+        }
     }
 
     private func running(_ read: GroupYearGoalsRead, _ look: PlayerLook) -> some View {
@@ -112,29 +134,34 @@ struct GroupGoalsPage: View {
 
     private func over(_ result: YearGoalResult, _ read: GroupYearGoalsRead, _ look: PlayerLook) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBArt(HeadOfficeWords.picture(desks: 40))
-                .frame(height: 150)
+            MBArt(.painting("moment.awards"))
+                .frame(height: 200)
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
                 .accessibilityHidden(true)
             Text("\(result.reached) of \(result.goals.count) goals reached").mbText(.cardTitle, color: look.ink)
             VStack(spacing: 0) {
                 ForEach(result.goals) { (goal: YearGoalRecord) in
-                    line(goal.title, goal.done ? "Good name +\(goal.kind.points)" : "Cost nothing", goal.done ? "Done" : "Missed", goal.done ? look.gain : look.soft, look)
+                    line(goal.title, GoalWords.ended(goal) { (v: Double) -> String in engine.homeCurrency.compact(v) },
+                         goal.done ? "Done" : "Missed", goal.done ? look.gain : look.loss, look, mark: goal.done ? .check : .cross)
                 }
             }
             if !result.unlocked.isEmpty {
                 Text("You unlocked").mbText(.name, color: look.ink)
-                ForEach(result.unlocked, id: \.self) { (id: String) in
-                    HStack(spacing: MB.Space.m) {
-                        if let art = TradeArt.logo(id) {
-                            MBArt(art, contentMode: .fit).frame(width: 48, height: 48).accessibilityHidden(true)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), GridItem(.flexible(), alignment: .top)], alignment: .leading, spacing: MB.Space.s) {
+                    ForEach(result.unlocked, id: \.self) { (id: String) in
+                        VStack(alignment: .leading, spacing: MB.Space.xs) {
+                            if let art = TradeArt.logo(id) {
+                                MBArt(art, contentMode: .fit).frame(width: 48, height: 48).accessibilityHidden(true)
+                            }
+                            Text("\(LogoCatalogue.logo(id)?.name ?? id) logo").mbText(.name, color: look.ink)
+                            Text("For your signs").mbText(.caption, color: look.soft)
                         }
-                        Text("\(LogoCatalogue.logo(id)?.name ?? id) logo for your signs").mbText(.body, color: look.ink)
-                        Spacer(minLength: 0)
+                        .padding(MB.Space.m)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
+                        .accessibilityElement(children: .combine)
                     }
-                    .padding(MB.Space.m)
-                    .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
                 }
             }
             if result.points > 0 {
@@ -153,8 +180,13 @@ struct GroupGoalsPage: View {
         }
     }
 
-    private func line(_ title: String, _ detail: String, _ state: String, _ color: Color, _ look: PlayerLook) -> some View {
+    private func line(_ title: String, _ detail: String, _ state: String, _ color: Color, _ look: PlayerLook, mark: MBIcon? = nil) -> some View {
         HStack(spacing: MB.Space.m) {
+            if let mark {
+                MBIconView(mark, size: MB.Icon.s, color: color)
+                    .frame(width: 30, height: 30)
+                    .background(Circle().fill(color.opacity(0.18)))
+            }
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).mbText(.name, color: look.ink).multilineTextAlignment(.leading)
                 Text(detail).mbText(.caption, color: look.soft)
