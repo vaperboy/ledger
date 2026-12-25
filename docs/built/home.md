@@ -38,7 +38,7 @@ Already fixed by w-p-design-kit: 12/20 (LookPanel hands the bar its colour).
 Not done: 160 the portrait at step 3 is still a photo on white (art). The pass name (Battle Pass or Season Pass) is the owner's choice.
 
 ## Tests
-Engine: HomeWordsTests, DayReport, DayPayoff, DayMoves, DayLoop, Season and Cosmetic suites on Linux. next-build (batch 37) is merged in. App tests and UI tours are edited and not run.
+Engine: HomeWordsTests, DayReport, DayPayoff, DayMoves, DayLoop, Season and Cosmetic suites on Linux. next-build (batch 37) is merged in; a loss whose biggest line was "Last week's final count" had no words there (DayReportExplainsTests failed), now it has. The full engine suite was not run on the merged code. App tests and UI tours are edited and not run.
 
 ## Likeliest compile errors
 `Features/Home/HomeCards.swift`, `HomeToday.swift`, `HomeResultsPage.swift`, `Features/Reports/DayReportScreen.swift`, `Features/Decisions/DecisionPopup.swift`, `Design/Charts/MBDayBars.swift`.
