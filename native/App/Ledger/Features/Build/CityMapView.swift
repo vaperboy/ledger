@@ -47,6 +47,42 @@ struct CityMapHome {
     var showHeadStart: (String) -> Void = { _ in }
 }
 
+struct CityListTrip: Equatable {
+    private(set) var listed = false
+    var position: String?
+    private var kept: String?
+    private var comesBack = false
+
+    mutating func opened() {
+        kept = position
+        comesBack = true
+        listed = false
+    }
+
+    mutating func closed() {
+        guard comesBack else { return }
+        comesBack = false
+        position = kept
+        listed = true
+    }
+
+    mutating func leftForTheMap() { comesBack = false }
+
+    mutating func flip() {
+        comesBack = false
+        listed.toggle()
+    }
+
+    mutating func shown() { listed = false }
+}
+
+enum CityCardSwipe {
+    static func closes(from start: CGPoint, by move: CGSize, fits: Bool) -> Bool {
+        if start.x < 40 && move.width > 70 && abs(move.height) < move.width { return true }
+        return fits && move.height > 70 && abs(move.width) < move.height
+    }
+}
+
 struct CityMapView: View {
     var key: CityKey
     var need: CityPlaceNeed? = nil
@@ -63,9 +99,7 @@ struct CityMapView: View {
     @State private var open: CityMapOpen?
     @State private var query = ""
     @State private var roadPage: RoadPage?
-    @State private var listed = false
-    @State private var listAt: String?
-    @State private var cameFromList = false
+    @State private var trip = CityListTrip()
     @State private var more = false
     @State private var morePart: CityMorePart?
     @State private var looked = false
@@ -79,6 +113,8 @@ struct CityMapView: View {
     @State private var live: CityKey?
     @State private var centres: [CityCentreRow] = []
     @State private var vanTrip: String?
+
+    private var listed: Bool { trip.listed }
 
     var body: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
@@ -105,8 +141,8 @@ struct CityMapView: View {
             CityMapGlass.ground.ignoresSafeArea()
             if let scene = drawn ?? CitySceneKeep.scene(key) {
                 if listed, let held {
-                    CityPlaceList(summary: held, choice: choice, need: need, top: headerHeight, position: $listAt, seeAll: { (places: CityMapChoice.Places) in choice.pick(places) }) { (id: String) in
-                        cameFromList = true
+                    CityPlaceList(summary: held, choice: choice, need: need, top: headerHeight, position: $trip.position, seeAll: { (places: CityMapChoice.Places) in choice.pick(places) }) { (id: String) in
+                        trip.opened()
                         show(id)
                     }
                 } else {
@@ -374,8 +410,7 @@ struct CityMapView: View {
                           },
                           flip: {
                               open = nil
-                              cameFromList = false
-                              listed.toggle()
+                              trip.flip()
                           })
     }
 
@@ -490,22 +525,18 @@ struct CityMapView: View {
         }
         vanTrip = nil
         open = nil
-        cameFromList = false
+        trip.leftForTheMap()
         selection = id
         if choose == nil, let id, let place = store.cityMapSummary(key)?.read?.place(id), let request = store.cityListingRequest(place) {
             store.openApp(.airStay, request: request)
         }
     }
 
-    private func dismissed() {
-        guard cameFromList else { return }
-        cameFromList = false
-        listed = true
-    }
+    private func dismissed() { trip.closed() }
 
     private func show(_ id: String) {
         MBHaptics.play(.tick)
-        listed = false
+        trip.shown()
         open = nil
         selection = id
         aim = CityMapAim(placeID: id, serial: aim.serial + 1)
@@ -640,6 +671,9 @@ struct CityBottomPanel: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(shape.fill(CityMapGlass.card).mbMapShadow())
         .clipShape(shape)
+        .simultaneousGesture(DragGesture(minimumDistance: 30, coordinateSpace: .global).onEnded { (drag: DragGesture.Value) in
+            if CityCardSwipe.closes(from: drag.startLocation, by: drag.translation, fits: natural <= most) { close() }
+        })
         .onChange(of: selection) { tall = false }
     }
 

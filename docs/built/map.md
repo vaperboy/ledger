@@ -77,3 +77,7 @@ Where the old card's things are: who lives here, who wants to live here, change 
 Differs from the pictures: no face on a neighbour's card (players have none on the map); the home line is "You live here." (who else does is not known); the contest row has no "part 4 of 7"; the party row has no day or guests; "Places near homes" opens the list inside the card; the record line shows only on someone else's place; a noisy place keeps the sheet's two lines and drops the other reasons; cheap, usual and expensive are judged without your money on the card, with it on the map.
 
 Not compiled, not run. Most likely to fail: CityPlaceCard, the shortened CityPlacePanel.
+
+## CLICKER, going back: a place opened from the list
+
+done: closing it with the cross, a swipe down on the card or a swipe from the left edge returns to the list at the same rows (testClosingAPlaceOpenedFromTheListReturnsToTheSameRows, testASwipeClosesTheCardFromTheEdgeOrDownwards). The tester walked next-build b789dc565, which did not have the return yet. Not run on a simulator.

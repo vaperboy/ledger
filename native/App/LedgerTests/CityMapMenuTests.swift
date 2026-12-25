@@ -150,4 +150,34 @@ final class CityMapMenuTests: XCTestCase {
         XCTAssertTrue(ids.contains("price.free"))
         XCTAssertFalse(ids.contains("price.taken"))
     }
+
+    func testClosingAPlaceOpenedFromTheListReturnsToTheSameRows() {
+        var trip = CityListTrip()
+        trip.flip()
+        trip.position = "row 40"
+        trip.opened()
+        XCTAssertFalse(trip.listed)
+        trip.position = nil
+        trip.closed()
+        XCTAssertTrue(trip.listed)
+        XCTAssertEqual(trip.position, "row 40")
+    }
+
+    func testAPlaceTappedOnTheMapClosesToTheMap() {
+        var trip = CityListTrip()
+        trip.closed()
+        XCTAssertFalse(trip.listed)
+        trip.flip()
+        trip.opened()
+        trip.leftForTheMap()
+        trip.closed()
+        XCTAssertFalse(trip.listed)
+    }
+
+    func testASwipeClosesTheCardFromTheEdgeOrDownwards() {
+        XCTAssertTrue(CityCardSwipe.closes(from: CGPoint(x: 10, y: 500), by: CGSize(width: 120, height: 10), fits: false))
+        XCTAssertTrue(CityCardSwipe.closes(from: CGPoint(x: 200, y: 500), by: CGSize(width: 5, height: 120), fits: true))
+        XCTAssertFalse(CityCardSwipe.closes(from: CGPoint(x: 200, y: 500), by: CGSize(width: 5, height: 120), fits: false))
+        XCTAssertFalse(CityCardSwipe.closes(from: CGPoint(x: 200, y: 500), by: CGSize(width: 120, height: 10), fits: true))
+    }
 }
