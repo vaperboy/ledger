@@ -579,7 +579,14 @@ final class CityMapScene: Sendable {
             let distance: CGFloat = hypot(middle.x - at.x, middle.y - at.y)
             if distance <= slack && distance < (best?.distance ?? .greatestFiniteMagnitude) { best = (distance, item.id) }
         }
-        return best?.id
+        if let found = best?.id { return found }
+        for site in sites {
+            guard let art = site.art else { continue }
+            if CityMapScene.frame(art, anchoredAt: point(site.x + site.width, site.y + site.depth)).contains(at) {
+                return "site:" + String(site.name.prefix { $0 != " " }).lowercased()
+            }
+        }
+        return nil
     }
 
     static func contains(_ polygon: [CGPoint], _ point: CGPoint) -> Bool {

@@ -173,14 +173,15 @@ struct CityBuildPage: View {
     var showRentals: () -> Void
     @Environment(GameStore.self) private var store
     @State private var latePage: LatePage?
+    @State private var starterPlace: String?
 
     var body: some View {
         let city: PropertyCityView = summary.city(cityID)
         VStack(spacing: MB.Space.xs) {
             BuildTopControls(cityName: city.name, showsList: !summary.isEmpty, pickCity: pickCity, showList: showList)
-            CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(panel), focus: cityFocus)
+            CityMapView(key: store.cityKey(city.id), panelHeader: AnyView(panel), focus: starterPlace ?? cityFocus)
         }
-        .modifier(LateGameMapRoutes(key: store.cityKey(city.id), page: $latePage))
+        .modifier(LateGameMapRoutes(key: store.cityKey(city.id), page: $latePage, show: { (id: String) in starterPlace = id }))
     }
 
     private var cityFocus: String? {

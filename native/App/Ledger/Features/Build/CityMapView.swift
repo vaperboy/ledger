@@ -84,6 +84,10 @@ struct CityMapView: View {
 
     private func pick(_ id: String?) {
         if id != nil { MBHaptics.play(.tick) }
+        if let id, id.hasPrefix("site:") {
+            LandmarkShelf.shared.tapped = String(id.dropFirst(5))
+            return
+        }
         selection = id
         if choose == nil, let id, let place = store.cityMapSummary(key)?.read?.place(id), let request = store.cityListingRequest(place) {
             store.openApp(.airStay, request: request)

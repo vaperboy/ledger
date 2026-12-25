@@ -164,17 +164,22 @@
     "0315_late_game_calls.sql",
     "0316_museum_visits.sql",
     "0360_late_game_pushes.sql",
-    "0320_city_services.sql"
+    "0320_city_services.sql",
+    "0361_late_game_app_reads.sql"
    ],
    "sqltests": [
     "city_*.sql",
     "late_game.sql",
     "shared_land.sql",
     "together.sql",
-    "late_game_pushes.sql"
+    "late_game_pushes.sql",
+    "late_game_app_reads.sql"
    ],
    "engine": [
     "LateGame"
+   ],
+   "app": [
+    "Features/Luxury/MuseumPages.swift"
    ]
   },
   "Cloud backups, the one saved game": {
@@ -499,7 +504,8 @@
     "Features/Rankings/RankingRecords.swift",
     "Features/Rankings/Competition*",
     "Core/Online/SupabaseBoards.swift",
-    "Core/Online/PlayerCompetitors.swift"
+    "Core/Online/PlayerCompetitors.swift",
+    "Features/Rankings/HelpfulRanking.swift"
    ],
    "migrations": [
     "0021_leaderboard_news_rules.sql",
