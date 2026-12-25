@@ -104,6 +104,11 @@ final class MotionFilmTests: XCTestCase {
             mark("report \(day)")
             pause(2)
             tap("report-continue", settle: 5)
+            for _ in 0..<4 where !app.buttons["next-day"].firstMatch.isHittable {
+                let later = app.buttons["Decide later"].firstMatch
+                if later.exists { later.tap() } else if app.buttons["back-button"].firstMatch.exists { app.buttons["back-button"].firstMatch.tap() }
+                pause(2)
+            }
             mark("home \(day)")
             clearCards()
             pause(1)
@@ -174,12 +179,11 @@ final class MotionFilmTests: XCTestCase {
 
     func testL_MyLook() {
         start("l-look")
-        tap("home-look", settle: 3)
-        dump("look")
-        edgeSwipe()
-        if !app.buttons["next-day"].firstMatch.exists { back(settle: 2) }
         openPhoneApp("Profile")
-        tap(app.buttons["Change your look"].firstMatch, "change your look", settle: 3)
+        tap(app.buttons["My look"].firstMatch, "my look", settle: 3)
+        dump("my-look")
+        edgeSwipe()
+        tap(app.buttons["My look"].firstMatch, "my look", wait: 3, settle: 3)
         back(settle: 2)
         end()
     }
@@ -290,6 +294,10 @@ final class MotionFilmTests: XCTestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)), withVelocity: 300, thenHoldForDuration: 0.1)
             pause(2.5)
         }
+        if tap(first(prefix: "home-company-"), "home-company", settle: 2.5) {
+            for t in ["Manage", "Results", "Today"] { tap(app.buttons[t].firstMatch, "company tab " + t, settle: 2) }
+            back(settle: 2)
+        }
         end()
     }
 
@@ -321,6 +329,8 @@ final class MotionFilmTests: XCTestCase {
             if any("plot-continue").exists || any("build-buy-plot").exists || any("back-button").exists { break }
         }
         dump("map-card")
+        if tap(app.buttons["See the place"].firstMatch, "see the place", wait: 3, settle: 2.5) { back(settle: 2) }
+        if app.buttons["city-place-close"].firstMatch.exists { tap("city-place-close", settle: 2) }
         if app.buttons["back-button"].firstMatch.exists { back() }
         tap("city-place-list", settle: 2)
         dump("map-list")

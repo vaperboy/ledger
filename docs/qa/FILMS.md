@@ -2,33 +2,31 @@
 
 ## Batch 44 (origin/claude/mac-fixes 7bf0ed0a2, includes batch 41)
 
-Debug build, iOS 27 simulator (iPhone 18 Pro), rich showcase game, 25 Dec. No crash in seven films or at launch. Frame numbers are at 30 per second in the film named. Pictures are on the test Mac only.
+Debug build, iOS 27 simulator (iPhone 18 Pro), rich showcase game, 25 Dec. No crash in eleven recordings or at launch. Frame numbers are at 30 per second. A, E, G and L were recorded twice; "A2", "G2", "L2" mean the second take. Pictures are on the test Mac only.
 
-### Faults seen in the frames
+**Correction:** an earlier version of this file said the day report was dated one day ahead. That was wrong. The first take of film A lost a whole day to dropped frames. In the second take the date animation and the report dates agree (3, 4, 5 Feb).
+
+### Faults
 
 | Film | Frames | Fault |
 |---|---|---|
-| A next day | 1992, 2030 | The day report is headed "Thursday 4 Feb". Home shows 2 Feb before it and 3 Feb after it, with the same bank balance as the report. |
-| A next day | 2023 to 2036 | Closing the report shrinks it into the Next day button as a hard-edged box: words cut in half ("daily goals chang", "ns wants a specia"), drawn over the bottom bar, and "Decide" shows inside the button. |
-| A next day | 2034 to 2045 | The question page slides in straight after the report closes, with no rest on Home. |
+| A, A2 | A 2023 to 2036, A2 1724 to 1737 | Closing the report shrinks it into the Next day button as a hard-edged box: words cut in half, drawn over the bottom bar, "Decide" showing inside the button. Seen in both takes. |
 | E company | 1972 to 1985 | The company page slides in with a blank brown band where its picture belongs; the picture appears after the page has landed. |
 | F store box | 2575 | The heading is cut off: "You opened a Winter Gala Elite b..." |
-| L my look | 2922 | On Profile, the company name is cut at both ends ("lbionstone Caf"). |
-| G map | 1642 to 1663 | A message fades in over the company cards on Home; both texts are readable through each other. |
-| A, F, G | A 1941, F 1620, G 1559 | At launch Home first shows "Level 1" and "In the bank £0", then the real figures. |
+| L, L2 | L 2922, L2 1922 | On Profile, the company name is cut at both ends ("lbionstone Caf"). |
+| L2 | 1783, 1866, 2041 | A message covers the second row of app icons on the Phone, and rows on Profile and My look. |
+| G2 map | 2199 to 2259 | The page behind "See the place" (30 Walker Road) keeps its top third empty for the whole visit. A missing picture is my guess. |
+| G, E2 | G 1642 to 1663, G2 1195 | A message fades in over the company cards on Home; both texts show through each other. |
+| A, A2, F, G | A2 1211, F 1620 | At launch Home can first show "Level 1" and "In the bank £0", then the real figures. |
 
-### Seen, but the recorder dropped frames, so not proven
+### Looked right
 
-- Home to the day report (A 1985 to 1986) and Home to Map (G 1663 to 1664) look like hard cuts with no movement, and no date animation was captured. The report was on screen 3.6 s or more by the test log and 1.1 s in the film.
-- Store to the box (F 2303 to 2310) goes through a black screen.
+Next day: Home fades to the day picture, the date turns, the report fades in (A2 1512 to 1620). Home to Bank and back, edge swipe from Bank (K). Company page Today, Manage, Results and back (E2). Map card, "See the place" and Back, which lands on the card (G2). My look and edge swipe back to Profile (L2).
 
-### Looked smooth
+### Not proven or not filmed
 
-Home to Bank and back, the edge swipe back from Bank (K 1806 to 1812, 2064 to 2072, 2180 to 2200). Company page back to Home (E 2244 to 2252).
-
-### Not filmed yet
-
-Three days in a row (the test stopped after one: the report's controls changed), a company's Manage and Results, a place page from the Map and back, My look itself, edge swipe on five of the ten pages.
+- Home to Map looked like a one-frame cut (G 1663 to 1664) and Store to the box goes through black (F 2303 to 2310). The recorder drops frames when the Mac is busy, so both need a second take.
+- Edge swipe was checked on five of the ten pages; the other five were not reached by the test.
 
 ## Batch 39 (origin/claude/mac-fixes 28b0cc7e3)
 
