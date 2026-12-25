@@ -215,6 +215,7 @@ public extension GameEngine {
         func home(_ companyID: Int) -> String? {
             state.premisesRecord(ofBusiness: companyID).flatMap { state.cityPlaceID(of: $0.ref) }.flatMap { $0.hasPrefix(prefix) ? $0 : nil }
         }
+        let bridge = state.cityBridgePaid(countryCode + "." + cityID) == nil ? nil : cityMapPlan(countryCode: countryCode, cityID: cityID)
         return SupplierBook.contracts(state).compactMap { contract -> CityTrip? in
             guard contract.delivered > 0, contract.lastDeliveryWeek >= state.week - 1, let to = home(contract.companyID) else { return nil }
             var sender = contract.companyID
@@ -232,8 +233,16 @@ public extension GameEngine {
             guard let from, from.hasPrefix(prefix), from != to else { return nil }
             return CityTrip(id: "supply-\(contract.id)", companyID: sender, purpose: .delivery, fromPlaceID: from, toPlaceID: to,
                             startMinute: 360 + (contract.id * 97) % 720,
-                            minutes: TrafficRules.minutes(30 + contract.id % 30, level: TrafficRules.deliveryLevel(state, companyID: contract.companyID, sellerID: contract.sellerID ?? "")))
+                            minutes: bridged(countryCode + "." + cityID, from: from, to: to, minutes: TrafficRules.minutes(30 + contract.id % 30, level: TrafficRules.deliveryLevel(state, companyID: contract.companyID, sellerID: contract.sellerID ?? "")), map: bridge))
         }.sorted { $0.id < $1.id }
+    }
+
+    private func cityMapPlan(countryCode: String, cityID: String) -> CityNeighbourhood? {
+        state.cityTown(countryCode + "." + cityID, engine: self)?.map
+    }
+
+    private func bridged(_ key: String, from: String, to: String, minutes: Int, map: CityNeighbourhood?) -> Int {
+        map.map { state.cityTripMinutes(key, from: from, to: to, minutes: minutes, map: $0) } ?? minutes
     }
 
     func deliveryCard(tripID: String, countryCode: String, cityID: String) -> DeliveryCardRead? {

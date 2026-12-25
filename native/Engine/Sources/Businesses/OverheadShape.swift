@@ -66,7 +66,8 @@ public enum OverheadShape {
         let busy = activity(util: util)
         let bought = lines(bd.id)
         let boughtPower = bought.contains { $0.good == powerGood }
-        let saving = PremisesLooks.powerFactor(s, businessID: s.companies[i].id)
+        let area = s.companies[i].value(CompanyKey.areaPower)
+        let saving = PremisesLooks.powerFactor(s, businessID: s.companies[i].id) * (area.isNull ? 1 : area.double)
         var total = base * flatShare(bd.id) + base * shares.variable * busy
         if !boughtPower { total += base * shares.power * busy * saving * EnergyMarket.costFactor(s) }
         var goodsCost = 0.0

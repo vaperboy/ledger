@@ -15,6 +15,7 @@ public enum CityFootfall {
     static let lowest = 0.6
     static let highest = 1.45
     static let samples = 40
+    static let tramPercent = Int((min(stopLift, Double(CityAdditions.tramPassengers) / 50_000) * 100).rounded())
 
     public struct Town: Sendable {
         var read: CityMapRead
@@ -126,7 +127,8 @@ extension GameState {
             let area = CityAreaView(read: held.read, map: held.map, built: areaBuilt(), rise: areaRiseLevels(key), week: week).footfallPercent(placeID, trade: company.type)
             let inCentre = premisesRecord(ofBusiness: company.id)?.detail[BuildingDetail.centre] != nil
             let pull = inCentre && !company.value(CompanyKey.cityCentre).isNull ? company.value(CompanyKey.cityCentre).double / 1000 : 1
-            let total = min(CityFootfall.highest, max(CityFootfall.lowest, foot * pull * Double(area) / 100))
+            let across = walkIn ? cityBridgeLift(key, placeID: placeID, map: held.map) : 1
+            let total = min(CityFootfall.highest, max(CityFootfall.lowest, foot * pull * across * Double(area) / 100))
             self.companies[index].set(CompanyKey.cityFootfall, .number((total * 1000).rounded() / 1000))
         }
     }
