@@ -177,7 +177,7 @@ struct RankingsBoards: View {
 
     private var caption: String {
         switch kind {
-        case .weekProfit: return "Profit per game week. Counted after 26 game weeks and 7 real days."
+        case .weekProfit: return "What your companies earn per game week. Counted after 26 game weeks and 7 real days."
         case .netWorth: return "Net worth today: everything you own, minus what you owe."
         case .tradingResult: return "Trading result is what you made on the exchange: shares sold and shares still held, fees included."
         }

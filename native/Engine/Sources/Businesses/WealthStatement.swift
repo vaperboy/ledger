@@ -77,9 +77,10 @@ public struct LeaderboardSubmission: Equatable, Sendable {
     public var netWorth: Double
     public var tradingResult: Double
     public var weekProfit: Double?
+    public var companyEarned: Double?
 
-    public init(playerID: String, name: String, week: Int, netWorth: Double, tradingResult: Double, weekProfit: Double? = nil) {
-        self.playerID = playerID; self.name = name; self.week = week; self.netWorth = netWorth; self.tradingResult = tradingResult; self.weekProfit = weekProfit
+    public init(playerID: String, name: String, week: Int, netWorth: Double, tradingResult: Double, weekProfit: Double? = nil, companyEarned: Double? = nil) {
+        self.playerID = playerID; self.name = name; self.week = week; self.netWorth = netWorth; self.tradingResult = tradingResult; self.weekProfit = weekProfit; self.companyEarned = companyEarned
     }
 
     public func value(_ kind: LeaderboardKind) -> Double {
@@ -120,7 +121,8 @@ public struct LeaderboardView: Equatable, Sendable {
 public enum Leaderboards {
     public static func submission(_ s: GameState, trades: any TradeCatalogProviding, currency: Currency, playerID: String) -> LeaderboardSubmission {
         LeaderboardSubmission(playerID: playerID, name: s.player.name, week: s.week,
-                              netWorth: Wealth.statement(s, trades: trades, currency: currency, forGoals: true).total, tradingResult: PublicExchange.tradingResult(s))
+                              netWorth: Wealth.statement(s, trades: trades, currency: currency, forGoals: true).total, tradingResult: PublicExchange.tradingResult(s),
+                              companyEarned: s.ownGameCompanyEarnings)
     }
 
     public static func view(_ kind: LeaderboardKind, me: LeaderboardSubmission, others: [LeaderboardSubmission], topCount: Int = 10, around: Int = 3) -> LeaderboardView {
