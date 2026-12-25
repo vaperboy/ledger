@@ -49,6 +49,30 @@ final class OwnerHoursAndListingsTests: XCTestCase {
         XCTAssertFalse(e.placeOffers().contains { $0.listingID == listingBefore })
     }
 
+    func testAListedPlaceTakenByAnOpenBusinessHasAMovingPeriod() throws {
+        var (e, id) = try marketCafe()
+        let next = try XCTUnwrap(e.placeOffers().first { !$0.isSale })
+        let first = try XCTUnwrap(e.placeDirectory().first { o in o.fromCity && e.placeCandidates(for: o).contains { $0.companyID == id && $0.canRent } })
+        XCTAssertEqual(e.takePlace(companyID: id, offer: first, buy: false, receiptCompanyID: id).result, .ok)
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
+        let old = try XCTUnwrap(e.state.premises(ofBusiness: id).building)
+        XCTAssertEqual(e.takePlace(companyID: id, offer: next, buy: false, receiptCompanyID: id).result, .ok)
+        XCTAssertTrue(Stores.isMoving(e.state, businessID: id))
+        XCTAssertEqual(e.state.premises(ofBusiness: id).building, old)
+        XCTAssertEqual(e.state.holdings.record(next.listing.building)?.detail[BuildingDetail.movingIn]?.bool, true)
+    }
+
+    func testAFranchiseePaysTheFranchisorsRentForAListedPlace() throws {
+        var (e, id) = try marketCafe()
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].set(CompanyKey.franchisee, .object(["bld": .bool(true)])) } }
+        let offer = try XCTUnwrap(e.placeOffers().first { !$0.isSale })
+        let shown = try XCTUnwrap(e.placeCandidates(for: offer).first { $0.companyID == id })
+        XCTAssertEqual(shown.monthlyRent, offer.price * CompanySetup.franchiseRentFactor, accuracy: 0.01)
+        XCTAssertEqual(e.takePlace(companyID: id, offer: offer, buy: false, receiptCompanyID: id).result, .ok)
+        let lease = try XCTUnwrap(e.state.lease(on: offer.listing.building))
+        XCTAssertEqual(lease.monthlyRent, offer.price * CompanySetup.franchiseRentFactor, accuracy: 0.01)
+    }
+
     func testHoursFollowDemandAndStayWithinTheCap() throws {
         var e = try game()
         let a = try cafe(&e), b = try cafe(&e), c = try cafe(&e)

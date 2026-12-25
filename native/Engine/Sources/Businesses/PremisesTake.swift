@@ -5,6 +5,34 @@ import Finance
 
 extension CompanySetup {
     public static let leaseTermMonths = 12
+    public static let franchiseRentFactor = 0.85
+
+    public static func rentsThroughFranchisor(_ co: Company) -> Bool { co.value(CompanyKey.franchisee)["bld"].bool }
+
+    public static func movingIn(_ s: GameState, companyID: Int, additional: Bool) -> Bool {
+        !additional && s.premises(ofBusiness: companyID).hasPlace && s.company(companyID)?.status == .open
+    }
+
+    public static func leaveOldPlace(_ s: inout GameState, companyID: Int, additional: Bool) {
+        guard !additional, !movingIn(s, companyID: companyID, additional: additional) else { return }
+        returnDeposit(&s, companyID: companyID)
+        s.releasePremises(ofBusiness: companyID)
+    }
+
+    @discardableResult
+    public static func occupy(_ s: inout GameState, companyID: Int, building: AssetRef, kind: String, squareMetres: Double, fitOut: Double,
+                              additional: Bool, moving: Bool, fitsFirst: Bool, pace: Stores.FitOutPace = .standard) -> Bool {
+        let taken = additional || moving ? s.addLocation(building, toBusiness: companyID) : s.useBuilding(building, forBusiness: companyID)
+        guard taken else { return false }
+        if fitsFirst {
+            startFitOut(&s, building: building, kind: kind, squareMetres: squareMetres, moving: moving, pace: pace)
+        } else {
+            s.setBuildingDetail(building, BuildingDetail.fitReady, nil)
+            s.setBuildingDetail(building, BuildingDetail.movingIn, nil)
+        }
+        payFitOut(&s, companyID: companyID, amount: fitOut, added: fitsFirst)
+        return true
+    }
 
     public static func setPremises(_ s: inout GameState, companyID: Int, listing lst: Listing?, buy: Bool = false, data: GameData, additionalLocationIn locationCityID: String? = nil, sellerContract: PaymentContract? = nil, pace: Stores.FitOutPace = .standard) -> PremisesResult {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], let kind0 = bd.premisesKind,
@@ -23,23 +51,20 @@ extension CompanySetup {
         guard let lst, let t0 = premisesTerms(probe, lst, data: data, world: w),
               let record = s.holdings.record(lst.building) ?? offeredBuildings(for: probe, bd, w).first(where: { $0.ref == lst.building }), record.usedBy == nil, record.owner != s.playerOwner, s.lease(on: record.ref) == nil else { return .bad }
         let old = s.premises(ofBusiness: companyID)
-        let moving = !additional && old.hasPlace && s.companies[i].status == .open
+        let moving = movingIn(s, companyID: companyID, additional: additional)
         if moving && Stores.isMoving(s, businessID: companyID) { return .bad }
         let refund = !additional && !moving && old.hasPlace && !old.owned ? old.deposit : 0
         let co = s.companies[i]
-        let franchiseBuilding = !buy && sellerContract == nil && co.value(CompanyKey.franchisee)["bld"].bool
+        let franchiseBuilding = !buy && sellerContract == nil && rentsThroughFranchisor(co)
         var t = t0
-        if franchiseBuilding { t.rentPerM2Year *= 0.85; t.monthlyRent *= 0.85; t.deposit = 0 }
+        if franchiseBuilding { t.rentPerM2Year *= franchiseRentFactor; t.monthlyRent *= franchiseRentFactor; t.deposit = 0 }
         let buy = buy || sellerContract != nil
         t.fitOut *= pace.costFactor
         let upfront = sellerContract?.deposit ?? (buy ? t.downPayment : t.deposit)
         if buy, s.hasLateContract { return .bad }
         if s.cash + refund < upfront + t.fitOut { return .notEnoughCash }
         if buy, sellerContract == nil, !LoanChecks.approves(s, amount: t.purchasePrice - t.downPayment, security: t.purchasePrice - t.downPayment, data: data) { return .bad }
-        if !additional && !moving {
-            returnDeposit(&s, companyID: companyID)
-            s.releasePremises(ofBusiness: companyID)
-        }
+        leaveOldPlace(&s, companyID: companyID, additional: additional)
         if !s.holdings.contains(record.ref) { try? s.holdings.add(record) }
         if var contract = sellerContract {
             contract.assets = [record.ref]
@@ -71,14 +96,7 @@ extension CompanySetup {
             s.companies[i].set(CompanyKey.documents, docs)
         }
         let fitsFirst = moving || (additional && old.hasPlace)
-        if additional || moving { s.addLocation(record.ref, toBusiness: companyID) } else { s.useBuilding(record.ref, forBusiness: companyID) }
-        if fitsFirst {
-            startFitOut(&s, building: record.ref, kind: kind, squareMetres: t.squareMetres, moving: moving, pace: pace)
-        } else {
-            s.setBuildingDetail(record.ref, BuildingDetail.fitReady, nil)
-            s.setBuildingDetail(record.ref, BuildingDetail.movingIn, nil)
-        }
-        payFitOut(&s, companyID: companyID, amount: t.fitOut, added: fitsFirst)
+        occupy(&s, companyID: companyID, building: record.ref, kind: kind, squareMetres: t.squareMetres, fitOut: t.fitOut, additional: additional, moving: moving, fitsFirst: fitsFirst, pace: pace)
         return .ok
     }
 

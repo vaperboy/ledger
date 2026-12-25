@@ -49,9 +49,11 @@ extension GameState {
             guard let bd = data.catalog[co.type], PlaceMarket.placeKind(co, bd) == offer.placeKind, another || co.cityID == offer.cityID else { return nil }
             let prem = premises(of: co)
             if another && !prem.hasPlace { return nil }
-            let works = another ? (data.catalog.tables.fitOut[offer.placeKind] ?? 0) * offer.listing.squareMetres : 0
+            let fits = another || CompanySetup.movingIn(self, companyID: co.id, additional: false)
+            let works = fits ? (data.catalog.tables.fitOut[offer.placeKind] ?? 0) * offer.listing.squareMetres : 0
             let due = offer.price + works
-            return PlaceMarket.Candidate(companyID: co.id, name: co.name, cash: cash, monthlyRent: offer.isSale ? 0 : offer.price,
+            let rent = offer.price * (CompanySetup.rentsThroughFranchisor(co) ? CompanySetup.franchiseRentFactor : 1)
+            return PlaceMarket.Candidate(companyID: co.id, name: co.name, cash: cash, monthlyRent: offer.isSale ? 0 : rent,
                                          upfrontRent: offer.isSale ? 0 : due, upfrontBuy: offer.isSale ? due : 0,
                                          canRent: !offer.isSale && cash >= due, canBuy: offer.isSale && cash >= due, hasPlace: prem.hasPlace)
         }
@@ -74,7 +76,11 @@ extension GameState {
         guard companyIndex(companyID) != nil, companyIndex(receiptCompanyID) != nil, buy == offer.isSale,
               premisesCandidates(offer: offer, data: data, another: another).contains(where: { $0.companyID == companyID }),
               let live = marketWorld.market.listing(offer.listingID), live.unitPrice == offer.price else { return bad }
-        if cash < offer.price + (another ? (data.catalog.tables.fitOut[offer.placeKind] ?? 0) * offer.listing.squareMetres : 0) { return PlaceMarket.RentOutcome(result: .notEnoughCash, reference: "") }
+        let moving = CompanySetup.movingIn(self, companyID: companyID, additional: another)
+        if moving && Stores.isMoving(self, businessID: companyID) { return bad }
+        let fitsFirst = moving || (another && premises(ofBusiness: companyID).hasPlace)
+        let works = fitsFirst ? (data.catalog.tables.fitOut[offer.placeKind] ?? 0) * offer.listing.squareMetres : 0
+        if cash < offer.price + works { return PlaceMarket.RentOutcome(result: .notEnoughCash, reference: "") }
         let spot = cityOfferPlace(offerID: offer.id, cityID: offer.cityID, data: data)
         let backup = self
         var world = marketWorld
@@ -85,22 +91,15 @@ extension GameState {
         }
         marketWorld = world
         let building = offer.listing.building
-        if another {
-            guard holdings.contains(building), let co = company(companyID), let bd = data.catalog[co.type], let kind = PlaceMarket.placeKind(co, bd) else {
-                self = backup
-                return bad
-            }
-            let works = (data.catalog.tables.fitOut[kind] ?? 0) * offer.listing.squareMetres
-            addLocation(building, toBusiness: companyID)
-            CompanySetup.startFitOut(&self, building: building, kind: kind, squareMetres: offer.listing.squareMetres)
-            CompanySetup.payFitOut(&self, companyID: companyID, amount: works, added: true)
-        } else {
-            CompanySetup.returnDeposit(&self, companyID: companyID)
-            releasePremises(ofBusiness: companyID)
-            guard useBuilding(building, forBusiness: companyID) else {
-                self = backup
-                return bad
-            }
+        if !offer.isSale, let co = company(companyID), CompanySetup.rentsThroughFranchisor(co), let n = leases.firstIndex(where: { $0.building == building && $0.tenant == playerOwner }) {
+            leases[n].monthlyRent *= CompanySetup.franchiseRentFactor
+        }
+        CompanySetup.leaveOldPlace(&self, companyID: companyID, additional: another)
+        guard holdings.contains(building),
+              CompanySetup.occupy(&self, companyID: companyID, building: building, kind: offer.placeKind, squareMetres: offer.listing.squareMetres, fitOut: works,
+                                  additional: another, moving: moving, fitsFirst: fitsFirst) else {
+            self = backup
+            return bad
         }
         if let spot { setBuildingDetail(building, BuildingDetail.cityPlace, .string(spot)) }
         let reference = recordLease(companyID: companyID, offer: offer, building: building, buy: buy, receiptCompanyID: receiptCompanyID, amount: offer.price)
