@@ -139,6 +139,11 @@ struct InboxView: View {
             .peoplePage(title: PhoneApp.inbox.title) { header }
     }
 
+    private func closeSheet() {
+        detailID = nil
+        groupKey = nil
+    }
+
     private var sheetShown: Binding<Bool> {
         Binding(get: { detailID != nil || groupKey != nil }, set: { (shown: Bool) in
             if !shown {
@@ -233,7 +238,7 @@ struct InboxView: View {
             InboxDocumentView(doc: d, close: { detailID = nil })
                 .onAppear { store.markRead(m.id) }
         } else if let id = detailID, let r = row(id) {
-            MessageDetail(row: r, onPin: { togglePin(r.id) })
+            MessageDetail(row: r, onPin: { togglePin(r.id) }, leave: closeSheet)
         } else {
             Color.clear.onAppear { detailID = nil }
         }

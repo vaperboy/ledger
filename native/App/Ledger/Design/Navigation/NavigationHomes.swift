@@ -13,7 +13,7 @@ extension NavRoute {
         case .plot, .buildProject, .building, .findLand, .landPlot, .rentPlot, .designBuilding, .extendBuilding, .whoBuilds, .rentBuilding, .rentPlaces, .cityPlace, .cityRecords, .cityLife, .cityStreet, .cityMeasures, .sharedBuild, .cityResidents, .ownBuilding, .tenants, .productionPlan, .factory, .house, .cityServices, .funding, .homesForSale, .homeOffer, .homeDesigns:
             return .build
         case .market, .gallery, .galleryStates, .galleryEmpire, .customise, .trophies,
-             .loanTalk, .bankTransaction, .contract, .app, .appTab, .moneyTrouble, .stayListing:
+             .loanTalk, .bankTransaction, .contract, .app, .appTab, .moneyTrouble, .stayListing, .bankLoans:
             return .phone
         case .box:
             return .custom
@@ -33,7 +33,7 @@ extension NavRoute {
         switch self {
         case .app(let app): return PhoneApp.everyday.contains(app)
         case .appTab(let tab): return PhoneApp.everyday.contains(tab.app)
-        case .customise, .trophies, .loanTalk, .bankTransaction, .contractDeal, .contract, .moneyTrouble: return true
+        case .customise, .trophies, .loanTalk, .bankTransaction, .contractDeal, .contract, .moneyTrouble, .bankLoans: return true
         default: return false
         }
     }
@@ -43,7 +43,7 @@ extension NavRoute {
         case .customise, .trophies: return [.app(.profile)]
         case .gallery: return [.app(.settings)]
         case .galleryStates, .galleryEmpire: return [.app(.settings), .gallery]
-        case .loanTalk, .bankTransaction, .contract, .moneyTrouble: return [.app(.bank)]
+        case .loanTalk, .bankTransaction, .contract, .moneyTrouble, .bankLoans: return [.app(.bank)]
         default: return []
         }
     }
@@ -65,7 +65,7 @@ extension NavRoute {
         switch canonical {
         case .app(let app): return app.area
         case .appTab(let tab): return tab.app.area
-        case .loanTalk, .moneyTrouble: return .finance
+        case .loanTalk, .moneyTrouble, .bankLoans: return .finance
         default: return canonical.homeTab.area
         }
     }
@@ -92,7 +92,7 @@ extension NavRoute {
         case .appTab(let tab): return tab.app
         case .market: return .market
         case .stayListing: return .airStay
-        case .loanTalk, .bankTransaction, .contract, .moneyTrouble: return .bank
+        case .loanTalk, .bankTransaction, .contract, .moneyTrouble, .bankLoans: return .bank
         case .customise, .trophies: return .profile
         default: return nil
         }

@@ -30,7 +30,7 @@ struct MoneyTroublePage: View {
                     head(t, s)
                     ways(t, s.currency)
                     bankSells(t, s.currency)
-                    Button("Your loans") { MBHaptics.play(.tick); store.openBank(tab: .loans) }
+                    Button("Your loans") { MBHaptics.play(.tick); store.push(.bankLoans, here: true) }
                         .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                         .accessibilityIdentifier("trouble-bank")
                 } else {
@@ -184,6 +184,22 @@ struct MoneyTroublePage: View {
                 store.show("The bank cannot change this loan.", tone: "warn")
             }
         }
+    }
+}
+
+struct BankLoansPage: View {
+    @Environment(GameStore.self) private var store
+    @State private var applying: LoanApplyRequest?
+
+    var body: some View {
+        BankLoansTab(active: true, applying: $applying)
+            .mbScreen(title: "Loans", accent: PhoneApp.bank.mbAccent)
+            .mbPhoneStyle(PhoneApp.bank.look)
+            .onChange(of: applying) { _, request in
+                guard let request else { return }
+                applying = nil
+                store.push(.loanTalk(request.prefill), here: true)
+            }
     }
 }
 

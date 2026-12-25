@@ -155,6 +155,7 @@ enum HomeWords {
 }
 
 struct HouseListPage: View {
+    var insideAHomePage = false
     @Environment(GameStore.self) private var store
     @State private var opened: HomesRoute?
 
@@ -182,7 +183,9 @@ struct HouseListPage: View {
                         .buttonStyle(MBQuietButtonStyle())
                         .accessibilityIdentifier("homes-browse-market")
                 }
-                Button("Build a home") { store.openHomesPage(.designs) }
+                Button("Build a home") {
+                    if insideAHomePage { opened = .designs } else { store.openHomesPage(.designs) }
+                }
                     .buttonStyle(MBSecondaryButtonStyle())
                     .accessibilityIdentifier("homes-build")
                 HomeFlipList(country: store.engine?.homeCountry.code ?? "", part: .mine) { (id: String) in opened = .flip(id) }
@@ -195,6 +198,7 @@ struct HouseListPage: View {
 
 struct HomesForSalePage: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.mbTabActive) private var tabActive
     @State private var opened: HomesRoute?
     @State private var country = ""
     @State private var choosing = false
@@ -208,6 +212,8 @@ struct HomesForSalePage: View {
             })
         }
         .mbScreen(title: "Homes for sale")
+        .mbBack(choosing ? { choosing = false } : nil)
+        .swipeBackEnabled(canStep: { tabActive && choosing }, step: { choosing = false })
         .mbSheet(isPresented: $choosing, title: "Country", detent: .page) {
             VStack(spacing: 0) {
                 ForEach(countries, id: \.code) { (c: (code: String, name: String)) in
@@ -257,12 +263,11 @@ struct HomesRouteView: View {
 
     var body: some View {
         switch route {
-        case .offer(let id): HomeOfferPage(offerID: id) {
-            store.push(.contractDeal(.home(offer: id)))
-        }
+        case .offer(let id): HomeOfferDeal(offerID: id, done: done)
         case .home(let key): HouseScreen(homeKey: key)
         case .listing(let id): HomeListingPage(listingID: id, country: country.isEmpty ? (store.engine?.homeCountry.code ?? "") : country) { (key: String) in open(key) }
         case .designs: HomeDesignsPage { (classID: HomeClassID, plot: BuildingKind) in
+            done()
             store.buildHome(classID, plot: plot)
         }
         case .flip(let id): HomeFlipPage(flipID: id, country: country.isEmpty ? (store.engine?.homeCountry.code ?? "") : country)
@@ -274,6 +279,27 @@ struct HomesRouteView: View {
     private func open(_ key: String) {
         done()
         store.openHouse(key)
+    }
+}
+
+struct HomeOfferDeal: View {
+    let offerID: String
+    let done: () -> Void
+    @Environment(GameStore.self) private var store
+    @State private var deal: ContractPurchase?
+
+    var body: some View {
+        HomeOfferPage(offerID: offerID) { deal = .home(offer: offerID) }
+            .navigationDestination(item: $deal) { (purchase: ContractPurchase) in
+                ContractDealPush(purchase: purchase) { (made: NavRoute) in
+                    deal = nil
+                    done()
+                    Task { @MainActor in
+                        await MBMotion.sleep(MBMotion.medium)
+                        store.replaceFlow(with: made)
+                    }
+                }
+            }
     }
 }
 

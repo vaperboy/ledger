@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 997, engine 1047, tours 84, migrations 308, server functions 12, SQL tests 212.
+- Files read: app 997, engine 1047, tours 85, migrations 308, server functions 12, SQL tests 212.
 - Shared infrastructure files (design system, core, test kits; not a feature): 351.
 - Orphans (match no feature and no shared group): 0.
 
@@ -19,7 +19,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Map | tab | 86 | 24 | 50 | 5 |
 | Group | tab | 20 | 0 | 0 | 3 |
 | Home | tab | 44 | 0 | 2 | 30 |
-| Phone | tab | 6 | 0 | 0 | 0 |
+| Phone | tab | 6 | 0 | 0 | 1 |
 | Store | tab | 49 | 0 | 11 | 8 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
@@ -65,7 +65,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Looks for gold (clothes, hair, bank cards, backdrops, flair and building styles bought in the Store, won in boxes or bought from a player; fixed price or auction; 5 percent fee that leaves the game; earned looks stay with the player) | system | 5 | 1 | 2 | 0 |
 | Franchising | system | 2 | 2 | 1 | 0 |
 | Joint ventures | system | 7 | 3 | 3 | 0 |
-| Pitch and ventures (replaces Startups) | system | 7 | 40 | 6 | 1 |
+| Pitch and ventures (replaces Startups) | system | 7 | 40 | 6 | 2 |
 | Stock exchange, funds, prices | system | 1 | 4 | 6 | 0 |
 | Bank, loans, tax | system | 10 | 19 | 3 | 3 |
 | Rankings, reviews | system | 1 | 2 | 3 | 0 |
@@ -148,6 +148,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Phone (tab)
 - Screens and app logic:
   - `A:Features/Phone/`: PhoneAppHelp, PhoneAppScreen, PhoneApps, PhoneHome, PhoneHomeSummary, PhoneTabHost
+- Tours: FeatureToursBackPhone
 
 ### Store (tab)
 - Screens and app logic:
@@ -542,7 +543,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Ventures/`: Pitch, PitchBackerChoice, PitchOutcome, PitchRules, PitchStyle, PitchWorld, Venture, VentureAsset, VentureBackerPayout, VentureBusinessMoves, VentureCapTable, VentureCents, VentureCompanyStake, VentureDecision, VentureDecisions, VentureDividends, VentureEffect, VentureError, VentureFounding, VentureID, VentureLoans, VentureMove, VentureShareActions, VentureShareRules, VentureStatus, VentureTax, VentureValuation, VentureVoting, VentureWindUp, VentureWorld
 - Server migrations: 0004_startups, 0005_joint_ventures, 0028_board_decisions, 0029_venture_policy_dividends, 0046_startups_open, 0126_retire_startups
 - Server SQL tests: cheat_follow_pitch_founder_deleted, pitch_escrow
-- Tours: FeatureToursVentures
+- Tours: FeatureToursVentures, FeatureToursBackPhone
 
 ### Stock exchange, funds, prices (system)
 - Screens and app logic:

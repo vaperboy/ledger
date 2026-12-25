@@ -225,6 +225,7 @@ struct MessageDetail: View {
     @Environment(\.popupClose) private var popupClose
     let row: InboxRowSummary
     let onPin: () -> Void
+    let leave: () -> Void
 
     private var link: (title: String, run: () -> Void)? {
         guard let e = store.engine, let m = e.state.messages.first(where: { $0.id == row.id }) else { return nil }
@@ -235,6 +236,11 @@ struct MessageDetail: View {
         if key == "profile" { return ("Open your profile", { store.openProfile() }) }
         guard let phone = PhoneLink(key: key), phone.app.visibility(e) == .open else { return nil }
         return ("Open " + phone.title, { store.open(phone) })
+    }
+
+    static func follow(_ run: () -> Void, leaving leave: () -> Void) {
+        leave()
+        run()
     }
 
     var body: some View {
@@ -256,7 +262,7 @@ struct MessageDetail: View {
                 if !row.handledBy.isEmpty { Text("Handled by " + row.handledBy).mbText(.caption, color: MB.brass) }
             }
             if let link {
-                Button { popupClose?(); link.run() } label: { Text(link.title).frame(maxWidth: .infinity) }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                Button { Self.follow({ popupClose?(); link.run() }, leaving: leave) } label: { Text(link.title).frame(maxWidth: .infinity) }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
             }
             if row.isUnread && !row.isOpen {
                 Button("Mark read") { store.markRead(row.id) }.buttonStyle(MBQuietButtonStyle())
