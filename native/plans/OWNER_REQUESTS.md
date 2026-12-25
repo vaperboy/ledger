@@ -817,3 +817,8 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
   - Build 76 goes to TestFlight as soon as the server update and the compile are green; the remaining pictures and films follow after the upload, not before.
 - 25 Dec 2026, late evening: live server backed up and updated (run 51853643109): 28 migrations 0517 to 0595 applied and the functions deployed, nothing reset or deleted. The build the owner calls 76 is uploading from 3c541a4f8. It gets the number 77 in TestFlight, because a first upload was started with a mistyped commit and stopped; the build for Apple's review becomes 78.
 - 25 Dec 2026: the owner asked for the whole chat to be checked for skipped requests. Result: docs/qa/FULL_PLAN.md.
+
+## Build 77 (25 Dec 2026)
+- Uploaded to TestFlight 23:36 UTC, run 51857603664, commit 3c541a4f8. Compiled; 39 chosen app tests passed; three new-player runs passed on the code just before the tutorial fix.
+- Known: 34 engine test failures not looked into yet (docs/qa/ENGINE_TESTS_77.md). No full app test result; it is timed to run on the rented Mac tonight. Not proven: films, 120 fps, the tutorial Map step seen on screen, house styles changing the look, sign-in and test purchases on a real phone.
+- Still has the scripted events, invented firms and old offers; D127 removes them in the next build. The new characters are not in it.
