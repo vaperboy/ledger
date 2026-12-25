@@ -192,7 +192,8 @@
     "together_reads.sql",
     "together_bargain_age.sql",
     "together_social_pushes.sql",
-    "funding_pages.sql"
+    "funding_pages.sql",
+    "together_phone_reads.sql"
    ],
    "engine": [
     "LateGame"
