@@ -74,6 +74,7 @@ public enum OverheadShape {
         var parts: [(name: String, amount: Double)] = []
         if !boughtPower { parts.append(("Electricity", base * shares.power * busy * saving * EnergyMarket.costFactor(s))) }
         parts.append(("Day-to-day running", base * flatShare(bd.id) + base * shares.variable * busy))
+        var helpPaid = 0.0
         for line in lines(bd.id) {
             let activityFactor = line.good == powerGood ? busy * saving : 1
             let value = base * line.share * activityFactor
@@ -81,6 +82,7 @@ public enum OverheadShape {
             total += used.open
             goodsCost += used.stock
             parts.append((line.good == powerGood ? "Electricity" : GoodsUse.catalogue?.good(line.good)?.name ?? "Bought-in services", used.open + used.stock))
+            helpPaid += used.paid
         }
         let id = s.companies[i].id
         let before = s.transient.dayCosts[id]
@@ -96,6 +98,6 @@ public enum OverheadShape {
             s.transient.dayCosts[id] = before
             for part in parts { s.noteDayCost(companyID: id, book: "oth", name: part.name, amount: booked * part.amount / weight) }
         }
-        return total + goodsCost
+        return total + goodsCost + helpPaid
     }
 }

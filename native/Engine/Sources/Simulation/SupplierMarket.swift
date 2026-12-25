@@ -29,8 +29,9 @@ enum SupplierShortfall: Error, Equatable {
 }
 
 extension GameState {
-    func supplierSellerName(_ owner: OwnerRef, catalog: MarketCatalog) -> String {
-        let name = marketSellerName(owner, role: .imports, catalog: catalog)
+    func supplierSellerName(_ owner: OwnerRef, good: GoodID, catalog: MarketCatalog) -> String {
+        let name = ComputerLandlords.isComputerPlayer(owner) ? ComputerLandlords.supplierName(owner, good: good, countries: catalog.data.countries)
+            : marketSellerName(owner, role: .imports, catalog: catalog)
         return name.isEmpty ? "Market trader" : name
     }
 
@@ -51,7 +52,7 @@ extension GameState {
             if let held = cheapest[listing.seller], (held.unitPrice, held.id) <= (listing.unitPrice, listing.id) { continue }
             cheapest[listing.seller] = listing
         }
-        return cheapest.values.map(supplierStandingOrder).sorted { (sellerKind($0.seller) == .government ? 1 : 0, $0.unitPrice, $0.id) < (sellerKind($1.seller) == .government ? 1 : 0, $1.unitPrice, $1.id) }
+        return cheapest.values.map(supplierStandingOrder).sorted { ($0.seller == MarketFiller.owner ? 1 : 0, $0.unitPrice, $0.id) < ($1.seller == MarketFiller.owner ? 1 : 0, $1.unitPrice, $1.id) }
     }
 
     func supplierStandingOrder(_ listing: Listing) -> Listing {
@@ -152,8 +153,6 @@ extension GameState {
 }
 
 extension GameState {
-    static let externalPrefix = "co:"
-
     func supplierIsExternal(_ sellerID: String) -> Bool { sellerID.hasPrefix(Self.externalPrefix) }
 
     func supplierExternalOffers(good: GoodID, buyer co: Company, data: GameData) -> [(seller: Company, offer: ExternalSupply.Offer)] {
@@ -229,6 +228,10 @@ enum SupplierRestock {
         for good in Set(contracts.map(\.good)).sorted(by: { $0.rawValue < $1.rawValue }) {
             let list = SupplierBook.contracts(s, companyID: co.id, good: good)
             guard var need = needs.first(where: { $0.good == good }) else { continue }
+            if ServiceHelp.isService(good) {
+                for contract in list { agreeHelp(&s, company: co, contract: contract, world: world, data: data) }
+                continue
+            }
             let peakKey = "supPk:" + good.rawValue
             let peak = max(need.weekly, s.companies[i].num(peakKey) * recentPeakFade)
             if let targets = openingTargets {
@@ -319,6 +322,23 @@ enum SupplierRestock {
         return spent
     }
 
+    private static func agreeHelp(_ s: inout GameState, company co: Company, contract: SupplierContract, world: MarketWorld, data: GameData) {
+        guard let seller = contract.sellerID else { return }
+        var price: Double?
+        if s.supplierIsExternal(seller) {
+            price = s.supplierExternalOffer(sellerID: seller, good: contract.good, buyer: co, data: data)?.offer.unitPrice
+            if price == nil {
+                noteMiss(&s, contract)
+                fail(&s, co, contract)
+                return
+            }
+        } else {
+            price = s.supplierListing(sellerID: seller, good: contract.good, countryCode: co.countryCode, world: world)?.unitPrice
+        }
+        guard let price, price != contract.unitPrice else { return }
+        SupplierBook.update(&s, companyID: co.id, good: contract.good, key: contract.key) { $0.unitPrice = price }
+    }
+
     static let noticeEveryWeeks = 4
     static let recentPeakFade = 0.85
 
@@ -347,22 +367,8 @@ enum SupplierRestock {
         SupplierBook.updateStanding(&s, sellerID: id) { $0.weeksMissed += 1; $0.lastMissWeek = week; $0.record(week: week, onTime: false) }
     }
 
-    static func noteDelivery(_ s: inout GameState, _ c: SupplierContract, units: Int) {
-        guard let id = c.sellerID else { return }
-        let week = s.week
-        let clients = SupplierBook.clients(s, sellerID: id)
-        SupplierBook.updateStanding(&s, sellerID: id) {
-            $0.weeksDelivered += 1
-            $0.record(week: week, onTime: true)
-            $0.unitsDelivered += units
-            if $0.firstClientWeek == 0 { $0.firstClientWeek = week }
-            if c.unitsPerWeek > $0.biggestOrder { $0.biggestOrder = c.unitsPerWeek; $0.biggestOrderWeek = week; $0.biggestOrderClientID = c.companyID }
-            if clients > $0.peakClients { $0.peakClients = clients; $0.peakClientsWeek = week }
-        }
-    }
-
     static func record(_ s: inout GameState, _ companyID: Int, _ c: SupplierContract, _ got: SupplierDelivery) {
-        noteDelivery(&s, c, units: got.units)
+        SupplierBook.noteDelivery(&s, c, units: got.units)
         let week = s.week
         SupplierBook.update(&s, companyID: companyID, good: c.good, key: c.key) {
             $0.lastDeliveryWeek = week
@@ -377,7 +383,7 @@ enum SupplierRestock {
         guard s.week - c.lastDeliveryWeek >= SupplierRules.silentWeeksLimit else { return }
         SupplierBook.remove(&s, companyID: co.id, good: c.good, key: c.key)
         _ = s.addMessage(kind: "info", from: c.sellerName, title: "Your supplier stopped delivering",
-                         body: "\(c.sellerName) has not delivered for \(SupplierRules.silentWeeksLimit) weeks, so the supply for \(co.name) has ended. Pick a new supplier for this good.",
+                         body: "\(c.sellerName) has \(ServiceHelp.isService(c.good) ? "not helped" : "not delivered") for \(SupplierRules.silentWeeksLimit) weeks, so the supply for \(co.name) has ended. Pick a new supplier for this good.",
                          companyID: co.id, tone: "bad")
     }
 

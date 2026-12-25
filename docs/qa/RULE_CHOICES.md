@@ -1,10 +1,4 @@
-# Rule choices
-
-- Day report costs: a day carries one seventh of each item the last weekly run booked, because those are the bills that come back every week.
-- Day report one-offs: oth, acc and fin payments booked during the day outside the weekly run get their own line 'One-off costs', because they will not come back.
-- Day report payments made by hand between two days stay out of the day result, as before, and are listed by name under 'Cash changed today'.
-- Day report weekly true-up: the gap between what the days counted and what the week booked is its own line 'Last week's final count', so no cost line swells on that day.
-- Day report loss: when no proven cause explains a loss, the sentence gives money out, money in and the biggest cost, because those are always true.
+# Rule choices made without the owner (owner may overrule)
 
 ## 25 Dec: manager behind target
 - A manager behind target offers up to three things: more money to work with, more time, an easier target. Why: these are the three a real owner gives, and each already maps to something the manager is judged or limited by.
@@ -28,3 +22,26 @@
 - The third button stays as the quiet "Decide later" (the ruling asked for one), renamed from "Later".
 - News is off Home altogether, as claude/w-o-home-inbox did it: the bell and the Inbox carry the messages, so nothing is shown twice.
 - The 90-day season is not changed here: it is already built on claude/w-v-plans (decision D111), with its server files; doing it twice would collide.
+
+## 25 Dec: day report
+- Day report costs: a day carries one seventh of each item the last weekly run booked, because those are the bills that come back every week.
+- Day report one-offs: oth, acc and fin payments booked during the day outside the weekly run get their own line 'One-off costs', because they will not come back.
+- Day report payments made by hand between two days stay out of the day result, as before, and are listed by name under 'Cash changed today'.
+- Day report weekly true-up: the gap between what the days counted and what the week booked is its own line 'Last week's final count', so no cost line swells on that day.
+- Day report loss: when no proven cause explains a loss, the sentence gives money out, money in and the biggest cost, because those are always true.
+
+## 25 Dec: services and suppliers
+- Bought hours are paid as they are used and billed with the other running costs: that is how a real firm is invoiced. Your own firm is paid at once, as before.
+- Hours beyond the contract, or with no contract, cost 1.5 times the list price: the rule that already existed.
+- Hours in stock in an old save are paid back at what they cost, to the business that held them: nobody loses money and nothing is charged twice.
+- Power is treated like the other bought services: nobody keeps electricity on a shelf.
+- Traders are named from the country's own word lists (for example "... Supply", "... & Co"): made-up people no longer front a sale of goods.
+- This replaces "Government imports" (14 Dec) for computer goods sellers only, following 19 Dec (computer players appear as players). Machines and land stay the government's.
+- For hours the last-resort seller is "Government help desk": nobody imports an hour of accounting.
+- The Marketplace shows goods sellers under the same names as Suppliers: one seller, one name.
+- A weekly order smaller than a pack is priced per piece, hour, kg or litre; "pcs" is written "pieces".
+- The sales line stays weekly history and is labelled so: seven daily points say less than twelve weeks.
+- Sales under one a day are counted by the week.
+- With no premises of your own, distance in your town is measured from the city centre.
+- "Would cost less" appears only for a seller that covers as much of the need and saves at least 1 a week.
+- While the server lacks warehouse renting, the renting part is hidden without a message: there is nothing the player can do.
