@@ -85,12 +85,12 @@ struct BuyLandScreen: View {
             ScrollView {
                 VStack(spacing: 0) {
                     map(summary)
-                        .overlay(alignment: .top) { header(summary, top: screen.safeAreaInsets.top) }
                     panel(summary).padding(.top, -MB.Space.stageSide)
                 }
             }
             .scrollIndicators(.hidden)
             .ignoresSafeArea(edges: .top)
+            .overlay(alignment: .top) { header(summary, top: screen.safeAreaInsets.top).ignoresSafeArea(edges: .top) }
             .preference(key: MBBarBackingKey.self, value: palette.look.raised)
         }
         .buildPage()

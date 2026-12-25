@@ -23,7 +23,7 @@ final class ClockScanTests: XCTestCase {
         "Design/Gallery/MBGallery.swift": ["decision expires"],
         "Design/Sound/MBSoundCue.swift": ["or expires"],
         "Features/AirStay/AirStayApp.swift": ["Notice given, ends in"],
-        "Features/Build/CentrePages.swift": ["paid every 4 real days"],
+        "Features/Build/CentrePages.swift": ["paid every 4 real days", "30 real days"],
         "Features/Build/CityAwayPanel.swift": ["closest first"],
         "Features/Build/CityRareBidPage.swift": ["Closes 24 hours after"],
         "Features/Build/FundingInviteScreen.swift": ["no friends"],
@@ -48,6 +48,12 @@ final class ClockScanTests: XCTestCase {
         "Features/Suppliers/SupplierListModel.swift": ["Closest", "Contract ends in"],
         "Features/World/CivicModels.swift": ["Voting closes in"],
         "Features/World/ElectionScreen.swift": ["voting closes"],
+        "Features/Admin/AdminSeasonSection.swift": ["the days left change"],
+        "Features/AirStay/AirStayLettings.swift": ["30 real days"],
+        "Features/Build/BuildingFloorPage.swift": ["real days"],
+        "Features/Build/CityPlacePanel.swift": ["30 real days"],
+        "Features/Build/NewPlayerHeadStart.swift": ["real days after you joined"],
+        "Features/Suppliers/WarehouseScreen.swift": ["30 real days"],
         "Features/World/ShadowScreen.swift": ["closes the company"],
     ]
 

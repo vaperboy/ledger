@@ -52,6 +52,29 @@ public struct CityPerson: Equatable, Sendable, Identifiable {
     public var stage: CityLifeStage
 }
 
+public struct CityHousehold: Equatable, Sendable, Identifiable {
+    public var id: Int
+    public var people: [CityPerson]
+
+    public var surname: String {
+        let words = people.first?.name.split(separator: " ").map(String.init) ?? []
+        return words.count > 1 ? words.dropFirst().joined(separator: " ") : words.first ?? ""
+    }
+
+    public var title: String {
+        if people.count < 2 { return surname }
+        if let last = surname.last, "sxz".contains(last) { return "The \(surname) family" }
+        return "The \(surname)s"
+    }
+}
+
+public extension CityPlace {
+    func homes(tuning: PeopleTuning = .bundled) -> Int {
+        let each = max(1, tuning.residents.household)
+        return (residents() + each - 1) / each
+    }
+}
+
 public struct PeopleHomeDemand: Equatable, Sendable, Identifiable {
     public var stage: CityLifeStage
     public var home: String
@@ -105,6 +128,13 @@ public enum CityResidents {
     public static func residents(of home: PeopleHome, names: PeopleNames, tuning: PeopleTuning = .bundled) -> [CityPerson] {
         let found = shares(home.surroundings, tuning: tuning)
         return (0..<max(0, home.residents)).map { person(home: home, index: $0, names: names, shares: found, tuning: tuning) }
+    }
+
+    public static func households(_ people: [CityPerson], tuning: PeopleTuning = .bundled) -> [CityHousehold] {
+        let each = max(1, tuning.residents.household)
+        return stride(from: 0, to: people.count, by: each).map { start in
+            CityHousehold(id: start / each, people: Array(people[start..<min(start + each, people.count)]))
+        }
     }
 
     public static func demand(_ homes: [PeopleHome], tuning: PeopleTuning = .bundled) -> [PeopleHomeDemand] {
