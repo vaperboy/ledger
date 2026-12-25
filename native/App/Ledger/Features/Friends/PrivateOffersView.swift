@@ -172,7 +172,7 @@ struct PrivateOffersList: View {
                     Spacer(minLength: MB.Space.s)
                     if o.isLive { Text(o.status == "agreed" ? "Agreed" : OfferWords.daysLeft(o.daysLeft)).mbText(.caption, color: MB.brass) }
                 }
-                Text(OfferWords.title(o, amount: money(o.amount), counter: o.counter.map(money)) + " for " + o.title + ".")
+                Text(OfferWords.title(o, amount: money(o.amount), counter: o.counter.map { money($0) }) + " for " + o.title + ".")
                     .mbText(.caption, color: MB.inkSoft)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -202,7 +202,7 @@ private struct PrivateOfferCard: View {
                 Text(offer.otherName).mbText(.name)
                 if offer.isLive { Text(OfferWords.daysLeft(offer.daysLeft)).mbText(.caption, color: MB.brass) }
             }
-            Text(OfferWords.title(offer, amount: money(offer.amount), counter: offer.counter.map(money))).mbText(.pageTitle)
+            Text(OfferWords.title(offer, amount: money(offer.amount), counter: offer.counter.map { money($0) })).mbText(.pageTitle)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(line).mbText(.body).fixedSize(horizontal: false, vertical: true)
