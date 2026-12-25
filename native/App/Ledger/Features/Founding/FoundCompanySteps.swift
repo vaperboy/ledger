@@ -32,7 +32,6 @@ struct ShopFront: View {
     var sign: String
     var tradeID: String = ""
     var premisesKey: String = "shop-small"
-    var atHome = false
     var height: CGFloat = 220
 
     var body: some View {
@@ -44,7 +43,7 @@ struct ShopFront: View {
 
     @ViewBuilder private var picture: some View {
         let art: MBArtKey = .cell(sheet: "premises", cell: premisesKey)
-        if atHome || tradeID.isEmpty {
+        if tradeID.isEmpty {
             MBPictureBand(art: art, kind: "", height: height)
         } else {
             CompanyTradeScene(tradeID: tradeID, fallback: art, height: height)
