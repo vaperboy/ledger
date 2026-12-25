@@ -12,7 +12,7 @@ final class ChatFaultTests: XCTestCase {
         XCTAssertEqual(MBPartyMark.of(MBTalkParty(name: "The bank", role: "Lender", icon: .bank)), .icon(.bank))
         XCTAssertEqual(MBPartyMark.of(MBTalkParty(name: "Nora Lind", role: "Friend", player: friend)), .player(friend))
         XCTAssertEqual(MBPartyMark.of(MBTalkParty(name: "Nora", role: "Friend")), .initial("N"))
-        XCTAssertEqual(MBPartyMark.of(nil), MBPartyMark.none)
+        XCTAssertEqual(MBPartyMark.of(nil), MBPartyMark.nobody)
     }
 
     func testAFetchedFriendLineHasItsSender() {

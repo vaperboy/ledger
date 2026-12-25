@@ -35,15 +35,15 @@ enum MBPartyMark: Equatable {
     case crest(MBArtKey)
     case icon(MBIcon)
     case initial(String)
-    case none
+    case nobody
 
     static func of(_ party: MBTalkParty?) -> MBPartyMark {
-        guard let party else { return .none }
+        guard let party else { return .nobody }
         if let face = party.face { return .face(face) }
         if let player = party.player { return .player(player) }
         if let crest = party.crest { return .crest(crest) }
         if let icon = party.icon { return .icon(icon) }
-        return party.initial.isEmpty ? .none : .initial(party.initial)
+        return party.initial.isEmpty ? .nobody : .initial(party.initial)
     }
 }
 
@@ -118,7 +118,7 @@ struct MBChatBubble: View {
                 .frame(width: badgeSize, height: badgeSize)
                 .background(Circle().fill(MB.well))
                 .overlay(Circle().strokeBorder(MB.brass.opacity(0.4), lineWidth: 1.5))
-        case .none:
+        case .nobody:
             EmptyView()
         }
     }

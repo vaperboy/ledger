@@ -50,6 +50,9 @@ struct TalkHeader: View {
         let party: MBTalkParty = model.party
         if let face = party.face {
             MBPortrait(face: face, name: party.name, mood: party.mood, size: .s, label: party.name, ring: .none)
+        } else if let player = party.player {
+            PlayerFace(identity: PlayerIdentity(id: player.seed, name: player.seed, isYou: false,
+                                                face: .seeded(colour: player.colour, seed: player.seed, look: player.look), lookCode: player.look), size: 32)
         } else if let crest = party.crest {
             CompanyCrest(art: crest, size: .s44, label: party.name)
         } else {
