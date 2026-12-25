@@ -19,7 +19,7 @@ struct RentPlacesScreen: View {
             if places.isEmpty {
                 if summary != nil { none }
             } else {
-                some(places)
+                found(places)
             }
         }
         .buildPage()
@@ -34,7 +34,7 @@ struct RentPlacesScreen: View {
             .accessibilityIdentifier("rent-back-to-map")
     }
 
-    @ViewBuilder private func some(_ places: [StayCard]) -> some View {
+    @ViewBuilder private func found(_ places: [StayCard]) -> some View {
         let fitting: Int = places.filter { $0.fits != nil }.count
         PlaceHeadline(title: RentPlaceWords.headline(count: places.count, fitting: fitting),
                       sentence: fitting == 0 ? "Each one says what is missing." : (fitting == 1 ? "It has a yellow line in the picture." : "They have a yellow line in the picture."))

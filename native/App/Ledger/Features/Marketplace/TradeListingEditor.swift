@@ -26,9 +26,9 @@ struct TradeListingEditor: View {
     var listed: () -> Void
     var heading = true
     var startShare: Int? = nil
-    @Environment(GameStore.self) private var store
-    @Environment(\.popupClose) private var popupClose
-    @Environment(\.dynamicTypeSize) private var type
+    @Environment(GameStore.self) var store
+    @Environment(\.popupClose) var popupClose
+    @Environment(\.dynamicTypeSize) var type
     @State var price: Double?
     @State private var quantity: Double?
     @State private var sharePercentValue: Double?
@@ -36,8 +36,6 @@ struct TradeListingEditor: View {
     @State var refusal: String?
     @State var sending = false
     @State var market: Double?
-
-    static let terms: [Int] = [6, 12, 24, 36]
 
     var body: some View {
         let summary = store.summary("trade.sell") { TradeSellSummary.make($0) }
@@ -160,11 +158,6 @@ struct TradeListingEditor: View {
                     Spacer(minLength: MB.Space.s)
                     Text(isBusiness ? "Waits long" : store.unitPrice(range.upperBound)).mbText(.micro, color: MB.inkSoft)
                 }
-                if case .place(let ref) = target, let rule = store.engine?.guestRent(building: ref) {
-                    GuestOutlookLine(outlook: rule.outlook(each), chance: rule.chanceOfTen(each, weeks: 2))
-                    Text("The slider stops at \(store.unitPrice(range.upperBound)). Nobody here would pay more.").mbText(.caption, color: MB.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
                 HStack(spacing: MB.Space.s) {
                     MBChip(title: "Market price", isSelected: abs(each - spec.band.referencePrice) < 0.005) { price = min(max(spec.band.referencePrice, range.lowerBound), range.upperBound) }
                         .accessibilityIdentifier("trade-price-market")
@@ -178,7 +171,6 @@ struct TradeListingEditor: View {
                 }
             }
             if spec.shareCeiling > 1 { sharePicker(spec) }
-            if spec.isRent { termPicker(spec) }
             if case .business(let id) = target, let engine = store.engine, let company = engine.state.company(id) {
                 let profit: Double = Valuation.tradingProfit(company, week: engine.state.week)
                 MBRow(title: "Profit, last 12 months", subtitle: "What buyers look at first",
@@ -265,19 +257,6 @@ struct TradeListingEditor: View {
                     .accessibilityIdentifier("trade-share-whole")
             }
             Text("You must keep at least 1% of it.").mbText(.caption, color: MB.inkSoft)
-        }
-    }
-
-    private func termPicker(_ spec: TradeEditorSpec) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Lease term").mbText(.overline, color: MB.inkFaint)
-            HStack(spacing: MB.Space.s) {
-                ForEach(Self.terms, id: \.self) { (months: Int) in
-                    MBChip(title: "\(months) months", isSelected: months == term) { term = months }
-                }
-            }
-            Text(spec.paidTo.map { "Paid to \($0) each week for the fixed term." } ?? "Paid monthly, fixed term, one month of notice. The tenant pays the first month when they sign.").mbText(.caption, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
