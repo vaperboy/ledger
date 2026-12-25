@@ -33,7 +33,7 @@ struct CompanySuppliers: View {
                     .accessibilityIdentifier("empty-supply")
             }
             NavigationLink { SuppliesMoreScreen(companyID: company.id, hours: hours) } label: {
-                MBMoreLine(detail: hours.isEmpty ? "Warehouse, deals, vans, feedback" : "Bought hours, warehouse, deals, vans, feedback")
+                MBMoreLine(detail: hours.isEmpty ? "Warehouse, deals, vans, feedback" : "Bought-in help, warehouse, deals, vans, feedback")
             }
             .buttonStyle(MBPressStyle())
             .accessibilityIdentifier("suppliers-more")
@@ -115,7 +115,7 @@ struct SuppliesMoreScreen: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if !hours.isEmpty {
                     VStack(alignment: .leading, spacing: MB.Space.s) {
-                        Text("Bought hours").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+                        Text("Bought-in help").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
                         MBRowStack {
                             ForEach(hours) { (row: SupplierGoodRow) in
                                 NavigationLink { SupplierListScreen(companyID: companyID, need: SupplierNeedRoute(good: row.good.rawValue)).modifier(CompanyColours(companyID: companyID)) } label: {

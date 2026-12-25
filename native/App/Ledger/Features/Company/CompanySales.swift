@@ -30,7 +30,7 @@ struct SalesSummary: ScreenSummary {
     var items: [ItemRowSummary]
     var supplies: [StockOutlookRow] = []
     var revenueNote: String? = nil
-    var outsideHelp = false
+    var help: BoughtInHelpRead? = nil
 
     static func make(_ e: GameEngine, companyID: Int) -> SalesSummary {
         guard let co = e.state.company(companyID) else {
@@ -72,7 +72,7 @@ struct SalesSummary: ScreenSummary {
                             items: rows,
                             supplies: e.levelOpen(.suppliers) ? e.stockOutlook(companyID: companyID, supplies: true).filter { $0.kind == .supply } : [],
                             revenueNote: history.note,
-                            outsideHelp: e.levelOpen(.suppliers) && e.buysOutsideHelp(companyID: companyID))
+                            help: e.levelOpen(.suppliers) ? e.boughtInHelp(companyID: companyID) : nil)
     }
 
     static func firstToRunOut(rows: [ItemRowSummary], supplies: [StockOutlookRow]) -> String? {
@@ -265,15 +265,22 @@ private struct SalesMorePage: View {
                         store.push(.dealerAddons(co.id))
                     }
                 }
-                if s.outsideHelp {
-                    shortcut("Outside help", "Bought as needed", .truck, "outside-help") {
-                        sheet = nil
-                        store.openCompany(co.id, section: .suppliers)
-                    }
-                }
+                if let help = s.help { helpLine(help, e, co, cur) }
                 MBFeedbackRow(place: co.name)
             }
         }
+    }
+
+    private func helpLine(_ help: BoughtInHelpRead, _ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
+        let hours: [SupplierGoodRow] = SupplierListModel.missingFirst(e.supplierGoods(companyID: co.id).filter(\.isService))
+        let who: String = help.providers.isEmpty ? "bought when needed" : help.providers.joined(separator: ", ")
+        return NavigationLink { SuppliesMoreScreen(companyID: co.id, hours: hours) } label: {
+            MBRow(title: "Bought-in help", subtitle: SupplierWords.money(help.monthly, cur) + " a month \u{00B7} " + who, chevron: true, leading: {
+                MBIconView(.truck, size: MB.Icon.m, color: MB.brass)
+            })
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("outside-help")
     }
 
     @ViewBuilder private func setter(_ e: GameEngine, _ co: Company) -> some View {

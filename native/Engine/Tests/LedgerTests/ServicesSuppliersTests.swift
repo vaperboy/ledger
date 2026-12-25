@@ -198,6 +198,44 @@ final class ServicesSuppliersTests: XCTestCase {
         XCTAssertFalse(ServerFeatureProblem.failed.line.contains("Sign in"))
     }
 
+    func testNoTradeInTheCatalogueStocksRunsOutOfOrIsStoppedByBoughtHours() throws {
+        var (e, _) = try game(trades: [])
+        var stands: [(trade: String, id: Int)] = []
+        let country = try XCTUnwrap(e.data.countries["NO"])
+        let city = try XCTUnwrap(country.startCity?.id)
+        e.update { s, d, _ in
+            for trade in d.catalog.all {
+                let id = s.makeID()
+                s.companies.append(Company(raw: ["id": .number(Double(id)), "name": .string(trade.id), "type": .string(trade.id), "country": .string("NO"),
+                                                 "city": .string(city), "st": .string("open"), "size": 1]))
+                stands.append((trade.id, id))
+            }
+        }
+        XCTAssertGreaterThan(stands.count, 50)
+        var helped = 0
+        for (trade, id) in stands {
+            XCTAssertFalse(GoodsUse.plan(trade)?.weights.contains { ServiceHelp.isService($0.good) } == true, "\(trade) could not sell without bought hours")
+            e.update { s, d, _ in GameEngine.pickCheapest(&s, data: d, companyID: id) }
+            for row in e.stockOutlook(companyID: id, supplies: true) where row.kind == .supply {
+                XCTAssertFalse(ServiceHelp.isService(GoodID(rawValue: String(row.id.dropFirst("supply.".count)))), "\(trade): \(row.name)")
+            }
+            for line in e.supplyOutlook(companyID: id)?.lines ?? [] { XCTAssertFalse(ServiceHelp.isService(line.good), "\(trade): \(line.name)") }
+            let bought = e.supplierGoods(companyID: id).filter(\.isService)
+            let help = e.boughtInHelp(companyID: id)
+            XCTAssertEqual(help == nil, bought.isEmpty, trade)
+            if let help {
+                helped += 1
+                XCTAssertGreaterThan(help.monthly, 0, trade)
+                XCTAssertFalse(help.providers.isEmpty, trade)
+                XCTAssertEqual(Set(help.goods), Set(bought.map(\.good)), trade)
+            }
+            for row in bought { e.useHelp(companyID: id, good: row.good, units: Double(row.weeklyUnits)) }
+        }
+        XCTAssertGreaterThan(helped, 50)
+        XCTAssertTrue(serviceLots(e.state).isEmpty)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+    }
+
     func testAnOldSaveWithHoursInStockGetsTheirValueBackOnce() throws {
         let url = try XCTUnwrap(Bundle.module.url(forResource: "save_native_v26_hours", withExtension: "ledgersave", subdirectory: "Golden"))
         let file = try XCTUnwrap(JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url)).object)

@@ -230,6 +230,6 @@ extension GameEngine {
         }
         guard let from else { return nil }
         return SupplierHaul(sellerID: sellerID, from: from, to: buyer, port: port, range: range(from, buyer), metres: metres(from, buyer, view: view),
-                            mode: mode(from, buyer), days: state.supplierShownDays(sellerID: sellerID, good: good), shippingPerUnit: 0)
+                            mode: mode(from, buyer), days: SupplyOrders.byHand(company) ? SupplyOrders.leadDays(state, sellerID: sellerID, good: good) : state.supplierShownDays(sellerID: sellerID, good: good), shippingPerUnit: 0)
     }
 }

@@ -47,9 +47,36 @@ public struct SalesHistoryRead: Equatable, Sendable {
     }
 }
 
+public struct BoughtInHelpRead: Equatable, Sendable {
+    public var monthly: Double
+    public var providers: [String]
+    public var goods: [GoodID]
+}
+
 public extension GameEngine {
     func salesHistory(companyID: Int) -> SalesHistoryRead {
         SalesHistoryRead(series: state.company(companyID).map { companyHealth($0).revenueSeries } ?? [])
+    }
+
+    func boughtInHelp(companyID: Int) -> BoughtInHelpRead? {
+        guard let co = state.company(companyID) else { return nil }
+        let needs = state.supplierNeeds(of: co, data: data).filter { ServiceHelp.isService($0.good) && $0.weekly > 0 }
+        guard !needs.isEmpty else { return nil }
+        let w = World(state: state, data: data)
+        var weekly = 0.0
+        var providers: [String] = []
+        for need in needs {
+            var rest = need.weekly
+            if let contract = SupplierBook.contracts(state, companyID: companyID, good: need.good).first, !contract.isOwn {
+                let row = contractRow(contract)
+                let covered = min(rest, Double(row.unitsPerWeek))
+                weekly += covered * row.priceAfterGroup
+                rest -= covered
+                if !providers.contains(row.sellerName) { providers.append(row.sellerName) }
+            }
+            weekly += rest * GoodsFlow.tradePrice(need.good, co, w) * GoodsFlow.serviceMarkup
+        }
+        return BoughtInHelpRead(monthly: CentRounding.cents(weekly * 52 / 12), providers: providers.sorted(), goods: needs.map(\.good))
     }
 
     func buysOutsideHelp(companyID: Int) -> Bool {
