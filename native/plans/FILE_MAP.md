@@ -11,7 +11,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 2.
 - Files read: app 930, engine 1011, tours 77, migrations 220, server functions 12, SQL tests 133.
 - Shared infrastructure files (design system, core, test kits; not a feature): 342.
-- Orphans (match no feature and no shared group): 1.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -39,7 +39,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
-| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 6 | 7 | 1 |
+| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 6 | 8 | 1 |
 | Hiring, staff, wages | system | 4 | 11 | 0 | 3 |
 | Shared job market per town (roles wanted by many players cost more; a place far from homes and without a tram stop costs more to staff); owner's town tools (next town, new street, tram stop, park, town tax, all logged) | system | 1 | 2 | 1 | 0 |
 | Managers | system | 2 | 20 | 0 | 0 |
@@ -339,7 +339,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: SupplierBook, SupplierRules
   - `E:Simulation/`: SupplierActions, SupplierFailure, SupplierMarket, SupplierProfile
-- Server migrations: 0160_supplier_feature_level, 0175_suppliers_from_start_feature_levels_and_health_words, 0178_goods_market, 0195_goods_prices_match_the_game, 0198_farm_factory_goods, 0280_world_economy, 0281_trade_between_countries
+- Server migrations: 0160_supplier_feature_level, 0175_suppliers_from_start_feature_levels_and_health_words, 0178_goods_market, 0195_goods_prices_match_the_game, 0198_farm_factory_goods, 0280_world_economy, 0281_trade_between_countries, 0282_trade_export_indexes
 - Server SQL tests: farm_factory_goods, goods_market, goods_prices_match_the_game, market_trades_move_prices, supplier_feature_level, trade_between_countries, world_economy
 - Tours: FeatureToursCompany
 - Server names in GAME_MAP found in no migration: none, yet
@@ -782,9 +782,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server migrations (1)**
-- `S:./`: 0282_trade_export_indexes.sql
+- None.
 
 ## Duplicates and dead code
 

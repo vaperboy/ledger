@@ -649,7 +649,8 @@
     "0195_goods_prices_match_the_game.sql",
     "0198_farm_factory_goods.sql",
     "0280_world_economy.sql",
-    "0281_trade_between_countries.sql"
+    "0281_trade_between_countries.sql",
+    "0282_trade_export_indexes.sql"
    ],
    "sqltests": [
     "goods_market.sql",
