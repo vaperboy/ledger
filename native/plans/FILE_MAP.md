@@ -11,7 +11,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 2.
 - Files read: app 982, engine 1027, tours 78, migrations 251, server functions 12, SQL tests 162.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
-- Orphans (match no feature and no shared group): 2.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -50,7 +50,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Building together: shopping centre with anchor, joint build (land, builder, lender), old landmarks, pop-up places | system | 1 | 6 | 0 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | system | 1 | 2 | 2 | 0 |
-| Traffic, jams, road money, road projects, taking a plot, lawsuits | system | 5 | 2 | 2 | 0 |
+| Traffic, jams, road money, road projects, taking a plot, lawsuits | system | 5 | 2 | 3 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
 | Chains (more locations) | system | 2 | 3 | 0 | 0 |
 | Group view, boardroom, owners | system | 0 | 3 | 3 | 0 |
@@ -433,8 +433,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: TrafficRules
   - `E:Simulation/`: TrafficReads
-- Server migrations: 0385_road_traffic, 0386_road_projects
-- Server SQL tests: roads
+- Server migrations: 0385_road_traffic, 0386_road_projects, 0430_road_venture_places
+- Server SQL tests: roads, roads_joint_building
 
 ### More businesses (system)
 - Engine rules:
@@ -803,12 +803,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server migrations (1)**
-- `S:./`: 0430_road_venture_places.sql
-
-**Server SQL tests (1)**
-- `supabase/tests/./`: roads_joint_building.sql
+- None.
 
 ## Duplicates and dead code
 

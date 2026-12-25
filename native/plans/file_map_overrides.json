@@ -751,7 +751,11 @@
   },
   "Traffic, jams, road money, road projects, taking a plot, lawsuits": {
    "sqltests": [
-    "roads.sql"
+    "roads.sql",
+    "roads_joint_building.sql"
+   ],
+   "migrations": [
+    "0430_road_venture_places.sql"
    ]
   }
  },
