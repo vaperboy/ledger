@@ -21,7 +21,6 @@ public enum LoanResult: Equatable, Sendable {
 }
 
 public enum Banking {
-    public static let consumerBaseMonths = 80_000 / ReferenceEconomy.medianWage
     public static let assumedIncomeMonths = 380_000 / ReferenceEconomy.medianWage
 
     public static func creditBand(_ credit: Double) -> String {

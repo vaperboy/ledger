@@ -46,7 +46,6 @@ public struct UnlockRoadmapItem: Equatable, Sendable, Identifiable {
 }
 
 public enum Gates {
-    public static let richMultiple = 50.0
     public static let earlyHoursCap = 45.0
 
     static let coreTitles: [Gate: String] = [.hiring: "Hiring", .accounting: "Accounting", .property: "Property",

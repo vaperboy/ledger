@@ -6,8 +6,6 @@ import Finance
 
 extension ManagerModel {
 
-    static let maxBoard = 7
-
     public static func boardKey(_ s: GameState, _ co: Company) -> String { "co:\(co.id)" }
     static func keyID(_ k: String) -> Int { Int(k.dropFirst(3)) ?? 0 }
     static func emptyBoard() -> JSONValue { .object(["last": -99]) }

@@ -38,7 +38,6 @@ public struct PropertyPortfolio: Equatable, Sendable {
     public var grossYield: Double { totalValue > 0 ? weeklyRent * 52 / totalValue : 0 }
     public var occupancy: Double
     public var staffCover: Double
-    public var gainOnCost: Double { rows.reduce(0) { $0 + $1.value - $1.cost } }
 }
 
 public struct ProductRow: Identifiable, Equatable, Sendable {

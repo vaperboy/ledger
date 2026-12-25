@@ -6,7 +6,6 @@ public struct StockConsumption: Sendable, Equatable {
     public var shortfall: Double
 
     public var totalCost: Double { taken.reduce(0) { $0 + $1.value } }
-    public var takenQuantity: Double { taken.reduce(0) { $0 + $1.quantity } }
 
     public static func fifo(good: GoodID, quantity: Double, from lots: [StockLot]) -> StockConsumption {
         var remaining = quantity

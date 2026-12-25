@@ -81,9 +81,7 @@ public struct GovMint: Codable, Equatable, Identifiable, Sendable {
 public struct GovMoneySupply: Codable, Equatable, Sendable {
     public var base: Double
     public private(set) var mints: [GovMint] = []
-    public static let singleMintLimit = 0.05
     public static let windowWeeks = 12
-    public static let windowLimit = 0.15
 
     public init(base: Double) { self.base = max(1, base) }
 

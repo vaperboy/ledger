@@ -72,8 +72,6 @@ public enum RouteRules {
     public static func officeBanWeeks(grave: Bool) -> Int { grave ? 52 : 26 }
     public static func voteBanWeeks(grave: Bool) -> Int { grave ? 26 : 0 }
     public static let closureCreditLoss = 15.0
-    public static let closureLevel = 4
-    public static let watchlistLevel = 5
     public static func convictionFineMultiple(level: Int) -> Double { level >= 5 ? 1 : (level == 4 ? 0.5 : 0) }
 }
 
@@ -143,12 +141,6 @@ public enum DirtyTrick: String, Codable, CaseIterable, Sendable {
     public static let fineMultiple = 5.0
     public static let banWeeks = 4
 
-    public static var penaltyText: String {
-        "\(Figures.percent(traceChance, decimals: 0)) of tricks are traced back. Then the company pays a fine of \(Int(fineMultiple)) times what the trick cost, "
-            + "you are barred from trading for \(banWeeks) weeks and a conviction goes on your record."
-    }
-
-    public static let perAccountPerWeek = 1
     public static let perAccountPerWindow = 4
     public static let windowWeeks = 12
     public static let targetCap = 12.0

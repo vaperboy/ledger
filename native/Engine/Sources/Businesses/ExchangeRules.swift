@@ -42,7 +42,6 @@ public enum ExchangeRules {
     public static let dayMoveShare = 0.10
     public static let valueStepShare = 0.10
     public static let maxOpenOrders = 20
-    public static let holderCapPercent = 20
     public static let serverPositionCap = 200e6
     public static let lockUpDays = 28
     public static let quarterDays = 91

@@ -30,8 +30,6 @@ public enum PrivateEquity {
         public var committed: Double, called: Double, nav: Double, distributed: Double, paidIn: Double, fees: Double
         public var live: Bool, sold: Bool
         public var multiple: Double { paidIn > 0 ? (nav + distributed) / paidIn : 0 }
-        public var finalMultiple: Double { paidIn > 0 ? distributed / paidIn : 0 }
-        public var toBeCalled: Double { max(0, committed - called) }
     }
 
     static func track(_ q: Double) -> String { q >= 0.75 ? "Top quartile" : q >= 0.55 ? "Above median" : q >= 0.4 ? "Median" : "Below median" }

@@ -5,8 +5,6 @@ import Finance
 
 public extension GameEngine {
     var inventoryItems: [InventoryItem] { PlayerInventory.items(state) }
-    var inventoryWorth: Double { PlayerInventory.value(state) }
-    var inventoryHeldTotal: Double { PlayerInventory.heldTotal(state) }
     var homeCurrencyCode: String { PlayerInventory.homeCurrency(state, data) }
 
     func inventoryItem(_ id: String) -> InventoryItem? { PlayerInventory.item(state, id: id) }

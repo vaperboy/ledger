@@ -48,8 +48,6 @@ public extension GameEngine {
     var hasOpenSeriousEvent: Bool {
         queuedEvents.contains { (q: QueuedEventView) -> Bool in q.severity == .serious && q.message.status == "open" && q.message.isOwnerAddressed }
     }
-
-    var nextQueuedEvent: QueuedEventView? { queuedEvents.first { (q: QueuedEventView) -> Bool in q.message.isOwnerAddressed } }
 }
 
 public struct QueuedEventView: Sendable {

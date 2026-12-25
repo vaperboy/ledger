@@ -21,7 +21,6 @@ public struct SalesItem: Equatable, Identifiable, Sendable {
     public var priceSetter: SalesItems.PriceSetter = .owner
     public var priceFloor: Double = SalesItems.priceFloor
     public var priceCeiling: Double = SalesItems.priceCeiling
-    public var minPrice: Double { marketPrice * priceFloor }
     public var maxPrice: Double { marketPrice * priceCeiling }
 }
 

@@ -118,8 +118,6 @@ public struct ReportCompany: Codable, Equatable, Sendable, Identifiable {
     public var valueEnd = 0.0
     public var events: [ReportEvent] = []
 
-    public var reputationChange: Double { reputationEnd - reputationStart }
-    public var valueChange: Double { valueEnd - valueStart }
     public var margin: Double? { pnl.revenue > 0 ? pnl.netProfit / pnl.revenue : nil }
 }
 
@@ -194,11 +192,9 @@ public struct PeriodReport: Codable, Equatable, Sendable, Identifiable {
     public var scopeName: String? = nil
 
     public var netWorthChange: Double { netWorthEnd.total - netWorthStart.total }
-    public var netWorthShare: Double? { ReportMath.share(netWorthEnd.total, netWorthStart.total) }
     public func company(_ id: Int) -> ReportCompany? { companies.first { $0.id == id } }
     public var best: ReportCompany? { bestCompanyID.flatMap { company($0) } }
     public var worst: ReportCompany? { worstCompanyID.flatMap { company($0) } }
-    public var hasActivity: Bool { !group.pnl.isEmpty || !companies.isEmpty }
 
     public func filtered(to companyID: Int) -> PeriodReport? {
         guard let c = company(companyID) else { return nil }

@@ -115,8 +115,6 @@ public enum SupplierBook {
 
     public static func contracts(_ s: GameState, companyID: Int) -> [SupplierContract] { contracts(s).filter { $0.companyID == companyID } }
 
-    public static let maxSuppliersPerGood = 1
-
     public static func contracts(_ s: GameState, companyID: Int, good: GoodID) -> [SupplierContract] {
         contracts(s).filter { $0.companyID == companyID && $0.good == good }.sorted { ($0.unitPrice, $0.id) < ($1.unitPrice, $1.id) }
     }

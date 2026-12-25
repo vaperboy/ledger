@@ -33,13 +33,6 @@ extension GameState {
         return CompanySale.shareProblem(self, companyID: companyID, percent: percent)
     }
 
-    var businessShareListingsLive: [(listingID: Int, companyID: Int, percent: Int)] {
-        let today = marketToday
-        return marketWorld.market.listings.filter { $0.kind == .businessShare && $0.seller == playerOwner && $0.isLive(on: today) }.compactMap { listing in
-            listing.bundle?.share.map { (listing.id, $0.companyID, $0.percent) }
-        }
-    }
-
     func businessShareWorth(companyID: Int, percent: Int, data: GameData) -> Double {
         CompanySale.estimatedValue(self, companyID: companyID, data: data) * Double(percent) / 100
     }

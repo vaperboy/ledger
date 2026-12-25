@@ -42,7 +42,6 @@ public struct ManagerDesk: Equatable, Sendable {
 extension ManagerModel {
     static let targetsKey = "mgrTg"
     static let defaultRatingTarget = 4.0
-    static let ratingStep = 0.1
     static let shownActions = 8
 
     public static func directionLine(_ d: Direction?) -> String {
@@ -66,11 +65,6 @@ extension ManagerModel {
     public static func ratingTarget(of co: Company) -> Double {
         let set = co.value(targetsKey)["r"]
         return set.isNull ? defaultRatingTarget : set.double
-    }
-
-    public static func profitStep(_ co: Company, _ s: GameState, data: GameData) -> Double {
-        let cur = World(state: s, data: data).currency(co)
-        return max(cur.scaledPrice(50), cur.roundedStep(defaultWeeklyBudget(co, s, data: data) * 0.1, about: 100))
     }
 
     public static func setProfitTarget(_ s: inout GameState, companyID: Int, amount: Double) {

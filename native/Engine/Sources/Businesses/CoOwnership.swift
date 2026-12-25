@@ -14,8 +14,6 @@ public enum CoOwnership {
         }
     }
 
-    public static let majorKinds: [String] = ["close", "sell", "ceo", "dividend", "open", "invest"]
-
     static let tolerance = 1e-9
 
     public static func chair(_ stakes: [Stake]) -> Stake? {

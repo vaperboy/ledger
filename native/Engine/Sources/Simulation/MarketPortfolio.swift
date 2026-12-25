@@ -35,7 +35,6 @@ public enum MarketAssetKind: String, Sendable, CaseIterable {
         case .companyStake: return "Company stake"
         }
     }
-    public var isPrivate: Bool { [.privateEquity, .companyStake].contains(self) }
 }
 
 public enum MarketRisk: String, Sendable, CaseIterable {

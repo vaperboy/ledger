@@ -62,7 +62,6 @@ public enum Luxury {
         public var until: Int
         public var weeklyIncome: Double
         public var gain: Double { paid > 0 ? (value - paid) / paid : 0 }
-        public var isEstate: Bool { item.category == "estates" }
     }
 
     static func record(_ s: GameState) -> [JSONValue] { s.rest[StateKey.luxury]?.array ?? [] }

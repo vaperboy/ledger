@@ -16,9 +16,6 @@ public enum Cosmetics {
         public var premium: Bool
     }
 
-    public static let defaultBadgeID = "logo.default"
-    public static let defaultThemeID = "gold"
-
     private static let file: JSONValue = ContentFile.load("cosmetics", "badges_themes")
 
     public static let badges: [Badge] = Cosmetics.file["badges"].array.map { (e: JSONValue) -> Badge in

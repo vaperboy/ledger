@@ -54,10 +54,6 @@ public enum WeatherEvents {
         return out
     }
 
-    public static func touristEvents(_ s: GameState, country cc: String) -> [(text: String, factor: Double, from: Int, until: Int, city: String?)] {
-        state(s)["ev"].array.filter { $0["cc"].string == cc && $0["end"].int > s.week }.map { ($0["t"].string, $0["f"].double, $0["w0"].int, $0["end"].int, $0["city"].isNull ? nil : $0["city"].string) }
-    }
-
     public static func companyLine(_ s: GameState, _ data: GameData, companyID: Int) -> (weather: Double, tourists: Double, workingTime: Double, kind: String)? {
         guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return nil }
         let e = Weather.effect(for: co, trade: bd, week: s.week, seed: s.seed, tables: data.balance.weather)

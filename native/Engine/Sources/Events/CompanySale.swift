@@ -5,8 +5,6 @@ import Finance
 import Businesses
 
 public enum CompanySale {
-    public static let youngWeeks = 52
-
     public static func estimatedValue(_ s: GameState, companyID: Int, data: GameData) -> Double {
         guard let co = s.company(companyID) else { return 0 }
         return max(0, Valuation.companyValue(co, state: s, trades: data.catalog))

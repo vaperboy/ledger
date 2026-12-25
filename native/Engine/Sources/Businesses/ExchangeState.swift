@@ -21,7 +21,6 @@ public struct ExchangeInstrument: Equatable, Identifiable, Sendable {
 
     public var isOwn: Bool { kind == "own" }
     public var isServer: Bool { kind == "srv" || kind == "com" }
-    public var isCommodity: Bool { kind == "com" }
     public var change: Double { previousClose > 0 ? close / previousClose - 1 : 0 }
 }
 

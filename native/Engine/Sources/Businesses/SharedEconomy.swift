@@ -42,7 +42,6 @@ public struct CountryEconomy: Equatable, Sendable, Identifiable {
 
     public static let demandRange = 0.85...1.08
     public static let wageRange = 0.97...1.08
-    public static let announceWithin = 14
 
     public init?(json j: JSONValue) {
         let code = j["country"].string

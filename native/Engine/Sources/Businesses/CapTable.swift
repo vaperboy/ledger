@@ -17,7 +17,6 @@ public enum CapTable {
         public var you: Int
         public var holders: [Line]
         public var youPct: Double { total > 0 ? Double(you) / Double(total) * 100 : 100 }
-        public var outsidePct: Double { 100 - youPct }
     }
 
     public static func table(_ co: Company) -> Table {

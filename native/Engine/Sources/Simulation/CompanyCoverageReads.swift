@@ -57,7 +57,6 @@ public struct CoverageOverview: Equatable, Sendable {
     public var policies: [InsurancePolicyRow]
     public var activeCount: Int { policies.filter { $0.isOn }.count }
     public var weeklyPremiums: Double { policies.filter { $0.isOn }.reduce(0) { $0 + $1.weeklyPremium } }
-    public var lawMonthly: Double { lawFirm?.monthlyFee ?? 0 }
     public var alarmsFitted: Bool
     public var alarmsCost: Double
 }

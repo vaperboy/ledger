@@ -274,7 +274,3 @@ public enum CapacityModel {
         r.bottleneck = bot
     }
 }
-
-extension Optional where Wrapped == JSONValue {
-    var isNullOrEmpty: Bool { self == nil || self!.isNull || self!.array.isEmpty }
-}

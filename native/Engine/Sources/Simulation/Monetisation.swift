@@ -10,8 +10,6 @@ public enum LedgerProduct: String, CaseIterable, Sendable {
     case plusYearly = "com.ledger.plus.yearly"
     case proYearly = "com.ledger.pro.yearly"
 
-    public static let plusGroupID = "plus"
-    public static let proGroupID = "pro"
     public var isPlus: Bool { self == .plusMonthly || self == .plusYearly }
     public var isSubscription: Bool { isPlus || self == .proYearly }
 }
@@ -144,7 +142,6 @@ public enum AdPolicy {
     public static let minGameWeeksBetween = 2
     public static let minRealSecondsBetween: TimeInterval = 6 * 60
     public static let freeWeeksWithoutAds = 4
-    public static let firstLadderGoalWithAds = 4
     public static let passDuration: TimeInterval = 24 * 3600
     public static let passCooldown: TimeInterval = 7 * 24 * 3600
     public static let interstitialsPerDay = 4

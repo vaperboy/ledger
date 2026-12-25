@@ -57,8 +57,6 @@ public extension GameEngine {
         return "P:" + l.id
     }
 
-    var liquidCash: Double { Payments.liquid(state) }
-
 
     @discardableResult
     mutating func releaseSoldCompany(companyID: Int) -> Bool {

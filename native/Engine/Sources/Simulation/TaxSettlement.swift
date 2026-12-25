@@ -278,8 +278,6 @@ public extension GameEngine {
         let nw = Valuation.netWorth(state, trades: data.catalog).total
         return PersonalFinance.breakdown(state, context: context, netWorth: nw, ownedCompanyValue: TaxSettlement.ownedCompanyValue(state, data: data))
     }
-
-    func lastTaxAssessment() -> PersonalFinance.TaxBreakdown? { PersonalFinance.lastAssessment(state) }
 }
 
 public enum TaxAccountState: String, Equatable, Sendable {

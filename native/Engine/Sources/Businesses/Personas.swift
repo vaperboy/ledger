@@ -13,7 +13,6 @@ public struct Persona: Identifiable, Equatable, Hashable, Sendable {
         self.id = id; self.name = name; self.company = company; self.trade = trade; self.countryCode = countryCode
     }
 
-    public var isNamed: Bool { !id.isEmpty && !name.isEmpty && !company.isEmpty }
     public var isLocal: Bool { id.hasPrefix(Personas.localPrefix) }
 }
 

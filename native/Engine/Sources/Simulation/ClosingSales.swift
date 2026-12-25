@@ -133,8 +133,6 @@ public extension GameEngine {
         }
     }
 
-    func closedCompanyIDs() -> [Int] { state.companies.filter { !$0.status.isLive }.map(\.id) }
-
     mutating func receiveMarketMachine(tradeID: String, model: String, kind: String, serverID: Int, ageYears: Int, price: Double) {
         update { s, _, _ in s.receiveMarketMachine(tradeID: tradeID, model: model, kind: kind, serverID: serverID, ageYears: ageYears, price: price) }
     }

@@ -170,7 +170,6 @@ public enum PlayerDeals {
         public var reportedValue: Double = 0
         public var share: Double = 1
         public var tradeMultiple: Double = Valuation.standardMultiple
-        public var isStake: Bool { share < 0.9999 }
 
         public init(id: String, ownerID: String, ownerName: String, profileCode: String, linkKey: String, isFriend: Bool = false, companyName: String, tradeID: String,
                     cityID: String, countryCode: String, size: Double, yearlyRevenue: Double, yearlyProfit: Double, staff: Int, reputation: Double, weeksTrading: Int,

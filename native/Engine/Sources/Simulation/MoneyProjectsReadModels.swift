@@ -26,7 +26,6 @@ public struct LoanPayoff: Equatable, Sendable {
 
 public extension GameEngine {
     static let loanTermChoices = Banking.termChoices
-    static let depositTermChoices = [13, 26, 52]
 
     func loanQuote(kind: String, amount: Double, termMonths: Int, security: AssetRef? = nil) -> LoanQuote {
         let off = loanOffer(kind: kind, amount: amount, security: security)

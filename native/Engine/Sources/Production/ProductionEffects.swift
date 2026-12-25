@@ -29,5 +29,4 @@ public struct ProductionEffects: Codable, Sendable, Equatable {
 
     public var totalWages: Double { wagesOwed.reduce(0) { $0 + $1.amount } }
     public var inputCost: Double { consumed.reduce(0) { $0 + $1.value } }
-    public var producedValue: Double { produced.reduce(0) { $0 + $1.value } }
 }

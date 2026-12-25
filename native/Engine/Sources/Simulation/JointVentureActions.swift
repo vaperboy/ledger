@@ -13,7 +13,6 @@ public extension GameEngine {
         state.company(companyID).map { JVRules.fairPrice(value: max(0, Valuation.companyValue($0, state: state, trades: data.catalog)), pct: pct) } ?? 0
     }
     func jvTally(companyID: Int, meetingID: Int, itemID: Int) -> JVRules.Tally? { JointVenture.tally(state, companyID: companyID, meetingID: meetingID, itemID: itemID) }
-    var jvMeetingsWaiting: Int { JointVenture.waitingForYou(state) }
     func jvCanStart(companyID: Int) -> Bool {
         guard let co = state.company(companyID) else { return false }
         return co.status == .open

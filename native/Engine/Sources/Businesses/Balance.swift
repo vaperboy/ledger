@@ -129,12 +129,6 @@ public struct Balance: Sendable {
         return priceMultipliers[i] + (priceMultipliers[i + 1] - priceMultipliers[i]) * f
     }
 
-    public func priceBounds(tradeID: String) -> (low: Double, high: Double) {
-        let lo = priceMultipliers[0], hi = priceMultipliers[6]
-        guard let r = priceRangeByTrade[tradeID], r.count == 2 else { return (lo, hi) }
-        return (max(lo, r[0]), min(hi, r[1]))
-    }
-
     public func priceLevel(multiplier: Double) -> Double {
         let pm = clamp(multiplier, priceMultipliers[0], priceMultipliers[6])
         var i = 0

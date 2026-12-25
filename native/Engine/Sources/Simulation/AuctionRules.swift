@@ -149,10 +149,6 @@ extension AuctionRules {
         max(1, AuctionMarket.suggestedStart(rarity, priceLevel: priceLevel) * quickSalePercent / 100)
     }
 
-    public static var quickSaleText: String {
-        "A quick sale pays \(Figures.percentPoints(Double(quickSalePercent), decimals: 0)) of the market value at once, with no fee."
-    }
-
     public static var feeText: String {
         "A sale costs the seller a fee of \(Figures.percentPoints(Double(feePercent), decimals: 0)) of the price. The fee is taken out of the game for good."
     }
@@ -179,9 +175,6 @@ extension AuctionRules {
         return ListingPreview(problem: problem, proceedsAtStart: proceeds(forSale: startPrice), proceedsAtReserve: reserve.map { proceeds(forSale: $0) },
                               proceedsAtBuyNow: buyNow.map { proceeds(forSale: $0) }, lines: lines)
     }
-}
-
-extension AuctionBook {
 }
 
 public struct AuctionSettlement: Equatable, Sendable {

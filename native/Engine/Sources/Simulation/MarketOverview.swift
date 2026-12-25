@@ -237,6 +237,4 @@ public extension GameEngine {
                               yourCompanies: live.filter { $0.cityID == city.id }.count, isHomeCity: countryCode == state.homeCountryCode && city.id == state.player.cityID)
         }
     }
-
-    var awardYears: [Awards.Year] { Awards.years(state) }
 }

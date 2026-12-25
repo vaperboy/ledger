@@ -244,7 +244,6 @@ public enum HomeCatalog {
 
     public static let streets = ["Hill View", "Station Road", "Harbour Lane", "Birch Street", "Mill Court", "Orchard Way", "Park Terrace", "Garden Row", "Lake Drive", "Church Walk"]
 
-    public static let buyingYield = 0.04
     public static let sellFee = 0.04
     public static let yearlyPropertyTax = 0.003
     public static let weeklyPowerPerSquareMetre = 6.0

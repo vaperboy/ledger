@@ -53,19 +53,12 @@ public struct HomeTenancy: Codable, Equatable, Sendable {
 enum HomeLeases {
     static let tenantPrefix = "home-lease-"
     static let neverDue = Int.max / 2
-
-    static func isPlayerTenant(_ owner: OwnerRef) -> Bool {
-        if case .player(let id) = owner { return id.hasPrefix(tenantPrefix) }
-        return false
-    }
 }
 
 public extension GameEngine {
     func homeRentAverage(_ classID: HomeClassID, countryCode: String) -> Double? {
         homeDesignAverage(classID, countryCode: countryCode).map { ($0 * MarketCatalog.fairRentShare).rounded() }
     }
-
-    func homeTenancy(buildingID: Int) -> HomeTenancy? { state.homesRecord.tenancies.first { !$0.lease.tenant && $0.lease.buildingID == buildingID } }
 
     func homeTenancyKeys() -> [String] { state.homesRecord.tenancies.filter(\.lease.tenant).map(\.key) }
 

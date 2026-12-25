@@ -104,9 +104,4 @@ public extension Luxury {
         }
         if (s.rest["fat"]?.double ?? 0) > 0 && perks(s).home { s.rest["fat"] = .number(max(0, s.rest["fat"]!.double - 4)) }
     }
-    static func tirednessWord(_ s: GameState) -> String {
-        let f = s.rest["fat"]?.double ?? 0
-        if let b = s.rest["burnUntil"], !b.isNull, Double(s.week) < b.double { return "Burned out" }
-        return f >= 70 ? "Exhausted" : f >= 40 ? "Tired" : "Rested"
-    }
 }

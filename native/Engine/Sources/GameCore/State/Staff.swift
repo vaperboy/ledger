@@ -43,7 +43,6 @@ public struct Person: JSONRecord, Identifiable {
         set { set("hired", newValue); if newValue != 0 && newValue != -9 { set("everHired", true) } }
     }
     public var everHired: Bool { flag("everHired") }
-    public var uniformID: String { str("uni") }
     public var faceKey: String? { let s = str("face"); if s.isEmpty { return nil }; let u = str("uni"); return u.isEmpty ? s : s + ".u" + u }
     public var potential: Double? { get { value("pot").isNull ? nil : num("pot") } set { raw["pot"] = newValue.map { .number($0) } ?? .null } }
     public var trait: String? { value("trait").isNull ? nil : str("trait") }

@@ -25,10 +25,8 @@ public extension GameEngine {
         return r
     }
 
-    var ambitionPaths: [Ambitions.Path] { Ambitions.paths }
     var currentAmbition: String? { Ambitions.currentPath(state) }
     var legacyScore: Double { Ambitions.legacyScore(state) }
-    var legacyHistory: [(week: Int, text: String, pathName: String, points: Double)] { Ambitions.history(state) }
     var ambitionChangeIsFree: Bool { Ambitions.changeIsFree(state) }
     var cashIsTight: Bool { state.rest["tight"] != nil }
     var ambitionVisible: Bool { !Gates.ladderOn(state) || PlayerGoals.ladderFlag(state, "amb") }
@@ -43,15 +41,12 @@ public extension GameEngine {
 
     var paperName: String { Press.paperName(state, data: data) }
     var frontPages: [Press.FrontPage] { Press.frontPages(state) }
-    var publicImage: Press.Image { Press.image(state) }
     var publicImageWord: String { Press.imageWord(state) }
 
     func weatherForecast(countryCode: String) -> (now: WeekWeather, ahead: [WeatherEvents.Forecast]) { WeatherEvents.forecast(state, data, country: countryCode) }
     func bigWeatherWarnings() -> [WeatherEvents.BigWarning] { WeatherEvents.bigWarnings(state, data) }
-    func touristEvents(countryCode: String) -> [(text: String, factor: Double, from: Int, until: Int, city: String?)] { WeatherEvents.touristEvents(state, country: countryCode) }
     func weatherLine(companyID: Int) -> (weather: Double, tourists: Double, workingTime: Double, kind: String)? { WeatherEvents.companyLine(state, data, companyID: companyID) }
 
-    var tirednessWord: String { Luxury.tirednessWord(state) }
     @discardableResult mutating func hostYachtDinner() -> Luxury.DinnerResult {
         var r = Luxury.DinnerResult.none
         update { s, d, _ in r = Luxury.hostDinner(&s, data: d) }

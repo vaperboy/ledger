@@ -184,11 +184,6 @@ public enum JointVenture {
         return JVRules.tally(shares: shareMap(co, st), votes: it.votes)
     }
     public static func venture(_ s: GameState) -> [Company] { s.companies.filter { $0.status.isLive && isVenture($0) } }
-    public static func waitingForYou(_ s: GameState) -> Int {
-        venture(s).reduce(0) { n, co in
-            n + (state(co)?.meetings.filter { !$0.closed && $0.opened <= s.week && $0.items.contains { $0.votes[Member.me] == nil } }.count ?? 0)
-        }
-    }
     public static func payoutRoom(_ s: GameState, _ co: Company, _ fc: FinanceContext) -> Double {
         let year = co.activityHistory.suffix(12).reduce(0) { $0 + $1.profit }
         return max(0, min(year, s.cash - fc.weeklyCost(co, s) * 2)).rounded(.down)

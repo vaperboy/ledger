@@ -10,14 +10,6 @@ public enum LifeStory: String, CaseIterable, Sendable {
     case fresh
 
     public var title: String { self == .loan ? "Start-up loan" : self == .heir ? "Heir" : "New business" }
-    public var tagline: String {
-        switch self {
-        case .loan: return "The bank lends you a start-up loan. The classic start."
-        case .heir: return "The family café is yours: open with a small team. Cash in your account, no loan."
-        case .fresh: return "Your chosen business, open on the first day. The bank lends what the kit costs beyond your savings."
-        }
-    }
-    public var needsCity: Bool { self == .heir }
 }
 
 public extension GameEngine {

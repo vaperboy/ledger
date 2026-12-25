@@ -293,7 +293,6 @@ public enum ContractTalk {
         public var costPerYear: Double { costPerMonth * 12 }
         public var hoursDifference: Double { hoursAfter - hoursBefore }
         public var personMonthlyDifference: Double { (employerAfter?.totalMonthly ?? 0) - (employerBefore?.totalMonthly ?? 0) }
-        public var personAnnualDifference: Double { personMonthlyDifference * 12 }
     }
 
     public enum QuitRisk: String, Sendable {

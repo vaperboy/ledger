@@ -152,8 +152,6 @@ public enum SalesChannel: String, CaseIterable, Equatable, Sendable {
     static let businessDemand = 0.5
     static let businessPrice = 1.12
     static let businessLumpiness = 0.5
-    static let contractShareOfCapacity = 0.7
-    static let contractWeeks = [4, 8, 13]
 
     public var title: String { self == .consumers ? "Private customers" : "Business customers" }
 
@@ -208,7 +206,4 @@ public extension Company {
     }
 
     var channel: SalesChannel { chosenChannel ?? .consumers }
-}
-
-extension SalesChannel {
 }

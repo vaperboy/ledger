@@ -47,7 +47,6 @@ public enum ProjectTenders {
         public var worth: Double { num("val") }
         public var bidCost: Double { num("cost") }
         public var outcome: String? { value("st").isNull ? nil : str("st") }
-        public var winnerCompanyID: Int { int("win") }
         public var isPublicBuyer: Bool { buyerKind != "priv" }
         public var bids: [Bid] { get { records("bids") } set { setRecords("bids", newValue) } }
         public func bid(of companyID: Int) -> Bid? { bids.first { $0.companyID == companyID } }

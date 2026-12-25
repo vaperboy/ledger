@@ -24,8 +24,6 @@ public enum Awards {
         (s.rest["aw56"]?["won"].array ?? []).filter { kind == nil || $0["k"].string == kind }.count
     }
 
-    static func monthlyRevenue(_ co: Company) -> Double { co.lastWeekRevenue }
-
     static func yearly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
         guard GameCalendar.isYearEnd(week: s.week) else { return }
         let live = s.companies.filter { $0.status == .open }

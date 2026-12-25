@@ -181,7 +181,6 @@ extension PlaceMarket {
         Shelf(kinds: ["warehouse", "industrial", "yard"], sizes: [("warehouse", 200), ("industrial", 300)]),
         Shelf(kinds: ["hotel"], sizes: [("hotel", 800)])
     ]
-    public static let shelfTiers: Set<Int> = [1, 2, 3]
     public static let shelfLimit = 8
 
     public struct RentOutcome: Equatable {

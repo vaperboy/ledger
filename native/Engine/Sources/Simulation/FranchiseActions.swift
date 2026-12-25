@@ -57,8 +57,6 @@ public extension GameEngine {
         return data.countries.countries.filter { $0.code != co.countryCode && CompanySetup.banReason(co.type, country: $0) == nil }
     }
 
-    var franchiseCountry: String { state.homeCountryCode }
-
     func franchiseBrands(country: String? = nil) -> [FranchiseBrands.Brand] {
         FranchiseBrands.available(country: country ?? state.homeCountryCode, World(state: state, data: data))
     }

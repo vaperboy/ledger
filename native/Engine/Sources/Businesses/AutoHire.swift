@@ -37,8 +37,6 @@ public enum AutoHire {
 
     static func lerp(_ r: (Double, Double), _ t: Double) -> Double { r.0 + (r.1 - r.0) * t }
 
-    public static var ownerHirer: Hirer { tables.owner }
-
     public static func hirer(person n: Person?) -> Hirer {
         guard let n = n, !n.value("stats").isNull else { return tables.owner }
         let st = n.value("stats")

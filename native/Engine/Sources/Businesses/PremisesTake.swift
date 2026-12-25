@@ -5,7 +5,6 @@ import Finance
 
 extension CompanySetup {
     public static let leaseTermMonths = 12
-    static let purchaseDownShare = 0.35
 
     public static func setPremises(_ s: inout GameState, companyID: Int, listing lst: Listing?, buy: Bool = false, data: GameData, additionalLocationIn locationCityID: String? = nil, sellerContract: PaymentContract? = nil, pace: Stores.FitOutPace = .standard) -> PremisesResult {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], let kind0 = bd.premisesKind,

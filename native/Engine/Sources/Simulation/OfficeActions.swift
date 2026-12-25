@@ -6,10 +6,6 @@ import Businesses
 
 public extension GameEngine {
 
-    var groupOfficeEstablished: Bool { Headquarters.established(state) }
-    var groupOfficeEmployer: String { Headquarters.employerName(state, data) }
-    var groupOfficeMonthlyCost: Double { Headquarters.monthlyCost(state, data) }
-
     var boardKeys: [String] { ManagerModel.boardKeys(state) }
     func hasBoard(companyID: Int) -> Bool {
         guard let c = state.company(companyID) else { return false }
@@ -88,21 +84,14 @@ public extension GameEngine {
     mutating func setRightHand(decidesForYou: Bool? = nil, briefing: String? = nil) -> SettingResult {
         applySetting(refuse: { Headquarters.rightHand($0) == nil ? "You have no right hand to set this for." : nil }, probe: { $0.rest["lh"] ?? .null }) { s, _, _ in Headquarters.setRightHand(&s, decidesForYou: decidesForYou, briefing: briefing) }
     }
-    var officeTiers: [Headquarters.Tier] { Headquarters.tiers(data) }
-    var officeTier: Headquarters.Tier? { Headquarters.tier(state, data) }
     var officeRoles: [Headquarters.Role] { Headquarters.roles(data) }
-    var officeStaff: [JSONValue] { Headquarters.staff(state) }
     func officeRent(tier: Headquarters.Tier) -> Double { Headquarters.rent(state, tier: tier, cityID: state.rest[StateKey.headOffice]?["city"].string ?? state.player.cityID, data: data) }
-    var deskUse: Int { Headquarters.desksUsed(state) }
     var fame: Double { Headquarters.fame(state, data) }
     mutating func rentOffice(tier: String, cityID: String? = nil) -> Headquarters.RentResult {
         var r = Headquarters.RentResult.bad; update { s, d, _ in r = Headquarters.rentOffice(&s, tier: tier, cityID: cityID, data: d) }; return r
     }
-    func managerScorecard(companyID: Int) -> Headquarters.Scorecard? { Headquarters.review(state, companyID: companyID) }
     @discardableResult
     mutating func meetForProposals(companyID: Int) -> Int? { var r: Int?; update { s, d, _ in r = ManagerModel.meetForProposals(&s, companyID: companyID, data: d) }; return r }
-    var managersDueMeeting: [Company] { ManagerModel.managersDueMeeting(state) }
-    func weeksSinceMeeting(companyID: Int) -> Int { state.company(companyID).map { ManagerModel.weeksSinceMeeting($0, week: state.week) } ?? 0 }
     mutating func setManagerDuty(companyID: Int, duty: String, manager: Bool) { update { s, _, _ in ManagerModel.setManagerDuty(&s, companyID: companyID, duty: duty, manager: manager) } }
     func personReport(companyID: Int, personID: Int) -> ManagerModel.PersonReport? { ManagerModel.personReport(state, companyID: companyID, personID: personID, data: data) }
 

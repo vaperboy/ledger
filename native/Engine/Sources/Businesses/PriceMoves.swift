@@ -72,13 +72,6 @@ public enum PriceMoves {
         return w == 99 ? 0 : max(1, w)
     }
 
-    public static func recentCut(_ co: Company, week: Int, balance: Balance) -> Double {
-        let now = balance.priceMultiplier(level: co.priceLevel)
-        var mx = 0.0
-        for h in co.value("ph16").array where week - h[0].int <= 6 { mx = max(mx, h[1].double / now - 1) }
-        return mx
-    }
-
     public static func startCampaign(_ s: inout GameState, companyID: Int, percent: Int, weeks: Int, data: GameData) -> String? {
         guard let i = s.companyIndex(companyID), s.companies[i].status == .open else { return "Only an open company can run a discount." }
         guard maxDiscount(s.companies[i].type) >= percent, percent > 0 else { return "This trade does not discount that deep." }

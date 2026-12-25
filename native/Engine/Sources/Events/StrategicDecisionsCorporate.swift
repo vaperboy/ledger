@@ -12,12 +12,6 @@ extension StrategicDecisions {
     static func scaled(_ s: GameState, _ co: Company, _ data: GameData, _ v: Double) -> Double {
         Currency(country: data.countries.resolve(co.countryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values)).scaledPrice(v)
     }
-    static func scaledHome(_ s: GameState, _ data: GameData, _ v: Double) -> Double {
-        Currency(country: data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values)).scaledPrice(v)
-    }
-    static func isTycoon(_ s: GameState, _ data: GameData) -> Bool {
-        liveCompanies(s, data).count >= 5
-    }
 
     static func marketShares(_ s: GameState, data: GameData) -> [(key: String, companyID: Int, name: String, share: Double)] {
         var by: [String: [Company]] = [:]

@@ -236,3 +236,72 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/LedgerUITests/LoopTourKit.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (resultGone, resultLongest, resultShortest).
 - `native/App/LedgerUITests/PopupShotsTests.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (playDayToReport).
 - `native/App/LedgerUITests/ScreenShotsTests.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (seekLabel, seekEnabled).
+- `native/Engine/Sources/Businesses/AutoHire.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (ownerHirer).
+- `native/Engine/Sources/Businesses/Balance.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (priceBounds).
+- `native/Engine/Sources/Businesses/CapTable.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (outsidePct).
+- `native/Engine/Sources/Businesses/Capacity.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isNullOrEmpty).
+- `native/Engine/Sources/Businesses/CoOwnership.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (majorKinds).
+- `native/Engine/Sources/Businesses/Competitors.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (inTrouble).
+- `native/Engine/Sources/Businesses/ContractTalk.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (personAnnualDifference).
+- `native/Engine/Sources/Businesses/ExchangeRules.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (holderCapPercent).
+- `native/Engine/Sources/Businesses/ExchangeState.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isCommodity).
+- `native/Engine/Sources/Businesses/Gates.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (richMultiple).
+- `native/Engine/Sources/Businesses/Luxury.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isEstate).
+- `native/Engine/Sources/Businesses/LuxuryExtras.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (tirednessWord).
+- `native/Engine/Sources/Businesses/ManagerDesk.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (profitStep, ratingStep).
+- `native/Engine/Sources/Businesses/ManagerMeetings.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (managersDueMeeting, weeksSinceMeeting).
+- `native/Engine/Sources/Businesses/Personas.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isNamed).
+- `native/Engine/Sources/Businesses/PlaceMarket.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (shelfTiers).
+- `native/Engine/Sources/Businesses/PlayerDeals.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isStake).
+- `native/Engine/Sources/Businesses/PremisesTake.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (purchaseDownShare).
+- `native/Engine/Sources/Businesses/PriceMoves.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (recentCut).
+- `native/Engine/Sources/Businesses/ProjectTenders.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (winnerCompanyID).
+- `native/Engine/Sources/Businesses/SalesItemsRows.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (minPrice).
+- `native/Engine/Sources/Businesses/SalesWays.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (contractWeeks, contractShareOfCapacity).
+- `native/Engine/Sources/Businesses/SharedEconomy.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (announceWithin).
+- `native/Engine/Sources/Businesses/ShareholderBoards.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (maxBoard).
+- `native/Engine/Sources/Businesses/SupplierBook.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (maxSuppliersPerGood).
+- `native/Engine/Sources/Businesses/Trade.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (margin_).
+- `native/Engine/Sources/Businesses/VolumeTenders.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (incumbentCompanyID).
+- `native/Engine/Sources/Businesses/WeatherEvents.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (touristEvents).
+- `native/Engine/Sources/Events/Awards.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (monthlyRevenue).
+- `native/Engine/Sources/Events/CompanySale.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (youngWeeks).
+- `native/Engine/Sources/Events/EventPack.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (weatherShare, needsBusinessCustomers).
+- `native/Engine/Sources/Events/JointVenture.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (waitingForYou).
+- `native/Engine/Sources/Events/PrivateEquity.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (toBeCalled, finalMultiple).
+- `native/Engine/Sources/Events/StrategicDecisionsCorporate.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isTycoon, scaledHome).
+- `native/Engine/Sources/Finance/Banking.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (consumerBaseMonths).
+- `native/Engine/Sources/Finance/PersonalFinance.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (weeksToYearEnd).
+- `native/Engine/Sources/GameCore/EventQueue.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (queuedEvent).
+- `native/Engine/Sources/GameCore/State/Staff.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (uniformID).
+- `native/Engine/Sources/GameCore/WorldRules.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (startupBand).
+- `native/Engine/Sources/Production/ProductionEffects.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (producedValue).
+- `native/Engine/Sources/Production/StockConsumption.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (takenQuantity).
+- `native/Engine/Sources/Simulation/AuctionRules.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (quickSaleText).
+- `native/Engine/Sources/Simulation/BusinessShareListings.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (businessShareListingsLive).
+- `native/Engine/Sources/Simulation/ClosingSales.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (closedCompanyIDs).
+- `native/Engine/Sources/Simulation/CompanyCoverageReads.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (lawMonthly).
+- `native/Engine/Sources/Simulation/EventExpiry.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (nextQueuedEvent).
+- `native/Engine/Sources/Simulation/FranchiseActions.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (franchiseCountry).
+- `native/Engine/Sources/Simulation/Government.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (accountShare).
+- `native/Engine/Sources/Simulation/GovernmentCore.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (windowLimit, singleMintLimit).
+- `native/Engine/Sources/Simulation/GroupReview.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (reviewStanding, reviewTargetsLabel).
+- `native/Engine/Sources/Simulation/HomeCatalog.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (buyingYield).
+- `native/Engine/Sources/Simulation/HomeTenancy.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (homeTenancy, isPlayerTenant).
+- `native/Engine/Sources/Simulation/IllegalRoutes.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (perAccountPerWeek, penaltyText, watchlistLevel, closureLevel).
+- `native/Engine/Sources/Simulation/Insights.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (cashLastsWeeks).
+- `native/Engine/Sources/Simulation/InventoryActions.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (inventoryHeldTotal, inventoryWorth).
+- `native/Engine/Sources/Simulation/JointVentureActions.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (jvMeetingsWaiting).
+- `native/Engine/Sources/Simulation/LifeStories.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (needsCity, tagline).
+- `native/Engine/Sources/Simulation/MarketOverview.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (awardYears).
+- `native/Engine/Sources/Simulation/MarketPortfolio.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isPrivate).
+- `native/Engine/Sources/Simulation/Monetisation.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (firstLadderGoalWithAds, proGroupID, plusGroupID).
+- `native/Engine/Sources/Simulation/MonetisationCosmetics.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (defaultThemeID, defaultBadgeID).
+- `native/Engine/Sources/Simulation/MoneyProjectsReadModels.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (depositTermChoices).
+- `native/Engine/Sources/Simulation/OfficeActions.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (managersDueMeeting, managerScorecard, deskUse, officeStaff, officeTier, officeTiers, groupOfficeMonthlyCost, groupOfficeEmployer, groupOfficeEstablished, weeksSinceMeeting).
+- `native/Engine/Sources/Simulation/PlayerDealsActions.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (liquidCash).
+- `native/Engine/Sources/Simulation/RentalFinanceActions.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (gainOnCost).
+- `native/Engine/Sources/Simulation/ReportModels.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (hasActivity, netWorthShare, valueChange, reputationChange).
+- `native/Engine/Sources/Simulation/TaxSettlement.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (lastTaxAssessment).
+- `native/Engine/Sources/Simulation/VentureActions.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (founderRecord).
+- `native/Engine/Sources/Simulation/WorldAndGivingActions.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (tirednessWord, touristEvents, publicImage, legacyHistory, ambitionPaths).

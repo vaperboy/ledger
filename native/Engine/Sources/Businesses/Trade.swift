@@ -81,8 +81,6 @@ public struct Trade: TradeFacts, Equatable, Identifiable {
     public var normalCapacity: Double = 0
     var hasStoredCalibration = false
 
-    public var margin_: Double { margin }
-
     public static func == (a: Trade, b: Trade) -> Bool { a.id == b.id && a.raw == b.raw }
 
     public func trait(_ k: String) -> Double? { traits[k] }

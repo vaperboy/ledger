@@ -106,5 +106,4 @@ extension ProjectTenders.Tender {
     public var unitsPerWeek: Double { num("u") }
     public var years: Int { int("yrs") }
     public var extensions: Int { int("ext") }
-    public var incumbentCompanyID: Int { int("inc") }
 }

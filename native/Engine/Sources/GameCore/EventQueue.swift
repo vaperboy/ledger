@@ -129,8 +129,6 @@ public extension GameState {
         }
     }
 
-    func queuedEvent(messageID: Int) -> QueuedEvent? { eventQueue.first { (q: QueuedEvent) -> Bool in q.id == messageID } }
-
     mutating func enqueueEvent(_ q: QueuedEvent) {
         var list: [QueuedEvent] = eventQueue
         list.removeAll { (x: QueuedEvent) -> Bool in x.id == q.id }

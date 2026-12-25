@@ -7,7 +7,6 @@ import Events
 
 public extension GameEngine {
 
-    var founderRecord: Funding.Record { Funding.record(state) }
     func isListed(companyID: Int) -> Bool { PublicRules.isListed(state, companyID: companyID) }
 
     func owners(companyID: Int) -> [Shareholders.Holder] { Shareholders.holders(state, companyID: companyID) }

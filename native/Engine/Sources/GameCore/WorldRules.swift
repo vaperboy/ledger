@@ -66,7 +66,6 @@ public struct WorldRules: Codable, Equatable, Sendable {
     public var taxGapWeeks: Int { Int(self["tax.gap_weeks"]) }
 
     public var exchangeBand: ClosedRange<Double> { self["band.exchange_low"]...self["band.exchange_high"] }
-    public var startupBand: ClosedRange<Double> { self["band.startup_low"]...self["band.startup_high"] }
     public var ventureBand: ClosedRange<Double> { self["band.venture_low"]...self["band.venture_high"] }
 
     public var powerBand: ClosedRange<Double> { self["power.band_low"]...self["power.band_high"] }

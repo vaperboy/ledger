@@ -46,7 +46,6 @@ public struct PackEvent: Sendable {
     public var excludedTrades: Set<String> { trigger.excludedTrades }
     public var countries: Set<String> { trigger.countries }
     public var needsGoods: Bool { trigger.needsGoods }
-    public var needsBusinessCustomers: Bool { trigger.minimumBusinessShare > 0 }
     public var needsPremises: Bool { trigger.needsPremises }
     public var title: String { event.text }
     public var tone: String { event.tone }
@@ -68,8 +67,6 @@ public enum EventPack {
     public static let byID: [String: PackEvent] = Dictionary(events.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
 
     public static func appliesTo(_ e: PackEvent, trade bd: Trade, country cc: String) -> Bool { e.trigger.matches(trade: bd, country: cc) }
-
-    static let weatherShare: [String: Double] = ["heat": 0.06, "cold": 0.07, "snow": 0.05, "rain": 0.25, "storm": 0.04, "sun": 0.25]
 
     static func amount(_ v: JSONValue, _ vars: [String: Double]) -> Double {
         if case .object(let o) = v, let e = o["expr"] { return Formula(e.string).evaluate(vars) }

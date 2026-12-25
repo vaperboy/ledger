@@ -108,12 +108,6 @@ public enum PersonalFinance {
     public static func storedEstimate(_ s: GameState) -> TaxBreakdown? { TaxBreakdown(json: s.rest["taxEst"]) }
     public static func lastAssessment(_ s: GameState) -> TaxBreakdown? { TaxBreakdown(json: s.rest["taxLast"]) }
 
-    public static func weeksToYearEnd(week: Int) -> Int {
-        var n = 0
-        while n < 54, !GameCalendar.isYearEnd(week: week + n) { n += 1 }
-        return n
-    }
-
     public static let dueAction = "taxdue"
 
     public static func yearEnd(_ s: inout GameState, context: FinanceContext, netWorth: Double, ownedCompanyValue: Double) {

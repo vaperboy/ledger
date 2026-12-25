@@ -26,7 +26,6 @@ public enum Competitors {
         public var fortune: Double
         public var sinceWeek: Int
         public var health: BusinessHealth { BusinessHealth.competitor(fortune: fortune, trouble: troubleFortune) }
-        public var inTrouble: Bool { fortune <= troubleFortune }
     }
 
     public static func key(_ co: Company) -> String { co.type + "|" + co.cityID }

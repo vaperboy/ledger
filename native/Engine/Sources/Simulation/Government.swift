@@ -20,7 +20,6 @@ public struct GovPriceSupport: Codable, Equatable, Identifiable, Sendable {
     public static let maxWeeks = 8
     public static let budgetShareOfTreasury = 0.05
     public static let maxOpen = 2
-    public static let accountShare = 0.25
 
     public var id: Int
     public var tradeID: String
