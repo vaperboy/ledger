@@ -518,7 +518,7 @@ public enum Franchising {
         let topUp = max(0, rev * FranchiseStandards.requiredShare(co) - spent)
         let due = rev * (f["roy"].double + f["mkt"].double) + topUp
         let can = max(0, min(due + f["owed"].double, s.cash))
-        if can > 0 { pay(&s, co.id, can, "oth") }
+        if can > 0 { pay(&s, co.id, can, "oth", "Franchise support payment") }
         f["owed"] = .number(max(0, f["owed"].double + due - can))
         f["lateW"] = .number(f["owed"].double > 0.5 ? f["lateW"].double + 1 : 0)
         f["brand"] = .number(clamp(f["brand"].double + (co.quality - 55) * 0.004, 10, 90))

@@ -12,11 +12,13 @@ enum LatePage: Hashable, Identifiable {
     case supply(String)
     case events
     case host
+    case foundersWall
 
     var id: Self { self }
 }
 
 struct LateGameMapRow: View {
+    var showsWall = false
     var open: (LatePage) -> Void
 
     var body: some View {
@@ -33,6 +35,14 @@ struct LateGameMapRow: View {
             }
             .buttonStyle(BuildButtonStyle(kind: .outline))
             .accessibilityIdentifier("build-events")
+            if showsWall {
+                Button("Founders' wall") {
+                    MBHaptics.play(.tick)
+                    open(.foundersWall)
+                }
+                .buttonStyle(BuildButtonStyle(kind: .outline))
+                .accessibilityIdentifier("build-founders-wall")
+            }
         }
     }
 }
@@ -55,12 +65,14 @@ struct LateGameMapRoutes: ViewModifier {
                 await LandmarkShelf.shared.load(key, store: store, online: online)
             }
             .navigationDestination(item: $page) { (p: LatePage) in LatePageView(page: p, key: key) }
+            .closesOnRetap(of: .build) { page = nil }
     }
 }
 
 struct LatePageView: View {
     var page: LatePage
     var key: CityKey
+    @Environment(GameStore.self) private var store
 
     var body: some View {
         screen.mbPageLook(page == .events || page == .host ? MBAppLook.events : MBAppLook.city)
@@ -73,6 +85,7 @@ struct LatePageView: View {
         case .supply(let kind): LandmarkSupplyPage(key: key, kind: kind)
         case .events: CityEventsPage(key: key)
         case .host: HostEventPage(key: key)
+        case .foundersWall: FoundersWallPage(subtitle: EventWords.cityName(key, store: store))
         }
     }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Countries
 import Events
 import Simulation
 
@@ -23,6 +24,9 @@ struct TrophySummary: ScreenSummary {
         var plate: String
         var won: Bool
         var isNew: Bool
+        var need: String = ""
+        var waiting: String? = nil
+        var fraction: Double? = nil
     }
 
     struct Group: Equatable, Sendable, Identifiable {
@@ -40,11 +44,19 @@ struct TrophySummary: ScreenSummary {
     static func make(_ e: GameEngine) -> TrophySummary {
         let all: [Trophies.Entry] = Trophies.entries(e.state)
         let newest: String? = all.filter { $0.reachedWeek != nil && !$0.before }.max { ($0.reachedWeek ?? 0) < ($1.reachedWeek ?? 0) }?.id
+        let progress: [String: Trophies.Progress] = e.trophyProgress
+        let currency = e.homeCurrency
         var groups: [Group] = Trophies.groups.map { (g: (id: String, name: String)) -> Group in
             let list: [Niche] = all.filter { $0.group == g.id }.map { (t: Trophies.Entry) -> Niche in
                 let won: Bool = t.reachedWeek != nil
-                let plate: String = !won ? "Not yet" : (t.before ? "Before the showroom" : GameCalendar.dateString(week: t.reachedWeek ?? 0))
-                return Niche(id: t.id, name: t.name, key: ArtLibrary.trophyKey(id: t.id, group: t.group), plate: plate, won: won, isNew: won && t.id == newest)
+                let date: String = t.before ? "Before the showroom" : GameCalendar.dateString(week: t.reachedWeek ?? 0)
+                let plate: String = !won ? "" : (t.times > 1 ? "Won \(t.times) years" : date)
+                let step: Trophies.Progress? = progress[t.id]
+                let waiting: String? = step.map { (p: Trophies.Progress) -> String in
+                    p.measured ? TrophySummary.words(p) { (v: Double) -> String in currency.compact(v) } : "To do"
+                }
+                return Niche(id: t.id, name: t.name, key: ArtLibrary.trophyKey(id: t.id, group: t.group), plate: plate, won: won, isNew: won && t.id == newest,
+                             need: step?.need ?? "", waiting: waiting, fraction: step.flatMap { (p: Trophies.Progress) -> Double? in p.measured ? p.fraction : nil })
             }
             return Group(id: g.id, title: g.name, niches: list)
         }.filter { !$0.niches.isEmpty }
@@ -53,6 +65,16 @@ struct TrophySummary: ScreenSummary {
         }
         if !awards.isEmpty { groups.append(Group(id: "awards", title: "Business awards", niches: awards)) }
         return TrophySummary(groups: groups)
+    }
+
+    static func words(_ p: Trophies.Progress, money: (Double) -> String) -> String {
+        let now: Double = min(p.now, p.target)
+        switch p.unit {
+        case .money: return money(max(0, now)) + " of " + money(p.target)
+        case .percent: return Figures.percentPoints(now.rounded(.down), decimals: 0) + " of " + Figures.percentPoints(p.target, decimals: 0)
+        case .years: return "\(Int(now)) of \(Int(p.target)) years"
+        case .count: return "\(Int(now)) of \(Int(p.target))"
+        }
     }
 }
 
@@ -86,7 +108,17 @@ struct TrophyShowcase: View {
                     }
                     LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
                         ForEach(g.niches) { (n: TrophySummary.Niche) in
-                            NicheCell(picture: .trophy(key: n.key), name: n.name, plate: n.plate, rarity: nil, isNew: n.isNew, locked: !n.won)
+                            VStack(spacing: MB.Space.xs) {
+                                NicheCell(picture: .trophy(key: n.key), name: n.name, plate: n.plate, rarity: nil, isNew: n.isNew, locked: !n.won, waiting: n.waiting)
+                                if let fraction = n.fraction {
+                                    MBProgressBar(fraction: fraction, tint: MB.brass, height: 4).accessibilityHidden(true)
+                                }
+                                if !n.need.isEmpty {
+                                    Text(n.need).mbText(.micro, color: MB.inkSoft).multilineTextAlignment(.center)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .accessibilityIdentifier("trophy-need-" + n.id)
+                                }
+                            }
                         }
                     }
                 }
@@ -108,7 +140,7 @@ struct YearTrophyStrip: View {
                     ForEach(won) { (t: Trophies.Entry) in
                         Button { MBHaptics.play(.tick); store.push(.trophies) } label: {
                             NicheCell(picture: .trophy(key: ArtLibrary.trophyKey(id: t.id, group: t.group)), name: t.name,
-                                      plate: GameCalendar.dateString(week: t.reachedWeek ?? 0), rarity: nil, isNew: false, locked: false)
+                                      plate: t.times > 1 ? "Won \(t.times) years" : GameCalendar.dateString(week: t.reachedWeek ?? 0), rarity: nil, isNew: false, locked: false)
                         }
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("year-trophy-" + t.id)

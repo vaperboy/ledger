@@ -41,6 +41,16 @@ public enum PriceTier: String, CaseIterable, Sendable {
     }
 }
 
+public enum PriceDraft {
+    public static func changed(_ draft: Double, from current: Double, range: ClosedRange<Double>, cent: Double) -> Bool {
+        func whole(_ v: Double) -> Double {
+            let rounded = cent > 0 ? (v / cent).rounded() * cent : v
+            return min(max(rounded, range.lowerBound), range.upperBound)
+        }
+        return abs(whole(draft) - whole(current)) > max(cent, 1e-9) / 2
+    }
+}
+
 public struct PriceParts: Equatable, Sendable {
     public var materials: Double
     public var staff: Double
@@ -76,6 +86,16 @@ public extension GameEngine {
         }
         parts.keep = price - parts.materials - parts.staff - parts.rent - parts.running - parts.tax
         return parts
+    }
+
+    func priceLossReason(companyID: Int, price: Double, unitCost: Double) -> String? {
+        guard price > unitCost, let co = state.company(companyID), co.lastWeek.revenue > 0 else { return nil }
+        let parts = priceParts(companyID: companyID, price: price, unitCost: unitCost)
+        let weekKept = co.lastWeek.revenue * (1 - unitCost / price) - context.weeklyCost(co, state)
+        guard parts.keep < 0, weekKept < 0 else { return nil }
+        let biggest = [("wages cost the most", parts.staff), ("rent costs the most", parts.rent), ("the other running costs are the biggest", parts.running)]
+            .max { $0.1 < $1.1 }?.0 ?? "wages cost the most"
+        return "Each sale pays for its materials, but not for wages and rent too, and \(biggest)."
     }
 
     func menuPrices(companyID: Int, tier: PriceTier?) -> [MenuItemView] {

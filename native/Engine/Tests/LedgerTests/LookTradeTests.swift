@@ -2,6 +2,9 @@ import XCTest
 @testable import Simulation
 
 final class LookTradeTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     private func migration() throws -> String {
         let root: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         return try String(contentsOf: root.appendingPathComponent("supabase/migrations/0375_look_market.sql"), encoding: .utf8)

@@ -1,5 +1,6 @@
 import SwiftUI
 import Simulation
+import GameCore
 
 struct AdGoldBubble: View {
     var listed = false
@@ -66,8 +67,8 @@ private struct AdGoldBubbleBody: View {
                     Text("+\(paid)").mbText(.buttonS)
                     MBIconView(.coin, size: 16, color: MB.brassHi)
                 } else if left == 0 {
-                    MBIconView(.calendar, size: 14, color: MB.brassHi)
-                    Text("Tomorrow").mbText(.buttonS)
+                    MBIconView(.clock, size: 14, color: MB.brassHi)
+                    Text(RealTimeWords.wait(Self.untilMidnight)).mbText(.buttonS)
                 } else if let waiting {
                     MBIconView(.hourglass, size: 14, color: MB.brassHi)
                     TimelineView(.periodic(from: .now, by: 1)) { (tl: TimelineViewDefaultContext) in
@@ -95,10 +96,12 @@ private struct AdGoldBubbleBody: View {
     }
 
     private func label(left: Int, gold: Int, next: Date?) -> String {
-        if left == 0 { return "Ad gold: back tomorrow" }
+        if left == 0 { return "Ad gold: back in " + RealTimeWords.wait(Self.untilMidnight) + ", real time" }
         if let next { return "Next ad for gold in " + Self.clock(next.timeIntervalSince(Date())) }
         return "Watch an ad for \(StoreText.gold(gold)). \(left) left today."
     }
+
+    static var untilMidnight: Double { 86_400 - Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 86_400) }
 
     static func clock(_ seconds: TimeInterval) -> String {
         let s: Int = max(0, Int(seconds.rounded(.up)))

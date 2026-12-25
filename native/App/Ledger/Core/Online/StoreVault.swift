@@ -16,6 +16,8 @@ actor GoldVault {
         var cashAuctions: Bool?
         var deliveries: DeliveryLedger?
         var starterBought: Bool?
+        var doubledPacks: [String]?
+        var starterPackBought: Bool?
     }
 
     private let defaults: UserDefaults
@@ -30,6 +32,8 @@ actor GoldVault {
     private var lastTick: Double = 0
     private var deliveries = DeliveryLedger()
     private var starterBought = false
+    private var doubledPacks: Set<String> = []
+    private var starterPackBought = false
     private let names: [String: String] = [GoldVault.meID: "You"]
 
     init(suiteName: String? = nil, key: String = "ledger.store.mock.v1") {
@@ -40,6 +44,8 @@ actor GoldVault {
             cabinet = s.cabinet; opened = s.opened
             deliveries = s.deliveries ?? DeliveryLedger()
             starterBought = s.starterBought ?? false
+            doubledPacks = Set(s.doubledPacks ?? [])
+            starterPackBought = s.starterPackBought ?? false
             if s.cashAuctions == true {
                 book = s.book; lastTick = s.lastTick
             } else {
@@ -49,7 +55,8 @@ actor GoldVault {
     }
 
     func state() -> StoreState {
-        StoreState(wallet: wallet, boxes: boxes, pity: pity, firstPurchaseDone: firstPurchaseDone, cabinet: cabinet, boxesOpened: opened, starterBought: starterBought)
+        StoreState(wallet: wallet, boxes: boxes, pity: pity, firstPurchaseDone: firstPurchaseDone, cabinet: cabinet, boxesOpened: opened, starterBought: starterBought,
+                   doubledPacks: doubledPacks.sorted(), starterPackBought: starterPackBought, paid: !deliveries.entries.isEmpty)
     }
 
     func wipeAfterImport() {
@@ -59,22 +66,29 @@ actor GoldVault {
         cabinet = Cabinet()
         opened = 0
         starterBought = false
+        doubledPacks = []
         save()
     }
 
     private func save() {
-        let s = Saved(wallet: wallet, boxes: boxes, pity: pity, firstPurchaseDone: firstPurchaseDone, cabinet: cabinet, opened: opened, book: book, lastTick: lastTick, cashAuctions: true, deliveries: deliveries, starterBought: starterBought)
+        let s = Saved(wallet: wallet, boxes: boxes, pity: pity, firstPurchaseDone: firstPurchaseDone, cabinet: cabinet, opened: opened, book: book, lastTick: lastTick, cashAuctions: true, deliveries: deliveries, starterBought: starterBought,
+                      doubledPacks: doubledPacks.sorted(), starterPackBought: starterPackBought)
         if let data = try? JSONEncoder().encode(s) { defaults.set(data, forKey: key) }
     }
 
     func deliver(_ item: PurchaseItem, transactionID: String) throws -> PurchaseDeliveryResult {
         guard PurchaseCatalog.isConsumable(item) else { throw StoreError.unknownItem }
         guard !deliveries.has(transactionID) else { return PurchaseDeliveryResult(state: state(), delivered: false, gold: 0) }
-        let gold: Int = PurchaseCatalog.goldGranted(item, firstPurchase: !firstPurchaseDone)
+        let productID: String = PurchaseCatalog.productID(item)
+        let gold: Int = PurchaseCatalog.goldGranted(item, firstPurchase: !doubledPacks.contains(productID))
         switch item {
         case .goldPack(let id):
             guard GoldStore.packs.contains(where: { (p: GoldPack) -> Bool in p.id == id }) else { throw StoreError.unknownItem }
             firstPurchaseDone = true
+            doubledPacks.insert(productID)
+        case .starterPack:
+            guard !starterPackBought else { throw StoreError.alreadyBought }
+            starterPackBought = true
         case .seasonBundle:
             for (kind, n) in GoldStore.seasonBundle.boxes { boxes[kind.rawValue, default: 0] += n }
         case .seasonLevels:

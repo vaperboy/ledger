@@ -13,6 +13,7 @@ struct ArtifactDetailCard: View {
     @State private var desk = PieceDesk()
     @State private var mode: Mode = .info
     @State private var friends: [PlayerProfile] = []
+    @State private var friendsFailure: String?
     @State private var pending: PendingAction?
     @State private var problem: String?
     @State private var problemTone: Color = MB.loss
@@ -116,6 +117,7 @@ struct ArtifactDetailCard: View {
 
     private var giftList: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
+            if let friendsFailure { MBEmptyState.error(title: friendsFailure, retry: { Task { await loadFriends() } }) }
             Text(friends.isEmpty ? "You have no friends to send it to yet." : "Pick a friend. It leaves your storage.").mbText(.caption, color: MB.inkSoft)
             ForEach(friends) { (f: PlayerProfile) in
                 Button {
@@ -151,6 +153,11 @@ struct ArtifactDetailCard: View {
 
     private func loadFriends() async {
         guard online.isSignedIn else { friends = []; return }
-        friends = (try? await online.service.friends())?.friends ?? []
+        do {
+            friends = try await online.service.friends().friends
+            friendsFailure = nil
+        } catch {
+            friendsFailure = OnlineWords.friendly(error)
+        }
     }
 }

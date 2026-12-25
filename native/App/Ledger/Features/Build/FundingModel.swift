@@ -17,7 +17,7 @@ enum FundingWords {
         case _ where why.contains("own_listing"): return "You cannot fund this project yourself."
         case _ where why.contains("friends_only"): return "Only friends can be invited."
         case _ where why.contains("already_invited"): return "You have already invited this friend."
-        case _ where why.contains("in_grace"): return "New players cannot pledge this much yet."
+        case _ where why.contains("in_grace"): return GraceWords.blocked
         case _ where why.contains("too_small"): return "This build is too small to collect money for."
         case _ where why.contains("venture_open"): return "This place already has a plan."
         case _ where why.contains("unsuitable_place"): return "Only an empty plot you own can be funded."
@@ -106,6 +106,7 @@ struct FundingFriend: Identifiable, Equatable {
     private(set) var funding: CityFunding?
     private(set) var badge: CityFunderBadge?
     private(set) var friends: [FundingFriend]?
+    private(set) var friendsFailure: String?
     private(set) var busy = false
     let ref: String
     private var service: any CityService { CityShared.shared.service }
@@ -126,8 +127,16 @@ struct FundingFriend: Identifiable, Equatable {
     }
 
     func loadFriends(online: OnlineSession) async {
-        let list: [PlayerProfile] = (try? await online.service.friends())?.friends ?? []
-        let states: [CityFriendState] = (try? await service.fundingFriendStates(ref: ref)) ?? []
+        let list: [PlayerProfile]
+        let states: [CityFriendState]
+        do {
+            list = try await online.service.friends().friends
+            states = try await service.fundingFriendStates(ref: ref)
+            friendsFailure = nil
+        } catch {
+            friendsFailure = FundingWords.refusal(error)
+            return
+        }
         let towns: [String: String] = (try? await service.fundingFriendTowns()) ?? [:]
         friends = list.map { (p: PlayerProfile) -> FundingFriend in
             let state: CityFriendState? = states.first { (s: CityFriendState) -> Bool in s.playerID == p.id }

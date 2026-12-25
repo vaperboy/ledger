@@ -12,8 +12,10 @@ public enum LedgerProduct: String, CaseIterable, Sendable {
 
     public static let plusGroupID = "plus"
     public static let proGroupID = "pro"
-    public var isPlus: Bool { self == .plusMonthly || self == .plusYearly }
-    public var isSubscription: Bool { isPlus || self == .proYearly }
+    public var isPlus: Bool { self == .plusMonthly || self == .plusYearly || self == .proYearly }
+    public var isSubscription: Bool { isPlus }
+    public var isSold: Bool { self != .proYearly }
+    public static var sold: [LedgerProduct] { allCases.filter { $0.isSold } }
 }
 
 public enum LockedFeature: String, CaseIterable, Sendable {
@@ -41,9 +43,10 @@ public struct EntitlementSnapshot: Equatable, Sendable {
     public static let free = EntitlementSnapshot()
 
     public func isFounder() -> Bool { owned.contains(.founder) }
-    public func ownsPro() -> Bool { owned.contains(.pro) || owned.contains(.proYearly) || owned.contains(.founder) }
+    public func ownsPro() -> Bool { owned.contains(.pro) || owned.contains(.founder) }
     public func isPlus(now: Date) -> Bool { (plusExpires.map { $0 > now } ?? false) || (plusGraceUntil.map { $0 > now } ?? false) }
     public func hasPass(now: Date) -> Bool { passExpires.map { $0 > now } ?? false }
+    public func hasPlusPerks(now: Date) -> Bool { ownsPro() || isPlus(now: now) }
     public func isPro(now: Date) -> Bool { ownsPro() || isPlus(now: now) || hasPass(now: now) }
     public func isAdFree(now: Date) -> Bool { isPro(now: now) }
 
@@ -69,9 +72,9 @@ public enum PlanOverlap: Equatable, Sendable {
 
     public var note: String {
         switch self {
-        case .plusOverProSubscription: return "You have a Magnate Pro subscription. Plus covers no ads too and adds the premium pass. If Pro still renews after you subscribe, cancel it under Manage subscriptions so you do not pay for both."
-        case .plusOverProOwned: return "You already own Magnate Pro, so you have no ads. Plus adds the premium pass and club flairs. Pro has nothing to cancel."
-        case .proOverPlus: return "You have Magnate Plus. Buying Pro does not end it, and Plus keeps applying while it runs. If you only want Pro, cancel Plus under Manage subscriptions."
+        case .plusOverProSubscription: return "You have a yearly Pro subscription. It now gives everything Magnate Plus gives. If you subscribe to Plus, cancel the old one under Manage subscriptions so you do not pay for both."
+        case .plusOverProOwned: return "You have Plus for life. It gives everything Magnate Plus gives, so there is nothing to subscribe to."
+        case .proOverPlus: return "You have Magnate Plus. Plus for life adds three things: it never ends, 500 gold at once and the gilded icon. Buying it does not stop your subscription, so cancel that under Manage subscriptions afterwards."
         }
     }
 
@@ -113,6 +116,7 @@ public struct AdLedger: Equatable, Sendable, Codable {
     public var lastReportWeek: Int?
     public var lastRewardedGrantWeek: Int?
     public var doubledGrantWeek: Int?
+    public var planDoubleRealWeek: Int?
     public var lastInterstitialAt: Date?
     public var lastPassAt: Date?
     public var lastDeclinedAt: Date?
@@ -130,6 +134,7 @@ public struct AdLedger: Equatable, Sendable, Codable {
         lastReportWeek = try c.decodeIfPresent(Int.self, forKey: .lastReportWeek)
         lastRewardedGrantWeek = try c.decodeIfPresent(Int.self, forKey: .lastRewardedGrantWeek)
         doubledGrantWeek = try c.decodeIfPresent(Int.self, forKey: .doubledGrantWeek)
+        planDoubleRealWeek = try c.decodeIfPresent(Int.self, forKey: .planDoubleRealWeek)
         lastInterstitialAt = try c.decodeIfPresent(Date.self, forKey: .lastInterstitialAt)
         lastPassAt = try c.decodeIfPresent(Date.self, forKey: .lastPassAt)
         lastDeclinedAt = try c.decodeIfPresent(Date.self, forKey: .lastDeclinedAt)
@@ -215,6 +220,13 @@ public enum AdPolicy {
     public static func recordDouble(week: Int, now: Date, _ l: inout AdLedger) {
         l = l.rolled(now); l.lastRewardedGrantWeek = week; l.doublesToday += 1
     }
+
+    public static func canUsePlanDouble(realWeek: Int, grantCashThisWeek: Double, entitlements e: EntitlementSnapshot, now: Date, decisionOpen: Bool = false, _ ledger: AdLedger) -> Bool {
+        guard e.hasPlusPerks(now: now), grantCashThisWeek > 0, !decisionOpen else { return false }
+        return ledger.planDoubleRealWeek.map { realWeek > $0 } ?? true
+    }
+
+    public static func recordPlanDouble(realWeek: Int, _ l: inout AdLedger) { l.planDoubleRealWeek = realWeek }
 
     public static func rewardedDoubleAmount(grantCash: Double, companyCash: Double, floorUnits: Double? = nil, currency: Currency? = nil) -> Double {
         let floor: Double = floorUnits ?? currency?.scaledPrice(5000) ?? 5000
