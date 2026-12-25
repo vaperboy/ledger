@@ -50,9 +50,14 @@ struct CityInboxSection: View {
         }
     }
 
+    private func addressed(_ o: CityServiceOfferRead, _ engine: GameEngine) -> String? {
+        engine.state.companies.first { CityServiceReads.key($0.id) == o.offer.toCompany }?.name
+    }
+
     private func offer(_ o: CityServiceOfferRead, _ engine: GameEngine) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(o.from).mbText(.cardTitle, color: MB.ink).lineLimit(2)
+            if let mine = addressed(o, engine) { Text("Offer to \(mine)").mbText(.caption, color: MB.brass).lineLimit(1) }
             Text(line(o)).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .top, spacing: MB.Space.m) {
                 CityServiceFigure(value: engine.homeCurrency.amount(o.total), label: o.offer.sort == "order" ? "in all" : "for one job")
