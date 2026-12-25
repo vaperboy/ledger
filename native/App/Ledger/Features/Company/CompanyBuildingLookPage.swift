@@ -21,6 +21,19 @@ enum BuildingLookText {
     static let stays = "If you leave, they stay in the building and you get no money back."
     static let onlyLooks = "Only looks. It never earns more than another roof."
     static let asBuilt = "As built"
+    static let noPlaceTitle = "Your place"
+    static let worksFromHome = "This business works from home. Rent a place to choose how it looks."
+    static let noPlaceYet = "This business has no place yet."
+    static let needsPlace = "Needs a rented place"
+    static let neverPlace = "No place"
+    static let findPlace = "Find a place"
+
+    static func emptyLine(_ summary: BuildingLookSummary?) -> String { summary?.atHome == true ? worksFromHome : noPlaceYet }
+
+    static func tileNote(_ e: GameEngine, companyID: Int) -> String {
+        if e.premisesLookRead(companyID: companyID) != nil { return "" }
+        return BuildingLookSummary.canRent(e, companyID: companyID) ? needsPlace : neverPlace
+    }
 
     static func slotTitle(_ slot: PremisesLookSlot) -> String {
         switch slot {
@@ -78,12 +91,22 @@ struct BuildingLookSummary: ScreenSummary {
     var base: PremisesArtBase?
     var cash: Double
     var currency: Currency
+    var atHome: Bool
+    var canRent: Bool
+
+    var offersPlace: Bool { read == nil && canRent }
+
+    static func canRent(_ e: GameEngine, companyID: Int) -> Bool {
+        guard let co = e.state.company(companyID), let bd = e.data.catalog[co.type] else { return false }
+        return PlaceMarket.placeKind(co, bd) != nil
+    }
 
     static func make(_ e: GameEngine, companyID: Int) -> BuildingLookSummary? {
         guard let co = e.state.company(companyID) else { return nil }
         let read: PremisesLookRead? = e.premisesLookRead(companyID: companyID)
         let base: PremisesArtBase? = read.flatMap { PremisesArt.base(e, companyID: companyID, building: $0.building, country: $0.country) }
-        return BuildingLookSummary(name: co.name, read: read, base: base, cash: e.state.cash, currency: e.currency(for: co))
+        return BuildingLookSummary(name: co.name, read: read, base: base, cash: e.state.cash, currency: e.currency(for: co),
+                                   atHome: e.isWorkingFromHome(companyID: companyID), canRent: canRent(e, companyID: companyID))
     }
 }
 

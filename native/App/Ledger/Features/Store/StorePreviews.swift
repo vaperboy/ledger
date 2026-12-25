@@ -22,7 +22,7 @@ struct StoreLookGround: View {
             if let reward = SeasonRewards.item(id) {
                 Color.clear
                     .frame(height: Self.pictureHeight)
-                    .overlay { BackdropPicture(reward: reward, tall: true, moving: false) }
+                    .overlay { BackdropPicture(reward: reward, tall: true, moving: false, crop: reward.previewCrop) }
                     .clipped()
                     .overlay(LinearGradient(colors: [ground.opacity(0.35), ground.opacity(0.7), ground], startPoint: .top, endPoint: .bottom))
             }

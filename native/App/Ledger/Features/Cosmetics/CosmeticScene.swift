@@ -1,6 +1,10 @@
 import SwiftUI
 import Simulation
 
+extension SeasonReward {
+    var previewCrop: Alignment { art.hasPrefix("ground.") ? .top : .center }
+}
+
 struct CosmeticScene: View {
     var reward: SeasonReward
     var rarity: MBRarity
@@ -24,15 +28,16 @@ struct CosmeticScene: View {
         switch reward.kind {
         case .backdrop:
             ZStack(alignment: .bottomLeading) {
-                BackdropPicture(reward: reward)
+                BackdropPicture(reward: reward, crop: reward.previewCrop)
                 LinearGradient(colors: [.clear, MB.shadowInk.opacity(0.55)], startPoint: .center, endPoint: .bottom)
                 if reward.fitsPlayerCard { cardChip(size) }
             }
         case .screenBackground:
-            ZStack {
-                BackdropPicture(reward: reward, tall: size.height > size.width)
+            ZStack(alignment: .bottom) {
+                BackdropPicture(reward: reward, tall: size.height > size.width, crop: reward.previewCrop)
                 LinearGradient(colors: [MB.shadowInk.opacity(0.1), MB.shadowInk.opacity(0.45)], startPoint: .top, endPoint: .bottom)
-                screenGhost(size)
+                LookMiniPanel(backgroundID: reward.id, height: min(size.height * 0.32, size.width * 0.7))
+                    .padding(.horizontal, size.width * 0.1)
             }
         case .richListFlair:
             ZStack {
@@ -90,20 +95,6 @@ struct CosmeticScene: View {
             }
         }
         .padding(MB.Space.s)
-    }
-
-    private func screenGhost(_ size: CGSize) -> some View {
-        let w: CGFloat = size.width * 0.72
-        return VStack(spacing: size.height * 0.05) {
-            Capsule().fill(MB.ink.opacity(0.55)).frame(width: w * 0.5, height: max(3, size.height * 0.035))
-            RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous).fill(MB.ink.opacity(0.2))
-                .overlay(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous).strokeBorder(MB.ink.opacity(0.35), lineWidth: 0.75))
-                .frame(width: w, height: size.height * 0.22)
-            RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous).fill(MB.ink.opacity(0.12))
-                .frame(width: w, height: size.height * 0.14)
-        }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .padding(.top, size.height * 0.14)
     }
 
     private func nameChip(_ size: CGSize) -> some View {

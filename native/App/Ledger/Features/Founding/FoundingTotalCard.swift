@@ -32,6 +32,7 @@ struct FoundingTotalCard: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
+            FoundingInAll(plan: plan, currency: currency)
             line("You pay now") { MBMoney(amount: plan.payToday, currency: currency, role: .cardFigure, kind: .cost, countsUp: true) }
             if let quote = plan.firstRun {
                 firstRunRows(quote)
@@ -104,7 +105,7 @@ private struct FoundingMoneySources: View {
     var currency: Currency
 
     var body: some View {
-        let parts: [(String, Double, Color)] = [("Your savings", quote.savings, MB.brass), ("Bank loan", quote.loan, MB.caution), ("Grant", quote.grant, MB.gain)]
+        let parts: [(String, Double, Color)] = [("You pay", quote.paidFromSavings, MB.brass), ("Bank loan", quote.loan, MB.caution), ("Grant", quote.grant, MB.gain)]
         let total: Double = parts.reduce(0) { $0 + max(0, $1.1) }
         GeometryReader { (g: GeometryProxy) in
             HStack(spacing: MB.Space.xxs) {
@@ -118,7 +119,22 @@ private struct FoundingMoneySources: View {
         .frame(height: MB.Space.m)
         .clipShape(Capsule())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Savings \(currency.amount(quote.savings)), bank loan \(currency.amount(quote.loan)), grant \(currency.amount(quote.grant))")
+        .accessibilityLabel("You pay \(currency.amount(quote.paidFromSavings)), bank loan \(currency.amount(quote.loan)), grant \(currency.amount(quote.grant))")
+    }
+}
+
+struct FoundingInAll: View {
+    var plan: NewCompanyPlan
+    var currency: Currency
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+            Text("It costs in all").mbText(.body, color: MB.inkSoft)
+            Spacer(minLength: MB.Space.s)
+            MBMoney(amount: plan.price, currency: currency, role: .rowFigure, kind: .cost)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("founding-price")
     }
 }
 
@@ -126,11 +142,16 @@ struct FoundingPayParts: View {
     var plan: NewCompanyPlan
     var currency: Currency
 
-    var body: some View {
-        if plan.firstRun == nil {
-            Text("Fees \(currency.amount(plan.feesNow)), your money in the company \(currency.amount(plan.ownMoneyIn)).")
-                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("founding-to-open")
+    private var words: String {
+        if let quote = plan.firstRun {
+            return "It costs \(currency.amount(plan.price)) in all: the bank lends \(currency.amount(quote.loan)), a grant gives \(currency.amount(quote.grant)), you pay \(currency.amount(quote.paidFromSavings))."
         }
+        return "It costs \(currency.amount(plan.price)) in all. Now: fees \(currency.amount(plan.feesNow)), your money in the company \(currency.amount(plan.ownMoneyIn))."
+    }
+
+    var body: some View {
+        Text(words)
+            .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("founding-to-open")
     }
 }

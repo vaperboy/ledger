@@ -90,6 +90,8 @@ struct FoundingDetailsSheet: View {
 
     private func firstRunTotals(_ quote: FirstRunQuote) -> some View {
         MBCardSection("In total") {
+            detailRow("It costs in all", nil) { MBMoney(amount: plan.price, currency: currency, role: .cardFigure, kind: .cost) }
+            MBHairline()
             detailRow("Paid from your savings", nil) { MBMoney(amount: quote.paidFromSavings, currency: currency, role: .cardFigure, kind: .cost) }
             MBHairline()
             detailRow("Bank loan", quote.monthlyPayment > 0 ? "Repaid over five years, about \(currency.amount(quote.monthlyPayment)) a month." : nil) {

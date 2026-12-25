@@ -20,6 +20,11 @@ public extension GameEngine {
         }
     }
 
+    func daysToMarketingResults(companyID: Int) -> Int {
+        let wait: Int = (GameCalendar.slot(ofCompany: companyID) - state.day + 7) % 7
+        return wait == 0 ? 7 : wait
+    }
+
     @discardableResult
     mutating func launchCampaign(companyID: Int, brief: Agencies.Brief, offer: Agencies.Offer) -> ActionResult {
         var result = ActionResult.done

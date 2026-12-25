@@ -230,7 +230,7 @@ struct GroupHeadOfficePage: View {
                     Spacer(minLength: MB.Space.s)
                     Text(store.amount(read.extraMonthly) + " a month").mbText(.name, color: look.ink)
                 }
-                Text("\(read.companies) companies: \((read.extraRate * 100).formatted(.number.precision(.fractionLength(0...1))))\u{2009}% more to run")
+                Text("\(read.companies) companies: \((read.extraRate * 100).atMostOneDecimal)\u{2009}% more to run")
                     .mbText(.caption, color: look.soft)
             }
                 .padding(MB.Space.card)

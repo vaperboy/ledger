@@ -141,7 +141,7 @@ struct CityReasonList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(reasons.enumerated()), id: \.offset) { (_: Int, reason: CityReason) in
-                CityAreaRow(icon: Self.icon(good: reason.good), tint: reason.good ? MB.gain : MB.loss, title: reason.text)
+                CityAreaRow(icon: reason.good ? .check : .close, tint: reason.good ? MB.gain : MB.loss, title: reason.text)
             }
         }
         .accessibilityIdentifier("city-reasons")
@@ -355,6 +355,7 @@ struct CityPlacePanel: View {
                                         address: place.place.address, monthlyRent: place.monthlyRent, price: place.price))
             }
             .buttonStyle(BuildButtonStyle())
+            .coachAnchor(.mapChoose)
             .disabled(store.engine.flatMap { CityPlaceWords.reservedRefusal($0, place) } != nil)
             .accessibilityIdentifier("city-choose")
         } else {

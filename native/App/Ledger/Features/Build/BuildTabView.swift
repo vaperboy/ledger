@@ -90,7 +90,20 @@ struct BuildRootScreen: View {
         store.openHouse(key)
     }
 
+    static func placeCity(_ focus: String) -> String? {
+        guard focus.hasPrefix("city:") else { return nil }
+        let parts = focus.dropFirst(5).split(separator: ".")
+        return parts.count > 2 ? String(parts[1]) : nil
+    }
+
     private func takeFocus(_ summary: BuildRootSummary) {
+        if let id = store.mapFocus, let city = Self.placeCity(id), !summary.places.contains(where: { $0.id == id }) {
+            store.mapFocus = nil
+            focus = id
+            cityID = city
+            listed = false
+            return
+        }
         guard let id = store.mapFocus, let place = summary.places.first(where: { $0.id == id }) else { return }
         store.mapFocus = nil
         focus = id
@@ -133,6 +146,37 @@ struct BuildCityChoice: Equatable, Identifiable {
             choices.append(BuildCityChoice(id: place.cityID, name: place.cityName, detail: "Places for rent"))
         }
         return choices
+    }
+}
+
+struct BuildCityPicker: View {
+    var cities: [BuildCityChoice]
+    var chosen: String
+    var pick: (String) -> Void
+    @Environment(\.popupClose) private var popupClose
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        VStack(spacing: MB.Space.s) {
+            ForEach(cities) { (c: BuildCityChoice) in
+                MBChoiceRow(title: c.name, subtitle: c.detail, selected: c.id == chosen) {
+                    pick(c.id)
+                    popupClose?()
+                }
+                .environment(\.mbPalette, c.choosable ? available : palette)
+                .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(c.choosable ? available.edge : Color.clear, lineWidth: MB.Stroke.hair).allowsHitTesting(false))
+                .disabled(!c.choosable)
+                .opacity(c.choosable ? 1 : 0.5)
+                .accessibilityIdentifier("build-city-\(c.id)")
+            }
+        }
+    }
+
+    private var available: MBPalette {
+        guard palette.isPhone else { return palette }
+        var look: MBAppLook = palette.look
+        look.well = look.surface
+        return MBPalette(isPhone: true, look: look, player: palette.player)
     }
 }
 

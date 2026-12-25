@@ -28,6 +28,20 @@ final class MBIconTests: XCTestCase {
         }
     }
 
+    func testFeedbackDoesNotReadAsChat() throws {
+        let name = try XCTUnwrap(MBIcon.feedback.symbol)
+        XCTAssertFalse(name.contains("bubble") || name.contains("message"), name)
+    }
+
+    func testTheFirstAidKitIsOnlyUsedForHealth() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
+        for path in ["Features/Friends/PlayerProfileView.swift", "Features/Group/GroupBoards.swift", "Features/Group/GroupGoals.swift", "Features/Build/FactoryScreen.swift"] {
+            let source = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+            XCTAssertNil(source.range(of: #"\.cross\b"#, options: .regularExpression), path)
+        }
+        XCTAssertEqual(MBIcon.cross.symbol, "cross.case")
+    }
+
     func testPathMapping() {
         XCTAssertEqual(MBIcon(path: MBGlyph.edit), .edit)
         XCTAssertEqual(MBIcon(path: MBGlyph.lock), .lock)

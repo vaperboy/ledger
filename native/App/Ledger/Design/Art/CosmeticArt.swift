@@ -70,11 +70,11 @@ extension SeasonReward {
     var effectLine: String {
         switch kind {
         case .backdrop: return fitsPlayerCard ? "Behind your player card, your Home and your profile" : "Behind one of your companies"
-        case .screenBackground: return "Behind every screen of the game"
+        case .screenBackground: return "Behind Home and your game pages. Phone apps keep their own look."
         case .richListFlair: return "Next to your name on your card and in rankings"
         case .outfit: return "Your character wears it everywhere"
         case .hair, .face, .skin: return "Changes your character everywhere"
-        case .bankCard: return "Your net-worth card on Home"
+        case .bankCard: return "The picture on your money card on Home"
         case .tradePlate: return "Under your company name"
         case .buildingStyle: return "A roof for one of your company buildings"
         default: return kindLabel

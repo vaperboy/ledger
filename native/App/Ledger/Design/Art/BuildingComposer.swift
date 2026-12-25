@@ -460,17 +460,9 @@ struct BuildingComposer: Sendable {
         return sheet.shape(name: name, floors: floors, look: nil, scale: min(Self.pointsPerPixel, room / max(width, 1)))
     }
 
-    static func homeKey(country: String, floorM2: Int, floors: Int) -> String {
-        let family: String = homeFamily(country)
+    func home(country: String, floorM2: Int, side: Int) -> ArtShape? {
         let level: Int = floorM2 < 90 ? 1 : floorM2 < 140 ? 2 : floorM2 < 200 ? 3 : floorM2 < 300 ? 4 : 5
-        guard floors == 1 else { return "home.\(family).\(level)" }
-        let flat: String = family == "europe" ? "nordic" : family
-        let highest: Int = flat == "nordic" ? 1 : 2
-        return "home.\(flat).\(min(level, highest))"
-    }
-
-    func home(country: String, floorM2: Int, side: Int, floors: Int) -> ArtShape? {
-        let key: String = Self.homeKey(country: country, floorM2: floorM2, floors: floors)
+        let key = "home.\(Self.homeFamily(country)).\(level)"
         return set.homes[key].map { placed($0, name: "h|\(key)|\(side)", side: side, floors: 1) }
     }
 

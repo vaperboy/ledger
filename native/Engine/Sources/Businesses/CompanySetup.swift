@@ -19,23 +19,25 @@ public enum CompanySetup {
         return b.isNull ? nil : b.string
     }
 
-    static func generateName(country: Country, family: String, _ r: inout DeterministicRandom) -> String {
+    static func generateName(country: Country, family: String, trade: String = "", _ r: inout DeterministicRandom) -> String {
         let endings = country.pack["names"]["companyEnd"]
-        let list: [String]
-        if endings.object.isEmpty { list = endings.array.map { $0.string } }
-        else { list = (endings[family].isNull ? endings["svc"] : endings[family]).array.map { $0.string } }
-        let end = list.isEmpty ? "Group" : r.pick(list)
+        let own: [String]
+        if endings.object.isEmpty { own = endings.array.map { $0.string } }
+        else { own = (endings[family].isNull ? endings["svc"] : endings[family]).array.map { $0.string } }
+        let fitted = NameWords.endings(own, country: country.code, family: family, trade: trade)
+        let end = fitted.list.isEmpty ? "Group" : r.pick(fitted.list)
+        func named(_ stem: String) -> String { fitted.wordFirst ? end + " " + stem : stem + " " + end }
         let roll = r.range(0, 1)
         let lasts = country.lastNames
-        if roll < 0.3 && !lasts.isEmpty { return r.pick(lasts) + " " + end }
+        if roll < 0.3 && !lasts.isEmpty { return named(r.pick(lasts)) }
         if roll < 0.42 && (family == "svc" || family == "fin") && lasts.count > 1 {
             let a = r.pick(lasts)
             let b = r.pick(lasts.filter { $0 != a })
-            return "\(a) & \(b) \(end)"
+            return named("\(a) & \(b)")
         }
         let starts = country.companyNameStarts
-        if roll < 0.82 { return coined(starts, endings: country.pack["names"]["coinEnd"].array.map { $0.string }, &r) + " " + end }
-        return (starts.isEmpty ? "Nova" : r.pick(starts)) + " " + end
+        if roll < 0.82 { return named(coined(starts, endings: country.pack["names"]["coinEnd"].array.map { $0.string }, &r)) }
+        return named(starts.isEmpty ? "Nova" : r.pick(starts))
     }
 
     public static func suggestedName(tradeID: String, state s: GameState, data: GameData) -> String? {
@@ -43,7 +45,7 @@ public enum CompanySetup {
         var hash: UInt32 = 2_166_136_261
         for byte in "\(s.seed)|\(s.companies.count)|\(tradeID)".utf8 { hash = (hash ^ UInt32(byte)) &* 16_777_619 }
         var random = DeterministicRandom(seed: Int(hash))
-        return generateName(country: country, family: bd.family, &random)
+        return generateName(country: country, family: bd.family, trade: bd.id, &random)
     }
 
     static func coined(_ starts: [String], endings: [String], _ r: inout DeterministicRandom) -> String {
@@ -164,7 +166,7 @@ public enum CompanySetup {
         var co = Company(raw: [:])
         co.id = s.makeID()
         co.type = tradeID; co.countryCode = code
-        co.name = name ?? generateName(country: country, family: bd.family, &s.random)
+        co.name = name ?? generateName(country: country, family: bd.family, trade: bd.id, &s.random)
         co.cityID = city.id; co.size = chosenSize; co.status = .setup
         co.foundedWeek = s.week; co.openedWeek = nil; co.ownership = 100
         co.set(CompanyKey.shareholders, .array([])); co.set(CompanyKey.documents, .object([:]))

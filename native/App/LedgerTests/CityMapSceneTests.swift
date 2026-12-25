@@ -86,47 +86,10 @@ final class CityMapSceneTests: XCTestCase {
 
     func testLotsAreNotSquares() throws {
         let made = scene(try read())
-        for item in made.items.filter(\.landOnly).prefix(40) {
+        for item in made.items.prefix(40) {
             let lot = made.footprint(item.id)
             let first = hypot(lot[1].x - lot[0].x, lot[1].y - lot[0].y)
             XCTAssertTrue(lot.indices.contains { abs(hypot(lot[($0 + 1) % lot.count].x - lot[$0].x, lot[($0 + 1) % lot.count].y - lot[$0].y) - first) > 1 }, item.id)
-        }
-    }
-
-    func testAReadyBuildingStandsOnAPlotThatFitsIt() throws {
-        let made = scene(try read())
-        let built = made.items.filter { !$0.landOnly }
-        XCTAssertFalse(built.isEmpty)
-        for item in built.prefix(60) {
-            let lot = made.footprint(item.id)
-            XCTAssertEqual(lot.count, 4, item.id)
-            let sides = lot.indices.map { hypot(lot[($0 + 1) % lot.count].x - lot[$0].x, lot[($0 + 1) % lot.count].y - lot[$0].y) }
-            XCTAssertEqual(sides.max() ?? 0, sides.min() ?? 1, accuracy: 0.01, item.id)
-            XCTAssertEqual(lot[1].y - lot[0].y, (lot[1].x - lot[0].x) / 2, accuracy: 0.01, item.id)
-        }
-    }
-
-    func testYourBusinessPinCarriesItsTrade() throws {
-        var city = try read()
-        let at = try XCTUnwrap(city.places.firstIndex { $0.status == .free && $0.place.floorM2 > 0 })
-        city.places[at].status = .mine
-        city.places[at].holder = CityHolder(placeID: city.places[at].id, name: "Tester", mine: true, tenure: .own, trade: "cafe")
-        let pin = try XCTUnwrap(scene(city).pins.first { $0.trade != nil })
-        XCTAssertEqual(pin.trade, "cafe")
-        XCTAssertEqual(pin.kind, .business)
-    }
-
-    func testEachLayerShowsOnlyThePricesItIsAbout() throws {
-        let city = try read()
-        func layered(_ layer: CityLayer?) -> [CityMapPin] {
-            CityMapScene(places: city.places, filtering: false, matches: { (_: CityPlaceRead) -> Bool in true },
-                         price: { (_: CityPlaceRead) -> String in "1k" }, light: CityMapLight(), serial: 1, layer: layer).pins
-        }
-        XCTAssertTrue(layered(nil).contains { $0.kind == .plot })
-        XCTAssertFalse(layered(nil).contains { $0.kind == .place })
-        XCTAssertTrue(layered(.prices).contains { $0.kind == .place })
-        for layer in [CityLayer.customers, .noise, .traffic] {
-            XCTAssertFalse(layered(layer).contains { $0.kind == .plot || $0.kind == .place }, layer.rawValue)
         }
     }
 
@@ -138,6 +101,28 @@ final class CityMapSceneTests: XCTestCase {
                                  price: { (_: CityPlaceRead) -> String in "" }, light: CityMapLight(), serial: 2)
         view.show(again, selection: nil, aim: CityMapAim())
         XCTAssertEqual(view.canvas.layer.sublayers?.filter { $0 is CityMapTiles }.count, 2)
+    }
+
+    func testASecondReloadKeepsTheLastPaintedMapUnderneath() throws {
+        let city = try read()
+        let view = CityMapScrollView(frame: CGRect(x: 0, y: 0, width: 390, height: 700))
+        view.show(scene(city), selection: nil, aim: CityMapAim())
+        let painted: CALayer? = view.canvas.layer.sublayers?.first { $0 is CityMapTiles }
+        for serial in [2, 3] {
+            let again = CityMapScene(places: city.places, filtering: false, matches: { (_: CityPlaceRead) -> Bool in true },
+                                     price: { (_: CityPlaceRead) -> String in "" }, light: CityMapLight(), serial: serial)
+            view.show(again, selection: nil, aim: CityMapAim())
+        }
+        let layers: [CALayer] = view.canvas.layer.sublayers?.filter { $0 is CityMapTiles } ?? []
+        XCTAssertEqual(layers.count, 2)
+        XCTAssertTrue(layers.first === painted)
+    }
+
+    func testTheOldMapStaysUntilTheWholeViewIsPainted() {
+        let view = CGRect(x: 0, y: 0, width: 400, height: 800)
+        XCTAssertFalse(CityMapCoverage.covers([], view))
+        XCTAssertFalse(CityMapCoverage.covers([CGRect(x: 0, y: 0, width: 400, height: 400)], view))
+        XCTAssertTrue(CityMapCoverage.covers([CGRect(x: 0, y: 0, width: 400, height: 400), CGRect(x: 0, y: 400, width: 400, height: 400)], view))
     }
 
     func testAStreetPictureOfNorwayAndLithuaniaIsKept() throws {

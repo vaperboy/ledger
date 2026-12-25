@@ -26,6 +26,7 @@ struct BusinessPlaceSummary: ScreenSummary {
     var isLast = true
     var flagship = false
     var noPlace: NoPlaceRead?
+    var canRent = true
     var currency: Currency
 
     static func make(_ e: GameEngine, companyID: Int, buildingID: Int?, towns: [String: CityTownState]) -> BusinessPlaceSummary {
@@ -39,6 +40,7 @@ struct BusinessPlaceSummary: ScreenSummary {
         out.isLast = lines.count < 2
         guard let line = lines.first(where: { (l: BusinessLocations.Line) -> Bool in buildingID.map { l.building.id == $0 } ?? l.isFlagship }) ?? lines.first else {
             out.noPlace = e.noPlaceRead(companyID: companyID, towns: towns)
+            out.canRent = BuildingLookSummary.canRent(e, companyID: companyID)
             return out
         }
         out.line = line
@@ -72,7 +74,10 @@ struct BusinessPlaceSummary: ScreenSummary {
     }
 
     var headline: String {
-        guard let line else { return noPlace?.atHome == true ? "It works from your home" : "This business has no place yet" }
+        guard let line else {
+            if noPlace?.atHome == true { return "It works from your home" }
+            return canRent ? "This business has no place yet" : "This business needs no place"
+        }
         switch line.status {
         case .fittingOut: return "This place is getting ready"
         case .noStaff, .noEquipment: return "This place is closed"
@@ -93,7 +98,7 @@ struct BusinessPlaceSummary: ScreenSummary {
         }
         guard let noPlace else { return "" }
         if noPlace.atHome { return "That costs nothing. With \(noPlace.crowdedFrom) people or more, the team gets unhappy until it moves out." }
-        return "Find a place, or build your own."
+        return canRent ? "Find a place, or build your own." : ""
     }
 }
 
@@ -209,9 +214,11 @@ struct BusinessPlacePage: View {
         }
         PlaceHeadline(title: s.headline, sentence: s.sentence)
         if let noPlace = s.noPlace { PlaceFacts(facts: homeFacts(noPlace, currency: s.currency)) }
-        Button("Find a place on the map") { store.push(.rentPlaces) }
-            .buttonStyle(BuildButtonStyle())
-            .accessibilityIdentifier("place-find")
+        if s.canRent {
+            Button("Find a place on the map") { store.push(.rentPlaces) }
+                .buttonStyle(BuildButtonStyle())
+                .accessibilityIdentifier("place-find")
+        }
         PlaceLinkRow(icon: .building, title: "Or build your own", detail: "On land you own or buy", identifier: "place-build") { store.push(.findLand(nil)) }
         CompanyCentreLink(cityID: s.cityID)
     }

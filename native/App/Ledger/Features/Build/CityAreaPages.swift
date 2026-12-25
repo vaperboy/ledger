@@ -56,7 +56,7 @@ struct CityStreetScreen: View {
     private func card(_ street: CityStreetCandidate, map: CityMapRead?) -> some View {
         let picked: Bool = chosen == street.street
         let art: ArtShape? = map?.place(street.placeID).flatMap { (place: CityPlaceRead) -> ArtShape? in
-            store.engine.flatMap { CityMapPictures.art(place, slot: ArtSlot(), engine: $0) }
+            store.engine.flatMap { CitySceneKeep.art(place, engine: $0) }
         }
         let shape = RoundedRectangle(cornerRadius: MB.Space.l, style: .continuous)
         return Button {

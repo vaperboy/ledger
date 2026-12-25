@@ -5,10 +5,10 @@ final class OneFloorHouseTests: XCTestCase {
     func testAOneFloorHouseIsNeverDrawnWithAnUpperFloor() {
         for country in ["NO", "GB", "US", "ES"] {
             for floorM2 in [60, 120, 180, 250, 400] {
-                let key: String = BuildingComposer.homeKey(country: country, floorM2: floorM2, floors: 1)
-                XCTAssertTrue(["home.nordic.1", "home.usa.1", "home.usa.2", "home.warm.1", "home.warm.2"].contains(key), "\(country) \(floorM2) \(key)")
+                let picks: [CityHomePictures.Choice] = CityHomePictures.ranked(country: country, floorM2: floorM2, floors: 1, id: "\(country).a.1")
+                XCTAssertFalse(picks.isEmpty)
+                XCTAssertTrue(picks.allSatisfy { $0.storeys == 1 }, "\(country) \(floorM2)")
             }
         }
-        XCTAssertEqual(BuildingComposer.homeKey(country: "NO", floorM2: 250, floors: 2), "home.nordic.4")
     }
 }

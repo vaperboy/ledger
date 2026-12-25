@@ -246,6 +246,7 @@ public enum PlayerMarketSettlements {
     static func book(_ s: inout GameState, _ item: OnlineSettlement, amount: Double) -> Bool {
         guard handledKinds.contains(item.kind) else { return false }
         if item.kind == "pm_purchase" {
+            if amount.isFinite, amount != 0 { Ledger.move(&s, amount, why: item.label.isEmpty ? "Marketplace purchase" : item.label) }
             if !item.meta["package"].object.isEmpty { s.receivePlace(item.meta["package"], saleID: item.meta["tradeID"].string, serverID: item.meta["assetIDs"].array.first?["newID"].int ?? 0) }
             let good = item.meta["good"].string
             if !good.isEmpty, item.meta["kind"].string == "goods" {
