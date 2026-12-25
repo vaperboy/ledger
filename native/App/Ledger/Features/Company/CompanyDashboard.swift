@@ -310,11 +310,12 @@ struct CompanyDashboardSummary: ScreenSummary {
 
 struct CompanySlot<Content: View>: View {
     @ViewBuilder var content: () -> Content
+    @Environment(\.mbPalette) private var palette
 
     var body: some View {
         content()
             .frame(width: 36, height: 36)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous).fill(MB.well))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous).fill(palette.look.well))
             .overlay(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous).strokeBorder(MB.hairFaint, lineWidth: MB.Stroke.hair))
     }
 }

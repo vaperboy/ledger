@@ -90,6 +90,7 @@ public extension GameEngine {
     }
 
     func supplyShortage(companyID: Int) -> SupplyShortage? {
+        guard let co = state.company(companyID), !Delegation.hasManager(co) else { return nil }
         let short = stockOutlook(companyID: companyID, supplies: true).filter { row in
             row.onTheWay == 0 && (row.daysLeft.map { $0 < GameEngine.shortSupplyDays } ?? false)
         }

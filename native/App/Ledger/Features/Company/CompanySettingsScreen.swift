@@ -44,12 +44,18 @@ struct CompanySettingsScreen: View {
 
     @ViewBuilder private func switcher(_ e: GameEngine, _ co: Company) -> some View {
         let peers: GroupPeers = GroupPeers.make(store, e, companyID: companyID)
+        let shown: [Int] = Self.cards(current: co.id, others: peers.otherIDs)
+        let total: Int = peers.otherIDs.count + 1
         if !peers.otherIDs.isEmpty || peers.entity != nil {
             section("Switch company") {
                 let one = GridItem(.flexible(), spacing: MB.Space.s, alignment: .top)
                 LazyVGrid(columns: [one, one], spacing: MB.Space.s) {
-                    companyCard(e, co.id)
-                    ForEach(peers.otherIDs, id: \.self) { (id: Int) in companyCard(e, id) }
+                    ForEach(shown, id: \.self) { (id: Int) in companyCard(e, id) }
+                }
+                if total > shown.count {
+                    CompanyRowLink(title: "All \(total) companies", detail: "", id: "company-all", leading: {
+                        MBIconView(.group, size: MB.Icon.m, color: MB.brass)
+                    }, action: { store.selectTab(.group) })
                 }
                 if let g = peers.entity {
                     CompanyRowLink(title: "\(g.name) in Group", detail: "", id: "company-open-group", leading: {
@@ -58,6 +64,10 @@ struct CompanySettingsScreen: View {
                 }
             }
         }
+    }
+
+    static func cards(current: Int, others: [Int]) -> [Int] {
+        [current] + Array(others.prefix(1))
     }
 
     @ViewBuilder private func companyCard(_ e: GameEngine, _ id: Int) -> some View {

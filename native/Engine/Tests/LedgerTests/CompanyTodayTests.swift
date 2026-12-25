@@ -50,6 +50,15 @@ final class CompanyTodayTests: XCTestCase {
         XCTAssertEqual(CompanyTodayWords.headline(left: 0, traded: false), "No full day yet.")
     }
 
+    func testAManagedCompanyHasNoShortageToOrder() throws {
+        var (e, id) = try played("cafe")
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            s.companies[i].set("mgr", 999_999)
+        }
+        XCTAssertNil(e.supplyShortage(companyID: id))
+    }
+
     func testSupplyWords() {
         XCTAssertEqual(CompanyTodayWords.running(SupplyShortage(names: ["Milk"], days: 1)), "Milk runs out tomorrow")
         XCTAssertEqual(CompanyTodayWords.running(SupplyShortage(names: ["A", "B", "C"], days: 0)), "3 supplies run out today")

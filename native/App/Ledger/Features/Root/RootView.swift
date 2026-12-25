@@ -206,10 +206,6 @@ struct TabDock: View {
         return MBTabOrder.barOrder.filter { (t: AppTab) -> Bool in shown.contains(t) }
     }
 
-    private var seat: AppTab? {
-        store.tab == .company && store.tabLockReason(.group) == nil && store.path(for: .company).last?.lightsGroup == true ? .group : nil
-    }
-
     private var locked: Set<AppTab> { Set(tabs.filter { (t: AppTab) -> Bool in store.tabLockReason(t) != nil }) }
 
     private var slides: Bool { !motion.reduceMotion && !TestHooks.shared.calm }
@@ -253,7 +249,7 @@ struct TabDock: View {
         let barred: Set<AppTab> = shut.subtracting([.group])
         MBTabBar(travel: travel, tabs: shown, selection: store.tab, badges: [.phone: store.waitingCount], locked: shut,
                  home: TabHomeState.make(store: store, summary: model.summary, dialProgress: player.dialProgress),
-                 onTap: { (t: AppTab) in tap(t) }, onNextDay: { store.tapNextDay() }, onRelease: { release() }, seat: seat)
+                 onTap: { (t: AppTab) in tap(t) }, onNextDay: { store.tapNextDay() }, onRelease: { release() })
             .dayTurnTracking(player: player, model: model)
             .onAppear {
                 connect()

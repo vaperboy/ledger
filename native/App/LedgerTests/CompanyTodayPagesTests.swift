@@ -47,15 +47,22 @@ final class CompanyTodayPagesTests: XCTestCase {
         }
     }
 
-    func testCompanyPagesLightTheGroupItem() {
-        for route in [NavRoute.company(1), .companyAt(1, .marketing), .companyAt(1, .staff), .hire(1), .companySettings(1)] {
-            XCTAssertTrue(route.lightsGroup, route.key)
+    func testACompanyPageKeepsTheTabItWasOpenedFrom() throws {
+        for tab in [AppTab.company, .group] {
+            let store = GameStore()
+            store.engine = try GameEngine.showcase(wealthy: true)
+            store.selectTab(tab)
+            let id: Int = try XCTUnwrap(store.engine?.state.companies.first?.id)
+            guard store.tab == tab else { continue }
+            store.push(.company(id))
+            XCTAssertEqual(store.tab, tab)
+            XCTAssertEqual(store.path(for: tab).last, .company(id))
         }
-        XCTAssertFalse(NavRoute.newCompany.lightsGroup)
-        let tabs: [AppTab] = [.build, .group, .company, .phone, .custom]
-        XCTAssertEqual(MBTabBar.shown(2, seat: .group, home: 2, tabs: tabs), 1)
-        XCTAssertEqual(MBTabBar.shown(2, seat: nil, home: 2, tabs: tabs), 2)
-        XCTAssertEqual(MBTabBar.shown(2.4, seat: .group, home: 2, tabs: tabs), 2.4)
+    }
+
+    func testMoreShowsAtMostTwoCompanyCards() {
+        XCTAssertEqual(CompanySettingsScreen.cards(current: 1, others: []), [1])
+        XCTAssertEqual(CompanySettingsScreen.cards(current: 1, others: Array(2...20)), [1, 2])
     }
 
     func testAQuestionIsNotSignedByTheCompanyItself() throws {

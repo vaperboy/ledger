@@ -22,14 +22,6 @@ extension NavRoute {
         }
     }
 
-    var lightsGroup: Bool {
-        switch self {
-        case .company, .companyAt, .companyPart, .ops, .hire, .companySettings, .wardrobeBusiness, .dealerAddons,
-             .franchising, .abroad, .companyShows, .workerHome: return true
-        default: return false
-        }
-    }
-
     var opensApp: Bool {
         switch self {
         case .app, .appTab, .stayListing: return true

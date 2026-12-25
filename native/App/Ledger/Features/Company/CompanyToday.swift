@@ -163,7 +163,8 @@ struct CompanyToday: View {
             } else {
                 headline(s, cur)
                 mainCard(s.main)
-                if let week = s.week, s.traded { weekCard(week, cur) }
+                if let week = s.week, s.traded { weekCard(week, page, cur) }
+                if company.managerID != nil && s.status == .open { ManagerHomeRow(companyID: id) }
                 rows(s)
             }
         }
@@ -216,7 +217,7 @@ struct CompanyToday: View {
         }
     }
 
-    private func weekCard(_ week: CompanyWeekMoney, _ cur: Currency) -> some View {
+    private func weekCard(_ week: CompanyWeekMoney, _ page: CompanyDashboardSummary, _ cur: Currency) -> some View {
         let peak: Double = max(week.cameIn, week.wentOut, 1)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline) {
@@ -235,6 +236,15 @@ struct CompanyToday: View {
             }
             moneyBar("Came in", week.cameIn, peak, MB.gain, cur)
             moneyBar("Went out", week.wentOut, peak, MB.loss, cur)
+            if let now = page.today {
+                Text("Today so far " + (now < 0 ? "\u{2212}" : "+") + money(now, cur)).mbText(.caption, color: MB.inkSoft)
+                    .accessibilityIdentifier("company-made-today")
+            }
+            if let live = page.live, live.hasData {
+                Text(live.label + ": " + live.centre + " " + live.caption).mbText(.caption, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("company-live")
+            }
         }
         .mbCard()
         .accessibilityIdentifier("company-week")
