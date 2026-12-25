@@ -42,7 +42,7 @@ struct LoanDetailSummary: ScreenSummary {
 
     var paidBackAfterInstalment: Double { principal > 0 ? max(0, min(1, 1 - (balance - toLoan) / principal)) : 0 }
 
-    func instalment(afterPaying amount: Double) -> Double? {
+    func monthly(afterPaying amount: Double) -> Double? {
         let left: Double = balance - amount
         guard kind != "start", amount > 0, left >= 1, monthsLeft > 0 else { return nil }
         return max(Loans.annuity(principal: left, yearlyRate: yearlyRate, months: Double(monthsLeft)), left * yearlyRate / 12 * 1.02)
@@ -457,7 +457,7 @@ struct LoanDetailSheet: View {
                         }
                     }
             }
-            if let next = s.instalment(afterPaying: chosen) {
+            if let next = s.monthly(afterPaying: chosen) {
                 Text("After this you pay about \(s.currency.amount(next)) a month, not \(s.currency.amount(s.instalment)).")
                     .mbText(.body, color: MB.gain)
                     .fixedSize(horizontal: false, vertical: true)
