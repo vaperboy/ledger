@@ -128,10 +128,9 @@ struct RoadMapPanel: View {
     var key: CityKey
     var open: (RoadPage) -> Void
     @Environment(GameStore.self) private var store
-    @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        let shape = UnevenRoundedRectangle(topLeadingRadius: MBLandShape.sheet, topTrailingRadius: MBLandShape.sheet, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: MBLandShape.sheet, style: .continuous)
         VStack(alignment: .leading, spacing: MB.Space.s) {
             RoadLegend()
             if let state = RoadStore.shared.state(key) {
@@ -144,7 +143,9 @@ struct RoadMapPanel: View {
         }
         .padding(MB.Space.page)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(shape.fill(palette.player?.solid ?? palette.look.raised).mbSheetShadow())
+        .background(shape.fill(CityMapGlass.card).mbMapShadow())
+        .padding(.horizontal, MB.Space.s)
+        .padding(.bottom, MB.Space.s)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("road-panel")
         .task(id: key) { await RoadStore.shared.load(key, store: store) }

@@ -158,21 +158,25 @@ struct SuitPage: View {
     private func facts(_ t: RoadTakingRead) -> some View {
         let extra: Int = max(0, t.firmMore + t.firmMoved - t.more - t.moved)
         return RoadCard(title: "What the court looks at") {
-            RoadRow(title: "A busy shop", value: t.facts.busy ? "Yes" : "No", tint: t.facts.busy ? MB.gain : MB.inkSoft)
-            RoadRow(title: "Jobs on the plot", value: t.facts.jobs ? "Yes" : "No", tint: t.facts.jobs ? MB.gain : MB.inkSoft)
-            RoadRow(title: "A landmark", value: t.facts.landmark ? "Yes" : "No", tint: t.facts.landmark ? MB.gain : MB.inkSoft)
+            fact("A busy shop", t.facts.busy, t.points.busy)
+            fact("Jobs on the plot", t.facts.jobs, t.points.jobs)
+            fact(t.facts.landmark ? "A landmark" : "Not a landmark", t.facts.landmark, t.points.landmark)
             ForEach(t.firms) { (f: RoadFirmRead) in
                 Button {
                     MBHaptics.play(.tick)
                     firm = firm == f ? nil : f
                 } label: {
-                    RoadRow(title: "\(f.name) takes your case", detail: "A player's law firm, fee \(store.roadMoney(key, t.firmFee)), +\(extra) in 100",
+                    RoadRow(title: "\(f.name) takes your case", detail: "A player's law firm, fee \(store.roadMoney(key, t.firmFee)), +\(extra)",
                             value: firm == f ? "On" : "Add", tint: firm == f ? MB.gain : MB.inkSoft)
                 }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("road-firm")
             }
         }
+    }
+
+    private func fact(_ title: String, _ holds: Bool, _ points: Int) -> some View {
+        RoadRow(title: title, value: holds ? "+\(points)" : "0", tint: holds ? MB.gain : MB.inkSoft)
     }
 
     private func outcomes(_ t: RoadTakingRead, more: Int, moved: Int) -> some View {
