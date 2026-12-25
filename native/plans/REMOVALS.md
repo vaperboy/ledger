@@ -411,6 +411,9 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - Hire page list of the first three applicants: face chips above the name switch between all applicants; skill and pay are the figures, minutes away is under "More".
 - Hire page company logo title: the company name is the page header over the company's own room.
 - Hire page "CV and trial week" button, "Wait a week", sorting, applicant count, searches running, free places, "Another job", job ad or agency (while people wait), going wage (when the job is not short) and the full customer hour card: under "More" on the same page.
+- `screen Company look > More`: owner, 25 Dec 2026 (D121, D122). The 24 Dec menu is the first page of Company look; Walls, Roof, Season, Styles, Where seen, Share and Send feedback moved onto it.
+- `screen Company look > Lettering`: owner, 25 Dec 2026 (D121, D122). Lettering moved onto Name and sign, the one page for the sign.
+- `test testARowWhereEverythingIsOwnedSaysOnlyWhatIsInUse`: owner, 25 Dec 2026 (D115, My look built as drawn: a tick marks what is used, only unowned things carry a price). Now testTheRowSaysOnlyWhatCostsGold.
 - 25 Dec 2026, owner (D111): the product "Magnate Pro, yearly" (com.ledger.pro.yearly, 39.99) is removed; Pro once becomes Plus for life. The full-screen Pro offer after the first profitable month is replaced by the starter pack offer. The lock on the three Stats charts is removed (they are free).
 - `native/App/Ledger/Design/Look/WorthCard.swift`: owner, 25 Dec 2026 (D121, the older Home top). The net worth is large on the page (HomeNetWorth) and the card under it is the bank card (Design/Look/HomeBankCard.swift).
 - `test testNetWorthSitsInASlimCard`: D121, the slim card is replaced by the large one. Now testTheBankCardIsAsLargeAsTheDrawnOne.
@@ -423,7 +426,6 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `native/App/Ledger/Features/Store/StoreBeyond.swift`: owner, 25 Dec 2026 (D122, same words; both approved pictures of Store, More, `more.jpg` and `5a-more.jpg`, end with Terms and Privacy). The second doors at the bottom of Store, More are gone: homes for sale and looks from other players are in Phone, Marketplace; the car showroom is Phone, Luxury.
 - 25 Dec 2026, owner (D121, D122): the company Today page no longer repeats prices, supplies, the manager or a More line; each opens from Manage. Replaced by CompanyToday.swift and the tiles of CompanyManageTiles.swift.
 >>
-=======
 - `test testAnOpenDecisionIsTheNextStepAndOpensTheInbox`: owner, 25 Dec 2026 (player walk fault 14: a choice opened from the day report must not land in the Inbox). Now testAnOpenDecisionIsTheNextStepAndIsDecidedFromTheReport.
 - Home rows of docs/qa/ONE_WAY_IN.md (owner, 25 Dec 2026, D122 and D123). Nothing lost: the More circle and the brush are gone (My look opens from the Profile, Records from the Profile, feedback is the last line of Home); the gold amount left the Home header (24 Dec picture; gold stands in the Store); the goal and season rows left Home (a waiting reward is the badge on Goals; claiming is in Goals); "See all businesses" left (every company has a card); "All N companies" on the day report left (The whole day lists them, and its row says how many).
 - `native/App/Ledger/Features/Goals/GoalsPassStrip.swift`: same order. Step, next reward and number ready are on the Battle Pass tab.
@@ -434,4 +436,3 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testAReadyGoalCanBeClaimedOnHome`: D123, claimed in Goals.
 - `test testTheSeasonRowNamesTheKindOfReward`: D123, no season row on Home.
 - `test testTheHomeHeaderHoldsTheProfileGoldLookAndBell`: D123, the header holds the face and the bell. Covered by testEveryHomeFeatureHasOneWayIn.
->>>>>>> origin/claude/w-m-home
