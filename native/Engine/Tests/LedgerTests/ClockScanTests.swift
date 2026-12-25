@@ -13,7 +13,7 @@ final class ClockScanTests: XCTestCase {
         "Features/JointVentures/JointVentureMeetings.swift": ["closes(m)"],
         "Features/JointVentures/JointVenturePartners.swift": ["inv.expires"],
         "Features/Reports/DayReportNext.swift": ["bidding closes on"],
-        "Features/Admin/AdminSeasonSection.swift": ["days left change"],
+        "Features/Admin/AdminSeasonSection.swift": ["days left change", "the days left change"],
         "Features/AirStay/AirStayLettings.swift": ["30 real days"],
         "Features/Build/BuildingFloorPage.swift": ["real days"],
         "Features/Build/CityPlacePanel.swift": ["30 real days"],

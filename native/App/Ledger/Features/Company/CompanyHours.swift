@@ -30,7 +30,8 @@ enum CompanyHourWords {
     static func line(_ h: CustomerHours) -> String {
         var parts: [String] = []
         if let busiest = h.busiestHour { parts.append("Busiest at \(clock(busiest)).") }
-        if let away = h.turnedAway, away > 0 {
+        let away: Int = h.turnedAway ?? 0
+        if away > 0 {
             let who: String = away == 1 ? "1 customer was" : "\(away) customers were"
             parts.append(who + (h.theyWait ? " still waiting at closing." : " turned away."))
         } else if h.served == 0 && h.soldOut == 0 {
@@ -140,7 +141,7 @@ struct CompanyHoursCard: View {
     private var legend: some View {
         var words: String = "Line: " + CompanyHourWords.average(hours.daysAveraged) + "."
         if hours.staffTotal > 0 {
-            words += open.count <= Self.staffColumns ? " Bottom row: staff on shift." : " Up to \(hours.staffByHour.max() ?? 0) staff on shift at once."
+            words += " Bottom row: staff on shift."
         }
         return Text(words).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
     }

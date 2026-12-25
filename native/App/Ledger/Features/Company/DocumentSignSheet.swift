@@ -18,7 +18,8 @@ enum LicenceWords {
     }
 
     static func unlocks(_ l: LicenceLine) -> String {
-        "Unlocks " + l.unlocks.joined(separator: ", ")
+        let what: String = l.unlocks.joined(separator: ", ")
+        return l.together.isEmpty ? "Unlocks " + what : "Needed for " + what + ", with " + l.together.joined(separator: " and ")
     }
 
     static func need(_ l: LicenceLine) -> String { l.required ? "Required" : "Optional extra" }
