@@ -58,7 +58,9 @@ struct CityPlacePanel: View {
 
     var body: some View {
         Group {
-            if choose == nil, place.status == .mine, let own = store.engine?.buildingFloors(placeID: place.id) {
+            if choose == nil, place.status == .mine, store.engine?.homeKey(cityPlaceID: place.id) != nil {
+                home
+            } else if choose == nil, place.status == .mine, let own = store.engine?.buildingFloors(placeID: place.id) {
                 OwnBuildingCard(read: own, areaName: place.zoneName.isEmpty ? place.place.area.name() : place.zoneName,
                                 open: { store.push(.ownBuilding(place.id, .floors)) },
                                 details: { store.push(.cityPlace(countryCode: summary.read?.countryCode ?? "", cityID: summary.read?.cityID ?? "", placeID: place.id)) },
@@ -101,6 +103,21 @@ struct CityPlacePanel: View {
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("city-see")
             }
+        }
+    }
+
+    private var home: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            title
+            HomeEntry.mapCard(cityPlaceID: place.id)
+            if store.engine?.buildingFloors(placeID: place.id) != nil {
+                Button("Open the building") { store.push(.ownBuilding(place.id, .floors)) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("city-open-building")
+            }
+            Button("Place details", action: open)
+                .buttonStyle(BuildButtonStyle(kind: .outline))
+                .accessibilityIdentifier("city-see")
         }
     }
 
