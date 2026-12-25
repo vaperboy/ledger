@@ -210,6 +210,7 @@ struct GroupHome: View {
                          identifier: "group-results") { onPage(.results) }
             GroupLinkRow(icon: .handshake, title: "Partners", detail: "", look: look, identifier: "group-partners") { onPage(.partners) }
             GroupLinkRow(icon: .gift, title: "Giving back", detail: "", look: look, identifier: "group-giving") { onPage(.giving) }
+            GroupRunningCostCard(look: look)
         }
     }
 }

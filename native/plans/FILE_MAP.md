@@ -9,14 +9,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 63 (tabs 5, phone apps 11, systems 46, screens 1).
 - Features with no files: 0.
-- Files read: app 846, engine 946, tours 77, migrations 189, server functions 12, SQL tests 105.
-- Shared infrastructure files (design system, core, test kits; not a feature): 334.
-- Orphans (match no feature and no shared group): 30.
+- Files read: app 853, engine 946, tours 77, migrations 190, server functions 12, SQL tests 106.
+- Shared infrastructure files (design system, core, test kits; not a feature): 335.
+- Orphans (match no feature and no shared group): 34.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 41 | 0 | 6 | 3 |
-| Group | tab | 16 | 0 | 0 | 2 |
+| Map | tab | 43 | 0 | 6 | 3 |
+| Group | tab | 17 | 0 | 0 | 2 |
 | Home | tab | 43 | 0 | 2 | 26 |
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 46 | 0 | 5 | 7 |
@@ -65,7 +65,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 17 | 1 | 8 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 3 | 2 |
-| Friends, player groups | system | 22 | 12 | 9 | 3 |
+| Friends, player groups | system | 23 | 12 | 9 | 3 |
 | Selling a company | system | 2 | 1 | 4 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 1 | 2 | 0 |
@@ -83,14 +83,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CityDealing, CityLand, CityMapData, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPictures, CityPlacePanel, CityPlacePicker, CityRecordsSheet, CityStreetscape, CityTerrain, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingPicture, BuildingScreen, BuildingUseSheets, BuyLandScreen, CityDealing, CityLand, CityMapData, CityMapPainter, CityMapScene, CityMapSurface, CityMapView, CityPictures, CityPlacePanel, CityPlacePicker, CityRecordsSheet, CityStreetscape, CityTerrain, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, WhoBuildsScreen
 - Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims
 - Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_race, city_zones
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Group (tab)
 - Screens and app logic:
-  - `A:Features/Group/`: GroupAddMenu, GroupBlocks, GroupBoardroom, GroupBoards, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupHome, GroupName, GroupPeoplePage, GroupStructureTab, GroupTabs, GroupTreemap, GroupView
+  - `A:Features/Group/`: GroupAddMenu, GroupBlocks, GroupBoardroom, GroupBoards, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupHome, GroupName, GroupPeoplePage, GroupRunningCost, GroupStructureTab, GroupTabs, GroupTreemap, GroupView
 - Tours: FeatureToursTests, FeatureToursLayout
 
 ### Home (tab)
@@ -499,7 +499,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/Online/`: AssociationService, FriendPlayModel, FriendPlayService, MockAssociationService, OnlineSession+FriendPlay, SupabaseAssociations, SupabaseFriendPlay
   - `A:Features/Account/`: AppleGate, DeviceLeaseSheet, LinkRewardBanner, SignInButtons
-  - `A:Features/Friends/`: CompareCitiesView, FriendInviteSheet, FriendPlayViews, FriendsScreen, OnlineConfirm, OnlineKit, PeopleHeader, PlayerLookArt, PlayerProfileView
+  - `A:Features/Friends/`: CompareCitiesView, FriendInviteSheet, FriendPlayViews, FriendsScreen, OnlineConfirm, OnlineKit, PeopleHeader, PlayerLookArt, PlayerProfileView, SponsorPages
   - `A:Features/Online/`: OnlineScreenState, OnlineStates
 - Engine rules:
   - `E:OnlineLogic/`: AccountSyncState, AwayMapping, Backoff, ClockSkew, ConflictVoice, LaunchRules, LinkMachine, LiveCadence, OverlayLedger, RealtimeFrames, RequestKey, WriteQueue
@@ -627,7 +627,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Sound/`: MBSound, MBSoundCue
   - `A:Design/Surfaces/`: MBBackgroundDim, MBBankSurface, MBButtonGlass, MBCardGlass, MBCardSurface, MBChromeFrost, MBDockBackdrop, MBFeatureCard, MBGlass, MBGlassCard, MBGlassPanel, MBGlassTintTable, MBGoldDust, MBGround, MBHairline, MBLandSurfaces, MBLift, MBLiquidGlass, MBPaper, MBPictureBand, MBPopupCard, MBRays, MBTextScrim
   - `A:Design/Talk/`: TalkControls, TalkHeader, TalkModel, TalkReply, TalkScreen, TalkTray
-  - `A:Design/Tokens/`: CityMapTones, LookRGB, MBAccent, MBAppLook, MBArea, MBColor, MBDayPhase, MBGloss, MBLandTones, MBMetrics, MBPalettes, MBPeopleTones, MBPhonePalette, MBRarity, MBTabPalette
+  - `A:Design/Tokens/`: CityMapTones, LateGameTones, LookRGB, MBAccent, MBAppLook, MBArea, MBColor, MBDayPhase, MBGloss, MBLandTones, MBMetrics, MBPalettes, MBPeopleTones, MBPhonePalette, MBRarity, MBTabPalette
   - `A:Design/Type/`: CityMapType, MBFace, MBFont, MBFontFamily, MBMoneyFormat, MBText, MBTextRole, NameFit
   - `A:Features/Gallery/`: EventGallery, GalleryCatalog, GalleryControls, GalleryEmpire, GalleryEmpireBoard, GalleryEmpireNetwork, GalleryEmpireSale, GalleryPeople, GalleryPopups, GalleryScreen, GalleryStage10, GalleryStage8c, StatesGallery
 
@@ -649,15 +649,19 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Orphans
 
 
+**App (2)**
+- `A:Features/Luxury/`: MuseumPages
+- `A:Features/Rankings/`: HelpfulRanking
+
 **Engine (8)**
 - `E:LateGame/`: EventRules, GroupCostRule, LandmarkRules, LateState, LateTuning, NewPlayerRule, SponsorRules
 - `E:LateGame/Resources/`: late_game.json
 
-**Server migrations (18)**
-- `S:./`: 0207_city_zones_rules.sql, 0208_city_live.sql, 0300_together_base.sql, 0301_together_centres.sql, 0302_together_joint_building.sql, 0303_together_places.sql, 0305_together_gates.sql, 0306_together_funding.sql, 0307_together_owner_rounds.sql, 0308_together_backers.sql, 0310_late_game_rules.sql, 0311_helpful.sql, 0312_sponsorship.sql, 0313_landmarks.sql, 0314_hosted_events.sql, 0315_late_game_calls.sql, 0316_museum_visits.sql, 0360_late_game_pushes.sql
+**Server migrations (19)**
+- `S:./`: 0207_city_zones_rules.sql, 0208_city_live.sql, 0300_together_base.sql, 0301_together_centres.sql, 0302_together_joint_building.sql, 0303_together_places.sql, 0305_together_gates.sql, 0306_together_funding.sql, 0307_together_owner_rounds.sql, 0308_together_backers.sql, 0310_late_game_rules.sql, 0311_helpful.sql, 0312_sponsorship.sql, 0313_landmarks.sql, 0314_hosted_events.sql, 0315_late_game_calls.sql, 0316_museum_visits.sql, 0360_late_game_pushes.sql, 0361_late_game_app_reads.sql
 
-**Server SQL tests (4)**
-- `supabase/tests/./`: late_game.sql, late_game_pushes.sql, shared_land.sql, together.sql
+**Server SQL tests (5)**
+- `supabase/tests/./`: late_game.sql, late_game_app_reads.sql, late_game_pushes.sql, shared_land.sql, together.sql
 
 ## Duplicates and dead code
 

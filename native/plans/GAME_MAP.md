@@ -128,7 +128,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Ads (rewarded, one a week) | Home, Store gold | `A:Core/Ads` | ad_claims | 1 (off for Plus, Pro) |
 | World: elections, president | Admin app only | `A:Features/World` | elections, election_* | admin |
 
-Late game (stages in `docs/LATE_GAME_PLAN.md`): landmarks have one home, Map > Landmarks (`A:Features/Build/LandmarkPages.swift`, `LandmarkShelf.swift`, engine `E:Simulation/CityLandmarks.swift`), funded only through city funding. Sponsorship, hosted events, museum and Most helpful have their server calls and read models in `A:Core/Online/LateGameService.swift` and `LateGameActions.swift` (engine `E:Simulation/Museum.swift`); their pages wait for approved mockups. Phone alerts: `S:migrations/0360_late_game_pushes.sql`.
+Late game (stages in `docs/LATE_GAME_PLAN.md`, pages drawn in mockups m3). Landmarks: Map > Landmarks, or tap a site on the map (`A:Features/Build/LandmarkPages.swift`, `LandmarkShelf.swift`, `E:Simulation/CityLandmarks.swift`), funded only through city funding. Hosted events: Map > Events (`A:Features/Build/HostedEventPages.swift`). Sponsor: another player's profile (`A:Features/Friends/SponsorPages.swift`). Museum: Luxury > My vault > Your museum, or a player's profile (`A:Features/Luxury/MuseumPages.swift`, `E:Simulation/Museum.swift`). Most helpful: Rankings (`A:Features/Rankings/HelpfulRanking.swift`). Group running cost: Group page (`A:Features/Group/GroupRunningCost.swift`). New player head start: Map card (`A:Features/Build/NewPlayerHeadStart.swift`). Server calls `A:Core/Online/LateGameService.swift`, `LateGameActions.swift`; phone alerts `S:migrations/0360_late_game_pushes.sql`, reads `0361_late_game_app_reads.sql`.
 
 ## 4. Money rules
 
