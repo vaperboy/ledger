@@ -1,4 +1,5 @@
 import XCTest
+import Finance
 import GameCore
 import Businesses
 import Property
@@ -94,5 +95,79 @@ final class BuildingFloorTests: XCTestCase {
             BuildingFloorWeek.weekly(&s, data: d)
         }
         XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.floors, option.floors)
+    }
+
+    private func gap(_ e: GameEngine) -> Double { Ledger.gaps(e.state).first?.difference ?? 0 }
+
+    private func neighbours() throws -> (engine: GameEngine, place: String, other: String) {
+        var e = try BuildTestSupport.engine()
+        let city = BuildTestSupport.cityID(e)
+        let map = try XCTUnwrap(e.cityMap(cityID: city))
+        let free = map.free().filter { $0.place.kind == .shopBuilding && $0.place.floorM2 > 0 }
+        let pairs = free.flatMap { a in free.filter { b in a.place.area == b.place.area && a.place.block == b.place.block && b.place.lot == a.place.lot + 1 }.map { (a, $0) } }
+        let pair = try XCTUnwrap(pairs.first)
+        for place in [pair.0, pair.1] {
+            _ = try XCTUnwrap(e.adoptCityDeed(CityDeed(placeID: place.id, countryCode: map.countryCode, cityID: city, tenure: .own, price: place.price)))
+        }
+        return (e, pair.0.id, pair.1.id)
+    }
+
+    func testJoiningTwoPlacesChargesTheFeeOnceAndSeparatingGivesBothBack() throws {
+        var game = try neighbours()
+        let start = gap(game.engine)
+        let option = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)?.neighbours.first { $0.placeID == game.other })
+        let alone = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)).floorM2
+        XCTAssertGreaterThan(option.fee, 1)
+        game.engine.update { s, _, _ in Ledger.move(&s, Double(option.fee - 1) - s.cash, why: "Test cash") }
+        XCTAssertThrowsError(try game.engine.joinPlaces(placeID: game.place, with: game.other).get()) { XCTAssertEqual($0 as? FloorRefusal, .notEnoughCash) }
+        game.engine.update { s, _, _ in Ledger.move(&s, 1, why: "Test cash") }
+        try game.engine.joinPlaces(placeID: game.place, with: game.other).get()
+        XCTAssertEqual(game.engine.state.cash, 0, accuracy: 0.01)
+        XCTAssertThrowsError(try game.engine.joinPlaces(placeID: game.place, with: game.other).get())
+        XCTAssertEqual(game.engine.state.cash, 0, accuracy: 0.01)
+        XCTAssertGreaterThan(try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)).floorM2, alone)
+        try game.engine.separatePlaces(placeID: game.place).get()
+        XCTAssertNil(game.engine.buildingFloors(placeID: game.place)?.joined)
+        XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.floorM2, alone)
+        XCTAssertNotNil(game.engine.buildingFloors(placeID: game.other))
+        XCTAssertEqual(gap(game.engine), start, accuracy: 1)
+    }
+
+    func testWhoHoldsAFloorFollowsThePlayerTenantNoticeAndCompanyMoves() throws {
+        var game = try owned()
+        let top = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)?.units.last)
+        let unit = { (e: GameEngine) in e.buildingFloors(placeID: game.place)?.units.last }
+        XCTAssertThrowsError(try game.engine.giveFloorNotice(placeID: game.place, level: top.level).get())
+        try game.engine.setFloorTenant(placeID: game.place, level: top.level, playerRent: 500).get()
+        XCTAssertEqual(unit(game.engine)?.holder, .player(rent: 500))
+        XCTAssertEqual(unit(game.engine)?.monthlyIncome, 500)
+        XCTAssertThrowsError(try game.engine.clearFloor(placeID: game.place, level: top.level).get())
+        XCTAssertThrowsError(try game.engine.moveCompanyToFloor(placeID: game.place, level: top.level, companyID: game.company).get()) { XCTAssertEqual($0 as? FloorRefusal, .floorTaken) }
+        try game.engine.setFloorTenant(placeID: game.place, level: top.level, playerRent: nil).get()
+        XCTAssertNil(unit(game.engine)?.holder)
+        try game.engine.letFloorToTown(placeID: game.place, level: top.level, rent: Double(top.fairRent)).get()
+        try game.engine.giveFloorNotice(placeID: game.place, level: top.level).get()
+        XCTAssertEqual(unit(game.engine)?.noticeWeeks, FloorRules.noticeWeeks)
+        try game.engine.clearFloor(placeID: game.place, level: top.level).get()
+        let cash = game.engine.state.cash
+        XCTAssertThrowsError(try game.engine.moveCompanyToFloor(placeID: game.place, level: top.level, companyID: 999_999).get())
+        try game.engine.moveCompanyToFloor(placeID: game.place, level: top.level, companyID: game.company).get()
+        let rent = Double(Int(unit(game.engine)?.fairRent ?? 0) * FloorRules.companyPercent / 100)
+        XCTAssertEqual(unit(game.engine)?.holder, .company(id: game.company, rent: rent))
+        XCTAssertEqual(game.engine.state.cash, cash, accuracy: 0.01)
+    }
+
+    func testAServerRebuildAddsTheFloorsAndTakesTheMoneyOnce() throws {
+        var game = try owned()
+        let floors = try XCTUnwrap(game.engine.buildingFloors(placeID: game.place)).floors + 1
+        let cash = game.engine.state.cash
+        let start = gap(game.engine)
+        let note = OnlineSettlement(id: "rb1", amount: -1000, currency: "NOK", kind: "city_rebuilt", label: "Rebuilding finished",
+                                    meta: .object(["place": .string(game.place), "floors": .number(Double(floors))]))
+        _ = game.engine.bookOnlineSettlements([note])
+        _ = game.engine.bookOnlineSettlements([note])
+        XCTAssertEqual(game.engine.buildingFloors(placeID: game.place)?.floors, floors)
+        XCTAssertEqual(game.engine.state.cash, cash - 1000, accuracy: 0.01)
+        XCTAssertEqual(gap(game.engine), start, accuracy: 1)
     }
 }
