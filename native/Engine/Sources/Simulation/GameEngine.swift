@@ -235,7 +235,9 @@ public struct GameEngine: Sendable {
         if state.day < 6 {
             state.day += 1
         } else {
+            DayAccrual.apply(&state)
             closeReportPeriods()
+            DayAccrual.lift(&state)
             sweepLadder()
             openWeekReport()
             state.week += 1

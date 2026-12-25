@@ -20,6 +20,7 @@ struct OfferedItemsSection: View {
                 line(r, best: r.id == best).coachAnchor(.firstItemRow, enabled: r.id == firstOffered)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("offered-items")
     }

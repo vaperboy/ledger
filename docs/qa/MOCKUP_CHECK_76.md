@@ -26,3 +26,7 @@ Looked at side by side. Pictures: branch `claude/mac-shots`, `screens/batch44`.
 | Change style, Rebuild | city-life/own-buildings | every style drew the same one-floor house and a saved style was not used by the picture: fixed, needs a new picture |
 
 Not compared yet: every other page.
+
+First day, 27 pictures: opening-day price list, supplier days, team size on the contract, signature stamp, double profit on Results and the strip above the page during hints corrected in code; new pictures needed.
+Store front, looks, bank cards, offers, gold, plans, chances; Marketplace, one listing, AirStay, Rankings, Friends, My home, Company look, Missions: looked at, not compared line by line with the mockups.
+Battle Pass: every step said "No reward" before the season's start day; corrected in code and tested, new picture needed.

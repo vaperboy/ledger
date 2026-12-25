@@ -45,7 +45,8 @@ final class OneFloorHouseTests: XCTestCase {
 
     func testAStyleSavedInTheCityIsTheOneDrawn() {
         XCTAssertEqual(CityHomePictures.worn(listed: "tudor", built: "georgian", base: "victorian"), "tudor")
-        XCTAssertEqual(CityHomePictures.worn(listed: "victorian", built: "georgian", base: "victorian"), "georgian")
+        XCTAssertEqual(CityHomePictures.worn(listed: "victorian", built: "georgian", base: "victorian"), "victorian")
+        XCTAssertEqual(CityHomePictures.worn(listed: nil, built: "georgian", base: "victorian"), "georgian")
         XCTAssertEqual(CityHomePictures.worn(listed: nil, built: nil, base: "victorian"), "victorian")
     }
 

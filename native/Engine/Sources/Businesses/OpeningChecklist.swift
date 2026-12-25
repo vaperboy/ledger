@@ -131,6 +131,7 @@ public enum OpeningChecklist {
         s.companies[i].set(CompanyKey.flags, .object(flags))
         s.companies[i].status = .open
         s.companies[i].openedWeek = s.week
+        ItemHooks.opening(&s, companyID: co.id, data: data)
         s.note("\(s.companies[i].name) is open for business.", tone: "good", companyID: co.id)
         return .ok
     }

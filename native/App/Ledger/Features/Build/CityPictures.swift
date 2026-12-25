@@ -51,8 +51,8 @@ enum CityHomePictures {
     }
 
     static func worn(listed: String?, built: String?, base: String?) -> String? {
-        if let listed, !listed.isEmpty, listed != base { return listed }
-        return built ?? listed ?? base
+        if let listed, !listed.isEmpty { return listed }
+        return built ?? base
     }
 
     static func turn(style: String?, base: String?, country: String) -> Int {
