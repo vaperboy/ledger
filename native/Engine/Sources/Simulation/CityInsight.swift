@@ -13,7 +13,7 @@ public struct CityReason: Equatable, Sendable {
 }
 
 public enum CityLayer: String, CaseIterable, Identifiable, Sendable {
-    case customers, prices, noise, free
+    case customers, prices, traffic, noise, free
 
     public var id: String { rawValue }
 }

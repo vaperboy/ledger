@@ -149,7 +149,7 @@ public struct CityMapRead: Equatable, Sendable {
         guard let here = place(placeID)?.place else { return nil }
         let map = known ?? neighbourhood()
         let reach = CityTuning.bundled.rules.walkDistance * CityNeighbourhood.walkPerStep
-        let near = places.filter { map.walkable(placeID, $0.id) }
+        let near = walkable(from: placeID, in: map)
         let spot = map.plan.spots[placeID]
         return CityCustomerInputs(
             placeID: placeID,
@@ -165,6 +165,10 @@ public struct CityMapRead: Equatable, Sendable {
                 return max(0, max(spot.x - x, x - spot.x - size)) + max(0, max(spot.y - y, y - spot.y - size)) <= reach
             },
             hourlyPassing: here.hourlyProfile())
+    }
+
+    public func walkable(from placeID: String, in map: CityNeighbourhood) -> [CityPlaceRead] {
+        places.filter { map.walkable(placeID, $0.id) }
     }
 
     public func free(suiting trade: String? = nil) -> [CityPlaceRead] {

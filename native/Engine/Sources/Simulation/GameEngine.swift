@@ -310,6 +310,7 @@ public struct GameEngine: Sendable {
             UsedCarMarketBuying.run(&state, companyIndex: i, data: data)
             SupplierRestock.run(&state, companyIndex: i, data: data)
             CompanyWeek.run(&state, companyIndex: i, data: data, marketing: marketing)
+            state.chargeCityShopTax(companyIndex: i, before: booked, data: data)
             DayAccrual.noteWeek(&state, companyIndex: i, before: booked)
             VentureBackerPayoutWeek.settle(&state, companyIndex: i, data: data)
             state.supplierUpdateStanding(companyIndex: i, data: data)

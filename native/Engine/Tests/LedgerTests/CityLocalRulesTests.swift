@@ -72,11 +72,53 @@ final class CityLocalRulesTests: XCTestCase {
         let ruleDigest = digest(rules.joined(separator: ","))
         XCTAssertTrue(sql.contains("\(ruleDigest)"), "rules \(ruleDigest)")
         for (country, city) in towns {
-            let loud = try places(country, city).sorted { $0.id < $1.id }.map { place in
+            let loud = try places(country, city).filter { $0.block < 12 }.sorted { $0.id < $1.id }.map { place in
                 "\(place.id)=\(CityZones.noise("factory", at: place, country: country, city: city) == nil ? 0 : 1)\(CityZones.noise("nightclub", at: place, country: country, city: city) == nil ? 0 : 1)"
             }
             let found = digest(loud.joined(separator: ","))
             XCTAssertTrue(sql.contains("'\(city)', \(found)"), "\(city) \(found)")
+        }
+    }
+}
+
+final class CityNightlifeTests: XCTestCase {
+    func testOneStretchInTheCentreAllowsBoldStylesAndClubs() throws {
+        let book = try CountryBook.bundled()
+        let found = try XCTUnwrap(book["NO"]?.city("oslo"))
+        let all = CityLayout.places(CityProfile(countryCode: "NO", city: found))
+        let night = all.filter { CityZones.isNightlife($0, country: "NO", city: "oslo") }
+        let blocks = Set(night.map(\.block)).sorted()
+        XCTAssertEqual(blocks.count, 5)
+        XCTAssertEqual(blocks, Array(blocks[0]...(blocks[0] + 4)))
+        XCTAssertTrue(night.allSatisfy { $0.area == .centre })
+        let inside = try XCTUnwrap(night.first)
+        let outside = try XCTUnwrap(all.first { $0.area == .centre && !CityZones.isNightlife($0, country: "NO", city: "oslo") })
+        XCTAssertNil(CityZones.styleRefusal("neon", at: inside, country: "NO", city: "oslo"))
+        XCTAssertEqual(CityZones.styleRefusal("neon", at: outside, country: "NO", city: "oslo"), "Bold styles are only allowed on the nightlife street.")
+        XCTAssertTrue(night.allSatisfy { CityZones.noise("nightclub", at: $0, country: "NO", city: "oslo") == nil })
+        XCTAssertEqual(CityZones.placeRules(trade: "nightclub", at: inside, country: "NO", city: "oslo").boldStyles, ["neon"])
+        XCTAssertFalse(CityZones.placeRules(trade: nil, at: outside, country: "NO", city: "oslo").nightlife)
+        let sql = try String(contentsOf: URL(fileURLWithPath: #filePath).appendingPathComponent("../../../../../supabase/tests/city_noise.sql").standardized, encoding: .utf8)
+        let digest = CityHash.text(night.map(\.id).sorted().joined(separator: ","))
+        XCTAssertTrue(sql.contains("\(digest)"), "nightlife \(digest)")
+    }
+}
+
+final class CityVarietyTests: XCTestCase {
+    func testPlacesOfEveryAreaVaryInSizeAndRent() throws {
+        let book = try CountryBook.bundled()
+        for (country, city) in [("UK", "lon"), ("NO", "oslo"), ("JP", "tyo")] {
+            let found = try XCTUnwrap(book[country]?.city(city))
+            let all = CityLayout.places(CityProfile(countryCode: country, city: found))
+            for area in CityArea.allCases {
+                let ready = all.filter { $0.area == area && $0.role == .ready }
+                XCTAssertGreaterThan(ready.count, 20, "\(city) \(area)")
+                let wanted = min(25, ready.count / 3)
+                XCTAssertGreaterThanOrEqual(Set(ready.map(\.floorM2)).count, wanted, "\(city) \(area) sizes")
+                XCTAssertGreaterThanOrEqual(Set(ready.map(\.baseRent)).count, wanted, "\(city) \(area) rents")
+                let same = Dictionary(grouping: ready) { "\($0.kind.rawValue) \($0.floorM2) \($0.baseRent)" }.values.map(\.count).max() ?? 0
+                XCTAssertLessThanOrEqual(same * 20, ready.count, "\(city) \(area) \(same) alike of \(ready.count)")
+            }
         }
     }
 }

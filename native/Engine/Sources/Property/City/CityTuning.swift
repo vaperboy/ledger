@@ -7,6 +7,8 @@ public struct CityTuning: Codable, Equatable, Sendable {
         public var quietCategories: [String]
         public var woodenStyles: [String]
         public var calmColours: [String]
+        public var boldStyles: [String]
+        public var nightBlocks: Int
     }
 
     public struct Rules: Codable, Equatable, Sendable {

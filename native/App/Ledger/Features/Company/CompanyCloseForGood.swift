@@ -47,10 +47,11 @@ struct CompanyCloseForGoodPage: View {
     @Environment(\.dismiss) private var dismiss
     var companyID: Int
     @State private var ask: CloseAsk?
+    @State private var keepMachines = false
 
     var body: some View {
         MBTaskPage(title: "Close for good", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
-            if let e = store.engine, let co = e.state.company(companyID), let terms = e.windUpTerms(companyID: companyID) {
+            if let e = store.engine, let co = e.state.company(companyID), let terms = e.windUpTerms(companyID: companyID, keepingMachines: keepMachines) {
                 content(e, co, terms)
             }
         }
@@ -95,6 +96,10 @@ struct CompanyCloseForGoodPage: View {
                 })
             }
             .accessibilityIdentifier("close-receipt")
+            if e.hasKeepableMachines(companyID: co.id) {
+                MBChoiceRow(title: "Sell the machines myself as bargains", subtitle: "They leave the closing sum", selected: keepMachines) { keepMachines.toggle() }
+                    .accessibilityIdentifier("close-keep-machines")
+            }
         }
         .mbSheetFooter {
             HStack(spacing: MB.Space.m) {
@@ -122,7 +127,7 @@ struct CompanyCloseForGoodPage: View {
     }
 
     private func commit(_ a: CloseAsk) -> Bool {
-        guard store.act({ $0.windUpCompany(companyID: a.companyID) }) == true else { return false }
+        guard store.act({ $0.windUpCompany(companyID: a.companyID, keepingMachines: keepMachines) }) == true else { return false }
         if a.alone { store.act { $0.recordPushedThrough(companyID: a.companyID) } }
         return true
     }
@@ -137,6 +142,7 @@ struct CompanyCloseForGoodPage: View {
             try? await Task.sleep(for: .milliseconds(80))
             store.show("\(a.name) is closed down, its things sold and its debts paid." + (a.alone ? " The other owners did not want this." : ""), tone: "n")
             dismiss()
+            if keepMachines { store.push(.cityLife(.closingSale)) }
         }
     }
 }

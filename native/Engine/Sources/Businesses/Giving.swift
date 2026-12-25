@@ -74,6 +74,7 @@ public enum Giving {
         if !fromFoundation {
             if s.cash < c { return .notEnoughCash }
             Payments.playerPays(&s, c, label: "\(g.name) (\(nm))")
+            noteGiven(&s, c)
         }
         var st = state(s)
         var rep = st["rep"]; rep[k] = .number(min(100, rep[k].double + g.standing)); st["rep"] = rep
@@ -114,6 +115,21 @@ public enum Giving {
         return .ok
     }
 
+    public static let grantShare = 0.04
+    static let hireEasePerStanding = 0.0007
+    static let hireEaseMost = 0.06
+    public static func hireEase(countryCode: String, cityID: String, _ s: GameState) -> Double {
+        min(hireEaseMost, max(0, standing(s, countryCode: countryCode, cityID: cityID)) * hireEasePerStanding)
+    }
+
+    public static func given(_ s: GameState) -> Double { state(s)["given"].double + (foundation(s)?.given ?? 0) }
+
+    static func noteGiven(_ s: inout GameState, _ amount: Double) {
+        var st = state(s)
+        st["given"] = .number(st["given"].double + amount)
+        s.rest[StateKey.giving] = st
+    }
+
     public static func demandFactor(_ co: Company, _ s: GameState) -> Double {
         let v = state(s)["rep"][key(co.countryCode, co.cityID)].double
         return v > 0 ? 1 + min(0.06, v * 0.0008) : 1
@@ -135,6 +151,7 @@ public enum Giving {
             Payments.playerPays(&s, c, label: "\(g.name) (\(nm))")
             rep[y["key"].string] = .number(min(100, rep[y["key"].string].double + g.standing * 0.6))
             Ambitions.addLegacy(&s, points: jsRound(g.legacy * 0.6), text: markText(g.id, city: nm, s) + ", another year", path: "give")
+            st["given"] = .number(st["given"].double + c)
             var n = y; n["next"] = .number(Double(s.week + 52)); keep.append(n)
         }
         st["yearly"] = .array(keep); st["marks"] = .array(marks)
@@ -143,7 +160,7 @@ public enum Giving {
         s.rest[StateKey.giving] = st
         if !st["found"].isNull, Double(s.week) >= st["found"]["next"].double {
             var f = st["found"]
-            let grant = f["cap"].double * 0.04
+            let grant = f["cap"].double * grantShare
             let cs = places(s, data)
             let cur = Currency(country: data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values))
             let mil = cur.scaledPrice(1e6)

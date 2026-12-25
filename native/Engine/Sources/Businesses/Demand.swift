@@ -37,6 +37,11 @@ public enum DemandModel {
         let footfall = co.value(CompanyKey.cityFootfall)
         if !footfall.isNull { apply("place on the map", footfall.double) }
         else if let loc = prem.location, loc != 0, Competition.isFootTraffic(prem.kind ?? "") { D *= loc }
+        if Competition.isFootTraffic(prem.kind ?? "") {
+            let road = TrafficRules.traffic(w.state, companyID: co.id)
+            let slowed = TrafficRules.customerFactor(level: road.level, driveShare: road.driveShare)
+            if slowed != 1 { apply("jammed road", slowed) }
+        }
         parts.append(("price", pe))
         let places = Stores.demandFactors(co, bd, w)
         let spread = places.home + places.stores.reduce(0, +)

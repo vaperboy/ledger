@@ -103,6 +103,8 @@ extension GameState {
         let carriedImport = listing.seller == MarketFiller.owner && listing.good.flatMap({ GoodsMarket.priceClass(of: $0) }) != nil
         let speed = DeliveryRules.speed(self, sellerID: listing.seller.computerID)
         var price = CentRounding.cents(unitPrice + DeliveryRules.feePerUnit(listing.good ?? GoodID(rawValue: ""), price: unitPrice, speed: speed, imported: carriedImport))
+        let road = TrafficRules.deliveryLevel(self, companyID: companyID, sellerID: listing.seller.computerID)
+        price = CentRounding.cents(price * TrafficRules.costFactor(level: road, night: TrafficRules.nightDelivery(self, companyID: companyID)))
         if let base = marketBasePrice(of: listing, catalog: catalog) {
             let band = PriceBand.range(reference: world.market.bandReference(for: listing, basePrice: base))
             price = min(max(price, CentRounding.cents((band.lowerBound * 100).rounded(.up) / 100)), CentRounding.cents((band.upperBound * 100).rounded(.down) / 100))
@@ -119,6 +121,7 @@ extension GameState {
         for k in world.deliveries.indices where k >= deliveriesBefore {
             if atOnce || !carriedImport { world.deliveries[k].arrivesOnDay = marketToday }
             if !atOnce && speed != .normal { world.deliveries[k].arrivesOnDay = marketToday + DeliveryRules.days(speed, imported: carriedImport) }
+            if !atOnce { world.deliveries[k].arrivesOnDay += TrafficRules.extraDays(world.deliveries[k].arrivesOnDay - marketToday, level: road) }
             world.deliveries[k].forBusiness = companyID
         }
         arriveMarketDeliveries(world: &world)

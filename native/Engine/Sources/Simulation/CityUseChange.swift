@@ -59,6 +59,10 @@ extension GameState {
 public extension GameEngine {
     func cityUseWork(placeID: String) -> CityUseWork? { state.cityRecord(placeID: placeID).flatMap { state.cityUseWork(of: $0) } }
 
+    func cityPlaceID(ofCompany id: Int) -> String? {
+        state.cityRecords().first { $0.usedBy == id }?.detail[BuildingDetail.cityPlace]?.string
+    }
+
     func cityUseKind(placeID: String) -> BuildingKind? { state.cityRecord(placeID: placeID).flatMap { state.currentCityKind(of: $0) } }
 
     func cityUseBlock(placeID: String) -> String? {
