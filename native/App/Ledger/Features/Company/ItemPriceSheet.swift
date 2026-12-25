@@ -6,7 +6,8 @@ import Simulation
 
 func itemAmount(_ v: Double, _ cur: Currency) -> String {
     let sym: String = cur.country.currencySymbol
-    let shown: String = NumberStyle.home.number(abs(v) / cur.rate, decimals: 2)
+    let size: Double = abs(v) / cur.rate
+    let shown: String = NumberStyle.home.number(size, decimals: size >= 10 ? 0 : 2)
     if shown == "0.00" && v != 0 { return "<" + MBMoneyFormat.placed("0.01", symbol: sym) }
     return MBMoneyFormat.placed(shown, symbol: sym)
 }
@@ -113,7 +114,7 @@ struct ItemPriceSheet: View {
         let gap: Double = draft - market
         var line: String = abs(gap) < max(market * 0.005, 0.005 * cur.rate) ? "The same as the others."
             : "\(itemAmount(abs(gap), cur)) \(gap < 0 ? "less" : "more") than the others."
-        if !pg.item.priceSetter.isOwner && !changedDraft(from: pg.item.price, cur: cur) { line += " " + setterWords(pg.item.priceSetter) }
+        if !pg.item.priceSetter.isOwner && !changedDraft(from: pg.item.price, cur: cur) { line += " " + Self.setterWords(pg.item.priceSetter) }
         return HStack(alignment: .top, spacing: MB.Space.m) {
             if let co = store.engine?.state.company(companyID) {
                 ProductPicture(keys: ProductArt.keys(co, name: pg.item.name), name: pg.item.name, size: 72)
@@ -133,8 +134,12 @@ struct ItemPriceSheet: View {
         }
     }
 
-    private func setterWords(_ setter: SalesItems.PriceSetter) -> String {
-        setter == .advisor ? "Your market advisor does not move prices." : "\(setter.label) set it."
+    static func setterWords(_ setter: SalesItems.PriceSetter) -> String {
+        switch setter {
+        case .owner: return "You set it."
+        case .advisor: return "Your market advisor does not move prices."
+        case .manager(let name): return (name.split(separator: " ").first.map(String.init) ?? name) + " set it."
+        }
     }
 
     private func changedDraft(from current: Double, cur: Currency) -> Bool {
@@ -191,8 +196,7 @@ struct ItemPriceSheet: View {
             people(pg, curve, units, cur)
             facts(pg, curve, units, cur)
         } else if curve != nil {
-            managerRow("Market price", itemAmount(pg.item.marketPrice, cur))
-            managerRow("Cost each", itemAmount(pg.unitCost, cur))
+            managerRow("Average here", itemAmount(pg.item.marketPrice, cur))
         } else {
             MBSkeletonCard(kind: .wide)
         }

@@ -93,6 +93,40 @@ On claude/w-p-staff-facts (not on main, engine tests run on Linux, app not compi
 - 52. One back control on that page.
 - 53. Indented "Profile" link gone.
 
+## 25 Dec: ways back, second round
+On claude/w-o-nav2 (app not compiled, tests not run on a Mac, in no build).
+- Item 1, tab tapped again on Map: every Map local page closes (head start, landmarks, garage, renovation, road). Test NavSecondRoundTests.
+- Item 2, company switcher: the new company page keeps the old page's in-company steps, so Back from Team or Sales goes to Manage. Test NavSecondRoundTests.
+- Item 3, VoiceOver escape: first the page's own step, then the shown page (path or local), then the path, then the previous tab. Test NavSecondRoundTests. Which handler VoiceOver reaches is not run.
+- Item 4, Production plan button: the building opens above the plan (Back returns to the plan) and the button says what it does again. Tests NavSecondRoundTests, NavigationMapBackTests (its old label assertion now checks the path).
+- Item 4, same shape on the plan's other buttons (factory, plot, project): the page behind the plan is no longer cut back to. Test NavSecondRoundTests.
+- Item 5, sign-in: the gate over the start menu is gone while the menu is up; over the game it has a close back to the menu. Playing still needs the sign-in (New game asks for it first). Tests LaunchRulesTests (run on Linux, pass), NavSecondRoundTests.
+- Item 6, Build a home from 'all homes': that list and the homes opened from it are pages of the tab; designs stay under Find land. Test NavSecondRoundTests.
+- Item 7, Homes for sale with Marketplace locked: 'Build a home' there already opens the designs as a page (first round's openHomesPage), now also never closes them; a bought listing closes before the house is pushed. Test NavSecondRoundTests.
+- Item 8, See all packs: the building look page, company rename and username change show Gold packs from their own page, so Back returns to the item. Test NavSecondRoundTests.
+- Same shapes found elsewhere and fixed: swipe in Off the books, a company section link from a page over the company, the franchise start form under its contract, a signed rental. List and what was left: docs/qa/WAY_BACK_CODE.md.
+
+## 25 Dec: game-rule faults from the owner's screenshots
+- IMG_3893, 'Running costs' opened to the company name and the same number: fixed in the engine on claude/w-r-day-report-lines (not on main, app not compiled, in no build). Every money line opens to named items; a loss says why in one sentence. Tests DayReportExplainsTests.
+- IMG_3893, one-off payments made 'Running costs' and rent bigger: fixed on the same branch. Costs are split by the weekly run's own items; one-offs paid during the day have their own line, and the weekly true-up is 'Last week's final count'.
+- IMG_3893, 'Cash after' could not be reconciled: fixed on the same branch. 'Cash changed today' is shown and opens to what moved.
+On claude/w-r-services-suppliers (engine tests run, app not compiled, in no build). Choices: docs/qa/RULE_CHOICES.md.
+1. Three suppliers all called "Government imports": every trader now has its own company name, place and character; only the port importer is the government.
+2. Hours shown as coming from a harbour 1207 km away: hours have no place and no distance.
+3. "Closest" offered for hours: not offered.
+4. You could not tell which supplier you have: the row and the contract sentence carry the trader's name.
+5. "Only imports right now" while Norwegian sellers were listed: imported means the port importer, local means everyone else.
+6. "2 a week" against "per 10 pcs": small orders are priced per piece, and the contract says what a week costs.
+7. The big header figure: says "Average price now"; the market change is its own line.
+8. No distance for the harbour in your own town: same-town sellers always have a distance.
+9. Empty chart area: no chart until there are two weeks to draw.
+10. "Last 7 days" over a weekly line: the line says it shows the last weeks.
+11. Accounting, legal and marketing hours "running out": hours are bought as they are used, never stocked; one "Outside help" row opens Suppliers. Hours held in old saves are paid back once.
+12. "Service, 0,1 a day": "about 1 a week".
+13. "Sign in" shown to a signed-in player: says sign in only when signed out; renting is hidden while the server lacks it. The server migrations still have to be applied at go-live.
+14. Warehouse promised cheaper accounting hours: only goods count.
+15. Warehouse total too high: service hours are no longer in it.
+16. Decimals on monthly totals: whole money.
 ## Builds on TestFlight (contents checked)
 - 25 Dec 2026, 12:06 UTC: the live server holds the migrations of build 76's commit (next-build 9f51607cf): 291 files, the highest is 0516_city_surveys. Applied by run 51779261043 on claude/w-go-live-76 after the server tests, a proven backup (kept 90 days) and a trial on the live data that was rolled back; six functions deployed (send-push, admob-ssv, store-purchase, store-notify, apple-revoke, attest); the invite function was left as it is because its page is not online. No file after 0516 is applied to the live server. Every later migration is numbered above 0516: on next-build 0485_place_looks, 0495_museum_likes and 0502_warehouse_floor_area are now 0517, 0518 and 0519, 0497_company_first_seen is 0569, and 0516 carries its live name again (it had been renamed 0516_city_raw_goods_land, same content). Rows that say 0485, 0495, 0497 or 0502 mean these files. The server workflow on next-build now tries the new migrations on the live database inside a rolled-back transaction before it applies them (taken from claude/w-go-live-76).
 - 25 Dec 2026, owner (D111, every paid product reviewed in five stages), built on claude/w-v-plans and joined into next-build (app not compiled, in no build; migrations 0566 to 0568, numbered 0560 to 0562 on the branch, not applied to the live server; the products are not changed in App Store Connect): Plus 4.99 a month or 39.99 a year with 60 gold a month; Pro once is Plus for life with 500 gold; Pro yearly is no longer sold; the Founder's Edition gives Plus for life, 2,500 gold and the Founders wall; a 0.99 starter pack is the first offer; a 99.99 gold pack; the first purchase of each pack size is doubled; seasons last 90 days from 1 Jan 2027; the three Stats charts are free; plan holders double once a real week without an ad; bought money does not count in the friends' race; 2 gold per ad for supporters; 300 premium gold a season; the owner can change the season start in Admin. Still open: no screen lets a player wear the Plus or gilded profile icon. The 13 products and the owner's App Store Connect steps: docs/appstore/purchases.md and docs/appstore/checklist.md.
@@ -1198,3 +1232,37 @@ Branch claude/w-o-phone-apps (parse check, guards and the board server test; app
 - 274: the Hall of Fame line names your title and what gets you in.
 - 276: a top tab leaves the Helpers board.
 - 25 Dec 2026, on claude/w-a-backdrops2 (app not compiled, in no build): the 14 screen backgrounds that were stretched from small pictures have tall pictures of their own, used full screen and, top part, in small previews; veil, button tints and picture readings recomputed. Contrast of backdrops and buttons passes in tools/ci/background-contrast.py. Test: PictureLoadTests.testEveryScreenBackgroundHasATallPictureOfItsOwn. Still wide only: Velvet strongroom and Aurora sky.
+
+## 25 Dec: the owner's screenshots of build 75, package company-pages
+On claude/w-o-company-pages (not on main, app not compiled, in no build). App tests: CompanyPagesBuild75Tests. Engine tests: SalesItemsTests.
+- 93: the signing page is gone; the papers are one "Papers" row on the setup list and one tap applies for all of them.
+- 94: licence rows apply straight from their price button, as in the approved picture.
+- 95: the chip says "Get" or the fee; "Fill in" and "Sign and send" are gone.
+- 96: "Answer expected" and "The authority" lines gone with the page.
+- 97: police certificate note rewritten for children and people in care.
+- 98: the sign popup circle uses the backdrop palette's well.
+- 99: no empty full-height signing page.
+- 100: the sign popup's two facts are one row stack with hairlines.
+- 158: the price page always shows the price, the people, the slider and the figures, also when a manager sets the price.
+- 159: the picture of what is sold is large at the top.
+- 160: "Use this price" shows only for a changed price (or in the set-price tutorial step).
+- 162: "Cost each" replaced by what is kept or lost on each sale after staff and rent.
+- 163: "Why it loses money" also shows when staff and rent make the loss, naming the biggest cost.
+- 164: one price; the breakdown link is "Where the money goes".
+- 165: picture, price, people, slider and figures fill the page.
+- 166: two quiet links in one row; chart, promotion and Stop selling sit under More.
+- 167: "Your manager ... sets this price. Move it to set it yourself." and no Change button.
+- 168: real service names for the service trades; default items in old saves are renamed.
+- 169: Back and swipe from Team or Sales return to Manage when nothing else opened them.
+- 170: the bar names the page (Team, Sales, Customers); the Team/Sales switch is gone.
+- 171: no empty chart before two weeks of history.
+- 172: the chart is labelled as weekly history.
+- 173: plain words for how known the name is; best seller only with two or more on sale.
+- 174: bought-in hours never "run out"; goods read "Name: 6 days left".
+- 175: bought-in hours are not in the Supplies list.
+- 176: tutoring items are one-to-one lesson, group class and exam course, with their pictures.
+- 177: "about 1 a week" under one a day; the word "Service" is dropped from the row.
+- 178: the company bar has back and the brush; Settings and Switch company are tiles in Manage.
+- 179: Team and Sales sit on the plain company ground.
+- 180: the add button uses the same slot and colour as the other rows.
+- From design-shared: a day offer's buttons are "Pay <cost>" and "No thanks". From phone-apps: "Shop / retail unit" is now "Shop".

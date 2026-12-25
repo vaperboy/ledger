@@ -41,9 +41,7 @@ struct SalesSummary: ScreenSummary {
         let history: SalesHistoryRead = e.salesHistory(companyID: companyID)
         let best: SalesItem? = sales.max { (a: SalesItem, b: SalesItem) -> Bool in a.recentRevenue < b.recentRevenue }
         let noCap: Bool = e.operationsFigures(companyID: companyID)?.weeks.last.map { $0.capacity <= 0 && $0.demand > 0 } ?? false
-        let brand: String = "Brand " + BrandWords.label(score: e.brandValue(companyID: companyID)).lowercased()
-        let bestWeek: Double = best?.recentRevenue ?? 0
-        let caption: String = noCap ? "No one could be served" : (bestWeek > 0 ? brand + " \u{00B7} best seller " + (best?.name ?? "") : brand)
+        let brand: String = BrandWords.plain(score: e.brandValue(companyID: companyID))
         let spend: Double = co.value("mkt").object.values.reduce(0) { $0 + $1["b"].double }
         let choices: [SalesItemChoice] = e.salesItemChoices(companyID: companyID)
         let stock: [String: StockOutlookRow] = Dictionary(e.stockOutlook(companyID: companyID, supplies: false).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -66,6 +64,8 @@ struct SalesSummary: ScreenSummary {
             offeredRows.first { (r: ItemRowSummary) -> Bool in r.id == c.id }
                 ?? ItemRowSummary(id: c.id, name: c.name, isService: c.isService, artKeys: ProductArt.keys(co, name: c.name), subtitle: c.reason ?? "Not on sale", price: 0, note: "", tone: .neutral, isOffered: false)
         }
+        let onSale: Int = rows.filter { (i: ItemRowSummary) -> Bool in i.isOffered }.count
+        let caption: String = noCap ? "No one could be served" : Self.caption(brand: brand, bestSeller: (best?.recentRevenue ?? 0) > 0 ? best?.name : nil, onSale: onSale)
         return SalesSummary(week: e.lastSevenDays(co).sales, revenue: history.points, caption: caption, marketing: spend,
                             supportsAddons: DealerAddons.supports(co),
                             service: !rows.isEmpty && rows.allSatisfy { (i: ItemRowSummary) -> Bool in i.isService },
@@ -73,6 +73,26 @@ struct SalesSummary: ScreenSummary {
                             supplies: e.levelOpen(.suppliers) ? e.stockOutlook(companyID: companyID, supplies: true).filter { $0.kind == .supply } : [],
                             revenueNote: history.note,
                             outsideHelp: e.levelOpen(.suppliers) && e.buysOutsideHelp(companyID: companyID))
+    }
+
+    static func firstToRunOut(rows: [ItemRowSummary], supplies: [StockOutlookRow]) -> String? {
+        let items: [(String, Double)] = rows.compactMap { (r: ItemRowSummary) -> (String, Double)? in
+            r.isOffered ? r.daysLeft.map { (r.name, $0) } : nil
+        }
+        let goods: [(String, Double)] = supplies.compactMap { (g: StockOutlookRow) -> (String, Double)? in g.daysLeft.map { (g.name, $0) } }
+        guard let first = (items + goods).min(by: { $0.1 < $1.1 }), first.1 < 4 else { return nil }
+        return first.0 + ": " + daysWords(first.1).lowercased()
+    }
+
+    static func daysWords(_ d: Double) -> String {
+        if d < 1 { return "Under a day left" }
+        if d >= 99 { return "99+ days left" }
+        return Figures.counted(Int(saturating: d.rounded(.down)), "day", "days") + " left"
+    }
+
+    static func caption(brand: String, bestSeller: String?, onSale: Int) -> String {
+        guard let bestSeller, onSale >= 2 else { return brand }
+        return brand + " \u{00B7} best seller " + bestSeller
     }
 }
 
