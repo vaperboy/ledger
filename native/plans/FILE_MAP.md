@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 72 (tabs 6, phone apps 11, systems 52, screens 3).
 - Features with no files: 2.
-- Files read: app 897, engine 1008, tours 77, migrations 207, server functions 12, SQL tests 121.
+- Files read: app 898, engine 1008, tours 77, migrations 210, server functions 12, SQL tests 124.
 - Shared infrastructure files (design system, core, test kits; not a feature): 339.
-- Orphans (match no feature and no shared group): 0.
+- Orphans (match no feature and no shared group): 6.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -31,7 +31,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Inbox | phone app | 16 | 0 | 1 | 3 |
 | Profile | phone app | 19 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
-| Admin | phone app | 18 | 0 | 4 | 1 |
+| Admin | phone app | 19 | 0 | 4 | 1 |
 | Found a business, trades (72) | system | 18 | 272 | 9 | 9 |
 | Run a business (sales, prices, products, customers, marketing) | system | 83 | 280 | 4 | 9 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
@@ -245,7 +245,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: GameStore+Admin
   - `A:Core/Online/`: AdminService, MockAdmin, SupabaseAdmin
-  - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminOverviewSection, AdminOverviewSummary, AdminStoreSections, AdminUsageSection, AdminWorldSections
+  - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminOverviewSection, AdminOverviewSummary, AdminReportsSection, AdminStoreSections, AdminUsageSection, AdminWorldSections
 - Server migrations: 0013_accounts_admin_rules, 0015_admin_code_hash, 0044_admin_app, 0049_grant_notices
 - Server SQL tests: admin_app, admin_reset, feature_usage, store_admin
 - Tours: FeatureToursFeedback
@@ -741,7 +741,12 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-- None.
+
+**Server migrations (3)**
+- `S:./`: 0360_text_filter.sql, 0361_moderation.sql, 0362_game_name.sql
+
+**Server SQL tests (3)**
+- `supabase/tests/./`: game_name.sql, moderation.sql, text_filter.sql
 
 ## Duplicates and dead code
 

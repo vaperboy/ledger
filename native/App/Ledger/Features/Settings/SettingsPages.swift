@@ -121,6 +121,7 @@ struct SettingsAccountPage: View {
 
 struct SettingsPrivacyPage: View {
     @Environment(\.openURL) private var openURL
+    @State private var sharesUse: Bool = Analytics.shared.sharing
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xl) {
@@ -129,8 +130,13 @@ struct SettingsPrivacyPage: View {
                                 identifier: "settings-privacy", action: { openURL(LedgerLinks.privacy) })
                 SettingsLinkRow(icon: .document, tint: MBSettingsTint.spending, title: "Terms", detail: "The rules for playing.",
                                 identifier: "settings-terms", action: { openURL(LedgerLinks.terms) })
+                SettingsRow(icon: .info, tint: MBSettingsTint.privacy, title: "Share how you play", detail: "Which screens are used, to fix and improve the game.") {
+                    SettingsSwitch(isOn: $sharesUse, label: "Share how you play")
+                        .accessibilityIdentifier("settings-share-use")
+                }
             }
             DeleteAccountGroup()
         }
+        .onChange(of: sharesUse) { _, on in Analytics.shared.sharing = on }
     }
 }

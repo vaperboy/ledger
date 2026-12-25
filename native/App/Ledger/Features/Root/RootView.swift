@@ -304,7 +304,7 @@ struct SidebarShell: View {
                 }
                 .padding(MB.Space.s)
             }
-            .navigationTitle("Ledger")
+            .navigationTitle("Magnate")
             .background(MB.chromeTop)
         } detail: {
             ZStack {

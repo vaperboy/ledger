@@ -80,7 +80,7 @@ public enum ConflictVoice {
         case "not_enough_gold":
             return v("You need \(amount) more gold.")
         case "other_device":
-            return v("Ledger is open on another device. Use this one to continue.", retry: true)
+            return v("Magnate is open on another device. Use this one to continue.", retry: true)
         case "save_conflict":
             return v("Another device saved this game more recently.")
         case "rate_limited":
