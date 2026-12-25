@@ -78,12 +78,8 @@ final class CityMapScrollView: UIScrollView {
     let canvas = UIView()
     private let tiles = CityMapTiles()
     private let marker = CAShapeLayer()
-<<<<<<< HEAD
-    private let jobPins = CityJobPinLayer()
-||||||| d90b81cb0
-=======
     private let rim = CAShapeLayer()
->>>>>>> origin/claude/w-mapfix
+    private let jobPins = CityJobPinLayer()
     private(set) var scene: CityMapScene?
     private var selection: String?
     private var aimed = -1
@@ -167,22 +163,8 @@ final class CityMapScrollView: UIScrollView {
     }
 
     func settleMarker() {
-<<<<<<< HEAD
         jobPins.settle(zoom: zoomScale)
-        guard let scene, let selection else {
-            marker.path = nil
-            return
-        }
-        let points: [CGPoint] = scene.outline(selection)
-||||||| d90b81cb0
-        guard let scene, let selection else {
-            marker.path = nil
-            return
-        }
-        let points: [CGPoint] = scene.outline(selection)
-=======
         let points: [CGPoint] = scene.flatMap { made in selection.map { made.footprint($0) } } ?? []
->>>>>>> origin/claude/w-mapfix
         guard !points.isEmpty else {
             marker.path = nil
             rim.path = nil
