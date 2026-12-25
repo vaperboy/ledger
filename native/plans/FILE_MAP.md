@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 79 (tabs 6, phone apps 11, systems 59, screens 3).
 - Features with no files: 2.
-- Files read: app 983, engine 1027, tours 78, migrations 257, server functions 12, SQL tests 166.
+- Files read: app 982, engine 1027, tours 78, migrations 257, server functions 12, SQL tests 166.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
 - Orphans (match no feature and no shared group): 0.
 
@@ -18,7 +18,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Map | tab | 83 | 24 | 36 | 3 |
 | Map | tab | 83 | 24 | 36 | 3 |
 | Group | tab | 20 | 0 | 0 | 2 |
-| Home | tab | 44 | 0 | 2 | 27 |
+| Home | tab | 43 | 0 | 2 | 27 |
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 48 | 0 | 7 | 7 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
@@ -134,7 +134,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: DayCompute, DayMemory, FirstRunTutorial, GameStore+DayTurn, UnlockPrompt, UpdateBadges
   - `A:Features/Decisions/`: DecisionAnswerKit, DecisionCards, DecisionPanel, DecisionPopup
-  - `A:Features/Home/`: CoachTourHost, HomeAlive, HomeCards, HomeDebtCard, HomeDebtSummary, HomeFirstSteps, HomeOfferCard, HomeSummary, HomeToday, HomeTurn, HomeView, NextDayBar, TabHomeState, TutorialTours, WelcomeBack
+  - `A:Features/Home/`: CoachTourHost, HomeAlive, HomeCards, HomeDebtSummary, HomeFirstSteps, HomeOfferCard, HomeSummary, HomeToday, HomeTurn, HomeView, NextDayBar, TabHomeState, TutorialTours, WelcomeBack
   - `A:Features/NextDay/`: DayCover, NextDayCover, NextDayFilm
   - `A:Features/Reports/`: BusinessResultsSummary, BusinessResultsView, DayReportScreen, TaxViews
   - `A:Features/Root/`: CompanyRouteDestinations, CustomTabView, GameOverView, GamePopups, LaunchLine, LoadingBackdrop, PhoneStatusBar, RootView
@@ -838,6 +838,6 @@ Found by reading the code on `engine/player-company` (13 Dec 2026). Nothing is d
 - Average home price: `E:Simulation/HomeMarket.swift` `homeAverages` (home pages) and the server figure (`A:Features/Homes/HomeSalePage.swift`). Keep the server figure.
 - Average price component: `AveragePriceLine` in `A:Features/Marketplace/TradeKit.swift` and `A:Features/Marketplace/MarketStrip.swift`. Keep the strip.
 - Freight: `ShippingTariff` sets costs; `TransportCost.quote` in `E:Businesses/TransportCost.swift` is called only by tests.
-- Debt notice: `A:Features/Home/HomeDebtCard.swift` and `A:Features/Bank/BankDebtNotice.swift`. Share one view.
+- Debt notice: done 25 Dec 2026, one `DebtNotice` in `A:Features/Bank/BankDebtNotice.swift`, used by Home and Bank.
 - Funding client: `FundingService.fundingStart` is used; `SharedBuildService.ventureFund` has no caller. `funding_read` has two models (`FundingService`, `LateGameService`).
 - Weekly profit: before tax on Home, after tax in Stats. Label or pick one.

@@ -27,6 +27,6 @@ Found by reading the code on `engine/player-company` (13 Dec 2026). Nothing is d
 - Average home price: `E:Simulation/HomeMarket.swift` `homeAverages` (home pages) and the server figure (`A:Features/Homes/HomeSalePage.swift`). Keep the server figure.
 - Average price component: `AveragePriceLine` in `A:Features/Marketplace/TradeKit.swift` and `A:Features/Marketplace/MarketStrip.swift`. Keep the strip.
 - Freight: `ShippingTariff` sets costs; `TransportCost.quote` in `E:Businesses/TransportCost.swift` is called only by tests.
-- Debt notice: `A:Features/Home/HomeDebtCard.swift` and `A:Features/Bank/BankDebtNotice.swift`. Share one view.
+- Debt notice: done 25 Dec 2026, one `DebtNotice` in `A:Features/Bank/BankDebtNotice.swift`, used by Home and Bank.
 - Funding client: `FundingService.fundingStart` is used; `SharedBuildService.ventureFund` has no caller. `funding_read` has two models (`FundingService`, `LateGameService`).
 - Weekly profit: before tax on Home, after tax in Stats. Label or pick one.
