@@ -16,7 +16,7 @@ extension HomeSummary {
         return HomePart.allCases.filter { (part: HomePart) -> Bool in
             switch part {
             case .shortcuts, .offer: return true
-            case .businesses: return !companies.isEmpty || !starting
+            case .businesses: return !companies.isEmpty && !starting
             case .today: return (today.trade != nil || !today.lines.isEmpty) && !starting
             case .goal: return goal != nil && !starting
             case .season: return season != nil && !starting

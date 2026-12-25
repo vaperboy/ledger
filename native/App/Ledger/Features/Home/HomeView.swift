@@ -96,7 +96,9 @@ struct HomeScreen: View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             HomeDateLine(header: summary.header, color: .white)
             if let debt = summary.debt {
-                HomeDebtCard(summary: debt)
+                Text(debt.title).mbText(.momentTitle, color: .white).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(debt.because).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true)
             } else if summary.isReady {
                 HomeWeekHeadline(week: summary.week, look: pictureLook(look))
             }
@@ -105,10 +107,15 @@ struct HomeScreen: View {
         .mbPictureText()
         .padding(MB.Space.s)
         .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(LookTone.scrimColour.color.opacity(0.4)))
-        if let steps = summary.firstSteps {
-            if let goal = steps.goal { HomeFirstGoalCard(summary: steps, line: goal) }
-            if !steps.pastOpening && !steps.asksForFirstBusiness { HomeFirstStepsCard(summary: steps) }
-        }
+    }
+
+    private var firstDays: Bool {
+        guard summary.debt == nil else { return false }
+        return summary.firstSteps?.goal != nil || (summary.isReady && summary.companies.isEmpty)
+    }
+
+    private var firstFrame: some View {
+        HomeFirstSteps(summary: summary.firstSteps, company: summary.companies.first, look: PlayerLook.forBackground(id: backgroundID))
     }
 
     private func pictureLook(_ look: PlayerLook) -> PlayerLook {
@@ -120,8 +127,10 @@ struct HomeScreen: View {
 
     private func panel(_ look: PlayerLook) -> some View {
         VStack(spacing: MB.Space.m) {
+            if let debt = summary.debt { HomeDebtCard(summary: debt, look: look) }
+            if firstDays { firstFrame }
             ForEach(summary.parts) { (part: HomePart) in section(part, look) }
-            if let steps = summary.firstSteps, steps.pastOpening { HomeFirstStepsCard(summary: steps) }
+            if !firstDays, let steps = summary.firstSteps { HomeFirstSteps(summary: steps, company: summary.companies.first, look: look) }
         }
     }
 

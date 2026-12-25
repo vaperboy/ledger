@@ -142,9 +142,10 @@ struct HomeWeekSummary: Equatable, Sendable {
     var total: Double
     var currency: Currency
     var started: Bool
+    var note: String = ""
 
     static func == (a: HomeWeekSummary, b: HomeWeekSummary) -> Bool {
-        a.headline == b.headline && a.total == b.total && a.started == b.started
+        a.headline == b.headline && a.total == b.total && a.started == b.started && a.note == b.note
             && a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate
     }
 }
@@ -231,8 +232,16 @@ struct HomeSummary: Equatable, Sendable {
     private static func makeWeek(_ e: GameEngine, companies: [CompanyCardSummary]) -> HomeWeekSummary {
         let total: Double = e.playerLastSevenDays.estimatedProfit
         let named: [(name: String, profit: Double)] = companies.map { (c: CompanyCardSummary) -> (name: String, profit: Double) in (name: c.name, profit: c.weekProfit) }
-        return HomeWeekSummary(headline: HomeWords.weekHeadline(total: total, companies: named), total: total,
-                               currency: e.homeCurrency, started: !companies.isEmpty)
+        let currency: Currency = e.homeCurrency
+        let steps: HomeFirstStepsSummary? = HomeFirstStepsSummary.make(e)
+        if companies.isEmpty {
+            return HomeWeekSummary(headline: "You have no business yet", total: total, currency: currency, started: false,
+                                   note: "You have " + currency.amount(e.state.cash) + " in the bank to start one.")
+        }
+        if let goal = steps?.goal, goal.step == .setPrice || goal.step == .nextDay {
+            return HomeWeekSummary(headline: "Your first business is open", total: total, currency: currency, started: false)
+        }
+        return HomeWeekSummary(headline: HomeWords.weekHeadline(total: total, companies: named), total: total, currency: currency, started: true)
     }
 
     private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {

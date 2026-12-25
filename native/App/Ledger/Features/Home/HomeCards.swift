@@ -73,6 +73,9 @@ struct HomeWeekHeadline: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("home-headline")
+            if !week.note.isEmpty {
+                Text(week.note).mbText(.body, color: look.ink).fixedSize(horizontal: false, vertical: true)
+            }
             if week.started {
                 let layout: AnyLayout = type.isAccessibilitySize
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs))
@@ -399,9 +402,7 @@ struct HomeCompaniesSection: View, Equatable {
     }
 
     var body: some View {
-        if rows.isEmpty {
-            StartCompanyCard()
-        } else {
+        if !rows.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 header
                 ForEach(Array(rows.enumerated()), id: \.element.id) { (index: Int, c: CompanyCardSummary) in
@@ -448,19 +449,5 @@ struct HomeCompaniesSection: View, Equatable {
                 .accessibilityIdentifier("home-new-company")
             }
         }
-    }
-}
-
-struct StartCompanyCard: View {
-    @Environment(GameStore.self) private var store
-
-    var body: some View {
-        MBEmptyState(drawing: .emptyHome, title: "Pick a trade, see the full start-up cost, then decide.",
-                     actionTitle: "Start a business", action: { store.push(.newCompany) }, actionID: "home-start-business")
-            .frame(maxWidth: .infinity)
-            .padding(MB.Space.l)
-            .mbGlassPanel(radius: MB.Radius.card)
-            .coachAnchor(.startBusiness)
-            .accessibilityIdentifier("empty-home")
     }
 }
