@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Countries
 import Businesses
+import Finance
 import Simulation
 import OnlineLogic
 
@@ -721,7 +722,7 @@ struct MarketSellView: View {
             let summary = store.summary("trade.sell") { TradeSellSummary.make($0) }
             let items: [InventoryItem] = e.inventoryItems
             let pieces: [Luxury.Piece] = Luxury.pieces(e.state).filter { (p: Luxury.Piece) -> Bool in p.companyID == 0 && e.luxurySaleProblem(pieceID: p.id) == nil }
-            let nothing: Bool = (summary?.machines.isEmpty ?? true) && (summary?.properties.isEmpty ?? true) && (summary?.businesses.isEmpty ?? true) && items.isEmpty && pieces.isEmpty
+            let nothing: Bool = MachineLeases.leased(e.state).isEmpty && (summary?.machines.isEmpty ?? true) && (summary?.properties.isEmpty ?? true) && (summary?.businesses.isEmpty ?? true) && items.isEmpty && pieces.isEmpty
             MBScroll {
                 MarketHeadline(label: "You can sell", figure: sellWords(sellCount(summary, items, pieces)))
                     .accessibilityAddTraits(.isHeader)
@@ -732,6 +733,7 @@ struct MarketSellView: View {
                         .accessibilityIdentifier("empty-marketplace")
                 }
                 TradeMachinesSection(sell: { (ref: AssetRef) in onSell(.sell(.machine(ref))) })
+                TradeLeasedMachinesSection()
                 LookSellSection()
                 TradeSellPicker(includeMachines: false, choose: { (t: TradeSellTarget) in onSell(.sell(t)) })
                 if !items.isEmpty || !pieces.isEmpty { ownedPanel(e, items, pieces) }
