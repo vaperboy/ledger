@@ -190,6 +190,10 @@ struct TalkModel: Equatable {
             if messages[i].payTrack != m.payTrack { messages[i].payTrack = m.payTrack }
             if messages[i].offer != m.offer { messages[i].offer = m.offer }
         }
+        if let marked = next.messages.last(where: { (m: MBChatMessage) -> Bool in m.kind == .yours && m.receipt != nil }) {
+            let mine: Int? = messages.lastIndex { (m: MBChatMessage) -> Bool in m.kind == .yours }
+            for i in messages.indices where messages[i].kind == .yours { messages[i].receipt = i == mine && messages[i].text == marked.text ? marked.receipt : nil }
+        }
         if !options.isEmpty, !next.options.isEmpty, options.first?.id == next.options.first?.id, options != next.options {
             options = next.options
         }

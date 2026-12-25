@@ -2,12 +2,14 @@ import Foundation
 import GameCore
 import Finance
 import Events
+import Businesses
 
 public extension GameEngine {
     mutating func expireEvents() {
         update { s, _, _ in
             s.adoptOpenQuestions()
             s.pruneEventQueue()
+            s.holdForRightHand()
         }
         for due in EventQueueRunner.due(state) {
             ignoreEvent(due)
@@ -15,6 +17,7 @@ public extension GameEngine {
     }
 
     internal mutating func ignoreEvent(_ due: DueEvent) {
+        if rightHandDecides(due) { return }
         switch due.outcome.kind {
         case .choice:
             guard let index = EventQueueRunner.ignoredOption(state, due: due), answer(messageID: due.message.id, option: index, ignored: true) else {
@@ -37,6 +40,18 @@ public extension GameEngine {
         }
     }
 
+    private mutating func rightHandDecides(_ due: DueEvent) -> Bool {
+        guard let hand = Headquarters.rightHand(state), hand.decidesForYou, let person = state.people[hand.personID] else { return false }
+        var pick: Int?
+        update { s, d, c in pick = EventQueueRunner.delegatedOption(&s, due: due, quality: person.skill / 100, data: d, context: c) }
+        guard let pick, answer(messageID: due.message.id, option: pick, ignored: true) else { return false }
+        update { s, _, _ in
+            s.dequeueEvent(due.message.id)
+            s.note("\(person.name) decided for you on \"\(due.message.title)\": \(due.message.options[pick]["l"].string).", tone: "n", companyID: due.message.companyID)
+        }
+        return true
+    }
+
     var queuedEvents: [QueuedEventView] {
         state.pendingEvents.map { (item: (event: QueuedEvent, message: Message)) -> QueuedEventView in
             QueuedEventView(message: item.message, entry: item.event, severity: EventQueueRunner.severity(of: item.event))
@@ -50,6 +65,20 @@ public extension GameEngine {
     }
 
     var nextQueuedEvent: QueuedEventView? { queuedEvents.first { (q: QueuedEventView) -> Bool in q.message.isOwnerAddressed } }
+}
+
+extension GameState {
+    mutating func holdForRightHand() {
+        guard Headquarters.rightHand(self) != nil else { return }
+        var queue = eventQueue
+        for i in queue.indices {
+            guard let k = messages.firstIndex(where: { $0.id == queue[i].id }), let due = messages[k].expiresWeek, messages[k].int("rh") == 0 else { continue }
+            messages[k].set("rh", 1)
+            messages[k].expiresWeek = due + 1
+            queue[i].expiresWeek = due + 1
+        }
+        eventQueue = queue
+    }
 }
 
 public struct QueuedEventView: Sendable {

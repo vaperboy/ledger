@@ -32,7 +32,7 @@ struct ManagerPage: View {
     @State private var talkRequest: HireRequest?
     @State private var explained: Int?
 
-    enum Page: Equatable { case main, talk, did, free, pay, staffing, candidate(Int), hireTalk(Int) }
+    enum Page: Equatable { case main, talk, did, free, pay, staffing, meeting, report, candidate(Int), hireTalk(Int) }
 
     var body: some View {
         Group {
@@ -61,6 +61,8 @@ struct ManagerPage: View {
         case .did: deskPage { desk, co, cur in did(desk, co.id, cur) }
         case .free: deskPage { desk, co, cur in free(desk, co, cur) }
         case .staffing: StaffingPlanView(companyID: companyID)
+        case .meeting: ManagerMeetingIdeas(companyID: companyID)
+        case .report: if let id = summary?.managerID { PersonReportBody(companyID: companyID, personID: id) }
         case .candidate(let id): candidatePage(id)
         default: mainPage
         }
@@ -72,6 +74,8 @@ struct ManagerPage: View {
         case .did: return "What \(summary?.firstName ?? "they") did"
         case .free: return "How free \(summary?.firstName ?? "they") is"
         case .staffing: return "Staffing plan"
+        case .meeting: return "Meeting with \(summary?.firstName ?? "them")"
+        case .report: return "Report on \(summary?.firstName ?? "them")"
         default: return "Manager"
         }
     }
@@ -165,6 +169,8 @@ struct ManagerPage: View {
             row("What \(s.firstName) did", desk.actions.isEmpty ? "Nothing yet" : desk.actions.count.countText("thing"), id: "manager-did") { page = .did }
             row("How free \(s.firstName) is", desk.authority.title, id: "manager-free") { page = .free }
             row("Pay and bonus", cur.compact(s.wage) + " a month", id: "manager-pay-talk") { page = .pay }
+            row("Meet \(s.firstName)", ManagerMeeting.detail(e, companyID), id: "manager-meet") { if ManagerMeeting.hold(store, companyID, s.firstName) { page = .meeting } }
+            row("Report on \(s.firstName)", "Results and how they are doing", id: "manager-report") { page = .report }
         }
         replaceControl(s, co, cur)
     }
@@ -290,6 +296,7 @@ struct ManagerPage: View {
             section("Weekly budget") { budgetBlock(desk, cid, cur) }
             section("Direction") { directionBlock(desk, cid) }
             section("Targets") { targetsBlock(desk, cid, cur) }
+            section("Duties") { ManagerPremisesDuty(companyID: cid) }
         }
     }
 

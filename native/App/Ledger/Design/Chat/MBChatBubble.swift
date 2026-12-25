@@ -93,10 +93,12 @@ struct MBChatBubble: View {
                     Text("Not sent. Tap to retry").mbText(.micro, color: MB.loss)
                 }
                 .buttonStyle(.plain)
+            } else if let receipt = message.receipt {
+                Text(receipt).mbText(.micro, color: MB.inkSoft)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("You said: \(message.text)")
+        .accessibilityLabel("You said: \(message.text)" + (message.receipt.map { ". " + $0 } ?? ""))
     }
 
     private var system: some View {
