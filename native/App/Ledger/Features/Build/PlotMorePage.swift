@@ -69,6 +69,7 @@ struct PlotMorePage: View {
             }
         }
         .buildPage()
+        .mbPageLook(MBAppLook.city)
         .accessibilityIdentifier("plot-more-page")
     }
 

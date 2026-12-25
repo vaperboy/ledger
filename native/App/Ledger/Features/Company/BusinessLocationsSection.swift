@@ -101,7 +101,6 @@ struct BusinessLocationsSection: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     var page: Bool = false
-    @State private var picked: Int?
     @State private var adding = false
 
     var body: some View {
@@ -112,7 +111,6 @@ struct BusinessLocationsSection: View {
             layout(summary, e)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("business-locations")
-                .navigationDestination(item: $picked) { (id: Int) in BusinessPlacePage(companyID: companyID, buildingID: id) }
                 .mbSheet(isPresented: $adding, title: "Add a location", detent: .page) {
                     OpenStoreFlow(companyID: companyID, done: { adding = false })
                         .environment(store)
@@ -160,7 +158,7 @@ struct BusinessLocationsSection: View {
         VStack(spacing: 0) {
             ForEach(summary.rows) { (r: PlaceRow) in
                 MBHairline()
-                Button { MBHaptics.play(.tick); picked = r.line.building.id } label: { row(r) }
+                Button { MBHaptics.play(.tick); store.push(.businessPlace(companyID, r.line.building.id)) } label: { row(r) }
                     .buttonStyle(MBRowButtonStyle())
                     .accessibilityIdentifier("location-\(r.id)")
             }
