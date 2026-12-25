@@ -1,6 +1,8 @@
 import Foundation
 import GameCore
 import Businesses
+import Finance
+import LateGame
 
 public struct MuseumLendable: Hashable, Sendable, Identifiable {
     public var id: String
@@ -14,6 +16,10 @@ public extension GameEngine {
     internal func luxuryRecord(_ thingID: String) -> JSONValue? {
         guard let id = HomeKey.luxuryID(thingID) else { return nil }
         return state.luxuryRecords.first { $0["id"].int == id }
+    }
+
+    func purchaseYear(_ thingID: String) -> Int? {
+        luxuryRecord(thingID).map { GameCalendar.year(week: $0["w"].int) }
     }
 
     func lentUntil(_ thingID: String) -> String? {
@@ -59,6 +65,31 @@ public extension GameEngine {
                 fields["lent"] = nil
                 return .object(fields)
             }
+        }
+    }
+}
+
+extension GameState {
+    static let museumTicketKey = "museumTickets"
+}
+
+public extension GameEngine {
+    var museumTicketsLastWeek: Double { state.rest[GameState.museumTicketKey]?.double ?? 0 }
+
+    var museumTicketsAWeek: Double {
+        guard museumIsOpen else { return 0 }
+        let rules = LateTuning.bundled.museum
+        return Double(min(museumShownCount, rules.ticketPieces) * rules.ticket)
+    }
+
+    internal mutating func runMuseumTickets() {
+        let income = museumTicketsAWeek
+        guard income > 0 || museumTicketsLastWeek > 0 else { return }
+        update { s, _, _ in
+            if income > 0 {
+                Payments.playerReceives(&s, income, label: "Museum tickets")
+            }
+            s.rest[GameState.museumTicketKey] = income > 0 ? .number(income) : nil
         }
     }
 }

@@ -81,6 +81,8 @@ public struct LateTuning: Decodable, Equatable, Sendable {
 
     public struct Museum: Decodable, Equatable, Sendable {
         public var minPieces: Int
+        public var ticket: Int
+        public var ticketPieces: Int
         public var themeSize: Int
     }
 
