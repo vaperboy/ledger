@@ -10,3 +10,4 @@ Films and result bundles stay on the Mac in ~/ledger-live/night-1798238679.
 - build for testing: passed, 1 min
 - pro style: passed 1, failed 0, skipped 0, 4 min, 14 pictures
 - tutorial Map step: passed 1, failed 0, skipped 0, 7 min; Map hint seen: yes; last hint: Tap Hire to find a helper.
+- pro company: passed 1, failed 0, skipped 0, 6 min, 27 pictures; not reached: SKIPPED C10-company-licences: no manage-licences row for this trade; SKIPPED C18-company-partners: no partners card on the overview of this company
