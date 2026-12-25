@@ -159,6 +159,7 @@ struct EquipmentSummary {
 struct CompanyEquipmentScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
+    @Environment(\.mbTabActive) private var tabActive
     var companyID: Int
     @State private var detail: EquipmentTarget? = nil
     @State private var summary: EquipmentSummary? = nil
@@ -197,7 +198,7 @@ struct CompanyEquipmentScreen: View {
                     .accessibilityIdentifier("empty-companyGone")
             }
         }
-        .onChange(of: store.revision, initial: true) { _, _ in refresh() }
+        .onChange(of: tabActive ? store.revision : -1, initial: true) { _, _ in if tabActive { refresh() } }
         .mbSheet(item: $selling, title: { (_: SpareSale) -> String in "Put it up for sale" }, detent: .page) { (item: SpareSale) in
             TradeListingEditor(target: .machine(item.ref), listed: {})
         }

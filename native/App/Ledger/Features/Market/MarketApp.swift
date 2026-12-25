@@ -8,6 +8,7 @@ struct MarketApp: View {
     static let introSeenKey = "market.introSeen"
 
     @Environment(GameStore.self) var store
+    @Environment(\.mbTabActive) private var tabActive
     @Environment(MBEventCenter.self) private var events
     @DayKept("invest.tab") private var tab: MarketUI.Tab = .invest
     @State private var route: MarketRoute?
@@ -28,8 +29,8 @@ struct MarketApp: View {
             .navigationDestination(item: $route) { (r: MarketRoute) in
                 MarketDestination(route: r, live: live, replace: { (next: MarketRoute) in route = next })
             }
-            .task(id: store.revision) {
-                guard let e = store.engine else { return }
+            .task(id: tabActive ? store.revision : -1) {
+                guard tabActive, let e = store.engine else { return }
                 ticker = MarketTickerSummary.make(e, exchangeOpen: store.levelOpen(.exchange)).adding(headlines)
                 exchangeProgress = LevelGates.progress(.exchange, e.state)
             }
