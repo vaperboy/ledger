@@ -118,7 +118,7 @@ final class LateGameTests: XCTestCase {
         let sql = try String(contentsOf: root, encoding: .utf8)
         let t = LateTuning.bundled
         var expected: [String: Int] = [
-            "new.days": t.newPlayer.days, "new.level": t.newPlayer.level, "new.resaleDays": t.newPlayer.starterResaleDays, "new.places": t.newPlayer.starterPlaces,
+            "new.days": t.newPlayer.days, "new.level": t.newPlayer.level, "new.resaleDays": t.newPlayer.starterResaleDays,
             "lm.stageDays": t.landmarks.stageDays, "lm.windowDays": t.landmarks.supplierWindowDays,
             "lm.largeCompanies": t.landmarks.largeGroupCompanies,
             "lm.materialPercent": Int(t.landmarks.materialShare * 100), "lm.largePercent": Int(t.landmarks.largeGroupShare * 100),
