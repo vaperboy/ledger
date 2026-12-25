@@ -126,9 +126,12 @@ enum OnlineError: Error, Equatable, LocalizedError, Sendable {
     case linkAccount
     case appleRequired
     case deviceNotVerified
+    case notAvailable
     case cancelled
     case rejected(String)
     case identityTaken(SignInProvider)
+    static let notAvailableLine = "Not available yet. This switches on with the next server update."
+
     var errorDescription: String? {
         switch self {
         case .notSignedIn: return "Sign in to use this."
@@ -146,6 +149,7 @@ enum OnlineError: Error, Equatable, LocalizedError, Sendable {
         case .linkAccount: return "Guest accounts cannot collect gold or send gifts. Link Sign in with Apple or Google in Profile to unlock them."
         case .appleRequired: return "Sign in with Apple to use the market, rankings, friends and shared companies. Your own game works without it."
         case .deviceNotVerified: return "This iPhone could not be verified, so online play is not available on it right now."
+        case .notAvailable: return OnlineError.notAvailableLine
         case .cancelled: return nil
         case .rejected(let why): return why
         case .identityTaken(let p): return "That \(p.title) account already has a Magnate account."
