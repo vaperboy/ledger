@@ -37,7 +37,7 @@ struct BuildingStylePage: View {
         let country: String = store.engine?.data.countries.resolve(read.country, orHome: read.country).name ?? read.country
         let special: [PremisesLookItem] = PremisesLooks.items.filter { (i: PremisesLookItem) -> Bool in i.isSpecial && i.fits(country: read.country) }
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            if let art = store.ownBuildingArt(read, floors: read.floors, style: shown?.id) { BuildingPicture(art: art, height: 260) }
+            if let art = store.ownBuildingArt(read, floors: read.floors, style: shown?.id) { BuildingPicture(art: art, height: 170) }
             heading("Typical for \(country)", "Free with the work")
             LazyVGrid(columns: columns, alignment: .leading, spacing: MB.Space.s) {
                 ForEach(styles, id: \.id) { (s: CityTuning.Style) in tile(read, s, selected: s.id == shown?.id) }
