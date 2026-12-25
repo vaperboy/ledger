@@ -115,12 +115,12 @@ struct ProductionPlanScreen: View {
     private func follow(_ action: PlanAction) {
         MBHaptics.play(.tick)
         switch action {
-        case .buyPlot(let kind): store.push(.findLand(kind))
-        case .build(let plotID, _): store.push(.plot(plotID))
-        case .waitForBuild(let projectID): store.push(.buildProject(projectID))
-        case .openBuilding(let id): store.openFromPlan(building: id)
-        case .startLine(let buildingID, _): store.openFromPlan(building: buildingID)
-        case .workLine(_, let lineID): store.push(.factory(lineID))
+        case .buyPlot(let kind): store.openFromPlan(.findLand(kind))
+        case .build(let plotID, _): store.openFromPlan(.plot(plotID))
+        case .waitForBuild(let projectID): store.openFromPlan(.buildProject(projectID))
+        case .openBuilding(let id): store.openFromPlan(.building(id))
+        case .startLine(let buildingID, _): store.openFromPlan(.building(buildingID))
+        case .workLine(_, let lineID): store.openFromPlan(.factory(lineID))
         }
     }
 }

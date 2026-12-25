@@ -68,10 +68,13 @@ final class NavSecondRoundTests: XCTestCase {
         store.tab = .build
         let before: [NavRoute] = [.building(3), .factory(7), .productionPlan("bread")]
         for count in 1...before.count { store.setPath(Array(before.prefix(count)), for: .build) }
-        store.openFromPlan(building: 3)
+        store.openFromPlan(.building(3))
         XCTAssertEqual(store.path(for: .build), before + [.building(3)])
+        store.setPath(before, for: .build)
+        store.openFromPlan(.factory(7))
+        XCTAssertEqual(store.path(for: .build), before + [.factory(7)])
         let plan: String = try source("Features/Build/ProductionPlanScreen.swift")
-        XCTAssertFalse(plan.contains("store.push(.building("))
+        XCTAssertFalse(plan.contains("store.push("))
         XCTAssertTrue(plan.contains("Next: put a business in it"))
         XCTAssertFalse(plan.contains("Back to the building"))
     }
