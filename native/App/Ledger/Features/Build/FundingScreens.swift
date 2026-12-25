@@ -10,6 +10,7 @@ struct FundProjectScreen: View {
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var pending: PendingAction?
     @State private var lend = 0
+    @State private var venture: CityVenture?
 
     init(ref: String) { _model = State(initialValue: FundingModel(ref: ref)) }
 
@@ -34,7 +35,47 @@ struct FundProjectScreen: View {
         }
         .accessibilityIdentifier("funding-page")
         .mbConfirm($pending)
-        .task { await model.load() }
+        .task {
+            await model.load()
+            await loadVenture()
+        }
+    }
+
+    private func loadVenture() async {
+        guard let f = model.funding, f.mine, f.status == .funded, let id = f.ventureID else { return }
+        venture = try? await OnlineBackend.shared.ventureMine().first { $0.id == id }
+    }
+
+    @ViewBuilder private var ownerDeals: some View {
+        if let venture, venture.role == .owner, venture.status == .built {
+            if venture.canBuyOut, let price = venture.buyOut {
+                FundingButton(label: "Buy the others out, \(money(price))", id: "funding-buy-out") {
+                    pending = PendingAction(title: "Buy the others out?", message: "The building becomes yours alone.", button: "Buy", amount: Double(price),
+                                            currency: store.engine?.homeCurrency) {
+                        finish { await store.buyOutVenture(venture.id, online: online) }
+                    }
+                }
+            }
+            if venture.canSellToCity(now: now) {
+                FundingButton(label: "Sell to the city", filled: false, id: "funding-sell-city") {
+                    pending = PendingAction(title: "Sell to the city?", message: "The city pays less than a buyer would. The money is split between you.", button: "Sell") {
+                        finish { await store.sellVentureToCity(venture.id, online: online) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func finish(_ work: @escaping @MainActor () async -> String?) {
+        Task { @MainActor in
+            if let why = await work() {
+                store.show(why, tone: "warn")
+            } else {
+                MBHaptics.play(.outcomeGood)
+                await model.load()
+                await loadVenture()
+            }
+        }
     }
 
     private var title: String {
@@ -122,6 +163,7 @@ struct FundProjectScreen: View {
                 .buttonStyle(MBScalePressStyle(scale: 0.97))
                 .accessibilityIdentifier("funding-plaque")
         }
+        ownerDeals
         if f.canWithdraw {
             FundingButton(label: "Take mine back", filled: false, id: "funding-withdraw") { askWithdraw(f) }
                 .disabled(model.busy)
@@ -255,6 +297,7 @@ struct FundProjectScreen: View {
             .disabled(model.busy || Double(amount) > (store.engine?.state.cash ?? 0))
         }
         if f.status == .funded { BuildNote(text: "The money is raised and the work has started.") }
+        ownerDeals
         if f.mine && f.status == .open {
             NavigationLink { FundingInviteScreen(model: model) } label: { FundingFace(label: "Invite friends") }
                 .buttonStyle(MBScalePressStyle(scale: 0.97))
