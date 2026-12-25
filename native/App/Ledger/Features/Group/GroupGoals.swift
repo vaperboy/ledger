@@ -143,7 +143,7 @@ struct GroupGoalsPage: View {
             VStack(spacing: 0) {
                 ForEach(result.goals) { (goal: YearGoalRecord) in
                     line(goal.title, GoalWords.ended(goal) { (v: Double) -> String in engine.homeCurrency.compact(v) },
-                         goal.done ? "Done" : "Missed", goal.done ? look.gain : look.loss, look, mark: goal.done ? .check : .cross)
+                         goal.done ? "Done" : "Missed", goal.done ? look.gain : look.loss, look, mark: goal.done ? .check : .close)
                 }
             }
             if result.reached > 0 || !result.unlocked.isEmpty {

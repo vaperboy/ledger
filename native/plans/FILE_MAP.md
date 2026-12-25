@@ -9,14 +9,14 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 999, engine 1047, tours 86, migrations 308, server functions 12, SQL tests 212.
+- Files read: app 1002, engine 1047, tours 86, migrations 308, server functions 12, SQL tests 212.
 - Shared infrastructure files (design system, core, test kits; not a feature): 352.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 86 | 24 | 50 | 5 |
-| Map | tab | 86 | 24 | 50 | 5 |
+| Map | tab | 89 | 24 | 50 | 5 |
+| Map | tab | 89 | 24 | 50 | 5 |
 | Group | tab | 20 | 0 | 0 | 3 |
 | Home | tab | 44 | 0 | 2 | 30 |
 | Phone | tab | 6 | 0 | 0 | 1 |
@@ -101,7 +101,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingScreen, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityAwayPanel, CityContestPages, CityDealing, CityFlips, CityGroundTexture, CityLand, CityMapCache, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapVans, CityMapView, CityNeighbourActions, CityNeighbourShared, CityPartyPages, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRareBidPage, CityRecordsSheet, CityStaffingCard, CityStreetscape, CityTerrain, CityUseChangePage, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotCards, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, SupplyContractPage, TownTenantChoice, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingScreen, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityAwayPanel, CityContestPages, CityDealing, CityFlips, CityGroundTexture, CityLand, CityMapCache, CityMapCalm, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapStamps, CityMapSurface, CityMapTagLayer, CityMapVans, CityMapView, CityNeighbourActions, CityNeighbourShared, CityPartyPages, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRareBidPage, CityRecordsSheet, CityStaffingCard, CityStreetscape, CityTerrain, CityUseChangePage, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotCards, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, SupplyContractPage, TownTenantChoice, WhoBuildsScreen
   - `A:Features/Luxury/`: MuseumLendingPages, MuseumPages
   - `A:Features/Settings/`: CityHelp
 - Engine rules:
@@ -115,7 +115,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingScreen, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityAwayPanel, CityContestPages, CityDealing, CityFlips, CityGroundTexture, CityLand, CityMapCache, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapVans, CityMapView, CityNeighbourActions, CityNeighbourShared, CityPartyPages, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRareBidPage, CityRecordsSheet, CityStaffingCard, CityStreetscape, CityTerrain, CityUseChangePage, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotCards, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, SupplyContractPage, TownTenantChoice, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingScreen, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityAwayPanel, CityContestPages, CityDealing, CityFlips, CityGroundTexture, CityLand, CityMapCache, CityMapCalm, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapStamps, CityMapSurface, CityMapTagLayer, CityMapVans, CityMapView, CityNeighbourActions, CityNeighbourShared, CityPartyPages, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRareBidPage, CityRecordsSheet, CityStaffingCard, CityStreetscape, CityTerrain, CityUseChangePage, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotCards, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, SupplyContractPage, TownTenantChoice, WhoBuildsScreen
   - `A:Features/Luxury/`: MuseumLendingPages, MuseumPages
   - `A:Features/Settings/`: CityHelp
 - Engine rules:

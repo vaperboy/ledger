@@ -264,7 +264,7 @@ struct CityNoiseRows: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            CityAreaRow(icon: .cross, tint: MB.loss, title: "Homes next door", detail: "Worth less", value: CityAreaText.signed(-note.homeDropPercent))
+            CityAreaRow(icon: .close, tint: MB.loss, title: "Homes next door", detail: "Worth less", value: CityAreaText.signed(-note.homeDropPercent))
             CityAreaRow(icon: .check, tint: MB.gain, title: "A filter helps", detail: "\(CityAreaText.percent(note.filterPercent)) less noise and smoke, parks help too")
         }
         .accessibilityIdentifier("city-noise-note")
@@ -282,7 +282,7 @@ struct CityLandRows: View {
                 } else if let chance = row.chancePercent {
                     CityAreaRow(icon: .question, title: "\(CityLandText.name(row.resource)) not checked", detail: "A survey may find it", value: CityAreaText.percent(chance))
                 } else {
-                    CityAreaRow(icon: .cross, tint: MB.loss, title: "No \(CityLandText.name(row.resource).lowercased()) here", detail: "Without it you get \(CityAreaText.percent(AreaTuning.bundled.resources.yieldWithout))")
+                    CityAreaRow(icon: .close, tint: MB.loss, title: "No \(CityLandText.name(row.resource).lowercased()) here", detail: "Without it you get \(CityAreaText.percent(AreaTuning.bundled.resources.yieldWithout))")
                 }
             }
         }
@@ -313,16 +313,32 @@ enum CityLandText {
 
 struct CityLegendPill: View {
     var text: String
+    var words: [CityLegendWord]
 
     var body: some View {
         HStack(spacing: MB.Space.m) {
-            Label { Text("Good for you").mbFace(13, 700, MB.ink) } icon: { MBIconView(.check, size: MB.Icon.s, color: MB.gain) }
-            Label { Text("Bad").mbFace(13, 700, MB.ink) } icon: { MBIconView(.cross, size: MB.Icon.s, color: MB.loss) }
+            ForEach(words, id: \.text) { (word: CityLegendWord) in
+                HStack(spacing: MB.Space.xs) {
+                    swatch(word.look).frame(width: MB.Space.m, height: MB.Space.m)
+                    Text(word.text).mbFace(13, 700, CityMapGlass.ink).lineLimit(1).minimumScaleFactor(0.7)
+                }
+            }
         }
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, MB.Space.m)
+        .padding(.vertical, MB.Space.s)
+        .background(Capsule().fill(CityMapGlass.fill))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(text)
         .accessibilityIdentifier("city-legend")
+    }
+
+    @ViewBuilder private func swatch(_ look: CityLegendWord.Look) -> some View {
+        switch look {
+        case .good: Circle().fill(Color(cgColor: CityMapTones.colour(CityMapTones.go)))
+        case .bad: Circle().fill(Color(cgColor: CityMapTones.colour(CityMapTones.stop)))
+        case .plain: Circle().strokeBorder(CityMapGlass.ink.opacity(0.7), lineWidth: MB.Stroke.icon)
+        case .outline: Rectangle().strokeBorder(Color(cgColor: CityMapTones.colour(CityMapTones.plotLine)), lineWidth: MB.Stroke.rim)
+        }
     }
 }
 
@@ -349,7 +365,7 @@ struct CityReputationRows: View {
             CityAreaRow(icon: .people, tint: read.good ? MB.gain : MB.ink, title: "Your name in this city",
                         detail: read.good ? "Better staff and quicker permits" : "Better staff and quicker permits from \(read.goodFrom)", value: "\(read.score)")
             ForEach(read.lines) { (line: AreaReputationLine) in
-                CityAreaRow(icon: line.points > 0 ? .check : line.points < 0 ? .cross : .minus, tint: line.points > 0 ? MB.gain : line.points < 0 ? MB.loss : MB.inkSoft,
+                CityAreaRow(icon: line.points > 0 ? .check : line.points < 0 ? .close : .minus, tint: line.points > 0 ? MB.gain : line.points < 0 ? MB.loss : MB.inkSoft,
                             title: line.text, value: line.points == 0 ? "" : line.points > 0 ? "+\(line.points)" : "\(line.points)")
             }
         }

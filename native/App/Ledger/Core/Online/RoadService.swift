@@ -168,12 +168,23 @@ extension SupabaseOnlineService {
     }
 }
 
+enum RoadTrouble: Equatable, Sendable { case signedOut, noAnswer }
+
 @MainActor @Observable final class RoadStore {
     static let shared = RoadStore()
 
     private(set) var states: [String: RoadStateRead] = [:]
     private(set) var revision = 0
-    private(set) var failed: Set<String> = []
+    private(set) var troubles: [String: RoadTrouble] = [:]
+
+    var failed: Set<String> { Set(troubles.keys) }
+
+    func trouble(_ key: CityKey) -> RoadTrouble? { troubles[key.text] }
+
+    func retry(_ key: CityKey, store: GameStore) async {
+        troubles[key.text] = nil
+        await load(key, store: store)
+    }
 
     func state(_ key: CityKey) -> RoadStateRead? { states[key.text] }
 
@@ -182,12 +193,12 @@ extension SupabaseOnlineService {
             states[key.text] = read
             revision += 1
         }
-        failed.remove(key.text)
+        troubles[key.text] = nil
     }
 
     func load(_ key: CityKey, store: GameStore) async {
         guard let service = ServerWorldStore.shared.service, !key.cityID.isEmpty else {
-            failed.insert(key.text)
+            troubles[key.text] = .signedOut
             return
         }
         do {
@@ -198,7 +209,7 @@ extension SupabaseOnlineService {
             let levels: [String: Int] = Dictionary(read.streets.map { ($0.street, $0.level) }, uniquingKeysWith: max)
             store.act { (e: inout GameEngine) in e.applyTraffic(countryCode: key.countryCode, cityID: key.cityID, streets: levels) }
         } catch {
-            failed.insert(key.text)
+            troubles[key.text] = .noAnswer
         }
     }
 
@@ -231,6 +242,13 @@ extension SupabaseOnlineService {
 }
 
 enum RoadText {
+    static func reason(_ trouble: RoadTrouble) -> String {
+        switch trouble {
+        case .signedOut: return "Sign in to see traffic."
+        case .noAnswer: return "Could not load traffic. Try again."
+        }
+    }
+
     static func street(_ key: String) -> String {
         let words: String = key.split(separator: ":", maxSplits: 1).last.map(String.init) ?? key
         return words.trimmingCharacters(in: .whitespaces)
