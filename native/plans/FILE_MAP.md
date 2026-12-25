@@ -11,27 +11,27 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 2.
 - Files read: app 982, engine 1027, tours 78, migrations 249, server functions 12, SQL tests 161.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
-- Orphans (match no feature and no shared group): 31.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 83 | 24 | 32 | 3 |
-| Map | tab | 83 | 24 | 32 | 3 |
+| Map | tab | 83 | 24 | 33 | 3 |
+| Map | tab | 83 | 24 | 33 | 3 |
 | Group | tab | 20 | 0 | 0 | 2 |
 | Home | tab | 44 | 0 | 2 | 27 |
 | Phone | tab | 6 | 0 | 0 | 0 |
-| Store | tab | 49 | 0 | 6 | 7 |
+| Store | tab | 49 | 0 | 7 | 7 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 1 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 2 |
-| Marketplace | phone app | 33 | 33 | 35 | 3 |
+| Marketplace | phone app | 33 | 33 | 37 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 15 | 0 | 7 | 0 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
 | Profile | phone app | 20 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
-| Admin | phone app | 24 | 0 | 8 | 1 |
+| Admin | phone app | 24 | 0 | 9 | 1 |
 | Found a business, trades (72) | system | 18 | 272 | 11 | 9 |
 | Run a business (sales, prices, products, customers, marketing) | system | 91 | 283 | 4 | 9 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
@@ -62,7 +62,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Auctions (gold, cash) | system | 2 | 1 | 4 | 1 |
 | Looks for gold (clothes, hair, bank cards, backdrops, flair and building styles bought in the Store, won in boxes or bought from a player; fixed price or auction; 5 percent fee that leaves the game; earned looks stay with the player) | system | 5 | 1 | 1 | 0 |
 | Franchising | system | 2 | 2 | 1 | 0 |
-| Joint ventures | system | 7 | 3 | 2 | 0 |
+| Joint ventures | system | 7 | 3 | 3 | 0 |
 | Pitch and ventures (replaces Startups) | system | 7 | 40 | 6 | 1 |
 | Stock exchange, funds, prices | system | 1 | 4 | 6 | 0 |
 | Bank, loans, tax | system | 10 | 19 | 3 | 3 |
@@ -75,17 +75,17 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Expand abroad | system | 1 | 2 | 2 | 1 |
 | Goals, missions, level ladder, streak | system | 16 | 1 | 4 | 0 |
 | Battle Pass (seasons 1 to 3) | system | 5 | 4 | 5 | 1 |
-| Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 29 | 0 |
+| Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 30 | 0 |
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 19 | 1 | 9 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 3 | 2 |
-| Friends, player groups | system | 24 | 12 | 9 | 2 |
+| Friends, player groups | system | 24 | 12 | 11 | 2 |
 | Selling a company | system | 2 | 1 | 5 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 1 | 5 | 0 |
 | Cloud backups, the one saved game | system | 1 | 10 | 5 | 0 |
 | Account, delete account, export | system | 8 | 1 | 13 | 0 |
-| Guest play, sign in with Apple, device check | system | 3 | 1 | 9 | 2 |
+| Guest play, sign in with Apple, device check | system | 3 | 1 | 11 | 2 |
 | Full-screen states: No connection, Update required, Back soon | system | 2 | 0 | 1 | 0 |
 | Crash and hang reports (MetricKit), Admin > Launch | system | 1 | 0 | 1 | 0 |
 | Game analytics (our own server) and timing reports | system | 3 | 0 | 2 | 0 |
@@ -107,8 +107,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:LateGame/Resources/`: late_game.json
   - `E:Property/City/Life/`: AreaCrowds, AreaEnvironment, AreaInputs, AreaMapLayers, AreaResources, AreaRise, AreaRisk, AreaStreets, AreaTraffic, AreaTuning, AreaWhy
   - `E:Simulation/`: CityAreaLife, CityAreaView
-- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages
-- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_pages, late_game, late_game_app_reads, late_game_pushes, shared_land, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
+- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages, 0408_city_money_is_game_money
+- Server SQL tests: cheat_city_alts, cheat_city_auction, cheat_city_currency, cheat_city_sealed, cheat_city_sold_twice, cheat_city_stuck, city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_pages, late_game, late_game_app_reads, late_game_pushes, shared_land, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Map (tab)
@@ -121,8 +121,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:LateGame/Resources/`: late_game.json
   - `E:Property/City/Life/`: AreaCrowds, AreaEnvironment, AreaInputs, AreaMapLayers, AreaResources, AreaRise, AreaRisk, AreaStreets, AreaTraffic, AreaTuning, AreaWhy
   - `E:Simulation/`: CityAreaLife, CityAreaView
-- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages
-- Server SQL tests: city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_pages, late_game, late_game_app_reads, late_game_pushes, shared_land, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
+- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages, 0408_city_money_is_game_money
+- Server SQL tests: cheat_city_alts, cheat_city_auction, cheat_city_currency, cheat_city_sealed, cheat_city_sold_twice, cheat_city_stuck, city_actions, city_build, city_layout, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_pages, late_game, late_game_app_reads, late_game_pushes, shared_land, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
 - Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
 
 ### Group (tab)
@@ -156,9 +156,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Auctions/`: AuctionCover, AuctionsApp
   - `A:Features/Paywall/`: AdOffers, PaywallView
   - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, LootReveal, PieceGrid, ProPlans, PurchasePage, PurchaseUI, ShortOfGold, SkinShelf, StoreAisles, StoreApp, StoreBeyond, StoreCelebration, StoreFreeGold, StoreFx, StoreGoldShelf, StoreHero, StoreLook, StoreLookShelf, StoreOdds, StoreOfferPage, StoreParts, StorePassShelf, StorePreviews, StorePrizeArt, StorePurchase, StoreSets, StoreShelves, StoreSummary
-- Server migrations: 0155_store_catalog, 0183_auctions_real_players, 0365_guest_plans
+- Server migrations: 0155_store_catalog, 0183_auctions_real_players, 0365_guest_plans, 0416_refund_frees_held_bids
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
-- Server SQL tests: guest_plans
+- Server SQL tests: cheat_platform_refund_held_bids, guest_plans
 - Tours: FeatureToursWorld, FeatureToursStore, FeatureToursTests, PopupShotsTests, ScreenShotsApps, FilmTests, FeatureToursKit
 
 ### Bank (phone app)
@@ -200,8 +200,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
-- Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock, 0176_player_business_sales_in_marketplace, 0189_wallet_amounts_are_game_money, 0205_market_item_prices, 0250_homes, 0256_place_sales, 0257_forced_and_sealed_sales, 0304_together_social, 0354_together_phone_reads, 0405_market_one_asset_once
-- Server SQL tests: business_sales_marketplace, desk_personas, market_averages, market_holdings_guard, market_item_prices, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended, wallet_game_money
+- Server migrations: 0003_supply_market, 0019_supply_settlements_progress, 0023_fake_players_supply_notices, 0031_supply_players, 0043_supply_open, 0064_player_company_sales, 0073_sales_desk, 0077_supply_offers, 0093_supply_open_ended, 0096_desk_personas, 0097_supply_ask_parties, 0098_player_market_tables, 0099_player_market_numbers, 0100_player_market_helpers, 0101_player_market_listings, 0102_player_market_buy, 0103_player_market_leases, 0104_player_market_base_prices, 0105_player_market_server_reference, 0106_player_market_used_numbers, 0107_player_market_used_reference, 0109_market_listing_needs_holdings, 0117_player_market_reads, 0118_player_market_write_ops, 0132_market_wallet_holdings, 0134_server_rent_clock, 0176_player_business_sales_in_marketplace, 0189_wallet_amounts_are_game_money, 0205_market_item_prices, 0250_homes, 0256_place_sales, 0257_forced_and_sealed_sales, 0304_together_social, 0354_together_phone_reads, 0404_market_buyer_pays, 0405_market_one_asset_once, 0406_market_listing_privacy
+- Server SQL tests: business_sales_marketplace, cheat_market_listing_privacy, cheat_market_same_asset_twice, cheat_market_unpaid_deal, desk_personas, market_averages, market_holdings_guard, market_item_prices, player_market_app_ops, player_market_base_prices, player_market_buy, player_market_leases, player_market_listings, player_market_security, player_market_used, sales_desk, supply_ask_parties, supply_offers, supply_open_ended, wallet_game_money
 - Tours: FeatureToursMarket, FeatureToursTests, FeatureToursFlows
 
 ### AirStay (phone app)
@@ -254,7 +254,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: GameStore+Admin
   - `A:Core/Online/`: AdminService, MockAdmin, SupabaseAdmin
   - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminCityMapSection, AdminCityModel, AdminCitySections, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminHealthSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminOverviewSection, AdminOverviewSummary, AdminReportsSection, AdminRoadsSection, AdminStoreSections, AdminUsageSection, AdminWorldSections
-- Server migrations: 0013_accounts_admin_rules, 0015_admin_code_hash, 0044_admin_app, 0049_grant_notices, 0390_text_filter, 0391_moderation, 0392_game_name, 0397_deleted_words
+- Server migrations: 0013_accounts_admin_rules, 0015_admin_code_hash, 0044_admin_app, 0049_grant_notices, 0390_text_filter, 0391_moderation, 0392_game_name, 0397_deleted_words, 0415_no_links_in_titles
 - Server SQL tests: admin_app, admin_reset, feature_usage, game_name, moderation, store_admin, text_filter
 - Tours: FeatureToursFeedback
 
@@ -327,7 +327,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Businesses/`: SupplierBook, SupplierRules
   - `E:Simulation/`: SupplierActions, SupplierFailure, SupplierMarket, SupplierProfile
 - Server migrations: 0160_supplier_feature_level, 0175_suppliers_from_start_feature_levels_and_health_words, 0178_goods_market, 0195_goods_prices_match_the_game, 0198_farm_factory_goods, 0280_world_economy, 0281_trade_between_countries, 0282_trade_export_indexes
-- Server SQL tests: farm_factory_goods, goods_market, goods_prices_match_the_game, market_trades_move_prices, supplier_feature_level, trade_between_countries, world_economy
+- Server SQL tests: cheat_money_broke_buyer_supply, farm_factory_goods, goods_market, goods_prices_match_the_game, market_trades_move_prices, supplier_feature_level, trade_between_countries, world_economy
 - Tours: FeatureToursCompany
 - Server names in GAME_MAP found in no migration: none, yet
 
@@ -510,7 +510,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/JointVentures/`: JointVentureMeetings, JointVenturePartnerShares, JointVenturePartners
 - Engine rules:
   - `E:Events/`: JointVenture, JointVentureRemote, JointVentureRules
-- Server migrations: 0005_joint_ventures, 0028_board_decisions
+- Server migrations: 0005_joint_ventures, 0028_board_decisions, 0403_one_dividend_per_window
+- Server SQL tests: cheat_money_venture_dividend
 
 ### Pitch and ventures (replaces Startups) (system)
 - Screens and app logic:
@@ -532,7 +533,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Businesses/`: ExchangeRules, ExchangeState
   - `E:Investments/`: Brokerage, Markets
 - Server migrations: 0002_money_core, 0006_public_exchange, 0014_profile_boards_offices_rules, 0018_exchange_wash_rules, 0060_exchange_live, 0401_broke_buyer_does_not_stop_trading
-- Server SQL tests: exchange_supply_wallet
+- Server SQL tests: cheat_money_broke_buyer_exchange, exchange_supply_wallet
 
 ### Bank, loans, tax (system)
 - Screens and app logic:
@@ -611,8 +612,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Simulation/`: GoldDeals
   - `E:Simulation/Resources/Content/boxes/`: boxes.json, events.json
-- Server migrations: 0007_gold_auctions, 0032_server_wallet, 0035_store_admin, 0036_pass_50_tiers_catalog, 0037_gift_codes, 0038_store_ladder_events, 0039_store_limits, 0040_faces, 0041_event_tiers, 0044_admin_app, 0045_backdrop_use, 0063_xray_boxes, 0081_pass_rewards, 0084_server_trust, 0086_online_trust, 0087_supporter_ads, 0088_skin_catalogue, 0090_pass_bonus_track, 0127_store_deals, 0138_redeem_device_limit, 0140_redeem_gift_only, 0155_store_catalog, 0172_store_catalog, 0173_redeem_gift_device_limit, 0184_store_catalog, 0185_store_sells_skins_any_day, 0295_store_sets_club, 0296_store_catalog, 0297_store_catalog
-- Server SQL tests: gift_codes, redeem_gift_only, server_wallet, store_admin, store_backgrounds, store_deals, store_ladder_events, store_limits, store_sets_club
+- Server migrations: 0007_gold_auctions, 0032_server_wallet, 0035_store_admin, 0036_pass_50_tiers_catalog, 0037_gift_codes, 0038_store_ladder_events, 0039_store_limits, 0040_faces, 0041_event_tiers, 0044_admin_app, 0045_backdrop_use, 0063_xray_boxes, 0081_pass_rewards, 0084_server_trust, 0086_online_trust, 0087_supporter_ads, 0088_skin_catalogue, 0090_pass_bonus_track, 0127_store_deals, 0138_redeem_device_limit, 0140_redeem_gift_only, 0155_store_catalog, 0172_store_catalog, 0173_redeem_gift_device_limit, 0184_store_catalog, 0185_store_sells_skins_any_day, 0295_store_sets_club, 0296_store_catalog, 0297_store_catalog, 0417_xray_guarantee_once
+- Server SQL tests: cheat_platform_xray_pity, gift_codes, redeem_gift_only, server_wallet, store_admin, store_backgrounds, store_deals, store_ladder_events, store_limits, store_sets_club
 
 ### What's new (system)
 - Screens and app logic:
@@ -646,9 +647,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Online/`: OnlineScreenState, OnlineStates
 - Engine rules:
   - `E:OnlineLogic/`: AccountSyncState, AwayMapping, Backoff, ClockSkew, ConflictVoice, LaunchRules, LinkMachine, LiveCadence, OverlayLedger, RealtimeFrames, RequestKey, WriteQueue
-- Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory, 0181_friends_play
+- Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory, 0181_friends_play, 0413_social_abuse, 0414_social_text
 - Server functions: invite/index.ts
-- Server SQL tests: chat_presence, friends_play
+- Server SQL tests: chat_presence, cheat_social_abuse, cheat_social_money, cheat_social_text, friends_play
 - Tours: FeatureToursWorld, FilmTests+Online
 
 ### Selling a company (system)
@@ -697,8 +698,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Account/`: AccountPage, AppleStartGate, ChooseGamePage
 - Engine rules:
   - `E:OnlineLogic/`: AccountNeeds
-- Server migrations: 0001_accounts_profiles, 0068_device_lease, 0083_audit_fixes, 0119_secure_accounts, 0136_security_hardening
+- Server migrations: 0001_accounts_profiles, 0068_device_lease, 0083_audit_fixes, 0119_secure_accounts, 0136_security_hardening, 0402_guests_hold_no_gold, 0418_guests_stay_out_of_shared_things
 - Server functions: _shared/app_attest.ts, _shared/app_attest_test.ts, _shared/apple_jws_test.ts, attest/index.ts
+- Server SQL tests: cheat_money_guest_gold, cheat_platform_guest_gate
 - Tours: TutorialTour, AppleGateTour
 
 ### Full-screen states: No connection, Update required, Back soon (system)
@@ -801,12 +803,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server migrations (11)**
-- `S:./`: 0402_guests_hold_no_gold.sql, 0403_one_dividend_per_window.sql, 0404_market_buyer_pays.sql, 0406_market_listing_privacy.sql, 0408_city_money_is_game_money.sql, 0413_social_abuse.sql, 0414_social_text.sql, 0415_no_links_in_titles.sql, 0416_refund_frees_held_bids.sql, 0417_xray_guarantee_once.sql, 0418_guests_stay_out_of_shared_things.sql
-
-**Server SQL tests (20)**
-- `supabase/tests/./`: cheat_city_alts.sql, cheat_city_auction.sql, cheat_city_currency.sql, cheat_city_sealed.sql, cheat_city_sold_twice.sql, cheat_city_stuck.sql, cheat_market_listing_privacy.sql, cheat_market_same_asset_twice.sql, cheat_market_unpaid_deal.sql, cheat_money_broke_buyer_exchange.sql, cheat_money_broke_buyer_supply.sql, cheat_money_guest_gold.sql, cheat_money_venture_dividend.sql, cheat_money_week_split.sql, cheat_platform_guest_gate.sql, cheat_platform_refund_held_bids.sql, cheat_platform_xray_pity.sql, cheat_social_abuse.sql, cheat_social_money.sql, cheat_social_text.sql
+- None.
 
 ## Duplicates and dead code
 
