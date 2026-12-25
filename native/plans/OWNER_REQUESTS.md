@@ -910,3 +910,14 @@ Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and nex
 - Owner decisions: one headline with the cause on the day report and a button to the page that caused it; a short stamp when a choice from the last week paid off; a countdown to payback on the store's page and on Home.
 - Built in the engine with tests (DayPayoffTests); the screens are written but not compiled and not seen.
 - Not covered: opening hours (the game has none), stores and first places opened before this version (no opening cost was kept), stores opened by an event choice.
+
+## 25 Dec: no way back and wrong Back, area phone
+- Inbox: a button in a message (Pay in Bank, Open ..., See the contest) now closes the message and opens the page at once. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- Bank: Back and swipe on Loans, Tax and Statements return to the account; a sub-page reached by a link still returns to where the link was. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- Money trouble: Your loans opens a Loans page on top, so Back returns to Money. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- Pitch a venture: Back on the form returns to the list of trades and the typed name is kept. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- AirStay: a contract opens on top of the listing, so Back returns to the listing; the listing closes after signing. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- Homes: a contract opens on top of the home offer; Find land stacks on the home designs (from My home and Marketplace). Not covered: designs opened from My home inside a home page, or from Homes for sale while Marketplace is locked. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- Sell an investment: Back on the order ticket returns to What to sell. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- Inbox News: Back returns to the messages; News opened by a weather or event card still returns there. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- Homes for sale: Back on the country list closes the list, not the page. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
