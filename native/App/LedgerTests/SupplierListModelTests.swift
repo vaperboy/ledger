@@ -201,11 +201,11 @@ final class SupplyWordsTests: XCTestCase {
         XCTAssertEqual(SupplyWords.headline(one), "Clothes: runs out in 3 days.")
         XCTAssertFalse(SupplyWords.headline(one).contains("Clothes runs"))
         XCTAssertEqual(SupplyWords.detail(one), "Last day to order: tomorrow.")
-        XCTAssertEqual(SupplyWords.button(one), "Order 1 week of clothes")
+        XCTAssertEqual(SupplyWords.button(one), "Order clothes")
         let three = outlook([line("A", short: true, runsOut: 1, lead: 2), line("B", short: true, runsOut: 1, lead: 1), line("C", short: true, runsOut: 1, lead: 1)])
         XCTAssertEqual(SupplyWords.headline(three), "3 run out tomorrow.")
         XCTAssertEqual(SupplyWords.detail(three), "Too late to get it in time. Order now.")
-        XCTAssertEqual(SupplyWords.button(three), "Order 1 week of all three")
+        XCTAssertEqual(SupplyWords.button(three), "Order all three")
         XCTAssertEqual(SupplyWords.headline(outlook([], byHand: false)), "Your manager orders the goods.")
     }
 }
