@@ -8,6 +8,7 @@
 | `a804abd88` (batch 41, holds batch 40) | **green** at `b5dbcb16b` | 2 in the app (test errors in the first run all followed from these) |
 | `5937e8ce3` (batch 42, last join for build 76) | **green** at `7e519a843` | 23 distinct |
 | `29a60d91b` (batch 44, holds batch 43) | **green** at `7bf0ed0a2` | 1 in batch 43, 22 in batch 44 |
+| `36523c357` (day and night building pages) | **green**, no change needed | 0 |
 
 ## Fixes on top of `40c3968d1`
 
