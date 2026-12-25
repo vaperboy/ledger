@@ -180,10 +180,11 @@ struct CompanyBidsView: View {
                 MBRowStack {
                     ForEach(listing.bids) { (row: ServerBid) in
                         Button { chosen = row.id } label: {
-                            MBRow(title: row.name, subtitle: "Level \(row.level), \(Figures.counted(row.daysLeft, "day", "days")) left",
+                            MBRow(title: row.name, subtitle: "Level \(row.level), " + RealTimeWords.daysLeft(row.daysLeft),
                                   leading: { MBIconWell(icon: row.id == bid?.id ? .signature : .people) }) {
                                 Text(store.amount(row.price)).mbText(.rowFigure).monospacedDigit()
                             }
+                            .subtitleClock(.real)
                         }
                         .buttonStyle(MBRowButtonStyle())
                         .accessibilityAddTraits(row.id == bid?.id ? .isSelected : [])
