@@ -165,6 +165,7 @@ struct CityPlacePanel: View {
                                         address: place.place.address, monthlyRent: place.monthlyRent, price: place.price))
             }
             .buttonStyle(BuildButtonStyle())
+            .coachAnchor(.mapChoose)
             .accessibilityIdentifier("city-choose")
         } else {
             BuildNote(text: "This place is taken. Pick a free one.")

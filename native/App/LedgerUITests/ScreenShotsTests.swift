@@ -500,6 +500,7 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         screen("founding-3-setup") {
             guard tapEnabled("new-company-start", wait: 6) else { return "Continue stayed disabled: the trade could not be chosen" }
+            app.leaveFoundingMap()
             return ok(has("new-company-review", wait: 5), "the set-up step did not open")
         }
         act { _ = tapID("keyboard-done", wait: 1) }
