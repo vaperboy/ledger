@@ -49,7 +49,7 @@ Behind "More" (the pictures forgot them): on a person, where they live, talk abo
 `PeoplePageKit.swift`, `ManagerPage.swift`, `WorkerProfileSheet.swift`, `HireOfferPage`, `MBChatBubble.swift`, `BankLoanApply.swift`, the new app tests.
 
 ## Not checked
-No app compile, no app or UI test run, no screenshot, no large-text look, no iPhone 17e fit. The golden save test failed on the older base this branch was cut from, without these changes.
+No app compile, no app or UI test run, no screenshot, no large-text look, no iPhone 17e fit. The golden save was regenerated for the new sold-out count.
 
 ## Second stage (sheets staff-supply-person-more, staff-supply-team-money)
 Not started.
