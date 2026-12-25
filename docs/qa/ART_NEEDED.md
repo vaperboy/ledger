@@ -17,6 +17,16 @@ Box bundle cards use `offer.boxbundle.<kind>x<count>.jpg` (768 x 384). A bundle 
 
 Furniture sets, garage styles and showroom interiors stay hidden: `gold_cosmetics.json` has no items of kind `homeStyle`, `garageStyle` or `showroomInterior`, so there is no asset name to make yet. Once an item exists, its picture is named after its `art` field.
 
+## Paid products (D111)
+
+Files go in `native/App/Ledger/Resources/Content/art/`. Each piece stays out of the game until its picture is in and `"artReady": false` is taken off its line in `gold_cosmetics.json`. The server already records it for whoever bought the product.
+
+| File | Shows | Pixels |
+|---|---|---|
+| `flair.starter.webp` | Small ribbon or opening-day rosette beside the player's name, cut out, transparent (the Starter Pack look, `gold.flair.starter`) | 512 x 512 |
+| `roof.founder.webp` | Founder's building style: a gilded roof, cut out, transparent (`gold.style.founder`) | 512 x 512 |
+| `artifact.card.c.founder.webp` | Founder bank card face, black and gold, no real bank name or logo (`card.founder`) | 768 x 484 |
+
 ## City life 1
 
 Files go in `native/App/Ledger/Resources/`. Until then the screen draws what is named in the last column.
