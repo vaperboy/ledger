@@ -23,7 +23,11 @@ struct HomeTopBar: View {
 
     private var date: String { rolledDate.isEmpty ? header.dateText : rolledDate }
 
-    private var dateSight: HomeDateSight { HomeDateSight(text: header.dateText, seen: store.dayCover == nil && store.dayReport == nil) }
+    private var dateSight: HomeDateSight {
+        let filming: Bool = store.dayCover != nil
+        let reporting: Bool = store.dayReport != nil
+        return HomeDateSight(text: header.dateText, seen: !filming && !reporting)
+    }
 
     private static let circle = LookTone.scrimColour.color.opacity(0.55)
 
@@ -50,8 +54,12 @@ struct HomeTopBar: View {
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.xxs)
         .mbFeedbackHost($feedback)
-        .onChange(of: dateSight, initial: true) { _, now in
-            guard let next = now.rolls(over: rolledDate) else { return }
+        .task(id: dateSight) {
+            guard let next = dateSight.rolls(over: rolledDate) else { return }
+            if !rolledDate.isEmpty {
+                await MBMotion.sleep(0.45)
+                guard !Task.isCancelled else { return }
+            }
             withAnimation(MBMotion.roll) { rolledDate = next }
         }
     }
@@ -390,6 +398,7 @@ struct HomeCompaniesSection: View, Equatable {
                         if canStart { startTile }
                     }
                     .padding(.horizontal, MB.Space.page)
+                    .transaction(value: rows.map(\.id)) { (t: inout Transaction) in t.animation = nil }
                 }
                 .scrollIndicators(.hidden)
                 .padding(.horizontal, -MB.Space.page)

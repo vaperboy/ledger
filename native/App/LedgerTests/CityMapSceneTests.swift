@@ -93,6 +93,16 @@ final class CityMapSceneTests: XCTestCase {
         }
     }
 
+    func testAReloadDrawsOverTheShownMapInsteadOfClearingIt() throws {
+        let city = try read()
+        let view = CityMapScrollView(frame: CGRect(x: 0, y: 0, width: 390, height: 700))
+        view.show(scene(city), selection: nil, aim: CityMapAim())
+        let again = CityMapScene(places: city.places, filtering: false, matches: { (_: CityPlaceRead) -> Bool in true },
+                                 price: { (_: CityPlaceRead) -> String in "" }, light: CityMapLight(), serial: 2)
+        view.show(again, selection: nil, aim: CityMapAim())
+        XCTAssertEqual(view.canvas.layer.sublayers?.filter { $0 is CityMapTiles }.count, 2)
+    }
+
     func testAStreetPictureOfNorwayAndLithuaniaIsKept() throws {
         for code in ["NO", "LT"] {
             let engine = try GameEngine.newGame(countryCode: code, playerName: "Tester", seed: 4242)
