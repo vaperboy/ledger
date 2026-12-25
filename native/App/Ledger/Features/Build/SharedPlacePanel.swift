@@ -86,7 +86,7 @@ struct SharedPlacePanel<Standard: View>: View {
             .accessibilityIdentifier("city-place-close")
         }
         if let anchor = centre?.units.first(where: { $0.anchor && !$0.free }) {
-            SharedRow(title: anchor.company ?? "A company", detail: "Anchor shop, brings people in") { EmptyView() }
+            SharedRow(title: anchor.company ?? "A company", detail: "Anchor shop, brings people in", trade: anchor.trade) { EmptyView() }
         }
         if row.free > 0, let unit = centre?.units.first(where: { $0.free && !$0.anchor }) {
             SharedRow(title: "\(row.free) \(row.free == 1 ? "unit" : "units") to rent", detail: "\(unit.m2) m\u{00B2} each, \(currency.amount(Double(unit.rent))) a month", dashed: true) { EmptyView() }
