@@ -63,6 +63,24 @@ final class CityTogetherTests: XCTestCase {
         XCTAssertFalse(funding.canInvite)
     }
 
+    func testALenderGetsTheSameShareOfTheSaleAsTheServerPays() {
+        let round = CityFunding(fundingID: "f", kind: "building", label: "Large building", placeID: "p", target: 1_000, minPledge: 10, raised: 0,
+                                status: .open, expiresAt: 1, readyAt: nil, funders: [], stateShare: 0, owned: true, owner: "Ann", mine: false, audience: .friends, ventureID: "v",
+                                cost: 1_000, builderFee: 0, landValue: 500)
+        XCTAssertEqual(round.lenderReturn(lend: 1_000, sale: 3_000), CityVentureSplit.of(net: 3_000, loan: 1_000, landValue: 500, work: 0).lender)
+        XCTAssertEqual(round.lenderReturn(lend: 250, sale: 800), 200)
+        XCTAssertEqual(round.lenderReturn(lend: 0, sale: 3_000), 0)
+        XCTAssertEqual(round.ref, "f")
+    }
+
+    func testTheBadgeTierFollowsTheTotalGiven() {
+        let badge = CityFunderBadge(playerID: "a", tier: .bronze, given: 20_000, projects: 1, bronze: 10_000, silver: 500_000, gold: 5_000_000)
+        XCTAssertEqual(badge.tier(total: 9_999), nil)
+        XCTAssertEqual(badge.tier(total: 520_000), .silver)
+        XCTAssertEqual(badge.tier(total: 6_000_000), .gold)
+        XCTAssertEqual(badge.next, .silver)
+    }
+
     func testTheServerBuildsWithTheSameMaterialsAndBuildersAsTheGame() throws {
         let native = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let sql = try String(contentsOf: native.deletingLastPathComponent().appendingPathComponent("supabase/migrations/0300_together_base.sql"), encoding: .utf8)

@@ -58,7 +58,12 @@ struct CityPlacePanel: View {
 
     var body: some View {
         Group {
-            if choose == nil, let read = summary.read {
+            if choose == nil, place.status == .mine, let own = store.engine?.buildingFloors(placeID: place.id) {
+                OwnBuildingCard(read: own, areaName: place.zoneName.isEmpty ? place.place.area.name() : place.zoneName,
+                                open: { store.push(.ownBuilding(place.id, .floors)) },
+                                details: { store.push(.cityPlace(countryCode: summary.read?.countryCode ?? "", cityID: summary.read?.cityID ?? "", placeID: place.id)) },
+                                close: close)
+            } else if choose == nil, let read = summary.read {
                 SharedPlacePanel(key: CityKey(countryCode: read.countryCode, cityID: read.cityID), place: place, currency: summary.currency, close: close) { standard }
             } else {
                 standard
@@ -169,6 +174,7 @@ struct CityPlaceScreen: View {
                         }
                         land(place, read: read)
                         actions(place, held: held)
+                        FundingPlaceSection(countryCode: countryCode, cityID: cityID, placeID: placeID, emptyPlot: place.status == .mine && place.place.floorM2 == 0 && place.holder?.tenure == .own && place.holder?.companyKey == nil, mine: place.status == .mine)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, MB.Space.page)

@@ -39,6 +39,8 @@ struct ServerStoreInfo: Codable, Equatable, Sendable {
     var limited: Limited?
     var itemSets: [ItemSet]?
     var starter: Starter?
+    var listedLooks: [String]?
+    var soldLooks: [String]?
 
     struct Deals: Codable, Equatable, Sendable {
         struct Item: Codable, Equatable, Sendable { var id: String; var base: Int; var percent: Int; var price: Int }

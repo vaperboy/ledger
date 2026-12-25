@@ -24,7 +24,7 @@ final class AreaHookTests: XCTestCase {
     func testAFactoryNextDoorLowersWhatAHomeIsWorthAndTheWhyLinesSaySo() throws {
         let (_, read) = try read()
         let map = read.neighbourhood()
-        let home = try XCTUnwrap(read.places.first { $0.place.kind == .house && read.places.contains { other in other.id != $0.id && other.place.floorM2 > 0 && map.nextTo($0.id, other.id) } })
+        let home = try XCTUnwrap(read.places.first { house in house.place.kind == .house && read.places.contains { other in other.id != house.id && other.place.floorM2 > 0 && map.nextTo(house.id, other.id) } })
         let door = try XCTUnwrap(read.places.first { $0.id != home.id && $0.place.floorM2 > 0 && map.nextTo(home.id, $0.id) })
         let quiet = CityAreaView(read: read, map: map)
         let loud = CityAreaView(read: holding("factory", at: door.id, in: read), map: map)

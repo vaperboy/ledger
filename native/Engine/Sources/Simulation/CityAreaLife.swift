@@ -92,7 +92,8 @@ extension GameState {
     }
 
     func areaMeasures(_ ref: AssetRef) -> Set<AreaMeasure> {
-        Set((holdings.record(ref)?.detail[AreaDetail.measures]?.array ?? []).compactMap { $0.string.flatMap(AreaMeasure.init(rawValue:)) })
+        let stored: JSONValue? = holdings.record(ref)?.detail[AreaDetail.measures]
+        return Set((stored?.array ?? []).compactMap { AreaMeasure(rawValue: $0.string) })
     }
 
     func areaYields(_ ref: AssetRef, recipe: ProductionRecipe?) -> [GoodID: Double] {
@@ -107,7 +108,7 @@ extension GameState {
         var found: [String: CityBuiltExtra] = [:]
         for record in cityRecords() {
             guard let place = record.detail[BuildingDetail.cityPlace]?.string else { continue }
-            let kind = record.detail[BuiltDetail.kind]?.string.flatMap(BuildingKind.init(rawValue:))
+            let kind = record.detail[BuiltDetail.kind].flatMap { BuildingKind(rawValue: $0.string) }
             found[place] = CityBuiltExtra(category: kind.flatMap { CityZones.category($0) }, measures: areaMeasures(record.ref))
         }
         return found
