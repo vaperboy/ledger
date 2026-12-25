@@ -50,8 +50,19 @@ enum CityHomePictures {
         return Array(alike[first...] + alike[..<first]) + close.dropFirst(alike.count)
     }
 
-    static func art(country: String, floorM2: Int, floors: Int, id: String, slot: ArtSlot, composer: BuildingComposer) -> ArtShape? {
-        ranked(country: country, floorM2: floorM2, floors: floors, id: id).lazy
+    static func turn(style: String?, country: String) -> Int {
+        guard let style else { return 0 }
+        return CityTuning.bundled.styles(country: country).firstIndex { $0.id == style } ?? 0
+    }
+
+    static func turned(_ picks: [Choice], by turn: Int) -> [Choice] {
+        guard !picks.isEmpty else { return [] }
+        let first: Int = max(turn, 0) % picks.count
+        return Array(picks[first...] + picks[..<first])
+    }
+
+    static func art(country: String, floorM2: Int, floors: Int, id: String, style: String? = nil, slot: ArtSlot, composer: BuildingComposer) -> ArtShape? {
+        turned(ranked(country: country, floorM2: floorM2, floors: floors, id: id), by: turn(style: style, country: country)).lazy
             .compactMap { composer.home(country: $0.country, floorM2: sizes[$0.level - 1], side: slot.side) }
             .first { slot.holds($0) }
     }
@@ -72,7 +83,8 @@ enum CityMapPictures {
         }
         guard let composer, read.place.floorM2 > 0 || record != nil else { return nil }
         if read.place.kind == .house, CityHomePictures.isHouse(floorM2: read.place.floorM2, floors: floors),
-           var home = CityHomePictures.art(country: country, floorM2: read.place.floorM2, floors: floors, id: read.id, slot: slot, composer: composer) {
+           var home = CityHomePictures.art(country: country, floorM2: read.place.floorM2, floors: floors, id: read.id,
+                                           style: record.flatMap { engine.buildStyle(of: $0.ref)?.style }, slot: slot, composer: composer) {
             home.wear = flips[read.id] ?? 0
             return home
         }
