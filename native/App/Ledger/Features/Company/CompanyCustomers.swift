@@ -109,6 +109,7 @@ struct CompanyCustomers: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
+    var jump: (CompanySection) -> Void
     @State private var showReviews = false
     @State private var showBusiness = false
 
@@ -126,7 +127,7 @@ struct CompanyCustomers: View {
                     reviewsRow(s)
                     businessRow(s)
                 }
-                CustomersRegulars(company: company)
+                CustomersRegulars(company: company, jump: jump)
                 CompanyPerformance(figures: s.performance)
                 if let mix = s.mix { CustomerSalesCard(mix: mix, currency: engine.currency(for: company)) }
             }

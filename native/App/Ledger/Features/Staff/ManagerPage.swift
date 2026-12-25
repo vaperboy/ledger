@@ -30,6 +30,7 @@ struct ManagerPage: View {
     @State private var page: Page = .main
 
     @State private var talkRequest: HireRequest?
+    @State private var talkFrom: Page = .main
     @State private var explained: Int?
 
     enum Page: Equatable { case main, talk, did, free, pay, staffing, meeting, report, candidate(Int), hireTalk(Int) }
@@ -44,17 +45,26 @@ struct ManagerPage: View {
                     scrolled.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, MB.Space.xl)
                 }
                 .mbScreen(title: title, subtitle: summary?.companyName ?? "")
-                .mbBack(page == .main ? nil : { page = .main })
+                .mbBack(page == .main ? nil : { stepBack() })
             }
         }
         .swipeBackEnabled(canStep: { page != .main }, step: { page = .main })
         .modifier(CompanyColours(companyID: companyID))
         .environment(\.openHire, { (r: HireRequest) -> Void in
             talkRequest = r
+            talkFrom = page
             page = .hireTalk(r.personID)
         })
         .animation(MBMotion.fade, value: page)
+        .swipeBackEnabled(canStep: { page != .main }, step: { stepBack() })
     }
+
+    static func back(from page: Page, talkFrom: Page) -> Page {
+        if case .hireTalk = page, case .candidate = talkFrom { return talkFrom }
+        return .main
+    }
+
+    private func stepBack() { page = Self.back(from: page, talkFrom: talkFrom) }
 
     @ViewBuilder private var scrolled: some View {
         switch page {
@@ -133,7 +143,7 @@ struct ManagerPage: View {
 
     private func subpage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Button { page = .main } label: { Text("\u{2039} Manager") }
+            Button { stepBack() } label: { Text("\u{2039} Manager") }
                 .buttonStyle(MBQuietButtonStyle())
                 .accessibilityLabel("Back to the manager")
             content().environment(\.mbHidesBack, true)

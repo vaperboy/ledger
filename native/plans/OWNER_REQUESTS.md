@@ -931,3 +931,14 @@ Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and nex
 - Tapping the Group or Map tab again returns to its front page.
 - Switching company keeps the section you were on.
 - VoiceOver escape on a pushed page goes back one page instead of switching tab.
+## 25 Dec: no way back and wrong Back, area company
+Reported by the owner; fixed on branch `claude/w-o-nav-company`, not compiled or run on a Mac, not in a build.
+- Back and swipe on Team, Sales, Customers or Work went to Home: now one step back to the page that opened them, with its scroll position (NavCompanyBackTests).
+- Back on the Software page went to Home: the page now sits on top of the company (testSoftwareIsAPageOnTopOfTheCompany).
+- Renting on the map from Add a location asked behind the map: the map cover now hosts its own confirm and toast (testACoverThatAsksToConfirmHostsItsOwnPopups).
+- Customers fix buttons and Growth > Customers replaced the company page: now one step deeper with a way back (testAFixButtonIsOneStepDeeperAndBackLeavesOneLevelAtATime).
+- Worker profile: header Back and swipe on a step skipped the profile: they now return to it (testPagesWithStepsGiveTheHeaderAndTheSwipeTheSameStepBack).
+- Manager sub-pages: swipe closed the whole manager: it now steps like the Back button (testHireTalkGoesBackToThePageItWasOpenedFrom).
+- Item price: Back on parts or All prices closed the item: it now returns to the price (testPagesWithStepsGiveTheHeaderAndTheSwipeTheSameStepBack).
+- Marketing: Back on agency offers left Marketing: it now returns to the request (same test).
+- Closing a company for good left the player on its Settings: it now returns to the tab's first page (testClosingACompanyForGoodLeavesAllOfItsPages).

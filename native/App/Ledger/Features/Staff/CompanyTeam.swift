@@ -80,12 +80,7 @@ struct CompanyTeam: View {
             .modifier(CompanyColours(companyID: id))
         }
         .navigationDestination(item: Binding<WorkerPopupRef?>(get: { store.workerPopup }, set: { store.workerPopup = $0 })) { w in
-            MBScroll(lazy: false) {
-                WorkerProfileSheet(companyID: w.companyID, employeeID: w.id)
-                    .padding(.bottom, MB.Space.xl)
-            }
-            .mbScreen(title: w.name, subtitle: company.name)
-            .modifier(CompanyColours(companyID: w.companyID))
+            WorkerProfilePage(worker: w, companyName: company.name)
         }
     }
 
@@ -96,6 +91,23 @@ struct CompanyTeam: View {
         Button { showPay = true } label: { Text("Pay and hours").frame(maxWidth: .infinity) }
             .buttonStyle(MBSecondaryButtonStyle(size: .large))
             .accessibilityIdentifier("team-pay")
+    }
+}
+
+struct WorkerProfilePage: View {
+    var worker: WorkerPopupRef
+    var companyName: String
+    @State private var step = WorkerProfileSheet.Step.profile
+
+    var body: some View {
+        MBScroll(lazy: false) {
+            WorkerProfileSheet(companyID: worker.companyID, employeeID: worker.id, step: $step)
+                .padding(.bottom, MB.Space.xl)
+        }
+        .mbScreen(title: worker.name, subtitle: companyName)
+        .mbBack(step == .profile ? nil : { step = .profile })
+        .swipeBackEnabled(canStep: { step != .profile }, step: { step = .profile })
+        .modifier(CompanyColours(companyID: worker.companyID))
     }
 }
 
