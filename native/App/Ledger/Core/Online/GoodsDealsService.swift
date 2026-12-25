@@ -117,32 +117,52 @@ extension SupabaseOnlineService {
     }
 }
 
+enum GoodsDealsFailure: Equatable, Sendable {
+    case notSignedIn, notOnServer, failed
+
+    init(_ error: Error) {
+        switch error as? OnlineError {
+        case .notSignedIn?: self = .notSignedIn
+        case .notAvailable?: self = .notOnServer
+        default: self = .failed
+        }
+    }
+
+    var line: String {
+        switch self {
+        case .notSignedIn: return "Sign in to use this."
+        case .notOnServer: return OnlineError.notAvailableLine
+        case .failed: return "Something went wrong."
+        }
+    }
+}
+
 @MainActor
 final class GoodsDealsStore: ObservableObject {
     static let shared = GoodsDealsStore()
 
     @Published private(set) var inbox: GoodsDealInbox?
     @Published private(set) var board: WarehouseBoardWire?
-    @Published private(set) var unavailable = false
+    @Published private(set) var failure: GoodsDealsFailure?
 
     func sync(store: GameStore, service: SupabaseOnlineService) async {
         do {
             let read: GoodsDealInbox = try await service.goodsDealInbox()
             inbox = read
-            unavailable = false
+            failure = nil
             let rented: Set<String> = Set(read.rentedCountries)
             store.act { (e: inout GameEngine) in e.applyRentedWarehouseSpace(countryCodes: rented, rentedOutM2: read.rentedOutM2 ?? [:]) }
         } catch {
-            unavailable = true
+            failure = GoodsDealsFailure(error)
         }
     }
 
     func loadBoard(country: String, service: SupabaseOnlineService) async {
         do {
             board = try await service.warehouseSpaceBoard(country: country)
-            unavailable = false
+            failure = nil
         } catch {
-            unavailable = true
+            failure = GoodsDealsFailure(error)
         }
     }
 

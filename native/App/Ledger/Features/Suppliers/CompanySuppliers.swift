@@ -23,7 +23,7 @@ struct CompanySuppliers: View {
                     ForEach(rows) { (row: SupplierGoodRow) in line(row) }
                 }
                 MBRowStack {
-                    NavigationLink { WarehouseScreen() } label: { MBRow(title: "Harbour warehouse", subtitle: "Cheaper imports for all your companies", chevron: true) }
+                    NavigationLink { WarehouseScreen().environment(\.mbCompanyBackdrop, nil).environment(\.mbPlaceGround, nil).environment(\.mbPlaceLook, nil) } label: { MBRow(title: "Harbour warehouse", subtitle: "Cheaper imports for all your companies", chevron: true) }
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("suppliers-warehouse")
                     NavigationLink { SupplyDealsScreen() } label: { MBRow(title: "Supply deals", subtitle: "Between players, \(SupplyDealWords.every.lowercased())", chevron: true) }

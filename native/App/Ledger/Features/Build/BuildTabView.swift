@@ -85,7 +85,20 @@ struct BuildRootScreen: View {
         store.openHouse(key)
     }
 
+    static func placeCity(_ focus: String) -> String? {
+        guard focus.hasPrefix("city:") else { return nil }
+        let parts = focus.dropFirst(5).split(separator: ".")
+        return parts.count > 2 ? String(parts[1]) : nil
+    }
+
     private func takeFocus(_ summary: BuildRootSummary) {
+        if let id = store.mapFocus, let city = Self.placeCity(id), !summary.places.contains(where: { $0.id == id }) {
+            store.mapFocus = nil
+            focus = id
+            cityID = city
+            listed = false
+            return
+        }
         guard let id = store.mapFocus, let place = summary.places.first(where: { $0.id == id }) else { return }
         store.mapFocus = nil
         focus = id

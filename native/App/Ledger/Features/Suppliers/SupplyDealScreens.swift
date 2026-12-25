@@ -29,6 +29,10 @@ struct SupplyDealsScreen: View {
     @Environment(GameStore.self) var store
     @ObservedObject private var deals = GoodsDealsStore.shared
 
+    private func load() async {
+        if let service = ServerWorldStore.shared.service { await deals.sync(store: store, service: service) }
+    }
+
     var body: some View {
         MBScroll {
             VStack(alignment: .leading, spacing: MB.Space.l) {
@@ -43,20 +47,17 @@ struct SupplyDealsScreen: View {
                     NavigationLink { SupplyOfferScreen() } label: { Text("Offer to supply a business").frame(maxWidth: .infinity) }
                         .buttonStyle(MBSecondaryButtonStyle(size: .large))
                         .accessibilityIdentifier("supply-offer-new")
-                } else if deals.unavailable {
-                    DeliveryUnavailable()
+                } else if let failure = deals.failure {
+                    DeliveryUnavailable(failure: failure) { Task { await load() } }
                 } else {
                     MBSkeletonCard(kind: .half)
                 }
             }
-            .padding(.horizontal, MB.Space.page)
             .padding(.bottom, MB.Space.l)
         }
         .accessibilityIdentifier("supply-deals")
         .mbScreen(title: "Supply deals")
-        .task {
-            if let service = ServerWorldStore.shared.service { await deals.sync(store: store, service: service) }
-        }
+        .task { await load() }
     }
 
     @ViewBuilder private func group(_ title: String, _ list: [GoodsDealWire], _ e: GameEngine) -> some View {
@@ -121,7 +122,6 @@ struct SupplyDealScreen: View {
                     facts(d, buying: buying, other: other)
                     buttons(d, buying: buying, other: other)
                 }
-                .padding(.horizontal, MB.Space.page)
                 .padding(.bottom, MB.Space.l)
             }
             .accessibilityIdentifier("supply-deal")
@@ -205,7 +205,7 @@ struct SupplyOfferScreen: View {
     @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var dismiss
     @State private var listings: [ServerListingWire]?
-    @State private var failed = false
+    @State private var failure: GoodsDealsFailure?
     @State private var listing: ServerListingWire?
     @State private var prospects: [GoodsDealProspect] = []
     @State private var prospect: String?
@@ -215,8 +215,8 @@ struct SupplyOfferScreen: View {
     var body: some View {
         MBScroll {
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                if failed {
-                    DeliveryUnavailable()
+                if let failure {
+                    DeliveryUnavailable(failure: failure) { Task { await load() } }
                 } else if let e = store.engine, let listings {
                     if listings.isEmpty {
                         MBEmptyState.nothingYet(title: "List goods on the marketplace first.")
@@ -231,7 +231,6 @@ struct SupplyOfferScreen: View {
                     MBSkeletonCard(kind: .half)
                 }
             }
-            .padding(.horizontal, MB.Space.page)
             .padding(.bottom, MB.Space.l)
         }
         .accessibilityIdentifier("supply-offer")
@@ -260,12 +259,13 @@ struct SupplyOfferScreen: View {
     }
 
     private func load() async {
+        failure = nil
         guard let service = ServerWorldStore.shared.service else {
-            failed = true
+            failure = .notOnServer
             return
         }
         do { listings = try await service.playerMarketBrowse(country: nil, kind: "goods").filter { (l: ServerListingWire) -> Bool in l.mine } }
-        catch { failed = true }
+        catch { failure = GoodsDealsFailure(error) }
     }
 
     private func pick(_ l: ServerListingWire) {

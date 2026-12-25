@@ -31,7 +31,7 @@ struct SupplierProfileScreen: View {
             let average: Double? = GameEngine.averageSupplierPrice(e.supplierOffers(companyID: companyID, good: good))
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    SupplierHeaderBand(profile: profile, art: art(e, profile), mark: mark(e, profile), backdrop: LookKit.item(profile.backdropID))
+                    SupplierHeaderBand(profile: profile, art: art(e, profile), mark: mark(e, profile), backdrop: LookKit.item(profile.backdropID), good: good, goodName: goodName)
                         .mbStagger(0)
                     who(profile).mbStagger(1)
                     record(profile, offer).mbStagger(2)
@@ -47,7 +47,6 @@ struct SupplierProfileScreen: View {
                         termsSection(offer, cur)
                     }
                 }
-                .padding(.horizontal, MB.Space.page)
                 .padding(.bottom, MB.Space.l)
             }
             .accessibilityIdentifier("supplier-profile")
@@ -281,6 +280,8 @@ struct SupplierHeaderBand: View {
     var art: MBArtKey?
     var mark: EmblemSpec?
     var backdrop: SeasonReward?
+    var good: GoodID
+    var goodName: String
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
@@ -309,7 +310,7 @@ struct SupplierHeaderBand: View {
 
     @ViewBuilder private var logo: some View {
         if profile.source == .government {
-            MBIconView(.building, size: 28, color: MB.brass).frame(width: 48, height: 48)
+            SupplierGoodPicture(good: good, name: goodName, size: 48)
         } else {
             CompanyCrest(art: art, mark: mark, size: .s78, label: profile.name)
         }
