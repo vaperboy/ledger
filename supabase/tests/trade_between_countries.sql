@@ -28,36 +28,62 @@ begin
   if n <> 0 then raise exception 'a round trip earns money: %', n; end if;
 end $$;
 
+create function pg_temp.stock(u uuid, g text, n int, item bigint) returns void language sql as $$
+  insert into public.player_holdings (owner_id, kind, item_id, good, quantity, value) values (u, 'stockLot', item, g, n, n);
+$$;
+create function pg_temp.held(u uuid, g text) returns numeric language sql as $$
+  select coalesce(sum(quantity), 0) from public.player_holdings where owner_id = u and good = g;
+$$;
+create function pg_temp.sell(u uuid, req uuid, f text, t text, g text, n numeric) returns jsonb language plpgsql as $$
+begin
+  perform pg_temp.as_user(u);
+  return public.sell_exports(req, jsonb_build_array(jsonb_build_object('good', g, 'from', f, 'to', t, 'units', n)));
+end $$;
+
 do $$
 declare
   a uuid := pg_temp.mk('Ada');
   b uuid := pg_temp.mk('Bo');
+  first uuid := gen_random_uuid();
   r jsonb;
+  again jsonb;
   room numeric;
   held numeric;
+  cash numeric;
 begin
   perform pg_temp.as_user(a);
   r := public.export_quotes('NO');
   if not (r #> '{goods,grain,0}') ?& array['to', 'price', 'freight', 'duty', 'days', 'room'] then raise exception 'no grain quote: %', r -> 'goods' -> 'grain'; end if;
   room := private.trade_room(a, 'DE', 'grain');
-  r := public.report_exports(jsonb_build_array(jsonb_build_object('good', 'grain', 'from', 'NO', 'to', 'DE', 'units', 1000000000)));
-  if (r -> 0 ->> 'units')::numeric <> room then raise exception 'one account is capped at %: %', room, r; end if;
-  r := public.report_exports(jsonb_build_array(jsonb_build_object('good', 'grain', 'from', 'NO', 'to', 'DE', 'units', 100)));
-  if r <> '[]'::jsonb then raise exception 'the cap is per week: %', r; end if;
-  r := public.report_exports(jsonb_build_array(jsonb_build_object('good', 'grain', 'from', 'DE', 'to', 'NO', 'units', 100)));
-  if r <> '[]'::jsonb then raise exception 'the same week round trip is refused: %', r; end if;
+  perform private.money_wallet(a);
+  cash := private.money_balance(a);
+  r := pg_temp.sell(a, gen_random_uuid(), 'NO', 'DE', 'grain', 100);
+  if r -> 'lines' <> '[]'::jsonb or private.money_balance(a) <> cash then raise exception 'goods the server does not hold were paid: %', r; end if;
+
+  perform pg_temp.stock(a, 'grain', room::int + 500, 1);
+  r := pg_temp.sell(a, first, 'NO', 'DE', 'grain', 1000000000);
+  if (r #>> '{lines,0,units}')::numeric <> room then raise exception 'one account is capped at %: %', room, r; end if;
+  if private.money_balance(a) <> cash + (r ->> 'amount')::numeric then raise exception 'the wallet does not hold the answer: % % %', cash, private.money_balance(a), r; end if;
+  if (r ->> 'amount')::numeric <> round(room * ((r #>> '{lines,0,price}')::numeric - (r #>> '{lines,0,freight}')::numeric - (r #>> '{lines,0,duty}')::numeric), 2) then raise exception 'the server price is not what was paid: %', r; end if;
+  if pg_temp.held(a, 'grain') <> 500 then raise exception 'the sold goods stayed: %', pg_temp.held(a, 'grain'); end if;
+  cash := private.money_balance(a);
+  again := pg_temp.sell(a, first, 'NO', 'DE', 'grain', 1000000000);
+  if again <> r or private.money_balance(a) <> cash or pg_temp.held(a, 'grain') <> 500 then raise exception 'a replay paid twice: %', again; end if;
+  r := pg_temp.sell(a, gen_random_uuid(), 'NO', 'DE', 'grain', 100);
+  if r -> 'lines' <> '[]'::jsonb or private.money_balance(a) <> cash or pg_temp.held(a, 'grain') <> 500 then raise exception 'the cap is per week: %', r; end if;
+  r := pg_temp.sell(a, gen_random_uuid(), 'DE', 'NO', 'grain', 100);
+  if r -> 'lines' <> '[]'::jsonb or private.money_balance(a) <> cash then raise exception 'the same week round trip is refused: %', r; end if;
   r := public.export_quotes('DE');
   if exists (select 1 from jsonb_array_elements(coalesce(r #> '{goods,grain}', '[]')) e where e ->> 'to' = 'NO') then raise exception 'the way back is quoted: %', r #> '{goods,grain}'; end if;
-  r := public.report_exports('[{"good":"grain","from":"NO","to":"NO","units":5},{"good":"nothing","from":"NO","to":"DE","units":5},{"good":"grain","from":"NO","to":"DE","units":-5},{"good":"grain","from":"NO","to":"SE","units":"9"}]');
-  if r <> '[]'::jsonb then raise exception 'bad lines pass: %', r; end if;
+  r := public.sell_exports(gen_random_uuid(), '[{"good":"grain","from":"NO","to":"NO","units":5},{"good":"nothing","from":"NO","to":"DE","units":5},{"good":"grain","from":"NO","to":"SE","units":-5},{"good":"grain","from":"NO","to":"SE","units":"9"}]');
+  if r -> 'lines' <> '[]'::jsonb or private.money_balance(a) <> cash or pg_temp.held(a, 'grain') <> 500 then raise exception 'bad lines pass: %', r; end if;
 
   held := private.trade_supply('DE', 'grain');
   if held <> room then raise exception 'the market sees % not %', held, room; end if;
-  perform pg_temp.as_user(b);
-  r := public.report_exports(jsonb_build_array(jsonb_build_object('good', 'grain', 'from', 'DE', 'to', 'NO', 'units', 1000000000)));
-  if (r -> 0 ->> 'units')::numeric > private.trade_room(a, 'NO', 'grain') then raise exception 'the second account is capped too: %', r; end if;
-  if r::text like '%' || a::text || '%' then raise exception 'another account shows'; end if;
-  if (select count(*) from private.trade_exports where user_id = a) <> 1 then raise exception 'the second account changed the first'; end if;
+  perform pg_temp.stock(b, 'grain', 40, 2);
+  r := pg_temp.sell(b, first, 'DE', 'NO', 'grain', 1000000000);
+  if (r #>> '{lines,0,units}')::numeric <> 40 or r::text like '%' || a::text || '%' then raise exception 'a second account is capped at what it holds: %', r; end if;
+  if (select count(*) from private.trade_exports where user_id = a) <> 1 or private.money_balance(a) <> cash then raise exception 'the second account changed the first'; end if;
 end $$;
 
 do $$
