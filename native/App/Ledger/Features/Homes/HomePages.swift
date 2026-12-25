@@ -52,54 +52,155 @@ struct HomeOfferSummary: ScreenSummary {
         guard let o = e.homeOffer(id) else { return HomeOfferSummary(offer: nil, currencyCode: cur.country.currencyCode) }
         let quote = e.quoteHomeContract(offerID: id)
         let design: HomeDesign = HomeCatalog.design(countryCode: o.countryCode, o.classID)
-        return HomeOfferSummary(offer: HomeOfferRead(title: o.title, district: o.district, countryCode: o.countryCode, tier: HomeCatalog.homeClass(o.classID).tier,
-            figures: [["Home", design.title], ["Price", cur.compact(o.price)], ["Average for this size", cur.compact(o.averagePrice)], ["Average rent a month", cur.compact(o.averageRent)],
-                      ["Running costs a week", cur.compact(o.weeklyCost)], ["Size", "\(Int(o.area)) m\u{00B2}"], ["Floors", "\(design.floors)"], ["Plot", "\(Int(o.plotArea)) m\u{00B2}"],
-                      ["Parking", "\(o.garageSpaces) garage, \(o.driveSpaces) drive"]],
-            rooms: design.rooms.map(\.title).joined(separator: ", "),
-            buy: "Buy for " + cur.compact(o.price), canContract: quote != nil), currencyCode: cur.country.currencyCode)
+        let city: String = e.homeCities(countryCode: o.countryCode).first { $0.id == o.cityID }?.name ?? o.district
+        let cars: Int = o.garageSpaces + o.driveSpaces
+        let sell: Double? = e.homeAverages(classID: o.classID, countryCode: o.countryCode, cityID: o.cityID)?.sell
+        var market: [[String]] = [[cur.compact(o.averageRent), "rent a month"], ["\(e.homeOffers(countryCode: o.countryCode, cityID: o.cityID).count)", "homes for sale"]]
+        if let sell { market.append([cur.compact(sell), "selling, after fee"]) }
+        let day: HomeOfferDaily? = quote.map { (q: ContractQuote) -> HomeOfferDaily in
+            HomeOfferDaily(now: cur.compact(q.dueAtSigning) + " now", then: "then \(cur.compact(q.minimumDaily)) a day, \(q.termDays) days")
+        }
+        return HomeOfferSummary(offer: HomeOfferRead(title: o.title, district: o.district, city: city, countryCode: o.countryCode, tier: HomeCatalog.homeClass(o.classID).tier,
+            facts: [["\(design.rooms.count)", design.rooms.count == 1 ? "room" : "rooms"], ["\(Int(o.area)) m\u{00B2}", "living space"],
+                    [cars == 1 ? "1 car" : "\(cars) cars", "\(o.garageSpaces) inside, \(o.driveSpaces) out"]],
+            average: cur.compact(o.averagePrice), market: market,
+            figures: [["Home", design.title], ["Price", cur.compact(o.price)], ["Running costs a week", cur.compact(o.weeklyCost)], ["Floors", "\(design.floors)"],
+                      ["Plot", "\(Int(o.plotArea)) m\u{00B2}"], ["Parking", "\(o.garageSpaces) garage, \(o.driveSpaces) drive"]],
+            roomIDs: design.rooms, price: cur.compact(o.price), daily: day), currencyCode: cur.country.currencyCode)
     }
+}
+
+struct HomeOfferDaily: Equatable, Sendable {
+    var now: String
+    var then: String
 }
 
 struct HomeOfferRead: Equatable, Sendable {
     var title: String
     var district: String
+    var city: String
     var countryCode: String
     var tier: Int
+    var facts: [[String]]
+    var average: String
+    var market: [[String]]
     var figures: [[String]]
-    var rooms: String
-    var buy: String
-    var canContract: Bool
+    var roomIDs: [HomeRoomID]
+    var price: String
+    var daily: HomeOfferDaily?
+}
+
+private enum HomeOfferPay: String, CaseIterable, Hashable {
+    case daily = "Day by day"
+    case cash = "Cash"
 }
 
 struct HomeOfferPage: View {
     let offerID: String
     let sign: () -> Void
     @Environment(GameStore.self) private var store
+    @State private var pay: HomeOfferPay = .daily
+    @State private var shown: HomeRoomID?
 
     var body: some View {
         let id: String = offerID
         let s = store.summary("homes.offer.\(id)") { HomeOfferSummary.make($0, id: id) }
         MBScroll {
             if let o = s?.offer {
-                HomePhoto(source: HomePictures.photo(countryCode: o.countryCode, tier: o.tier), ratio: 4.0 / 3.0, fills: true)
+                pictures(o)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(o.title).mbText(.screenTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+                    Text("\(o.district). Ready built, sold by \(o.city) Homes").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                columns(o.facts)
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("Average for this size, \(o.city)").mbText(.caption, color: MB.inkSoft)
+                    Text(o.average).mbText(.screenTitle, color: MB.ink)
+                    MBHairline()
+                    columns(o.market)
+                }
+                .mbWell()
+                payment(o)
                 VStack(spacing: 0) {
                     ForEach(o.figures, id: \.self) { (f: [String]) in HomeFigure(label: f[0], value: f[1]) }
                 }
-                Text(o.rooms).mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
-                Button(o.buy) { open() }
-                    .buttonStyle(MBPrimaryButtonStyle())
-                    .accessibilityIdentifier("home-buy")
-                if o.canContract {
-                    Button("Pay day by day") { open() }
-                        .buttonStyle(MBQuietButtonStyle())
-                        .accessibilityIdentifier("home-contract")
-                }
+                Text(o.roomIDs.map(\.title).joined(separator: ", ")).mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 MBEmptyState.nothingFound(title: HomeRefusal.gone.message)
             }
         }
-        .mbScreen(title: s?.offer?.title ?? "Home", subtitle: s?.offer?.district ?? "")
+        .mbScreen(title: "Home for sale", subtitle: s?.offer?.city ?? "")
+    }
+
+    private func pictures(_ o: HomeOfferRead) -> some View {
+        VStack(spacing: MB.Space.xs) {
+            if let room = shown {
+                HomeRoomPicture(room: room, furniture: HomeCatalog.styles(.furniture)[0].id)
+            } else {
+                HomePhoto(source: HomePictures.photo(countryCode: o.countryCode, tier: o.tier), ratio: 4.0 / 3.0, fills: true)
+            }
+            MBHScroll {
+                thumbnail(nil, o)
+                ForEach(o.roomIDs, id: \.self) { (room: HomeRoomID) in thumbnail(room, o) }
+            }
+        }
+    }
+
+    private func thumbnail(_ room: HomeRoomID?, _ o: HomeOfferRead) -> some View {
+        Button { shown = room } label: {
+            Group {
+                if let room {
+                    HomeRoomPicture(room: room, furniture: HomeCatalog.styles(.furniture)[0].id)
+                } else {
+                    HomePhoto(source: HomePictures.photo(countryCode: o.countryCode, tier: o.tier), ratio: 4.0 / 3.0, fills: true)
+                }
+            }
+            .frame(width: 64, height: 48)
+            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brass, lineWidth: shown == room ? MB.Stroke.rim : 0))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityLabel(room?.title ?? "Outside")
+        .accessibilityAddTraits(shown == room ? .isSelected : [])
+    }
+
+    private func columns(_ items: [[String]]) -> some View {
+        HStack(alignment: .top, spacing: MB.Space.s) {
+            ForEach(items, id: \.self) { (item: [String]) in
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(item[0]).mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(item[1]).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    @ViewBuilder private func payment(_ o: HomeOfferRead) -> some View {
+        if let daily = o.daily {
+            MBSegmented(selection: $pay, items: HomeOfferPay.allCases, title: { (p: HomeOfferPay) -> String in p.rawValue }, label: "How you pay",
+                        identifier: { (p: HomeOfferPay) -> String in p == .daily ? "home-pay-daily" : "home-pay-cash" })
+            if pay == .daily {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    Text(daily.now).mbText(.rowFigure, color: MB.ink)
+                    Spacer(minLength: MB.Space.s)
+                    Text(daily.then).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.trailing)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        if o.daily != nil && pay == .daily {
+            Button("Pay day by day") { open() }
+                .buttonStyle(MBPrimaryButtonStyle())
+                .accessibilityIdentifier("home-contract")
+        } else {
+            Button("Buy for " + o.price) { open() }
+                .buttonStyle(MBPrimaryButtonStyle())
+                .accessibilityIdentifier("home-buy")
+        }
     }
 
     private func open() {
