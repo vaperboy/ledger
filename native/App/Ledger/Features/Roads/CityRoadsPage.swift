@@ -42,7 +42,7 @@ struct CityRoadsPage: View {
                 figure(state.income["vehicle_tax"] ?? 0, "vehicle tax")
                 figure(state.income["toll"] ?? 0, "tolls")
             }
-            BuildNote(text: "Last four weeks. Vehicle tax is \(store.roadMoney(key, yearly)) a year per company vehicle. A toll is \(store.roadMoney(key, state.tollPerTrip)) each time a van drives into the Centre.")
+            BuildNote(text: "Last 4 real days. Vehicle tax is \(store.roadMoney(key, yearly)) a year per company vehicle. A toll is \(store.roadMoney(key, state.tollPerTrip)) each time a van drives into the Centre.")
         }
     }
 
@@ -66,14 +66,14 @@ struct CityRoadsPage: View {
 
     private func status(_ p: RoadProjectRead) -> String {
         if p.status == "done" { return "Finished" }
-        if p.status == "building" { return "Being built, done in " + RoadText.weekCount(max(1, RoadText.weeks(until: p.doneAt ?? 0))) }
-        return "Starts in " + RoadText.weekCount(max(1, RoadText.weeks(until: p.noticeEnds ?? 0))) + ", takes 2 weeks"
+        if p.status == "building" { return "Being built, done in " + RoadText.wait(until: p.doneAt ?? 0) + (p.doneAt.map { ", " + CityNeighbourWords.when($0) } ?? "") }
+        return "Starts in " + RoadText.wait(until: p.noticeEnds ?? 0) + (p.noticeEnds.map { ", " + CityNeighbourWords.when($0) } ?? "") + ", takes 2 real days"
     }
 
     private func yours(_ state: RoadStateRead) -> some View {
         let tax: RoadTaxRead? = store.engine?.roadTax(countryCode: key.countryCode, cityID: key.cityID)
         let tolls: Int = state.mine["toll"] ?? 0
-        return RoadCard(title: "Your part", side: "last four weeks") {
+        return RoadCard(title: "Your part", side: "last 4 real days") {
             RoadRow(title: (tax?.vehicles ?? 0) == 1 ? "1 vehicle" : "\(tax?.vehicles ?? 0) vehicles", detail: "Vehicle tax", value: store.roadMoney(key, state.mine["vehicle_tax"] ?? 0), icon: .truck)
             RoadRow(title: "\(tolls / max(1, state.tollPerTrip)) trips into the Centre", detail: "Tolls", value: store.roadMoney(key, tolls), icon: .tag)
         }
