@@ -124,4 +124,9 @@ final class CompanyLookTests: XCTestCase {
         let room = CGSize(width: 400, height: 1000)
         XCTAssertGreaterThanOrEqual(pill.sizeThatFits(in: room).height, text.sizeThatFits(in: room).height + 8)
     }
+
+    func testTheBuildingLookSaysWhatIsShown() {
+        XCTAssertEqual(BuildingLookText.wallsHeadline(trying: "White"), "You are trying white walls.")
+        XCTAssertEqual(BuildingLookText.seasonHeadline(.evening, trade: "Cafe"), "This is your cafe in the evening.")
+    }
 }
