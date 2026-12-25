@@ -12,6 +12,7 @@ enum ArtTone {
     private final class Book: @unchecked Sendable {
         let lock = NSLock()
         var pictures: [ArtSource: UIImage] = [:]
+        var order: [ArtSource] = []
         var readings: [ArtSource: Reading] = [:]
         var crops: [ArtSource: UIImage] = [:]
     }
@@ -26,8 +27,9 @@ enum ArtTone {
         if let hit { return hit }
         guard let image = ArtLoader.now(source, pixels: 768) else { return nil }
         book.lock.lock()
-        if book.pictures.count > 24 { book.pictures.removeAll() }
+        if book.pictures[source] == nil { book.order.append(source) }
         book.pictures[source] = image
+        while book.order.count > 24 { book.pictures[book.order.removeFirst()] = nil }
         book.lock.unlock()
         return image
     }

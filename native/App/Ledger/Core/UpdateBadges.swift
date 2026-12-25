@@ -113,6 +113,13 @@ extension GameStore {
         } ?? [:]
     }
 
+    func phoneBadges(live: Bool) -> [PhoneApp: Int] {
+        if !live, let held = keptSummaries["phoneBadges"] as? [PhoneApp: Int] { return held }
+        let made: [PhoneApp: Int] = phoneBadges
+        keptSummaries["phoneBadges"] = made
+        return made
+    }
+
     var waitingCount: Int { phoneBadges.values.reduce(0, +) }
 
     private func fill(_ m: inout UpdateMarks, _ e: GameEngine) {
