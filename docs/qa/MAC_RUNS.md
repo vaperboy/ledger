@@ -21,7 +21,7 @@
 | GoldenSaveGeneratorTests | testTheCurrentFormatGoldenSaveIsWhatTheGeneratorWrites | saved golden file differs from the generator | golden save, last |
 | LateGameBalanceTests | testNewPlayerRulesNeverCostAndStopAfterSixtyDays | 60,300 < 62,847: the old test, already corrected in `17db01ebb` | done |
 
-Cut off at 900 s with three classes at a time (not known red or green, rerunning one at a time with an hour each): BalanceGuardCityTradesTests, BalanceGuardTests, CityInsightTests, PlaytestTests, StartChoicesTests. PriceCeilingTests too; CI leaves it out, so it is not rerun. BalanceProbe not run.
+The five classes cut off at 900 s were rerun one at a time and are all green: BalanceGuardCityTradesTests (1 test), BalanceGuardTests (5), CityInsightTests (3), PlaytestTests (3), StartChoicesTests (13). PriceCeilingTests was not rerun (CI leaves it out) and BalanceProbe not run. Red on `1269ab0b0` is therefore the 7 in the table.
 
 ## App unit tests: 1,049 run, 6 tests red (87 failed assertions), no crash, 24 min
 
