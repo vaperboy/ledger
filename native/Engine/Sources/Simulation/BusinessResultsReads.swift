@@ -29,7 +29,7 @@ public extension GameEngine {
     }
 
     func lastSevenDays(_ co: Company) -> BusinessResultFigures {
-        BusinessResultFigures(sales: max(0, co.activity.sales(.week) + unbookedTakings(co) - bookedSalesBeforeWindow(co)), estimatedProfit: DayAccrual.lastSevenDays(co))
+        BusinessResultFigures(sales: max(0, co.activity.sales(.week) + takingsSinceWeeklyRun(co) - bookedSalesBeforeWindow(co)), estimatedProfit: DayAccrual.lastSevenDays(co))
     }
 
     func lastThirtyDays(_ co: Company) -> BusinessResultFigures {

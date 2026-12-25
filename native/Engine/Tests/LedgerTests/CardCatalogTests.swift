@@ -3,6 +3,9 @@ import GameCore
 @testable import Simulation
 
 final class CardCatalogTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     private func game() throws -> GameEngine {
         try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "Test")
     }

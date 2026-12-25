@@ -48,3 +48,27 @@ public enum GameDaysWords {
         return days == 1 ? "on your next day" : "after \(count(days))"
     }
 }
+
+public struct ServerDeadline: Equatable, Sendable {
+    public var at: Double
+    public var text: String
+    public var readAt: Double
+
+    public init(at: Double, text: String, readAt: Double) {
+        self.at = at
+        self.text = text
+        self.readAt = readAt
+    }
+}
+
+public enum ServerDeadlines {
+    public static let freshFor: Double = 1_800
+    public static let furthest: Double = 7 * 86_400
+
+    public static func line(_ all: [ServerDeadline], now: Double) -> String? {
+        let next: ServerDeadline? = all
+            .filter { (d: ServerDeadline) -> Bool in now - d.readAt <= freshFor && d.at > now + 60 && d.at <= now + furthest }
+            .min { (a: ServerDeadline, b: ServerDeadline) -> Bool in a.at != b.at ? a.at < b.at : a.text < b.text }
+        return next.map { (d: ServerDeadline) -> String in "In \(RealTimeWords.wait(d.at - now)): \(d.text)" }
+    }
+}

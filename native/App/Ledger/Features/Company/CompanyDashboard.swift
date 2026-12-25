@@ -82,6 +82,7 @@ struct CompanyDashboardSummary: ScreenSummary {
     struct Offer: Equatable, Sendable {
         var title: String
         var detail: String
+        var accept: String
     }
 
     struct Live: Equatable, Sendable {
@@ -158,7 +159,7 @@ struct CompanyDashboardSummary: ScreenSummary {
                        status: ItemModels.statusWord(ItemModels.record(co, itemID: it.id), it))
             }
         let offer: Offer? = e.dayOffer.flatMap { (o: DayOffer) -> Offer? in
-            o.companyID == co.id ? Offer(title: o.title, detail: o.detail) : nil
+            o.companyID == co.id ? Offer(title: o.title, detail: [o.detail, e.dayOfferDaysLeft.map { (days: Int) -> String in DayOffer.endWords(daysLeft: days) + "." } ?? ""].joined(separator: " "), accept: o.acceptWords(e.currency(for: co))) : nil
         }
         return CompanyDashboardSummary(
             status: co.status,
@@ -299,7 +300,7 @@ struct CompanyDashboard: View {
                     chartCard(chart, cur)
                 }
                 strip(s, cur)
-                urgent(s)
+                urgent(s, cur)
                 if let growth = s.growth { grow(growth) }
                 facts(s)
                 needs(s)
@@ -344,14 +345,14 @@ struct CompanyDashboard: View {
         .accessibilityIdentifier("company-month")
     }
 
-    @ViewBuilder private func urgent(_ s: CompanyDashboardSummary) -> some View {
+    @ViewBuilder private func urgent(_ s: CompanyDashboardSummary, _ cur: Currency) -> some View {
         if let offer = s.offer {
             CompanyAlertCard(text: offer.title, detail: offer.detail) {
                 HStack(spacing: MB.Space.s) {
-                    Button("Take it") { MBHaptics.play(.tick); store.settleDayOffer(take: true) }
+                    Button(offer.accept) { MBHaptics.play(.tick); store.settleDayOffer(take: true) }
                         .buttonStyle(CompanyAlertButtonStyle())
                         .accessibilityIdentifier("company-offer-take")
-                    Button("Pass") { MBHaptics.play(.tick); store.settleDayOffer(take: false) }
+                    Button("No thanks") { MBHaptics.play(.tick); store.settleDayOffer(take: false) }
                         .buttonStyle(CompanyAlertButtonStyle(filled: false))
                         .accessibilityIdentifier("company-offer-pass")
                 }

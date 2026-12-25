@@ -44,7 +44,7 @@ struct SupplyDealsScreen: View {
                         .buttonStyle(MBSecondaryButtonStyle(size: .large))
                         .accessibilityIdentifier("supply-offer-new")
                 } else if deals.unavailable {
-                    DeliveryUnavailable()
+                    DeliveryUnavailable(problem: deals.problem) { Task { if let service = ServerWorldStore.shared.service { await deals.sync(store: store, service: service) } } }
                 } else {
                     MBSkeletonCard(kind: .half)
                 }
@@ -206,6 +206,7 @@ struct SupplyOfferScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var listings: [ServerListingWire]?
     @State private var failed = false
+    @State private var prospectsFailure: String?
     @State private var listing: ServerListingWire?
     @State private var prospects: [GoodsDealProspect] = []
     @State private var prospect: String?
@@ -216,7 +217,7 @@ struct SupplyOfferScreen: View {
         MBScroll {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if failed {
-                    DeliveryUnavailable()
+                    DeliveryUnavailable(problem: deals.problem)
                 } else if let e = store.engine, let listings {
                     if listings.isEmpty {
                         MBEmptyState.nothingYet(title: "List goods on the marketplace first.")
@@ -225,6 +226,7 @@ struct SupplyOfferScreen: View {
                         ForEach(listings, id: \.id) { (l: ServerListingWire) in
                             MBChoiceRow(title: SupplyDealWords.goodName(l.good ?? "", e), subtitle: "\(l.quantity) listed", selected: l.id == listing?.id) { pick(l) }
                         }
+                        if let listing, let prospectsFailure { MBEmptyState.error(title: prospectsFailure, retry: { pick(listing) }) }
                         if let listing { form(listing, e) }
                     }
                 } else {
@@ -272,11 +274,16 @@ struct SupplyOfferScreen: View {
         listing = l
         prospects = []
         prospect = nil
+        prospectsFailure = nil
         quantity = min(quantity, Double(max(1, l.quantity)))
         guard let service = ServerWorldStore.shared.service else { return }
         Task {
-            let found: [GoodsDealProspect] = (try? await service.goodsDealProspects(listing: l.id)) ?? []
-            if listing?.id == l.id { prospects = found }
+            do {
+                let found: [GoodsDealProspect] = try await service.goodsDealProspects(listing: l.id)
+                if listing?.id == l.id { prospects = found }
+            } catch {
+                if listing?.id == l.id { prospectsFailure = GoodsDealsStore.refusal(error) }
+            }
         }
     }
 

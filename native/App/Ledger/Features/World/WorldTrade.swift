@@ -111,9 +111,10 @@ struct WorldTradePage: View {
                 ForEach(s.buys) { (d: WorldTradeSummary.Deal) in deal(d, buying: true) }
                 ForEach(s.deals) { (d: WorldTradeSummary.Deal) in deal(d, buying: false) }
                 if !s.deals.isEmpty || !s.buys.isEmpty {
-                    Text("Prices move while goods travel. A big order moves them more.")
+                    Text("A big order moves the price more.")
                         .mbText(.caption, color: MB.inkSoft)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    RealTimeLabel("When you sell abroad, each country takes only so much. Room comes back over \(RealTimeWords.days(7)).", identifier: "world-trade-room")
                 }
                 if !s.short.isEmpty { short(s) }
                 customs(s)
@@ -131,7 +132,11 @@ struct WorldTradePage: View {
                 Spacer(minLength: MB.Space.s)
                 Text("\(buying ? "Save" : "Earn") \(store.unitPrice(d.gain)) \(buying ? "each" : "more each")").mbText(.bodyStrong, color: MB.gain)
             }
-            Text("\(store.unitPrice(d.home)) at home, arrives in \(d.days) days").mbText(.caption, color: MB.inkSoft)
+            if buying {
+                GameDaysLabel("\(store.unitPrice(d.home)) at home. Bought there, it arrives " + GameDaysWords.after(d.days))
+            } else {
+                Text("\(store.unitPrice(d.home)) at home, paid at once").mbText(.caption, color: MB.inkSoft)
+            }
             line("Price there", store.unitPrice(d.there))
             line("Freight", (buying ? "" : "\u{2212}") + store.unitPrice(d.freight))
             line("Customs", (buying ? "" : "\u{2212}") + store.unitPrice(d.customs))

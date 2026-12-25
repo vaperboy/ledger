@@ -100,6 +100,7 @@ struct CompanyBuildingLookPage: View {
     @State private var followSeason: Bool?
     @State private var pending: PendingAction?
     @State private var shortOfGold = false
+    @State private var showPacks = false
     @State private var shortNeed = 0
 
     init(companyID: Int, part: BuildingLookPart = .walls) {
@@ -112,8 +113,9 @@ struct CompanyBuildingLookPage: View {
         content(summary)
             .modifier(CompanyColours(companyID: companyID))
             .mbConfirm($pending)
+            .goldPacksPage(isPresented: $showPacks)
             .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) {
-                ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } })
+                ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { showPacks = true } })
             }
     }
 

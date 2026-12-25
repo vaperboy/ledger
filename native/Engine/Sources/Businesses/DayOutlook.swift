@@ -19,6 +19,8 @@ public struct DayOutlook: Equatable, Sendable {
     var cumulative: Double
     var tradingDays: Double
     var demand: Double = 0
+    public var printFloor: Double = 0
+    public var minStake: Double = 0
 
     public var typical: Double { demand / max(1, tradingDays) }
 
@@ -34,6 +36,9 @@ public struct DayOutlook: Equatable, Sendable {
 }
 
 public extension DailyTrade {
+    static let printRun: Double = 100
+    static let smallestStake: Double = 50
+
     static func outlook(_ s: GameState, _ co: Company, _ bd: Trade, data: GameData, fromToday: Bool) -> DayOutlook? {
         guard tradesDaily(co, bd) else { return nil }
         let u = setup(s, co, bd, data: data)
@@ -55,11 +60,13 @@ public extension DailyTrade {
             let dl: JSONValue = co.value(CompanyKey.dayLog)
             let log: Log = (!dl["w"].isNull && dl["w"].int == cycle) ? Log(json: dl) : newLog(for: co, week: cycle)
             let weather = week == s.week ? u.weather[day] : Weather.dayMultipliers(for: co, trade: bd, week: week, seed: s.seed, shares: weekShares(bd, week: week), tables: data.balance.weather)[day]
+            let money: Currency = World(state: s, data: data).currency(co)
             return DayOutlook(daysAhead: ahead, arrivals: u.demand.customers * sh[wd] * weather, carried: log.queue * keepShare(bd, sh),
                               shelf: goods ? Shelf.openingStock(co, bd, weekday: wd, demand: u.demand.customers) : nil,
                               stockFactor: u.stockFactor, price: u.price, unitCost: u.unitCost, goods: goods,
                               weeklyCapacity: goods && !servedFamilies.contains(bd.family) ? nil : cap * stretch, carry: log.carry, used: log.units,
-                              cumulative: log.cumulativeRoom ?? 0, tradingDays: tradingDays, demand: u.demand.customers)
+                              cumulative: log.cumulativeRoom ?? 0, tradingDays: tradingDays, demand: u.demand.customers,
+                              printFloor: money.scaledPrice(printRun), minStake: money.scaledPrice(smallestStake))
         }
         return nil
     }

@@ -6,6 +6,9 @@ import Finance
 @testable import Simulation
 
 final class PlayMissionsTests: XCTestCase {
+
+    override func setUp() { SeasonStartForTests.runningNow() }
+    override func tearDown() { SeasonStartForTests.usual() }
     private func game(seed: Int = 77, ladder: Bool = true) throws -> (GameEngine, Int) {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0

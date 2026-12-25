@@ -224,6 +224,8 @@ public struct GameEngine: Sendable {
         state.dayMode = true
         var completed = false
         if state.isGameOver { return DayOutcome(newMessages: [], completedWeek: false, gameOver: true) }
+        let accrual: DayAccrualMark = DayAccrual.mark(state)
+        DayAccrual.lift(&state)
         if state.day < 6 {
             state.day += 1
         } else {
@@ -237,7 +239,7 @@ public struct GameEngine: Sendable {
             completed = true
         }
         state.transient.dayFacts = [:]
-        let accrual: DayAccrualMark = DayAccrual.mark(state)
+        state.transient.dayCosts = [:]
         runWeekday()
         var gross: [Int: Double] = [:]
         if !state.isGameOver {
@@ -261,6 +263,7 @@ public struct GameEngine: Sendable {
         Tutorial.advance(&state, from: .nextDay)
         Tutorial.advance(&state, from: .finish)
         settleTutorial()
+        DayAccrual.apply(&state)
         let fresh = state.messages.filter { !before.contains($0.id) }
         return DayOutcome(newMessages: fresh, completedWeek: completed, gameOver: state.isGameOver)
     }
@@ -310,12 +313,14 @@ public struct GameEngine: Sendable {
         for i in due { noteRegularVisits(companyID: state.companies[i].id) }
         for i in state.companies.indices {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
+            DayAccrual.reverse(&state, companyIndex: i)
             let booked: [String: Double] = state.companies[i].activity.total
+            let named: [GameState.DayCost] = state.transient.dayCosts[state.companies[i].id] ?? []
             UsedCarMarketBuying.run(&state, companyIndex: i, data: data)
             SupplierRestock.run(&state, companyIndex: i, data: data)
             CompanyWeek.run(&state, companyIndex: i, data: data, marketing: marketing)
             state.chargeCityShopTax(companyIndex: i, before: booked, data: data)
-            DayAccrual.noteWeek(&state, companyIndex: i, before: booked)
+            DayAccrual.noteWeek(&state, companyIndex: i, before: booked, named: named)
             VentureBackerPayoutWeek.settle(&state, companyIndex: i, data: data)
             state.supplierUpdateStanding(companyIndex: i, data: data)
             if state.companies[i].status == .open, let bd = data.catalog[state.companies[i].type], CompanyWeek.isSupported(bd) {

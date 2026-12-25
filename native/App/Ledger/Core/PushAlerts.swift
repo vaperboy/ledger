@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import UserNotifications
+import GameCore
 
 enum PushCategory: String, CaseIterable, Identifiable, Sendable {
     case events, daily, board, sale, bid, auction, shares, supplier, delivery, contracts, franchise, gift, friends, messages, rank, race, money, property, rewards, city
@@ -76,7 +77,7 @@ enum PushCategory: String, CaseIterable, Identifiable, Sendable {
         case .friends: return "Friend requests and the shared goal"
         case .messages: return "When a friend writes to you"
         case .rank: return "When a rival overtakes you"
-        case .race: return "When the friend race week closes"
+        case .race: return "When the \(RealTimeWords.days(7)) of the friend race are over"
         case .money: return "Tax due, money trouble, claims paid and cover renewals"
         case .property: return "Permits, finished buildings, home sales and visits"
         case .rewards: return "Missions, Battle Pass and your year goals"

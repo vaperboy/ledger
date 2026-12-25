@@ -520,10 +520,10 @@ begin
   select * into last from private.rent_months where owner_id = uid order by month desc limit 1;
   if last.owner_id is not null then
     if p_month < last.month then return jsonb_build_object('accepted', false, 'reason', 'month_done', 'month', p_month, 'lines', '[]'::jsonb); end if;
-    if p_week <= last.week or p_month - last.month > (p_week - last.week) / 3 + 1 then raise exception 'implausible_week' using errcode = 'P0001'; end if;
+    if p_week <= last.week or p_month - last.month > (p_week - last.week) / 3 + 1 then raise exception 'implausible_rent_month' using errcode = 'P0001'; end if;
   end if;
   select game_week into known_week from public.player_accounts where owner_id = uid;
-  if known_week is not null and p_week > known_week + private.pm_num('week.max_jump') then raise exception 'implausible_week' using errcode = 'P0001'; end if;
+  if known_week is not null and p_week > known_week + private.pm_num('week.max_jump') then raise exception 'implausible_rent_month' using errcode = 'P0001'; end if;
   if (select count(*) from private.rent_months where owner_id = uid and at > now() - interval '1 day') >= greatest(3, private.pm_num('week.per_day')::int / 4) then
     raise exception 'too_fast' using errcode = 'P0001';
   end if;

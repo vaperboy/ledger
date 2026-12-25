@@ -82,7 +82,7 @@ struct CampaignRunning: View {
         let top: Double = max(1, campaign.weeks.map(\.newCustomers).max() ?? 1)
         VStack(alignment: .leading, spacing: MB.Space.l) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("Week \(max(1, week - campaign.start)) of \(campaign.end - campaign.start)").mbText(.cardTitle)
+                Text("Week \(campaign.weekNumber(week: week)) of \(campaign.length)").mbText(.cardTitle)
                 Text("\(campaign.agency). \(channels.joined(separator: " and "))").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             if campaign.weeks.isEmpty {

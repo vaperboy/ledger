@@ -89,6 +89,8 @@ struct CityMineRead: Decodable, Sendable {
         var placeID: String
         var tenure: String
         var source: String
+        var returnsAt: Double?
+        var taxRisesAt: Double?
     }
 
     var holds: [Hold]

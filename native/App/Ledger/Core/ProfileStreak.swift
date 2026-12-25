@@ -12,7 +12,7 @@ final class StreakModel: ObservableObject {
         if let d = UserDefaults.standard.data(forKey: Self.key), let s = try? JSONDecoder().decode(LoginStreak.self, from: d) { streak = s } else { streak = LoginStreak() }
     }
 
-    var openedToday: Bool { LoginStreakRules.openedToday(streak, today: GameStore.calendarDay()) }
+    var openedToday: Bool { LoginStreakRules.openedToday(streak, today: LoginStreakRules.today(serverBacked: StoreSession.shared.isServerBacked)) }
 
     var line: String {
         guard streak.count > 0 else { return "" }
@@ -31,7 +31,7 @@ final class StreakModel: ObservableObject {
 
     private func openOnServer() async -> LoginReward? {
         guard let out = await StoreSession.shared.claimLoginDay() else { return nil }
-        save(LoginStreak(count: out.count, best: out.best, lastDay: GameStore.calendarDay()))
+        save(LoginStreak(count: out.count, best: out.best, lastDay: LoginStreakRules.today(serverBacked: true)))
         return out.opened ? LoginStreakRules.reward(day: out.count) : nil
     }
 

@@ -25,3 +25,9 @@ struct GoldPacksPage: View {
         }
     }
 }
+
+extension View {
+    func goldPacksPage(isPresented: Binding<Bool>) -> some View {
+        navigationDestination(isPresented: isPresented) { GoldPacksPage().storeGround() }
+    }
+}

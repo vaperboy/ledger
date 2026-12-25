@@ -15,7 +15,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
 
     public static let seasonDays = SeasonCatalog.days(months: SeasonCatalog.monthsPerSeason)
     public static let tierCount = 50
-    public static let xpPerTier = 140
+    public static let xpPerTier = 70
     public static let maxXP = tierCount * xpPerTier
 
     public var season: Int

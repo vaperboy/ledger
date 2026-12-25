@@ -173,11 +173,11 @@ extension FeatureToursTests {
             guard openCompany("Caf"), tapID("company-tab-manage") else { return .skip("no company / Manage section") }
             return has("manage-protection", wait: 1) ? .fail("Protection is still on the company screen") : .pass()
         }
-        step("inbox: opens on All with the filters as chips") {
+        step("inbox: opens on Needs you with the filters as chips") {
             guard openPhoneApp("Inbox") else { return .skip("Inbox not opened") }
-            guard let all = find(wait: 4, { $0.type == .button && ($0.id == "segment-All" || $0.label == "All" || $0.label.hasPrefix("All,")) }) else { return .fail("no All chip") }
-            attachSettledScreen("ux3-inbox-all")
-            return all.selected || all.value.contains("selected") || all.label.contains("selected") ? .pass() : .fail("All is not selected on opening: \(all.label) \(all.value)")
+            guard let needs = find(wait: 4, { $0.type == .button && $0.id == "inbox-filter-Needs you" }) else { return .fail("no Needs you chip") }
+            attachSettledScreen("ux3-inbox-needs-you")
+            return needs.selected || needs.value.contains("selected") || needs.label.contains("selected") ? .pass() : .fail("Needs you is not selected on opening: \(needs.label) \(needs.value)")
         }
         step("gestures: a downward drag does not close an app, the edge swipe goes back") {
             guard openPhoneApp("Bank"), tapID("bank-tab-Loans", wait: 4), tapID("bank-apply-loan", wait: 4) else { return .skip("no page inside the Bank") }
