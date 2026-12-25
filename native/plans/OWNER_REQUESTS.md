@@ -814,3 +814,10 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Owner (24 Dec): any big project collects from friends and invited people; government share on state land; plaque by share; bronze, silver or gold badge, looks only. Coded on b-funding, not compiled on a Mac, in no build.
 - Decision: a private round is a loan with profit share; public funding never pays income; a stadium may be a public project; a company card shows its owner's funder badge.
 - 25 Dec 2026, owner: "Practically every customization should be possible to be sold in marketplace or auction I want a running economy just like in cs 2". Coded on branch claude/w-b-looks (migration 0375 not applied to the live server, app not compiled on a Mac, in no build): looks from the Store, boxes or another player are sold for gold at a fixed price or in an auction, 5 percent fee, market price from real sales. Earned looks (pass, missions, collections, club, gifts, tester, ranks) cannot be sold. Not sellable yet: home styles and furniture, which exist only in the save on the phone, and the six Store building styles, which the server catalogue does not know (so the server also refuses to sell them for gold today).
+## 25 Dec: your own buildings (branch b-buildings, not compiled on a Mac, in no build)
+- Mix floors, each let or used on its own; your own business moves in and pays the building (95% of the market rent). One business per building.
+- Let floors to other players through AirStay: server holds contract and rent, deposit of 3 payments, after 3 missed payments the tenant loses the floor.
+- Knock down and rebuild bigger: 8 weeks notice to tenants, taller costs more, stops at the country's limit.
+- Divide the street floor or join the place next door.
+- Upgrades stay with the landlord, said before paying (already on the building look page, now as a banner).
+- Country styles free; architect styles through the company's building look. No neon style until the nightlife street exists.
