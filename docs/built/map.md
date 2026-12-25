@@ -81,3 +81,20 @@ Not compiled, not run. Most likely to fail: CityPlaceCard, the shortened CityPla
 ## CLICKER, going back: a place opened from the list
 
 done: closing it with the cross, a swipe down on the card or a swipe from the left edge returns to the list at the same rows (testClosingAPlaceOpenedFromTheListReturnsToTheSameRows, testASwipeClosesTheCardFromTheEdgeOrDownwards). The tester walked next-build b789dc565, which did not have the return yet. Not run on a simulator.
+
+## D121 and D122
+
+| Picture | State |
+|---|---|
+| map-first-open (opening view) | built in part: opens close (zoom 1.6) on your last used place, else your home, else the middle of the centre; only your own places carry a mark; no price tags or area tags until a search, the Prices view or a tap. The painted scene itself (tree line, mountains, building sizes) is what the map already draws; it was not compared on a screen |
+| map-first-open, header (two round buttons, row of layers) | not built on purpose: the coordinator kept the search line and My places, and no row of layer buttons |
+| map-first-open-taps | the cards follow D118 (CityPlaceCard); the run-down and person cards were not changed |
+| approved map/far (zoom out) | as before |
+
+People and cars: at most 6 people and 3 cars in each 6 by 6 square of the city (the map's own walkers and cars, nothing new), counted by testOnlySoManyPeopleAndCarsStandCloseTogether. The drawing is kept in tiles. Frames a second on a phone: not measured.
+
+Moved: price tags up close now need a search or the Prices view; area tags (soil, stone and the like) show while looking for places to rent or buy; job marks on other places show with Jobs on.
+
+D122, not removed yet (the entrance table docs/qa/ONE_WAY_IN.md did not exist when this was built): "Your property" (More) and My places both list your places; the list view also has a "Yours" group.
+
+Not compiled and not run.

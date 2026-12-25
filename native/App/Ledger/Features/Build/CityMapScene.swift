@@ -552,6 +552,9 @@ final class CityMapScene: Sendable {
                 add(composer.sprite(composer.set.cars[file], name: file, flipped: true, scale: BuildingComposer.pointsPerPixel * CityMapMetrics.furniture), one.x, one.y)
             }
         }
+        let cell: Double = CityMapCalm.bundled.crowdCell
+        let traffic: [CityMapProp] = CityMapCrowdLimit.thin(furniture.filter { $0.art.name.hasPrefix("car.") }, cell: cell, most: CityMapCalm.bundled.carsPerCell) { (x: $0.x, y: $0.y) }
+        furniture = furniture.filter { !$0.art.name.hasPrefix("car.") } + traffic
         if let life {
             let placed: [String: CityMapItem] = Dictionary(made.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             walkers += life.people(placed)
@@ -574,6 +577,7 @@ final class CityMapScene: Sendable {
                 }
             }
         }
+        walkers = CityMapCrowdLimit.thin(walkers, cell: cell, most: CityMapCalm.bundled.peoplePerCell) { (x: $0.x, y: $0.y) }
         for one in added {
             guard let item = made.first(where: { $0.id == one.placeID }) else { continue }
             if one.kind == "tram" {
@@ -1026,5 +1030,17 @@ enum CityMapStreetNames {
                 }
                 return CityMapStreetName(name: name, at: CGPoint(x: near.x, y: near.y + 16), angle: Double(0.5 * atan2(2 * xy, xx - yy)))
             }
+    }
+}
+
+enum CityMapCrowdLimit {
+    static func thin<Thing>(_ things: [Thing], cell: Double, most: Int, at: (Thing) -> (x: Double, y: Double)) -> [Thing] {
+        var held: [Int: Int] = [:]
+        return things.filter { (thing: Thing) -> Bool in
+            let spot = at(thing)
+            let key: Int = Int((spot.x / cell).rounded(.down)) &+ Int((spot.y / cell).rounded(.down)) &* 100_000
+            held[key, default: 0] += 1
+            return held[key, default: 0] <= most
+        }
     }
 }

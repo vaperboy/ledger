@@ -405,3 +405,4 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `test testEveryLookPartKeepsItsIdentifierAndPageTitle`: D114 and D115. Now testCompanyLookHasThreePartsAndNoColourPart.
 - `test testEditorPreviewStaysSmallEnoughForTheRows`: D115, the fixed preview editor is replaced by scrolling pages.
 - `test testTheWardrobeHoldsTheChosenCompanyAndTabs`: D115 rebuild. Now testTheWardrobeAsksForThePageThatHoldsTheThing.
+- `test testPriceTagsComeWhenYouAreClose`: owner, 25 Dec 2026 (D121, the Map opens close with no price tags until a search or a tap). Now testNoPriceTagUntilYouAsk.

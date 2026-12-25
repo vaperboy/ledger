@@ -180,4 +180,23 @@ final class CityMapMenuTests: XCTestCase {
         XCTAssertFalse(CityCardSwipe.closes(from: CGPoint(x: 200, y: 500), by: CGSize(width: 5, height: 120), fits: false))
         XCTAssertFalse(CityCardSwipe.closes(from: CGPoint(x: 200, y: 500), by: CGSize(width: 120, height: 10), fits: true))
     }
+
+    func testTheMapOpensByYourLastPlaceThenYourHomeThenTheCentre() {
+        XCTAssertEqual(CityMapOpening.place(last: "a", home: "h", mine: ["a", "h"]), "a")
+        XCTAssertEqual(CityMapOpening.place(last: "sold", home: "h", mine: ["a", "h"]), "h")
+        XCTAssertNil(CityMapOpening.place(last: nil, home: nil, mine: ["a"]))
+        XCTAssertGreaterThanOrEqual(CityMapCalm.bundled.openZoom, CityMapCalm.bundled.closeFrom)
+    }
+
+    func testOnlySoManyPeopleAndCarsStandCloseTogether() throws {
+        let city = try read().read
+        let scene = CityMapScene(places: city.places, filtering: false, matches: { (_: CityPlaceRead) -> Bool in true },
+                                 price: { (_: CityPlaceRead) -> String in "" }, light: CityMapLight(), serial: 1,
+                                 life: CityMapLife(crowds: CityMapLife.crowds(city.places, hour: 12)))
+        let zoom = CGFloat(CityMapCalm.bundled.openZoom)
+        let window = CGRect(x: scene.heart.x - 195 / zoom, y: scene.heart.y - 422 / zoom, width: 390 / zoom, height: 844 / zoom)
+        XCTAssertLessThanOrEqual(scene.people.filter { window.contains(scene.point($0.x, $0.y)) }.count, 120)
+        XCTAssertLessThanOrEqual(scene.props.filter { $0.art.name.hasPrefix("car.") && window.contains(scene.point($0.x, $0.y)) }.count, 60)
+        XCTAssertEqual(CityMapCrowdLimit.thin(Array(0..<20), cell: 6, most: 3) { _ in (x: 1, y: 1) }.count, 3)
+    }
 }

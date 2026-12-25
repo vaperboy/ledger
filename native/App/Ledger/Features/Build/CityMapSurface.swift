@@ -64,7 +64,7 @@ enum CityMapDrawTime {
 struct CityMapAim: Equatable {
     var placeID: String?
     var serial: Int = 0
-    var whole = false
+    var fresh = false
 }
 
 struct CityMapSeen: Equatable, Sendable {
@@ -330,7 +330,7 @@ final class CityMapScrollView: UIScrollView {
         pendingAim = nil
         let first: Bool = aimed < 0
         aimed = aim.serial
-        if first || aim.whole { zoomScale = minimumZoomScale }
+        if first || aim.fresh { zoomScale = max(CGFloat(CityMapCalm.bundled.openZoom) * bounds.width / 390, minimumZoomScale) }
         let target: CGPoint = aim.placeID.flatMap { scene.centre($0) } ?? scene.heart
         if aim.placeID != nil && zoomScale < CGFloat(CityMapCalm.bundled.closeFrom) { zoomScale = CGFloat(CityMapCalm.bundled.arrival) }
         let offset = CGPoint(x: target.x * zoomScale - bounds.width / 2, y: target.y * zoomScale - bounds.height * 0.42)
