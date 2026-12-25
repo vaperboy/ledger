@@ -134,9 +134,10 @@ public enum FriendRace {
 
     public static func raceAverage(_ total: Double, weeks: Int) -> Double { total / Double(max(fewestRaceWeeks, weeks)) }
 
-    public static func growth(base: Double, now: Double) -> Double {
+    public static func growth(base: Double, now: Double, bought: Double = 0) -> Double {
+        let start: Double = base + max(0, bought)
         guard base > 0, now.isFinite else { return 0 }
-        return ((now - base) / base * 10_000).rounded() / 10_000
+        return ((now - start) / start * 10_000).rounded() / 10_000
     }
 
     public static func standings(_ entries: [RaceEntry]) -> [RaceEntry] {

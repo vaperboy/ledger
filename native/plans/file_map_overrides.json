@@ -739,7 +739,8 @@
     "0438_recent_purchase_hold.sql",
     "0439_plan_follows_recreated_account.sql",
     "0440_refund_reversed.sql",
-    "0441_app_review_sandbox_window.sql"
+    "0441_app_review_sandbox_window.sql",
+    "0568_purchases.sql"
    ],
    "tours": [
     "FeatureToursStore.swift"

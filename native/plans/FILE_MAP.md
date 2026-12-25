@@ -9,18 +9,18 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 999, engine 1048, tours 86, migrations 312, server functions 12, SQL tests 216.
+- Files read: app 1001, engine 1048, tours 86, migrations 315, server functions 12, SQL tests 217.
 - Shared infrastructure files (design system, core, test kits; not a feature): 351.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 86 | 24 | 51 | 5 |
-| Map | tab | 86 | 24 | 51 | 5 |
+| Map | tab | 87 | 24 | 51 | 5 |
+| Map | tab | 87 | 24 | 51 | 5 |
 | Group | tab | 20 | 0 | 0 | 3 |
 | Home | tab | 45 | 0 | 2 | 30 |
 | Phone | tab | 6 | 0 | 0 | 1 |
-| Store | tab | 50 | 0 | 11 | 9 |
+| Store | tab | 50 | 0 | 12 | 9 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 2 | 3 |
@@ -31,7 +31,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Inbox | phone app | 16 | 0 | 1 | 3 |
 | Profile | phone app | 20 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
-| Admin | phone app | 25 | 0 | 9 | 1 |
+| Admin | phone app | 26 | 0 | 9 | 1 |
 | Found a business, trades (72) | system | 18 | 276 | 11 | 11 |
 | Run a business (sales, prices, products, customers, marketing) | system | 99 | 295 | 4 | 12 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
@@ -77,7 +77,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Expand abroad | system | 1 | 2 | 2 | 1 |
 | Goals, missions, level ladder, streak | system | 16 | 1 | 4 | 0 |
 | Battle Pass (seasons 1 to 3) | system | 5 | 4 | 5 | 2 |
-| Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 31 | 0 |
+| Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 33 | 0 |
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 19 | 1 | 9 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 3 | 2 |
@@ -101,7 +101,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingScreen, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityAwayPanel, CityContestPages, CityDealing, CityFlips, CityGroundTexture, CityLand, CityMapCache, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapVans, CityMapView, CityNeighbourActions, CityNeighbourShared, CityPartyPages, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRareBidPage, CityRecordsSheet, CityStaffingCard, CityStreetscape, CityTerrain, CityUseChangePage, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotCards, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, SupplyContractPage, TownTenantChoice, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingScreen, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityAwayPanel, CityContestPages, CityDealing, CityFlips, CityGroundTexture, CityLand, CityMapCache, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapVans, CityMapView, CityNeighbourActions, CityNeighbourShared, CityPartyPages, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRareBidPage, CityRecordsSheet, CityStaffingCard, CityStreetscape, CityTerrain, CityUseChangePage, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, FoundersWallPage, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotCards, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, SupplyContractPage, TownTenantChoice, WhoBuildsScreen
   - `A:Features/Luxury/`: MuseumLendingPages, MuseumPages
   - `A:Features/Settings/`: CityHelp
 - Engine rules:
@@ -115,7 +115,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Map (tab)
 - Screens and app logic:
-  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingScreen, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityAwayPanel, CityContestPages, CityDealing, CityFlips, CityGroundTexture, CityLand, CityMapCache, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapVans, CityMapView, CityNeighbourActions, CityNeighbourShared, CityPartyPages, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRareBidPage, CityRecordsSheet, CityStaffingCard, CityStreetscape, CityTerrain, CityUseChangePage, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotCards, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, SupplyContractPage, TownTenantChoice, WhoBuildsScreen
+  - `A:Features/Build/`: BuildAirStayLinks, BuildCityMap, BuildDrawings, BuildKit, BuildMapLayout, BuildPropertyData, BuildTabView, BuildWorthViews, BuildingFloorPage, BuildingFloorsPage, BuildingPicture, BuildingRebuildPage, BuildingScreen, BuildingShopPage, BuildingStylePage, BuildingUseSheets, BuyLandScreen, CentrePages, CityAreaCards, CityAreaPages, CityAwayPanel, CityContestPages, CityDealing, CityFlips, CityGroundTexture, CityLand, CityMapCache, CityMapData, CityMapLife, CityMapPainter, CityMapScene, CityMapSurface, CityMapVans, CityMapView, CityNeighbourActions, CityNeighbourShared, CityPartyPages, CityPersonCard, CityPictures, CityPlacePanel, CityPlacePicker, CityPlaceStory, CityRareBidPage, CityRecordsSheet, CityStaffingCard, CityStreetscape, CityTerrain, CityUseChangePage, CityWantsHome, DesignBuildingScreen, ExtendBuildingScreen, FactoryScreen, FoundersWallPage, FundingInviteScreen, FundingKit, FundingListScreen, FundingModel, FundingPlaceSection, FundingPlaqueScreen, FundingPledgeScreen, FundingScreens, HostedEventPages, LandPlotScreen, LandmarkPages, LandmarkShelf, MakingKit, NewPlayerHeadStart, PlacePictures, PlotCards, PlotLook, PlotScreen, PlotTrial, ProductionPlanScreen, ProjectScreen, RentBuildingScreen, RentOfferControls, RentPlacesScreen, RentPlotScreen, SharedBuildData, SharedBuildParts, SharedPlacePanel, SupplyContractPage, TownTenantChoice, WhoBuildsScreen
   - `A:Features/Luxury/`: MuseumLendingPages, MuseumPages
   - `A:Features/Settings/`: CityHelp
 - Engine rules:
@@ -159,7 +159,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Auctions/`: AuctionCover, AuctionsApp
   - `A:Features/Paywall/`: AdOffers, PaywallView
   - `A:Features/Store/`: AdGoldBubble, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, GoldPacksPage, LootReveal, PieceGrid, ProPlans, PurchasePage, PurchaseUI, ShortOfGold, SkinShelf, StoreAisles, StoreApp, StoreBeyond, StoreCelebration, StoreFreeGold, StoreFx, StoreGoldShelf, StoreHero, StoreLook, StoreLookShelf, StoreOdds, StoreOfferPage, StoreParts, StorePassShelf, StorePreviews, StorePrizeArt, StorePurchase, StoreSets, StoreShelves, StoreSummary
-- Server migrations: 0155_store_catalog, 0183_auctions_real_players, 0365_guest_plans, 0416_refund_frees_held_bids, 0438_recent_purchase_hold, 0439_plan_follows_recreated_account, 0440_refund_reversed, 0441_app_review_sandbox_window
+- Server migrations: 0155_store_catalog, 0183_auctions_real_players, 0365_guest_plans, 0416_refund_frees_held_bids, 0438_recent_purchase_hold, 0439_plan_follows_recreated_account, 0440_refund_reversed, 0441_app_review_sandbox_window, 0568_purchases
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
 - Server SQL tests: cheat_platform_refund_held_bids, guest_plans, plan_after_account_recreated, refund_reversed, review_window
 - Tours: FeatureToursWorld, FeatureToursStore, FeatureToursNavStore, FeatureToursTests, MotionFilmTests, PopupShotsTests, ScreenShotsApps, FilmTests, FeatureToursKit
@@ -256,7 +256,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: GameStore+Admin
   - `A:Core/Online/`: AdminService, MockAdmin, SupabaseAdmin
-  - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminCityMapSection, AdminCityModel, AdminCitySections, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminHealthSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminOverviewSection, AdminOverviewSummary, AdminReportsSection, AdminRoadsSection, AdminStoreSections, AdminStorefrontSection, AdminUsageSection, AdminWorldSections
+  - `A:Features/Admin/`: AdminAccessView, AdminApp, AdminCityMapSection, AdminCityModel, AdminCitySections, AdminComputersSection, AdminFeedbackSection, AdminGiftSections, AdminGrantSection, AdminHealthSection, AdminLaunchSection, AdminModel, AdminOtherSections, AdminOverviewSection, AdminOverviewSummary, AdminReportsSection, AdminRoadsSection, AdminSeasonSection, AdminStoreSections, AdminStorefrontSection, AdminUsageSection, AdminWorldSections
 - Server migrations: 0013_accounts_admin_rules, 0015_admin_code_hash, 0044_admin_app, 0049_grant_notices, 0390_text_filter, 0391_moderation, 0392_game_name, 0397_deleted_words, 0415_no_links_in_titles
 - Server SQL tests: admin_app, admin_reset, feature_usage, game_name, moderation, store_admin, text_filter
 - Tours: FeatureToursFeedback
@@ -631,8 +631,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Simulation/`: GoldDeals
   - `E:Simulation/Resources/Content/boxes/`: boxes.json, events.json
-- Server migrations: 0007_gold_auctions, 0032_server_wallet, 0035_store_admin, 0036_pass_50_tiers_catalog, 0037_gift_codes, 0038_store_ladder_events, 0039_store_limits, 0040_faces, 0041_event_tiers, 0044_admin_app, 0045_backdrop_use, 0063_xray_boxes, 0081_pass_rewards, 0084_server_trust, 0086_online_trust, 0087_supporter_ads, 0088_skin_catalogue, 0090_pass_bonus_track, 0127_store_deals, 0138_redeem_device_limit, 0140_redeem_gift_only, 0155_store_catalog, 0172_store_catalog, 0173_redeem_gift_device_limit, 0184_store_catalog, 0185_store_sells_skins_any_day, 0295_store_sets_club, 0296_store_catalog, 0297_store_catalog, 0417_xray_guarantee_once, 0466_storefront_rules
-- Server SQL tests: cheat_platform_xray_pity, gift_codes, redeem_gift_only, server_wallet, store_admin, store_backgrounds, store_deals, store_ladder_events, store_limits, store_sets_club
+- Server migrations: 0007_gold_auctions, 0032_server_wallet, 0035_store_admin, 0036_pass_50_tiers_catalog, 0037_gift_codes, 0038_store_ladder_events, 0039_store_limits, 0040_faces, 0041_event_tiers, 0044_admin_app, 0045_backdrop_use, 0063_xray_boxes, 0081_pass_rewards, 0084_server_trust, 0086_online_trust, 0087_supporter_ads, 0088_skin_catalogue, 0090_pass_bonus_track, 0127_store_deals, 0138_redeem_device_limit, 0140_redeem_gift_only, 0155_store_catalog, 0172_store_catalog, 0173_redeem_gift_device_limit, 0184_store_catalog, 0185_store_sells_skins_any_day, 0295_store_sets_club, 0296_store_catalog, 0297_store_catalog, 0417_xray_guarantee_once, 0466_storefront_rules, 0566_store_catalog, 0567_season_and_plans
+- Server SQL tests: cheat_platform_xray_pity, gift_codes, redeem_gift_only, server_wallet, store_admin, store_backgrounds, store_deals, store_ladder_events, store_limits, store_products, store_sets_club
 
 ### What's new (system)
 - Screens and app logic:

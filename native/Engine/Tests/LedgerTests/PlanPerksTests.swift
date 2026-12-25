@@ -14,18 +14,30 @@ final class PlanPerksTests: XCTestCase {
 
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-    func testProBySubscriptionOrPurchaseOwnsProAndNeitherIsPlusOrFounder() {
-        for p in [LedgerProduct.pro, .proYearly] {
+    func testProForLifeAndFounderOwnEverythingPlusOwns() {
+        for p in [LedgerProduct.pro, .founder] {
             let e = EntitlementSnapshot(owned: [p])
             XCTAssertTrue(e.ownsPro(), p.rawValue)
+            XCTAssertTrue(e.hasPlusPerks(now: now), p.rawValue)
+            XCTAssertTrue(e.isAdFree(now: now), p.rawValue)
             XCTAssertFalse(e.isPlus(now: now), p.rawValue)
-            XCTAssertFalse(e.isFounder(), p.rawValue)
+            for c in PlanPerks.cosmetics(for: .plusYearly) { XCTAssertTrue(PlanPerks.cosmetics(for: p).contains(c), p.rawValue) }
         }
-        XCTAssertTrue(LedgerProduct.proYearly.isSubscription)
-        XCTAssertFalse(LedgerProduct.proYearly.isPlus)
         XCTAssertFalse(LedgerProduct.pro.isSubscription)
         XCTAssertFalse(LedgerProduct.founder.isSubscription)
         XCTAssertTrue(EntitlementSnapshot(owned: [.founder]).ownsPro())
+    }
+
+    func testTheRemovedYearlyProCountsAsPlusOnlyWhileItLasts() {
+        let lasting = EntitlementSnapshot(owned: [.proYearly], plusExpires: now.addingTimeInterval(1_000))
+        XCTAssertTrue(LedgerProduct.proYearly.isPlus)
+        XCTAssertTrue(lasting.hasPlusPerks(now: now))
+        XCTAssertFalse(lasting.ownsPro())
+        XCTAssertFalse(lasting.hasPlusPerks(now: now.addingTimeInterval(2_000)))
+        XCTAssertFalse(LedgerProduct.sold.contains(.proYearly))
+        XCTAssertFalse(PurchaseCatalog.allProductIDs.contains("com.ledger.pro.yearly"))
+        XCTAssertEqual(PurchaseCatalog.item(forProductID: "com.ledger.pro.yearly"), .plan(.proYearly))
+        XCTAssertEqual(StoredEntitlements(lasting, verifiedAt: now).snapshot.owned, [.proYearly])
     }
 
     func testPlusRemovesAdsAndFounderAndProDoNotNeedItForTheirOwnPerks() {
@@ -37,8 +49,14 @@ final class PlanPerksTests: XCTestCase {
     }
 
     func testEveryPlanProductIsPricedAndTheNewOnesAreInTheTable() {
-        XCTAssertEqual(GoldPrices.planCents(LedgerProduct.proYearly.rawValue), 3_999)
-        XCTAssertLessThan(GoldPrices.planCents(LedgerProduct.proYearly.rawValue) ?? 0, GoldPrices.planCents(LedgerProduct.pro.rawValue) ?? 0)
+        XCTAssertEqual(GoldPrices.planCents(LedgerProduct.plusMonthly.rawValue), 499)
+        XCTAssertEqual(GoldPrices.planCents(LedgerProduct.plusYearly.rawValue), 3_999)
+        XCTAssertEqual(GoldPrices.planCents(LedgerProduct.pro.rawValue), 9_999)
+        XCTAssertEqual(GoldPrices.planCents(LedgerProduct.founder.rawValue), 19_999)
+        XCTAssertEqual(GoldPrices.starterPackCents, 99)
+        XCTAssertEqual(GoldPrices.starterPackGold, 30)
+        XCTAssertEqual(GoldPrices.plusMonthlyGold, 60)
+        XCTAssertEqual(GoldPrices.plusGoldDays, 30)
         XCTAssertGreaterThan(GoldStore.seasonLevels.priceCents, GoldStore.seasonBundle.priceCents)
         XCTAssertGreaterThan(GoldStore.seasonLevels.tiers, 0)
         XCTAssertEqual(GoldStore.seasonBundle.tiers, 0)
@@ -48,7 +66,8 @@ final class PlanPerksTests: XCTestCase {
     }
 
     func testTheProBundleIsAboutTenStandardBoxesAndFounderIsTheBiggestGold() {
-        XCTAssertEqual(GoldPrices.proBundleGold, 10 * BoxKind.cabinet.price)
+        XCTAssertEqual(GoldPrices.founderBundleGold, 2_500)
+        XCTAssertEqual(GoldPrices.proBundleGold, 20 * BoxKind.cabinet.price)
         XCTAssertGreaterThan(GoldPrices.founderBundleGold, GoldPrices.proBundleGold)
         let biggestPack: Int = GoldStore.packs.map { $0.gold }.max() ?? 0
         XCTAssertGreaterThan(GoldPrices.proBundleGold, biggestPack / 4)
@@ -61,7 +80,7 @@ final class PlanPerksTests: XCTestCase {
 
     func testBothProProductsShareOneGoldClaimSoSwitchingNeverPaysTwice() {
         XCTAssertEqual(PlanPerk.perk(for: .pro), .pro)
-        XCTAssertEqual(PlanPerk.perk(for: .proYearly), .pro)
+        XCTAssertNil(PlanPerk.perk(for: .proYearly))
         XCTAssertEqual(PlanPerk.perk(for: .founder), .founder)
         XCTAssertNil(PlanPerk.perk(for: .plusMonthly))
         XCTAssertNil(PlanPerk.perk(for: .plusYearly))
@@ -104,8 +123,8 @@ final class PlanPerksTests: XCTestCase {
         }
         XCTAssertEqual(PlanPerks.cosmetics(for: .plusYearly), [PlanPerks.plusFlair])
         XCTAssertEqual(PlanPerks.cosmetics(for: .plusMonthly), [PlanPerks.plusFlair])
-        XCTAssertEqual(PlanPerks.cosmetics(for: .founder), [PlanPerks.founderFlair])
-        XCTAssertTrue(PlanPerks.cosmetics(for: .pro).isEmpty)
+        XCTAssertEqual(PlanPerks.cosmetics(for: .founder), [PlanPerks.founderFlair, PlanPerks.plusFlair])
+        XCTAssertEqual(PlanPerks.cosmetics(for: .pro), [PlanPerks.plusFlair])
         var pass = SeasonPass(today: SeasonCatalog.today())
         pass.grantOwned(PlanPerks.plusFlair)
         XCTAssertTrue(pass.owned.contains(PlanPerks.plusFlair))

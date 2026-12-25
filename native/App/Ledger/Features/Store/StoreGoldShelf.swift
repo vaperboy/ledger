@@ -9,12 +9,11 @@ struct StoreGoldShelf: View {
     private let session = StoreSession.shared
 
     var body: some View {
-        let first: Bool = !session.state.firstPurchaseDone
         let packs: [GoldPack] = GoldStore.packs.sorted { (a: GoldPack, b: GoldPack) -> Bool in a.gold > b.gold }
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            if let lead = packs.first { featured(lead, first: first) }
+            if let lead = packs.first { featured(lead, first: session.state.isFirst(lead)) }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: type.isAccessibilitySize ? 1 : StoreGrid.columns(count: packs.count - 1, most: 3)), spacing: MB.Space.s) {
-                ForEach(packs.dropFirst().reversed()) { (pack: GoldPack) in small(pack, first: first) }
+                ForEach(packs.dropFirst().reversed()) { (pack: GoldPack) in small(pack, first: session.state.isFirst(pack)) }
             }
             if let problem = purchases.catalogError {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -56,7 +55,7 @@ struct StoreGoldShelf: View {
     }
 
     private func bonus(_ pack: GoldPack, first: Bool) -> String? {
-        first ? "Includes " + GoldStore.firstPurchaseBonus(pack).formatted() + " extra on your first pack" : nil
+        first ? "Double gold: your first of this size" : nil
     }
 
     private func priceText(_ pack: GoldPack) -> String {

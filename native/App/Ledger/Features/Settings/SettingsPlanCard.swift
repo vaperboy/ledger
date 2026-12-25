@@ -37,17 +37,20 @@ struct SettingsPlanCard: View {
     }
 
     @ViewBuilder private var action: some View {
-        if ent.isPlus {
-            Button("Manage") { Task { await ent.manageSubscription() } }
+        HStack(spacing: MB.Space.s) {
+            if ent.isPlus {
+                Button("Manage") { Task { await ent.manageSubscription() } }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    .accessibilityIdentifier("settings-manage-plan")
+            }
+            Button("See plans") { ent.paywall = PaywallRequest(title: "Magnate plans", feature: nil) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
-        } else {
-            Button("See plans") { ent.paywall = PaywallRequest(title: "Magnate Pro", feature: nil) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .accessibilityIdentifier("settings-see-plans")
         }
     }
 
     private var passLine: String {
-        SeasonModel.shared.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder) ? "Season Pass premium track: open" : "Season Pass premium track: not included"
+        SeasonModel.shared.premiumClaimable(plus: ent.hasPlusPerks, founder: ent.isFounder) ? "Season Pass premium track: open" : "Season Pass premium track: not included"
     }
 
     #if DEBUG
