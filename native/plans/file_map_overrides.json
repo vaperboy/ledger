@@ -816,6 +816,15 @@
     "company_hidden_debt.sql",
     "company_sale_stock.sql"
    ]
+  },
+  "Trade between countries": {
+   "migrations": [
+    "0500_export_arrival.sql",
+    "0501_import_freight_and_duty.sql"
+   ],
+   "sqltests": [
+    "import_freight_and_duty.sql"
+   ]
   }
  },
  "ignore": [],
