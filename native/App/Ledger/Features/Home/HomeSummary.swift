@@ -126,9 +126,10 @@ struct HomeProfitSeries: Equatable, Sendable {
 struct HomeProfitSummary: Equatable, Sendable {
     var currency: Currency
     var series: [HomeProfitRange: HomeProfitSeries]
+    var days: [Double] = []
 
     static func == (a: HomeProfitSummary, b: HomeProfitSummary) -> Bool {
-        a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate && a.series == b.series
+        a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate && a.series == b.series && a.days == b.days
     }
 
     func of(_ range: HomeProfitRange) -> HomeProfitSeries {
@@ -277,7 +278,7 @@ struct HomeSummary: Equatable, Sendable {
                 + (closed.last.map { (p: Double) -> String in ", last " + range.rawValue + " " + MBMoneyFormat.parts(p, currency: currency, signed: true, short: false).spoken } ?? "")
             out[range] = HomeProfitSeries(points: points, total: current, spoken: spoken)
         }
-        return HomeProfitSummary(currency: currency, series: out)
+        return HomeProfitSummary(currency: currency, series: out, days: Array(e.recentDayProfits.suffix(7)))
     }
 
     static func kindLine(_ co: Company, _ e: GameEngine) -> String {
@@ -351,13 +352,22 @@ enum ChangeWords {
 
 struct HomeWaitingSummary: Equatable, Sendable {
     var count: Int
-    var title: String
+    var jobs: Int = 0
     var messageID: Int?
 
+    var onlyJobs: Bool { jobs == count }
+    var title: String { count == 1 ? "1 thing needs you" : "\(count) things need you" }
+
     static func make(_ e: GameEngine) -> HomeWaitingSummary? {
-        let count: Int = e.pendingDecisionCount
+        let waiting: [Message] = e.needsYou
+        let listed: Set<Int> = Set(waiting.map { (m: Message) -> Int in m.id })
+        let live: Set<Int> = Set(e.state.liveCompanies.map { (co: Company) -> Int in co.id })
+        let offers: [Message] = e.state.messages.filter { (m: Message) -> Bool in
+            m.status == "open" && !listed.contains(m.id) && live.contains(m.companyID) && GroupEntityOwnership.isOwnerOffer(m)
+        }
+        let jobs: Int = e.teamOverview().vacancies.filter { (v: TeamOverview.Vacancy) -> Bool in v.needed && v.companyID != nil }.count
+        let count: Int = e.pendingDecisionCount + offers.count + jobs
         guard count > 0 else { return nil }
-        let first: Message? = e.needsYou.first
-        return HomeWaitingSummary(count: count, title: count == 1 ? (first?.title ?? "") : "", messageID: first?.id)
+        return HomeWaitingSummary(count: count, jobs: jobs, messageID: waiting.first?.id ?? offers.first?.id)
     }
 }

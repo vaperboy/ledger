@@ -46,7 +46,9 @@ struct PagePicture: View {
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.72), .init(color: .clear, location: 1)],
                                          startPoint: .top, endPoint: .bottom))
             }
-            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+            .clipped()
+            .padding(.horizontal, -MB.Space.page)
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 }

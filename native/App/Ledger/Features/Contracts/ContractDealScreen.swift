@@ -157,10 +157,27 @@ struct ContractDealScreen: View {
             buyFromCity(choice)
             return
         }
+        if case .home(let offer) = purchase {
+            buyHome(offer)
+            return
+        }
         guard case .plot(let city, let district, let kind) = purchase else { return }
         store.buildAction("Plot bought.", { (e: inout GameEngine) -> Result<AssetRef, BuildRefusal> in
             e.buyPlot(cityID: city, district: district, intendedKind: kind)
         }, then: { (ref: AssetRef) in store.replaceTop(with: .plot(ref.id)) })
+    }
+
+    private func buyHome(_ offer: String) {
+        let result: Result<String, HomeRefusal>? = store.act { (e: inout GameEngine) -> Result<String, HomeRefusal> in e.buyHome(offerID: offer) }
+        switch result {
+        case .success(let key)?:
+            MBHaptics.play(.sealThud)
+            store.replaceTop(with: .house(key))
+        case .failure(let why)?:
+            MBHaptics.play(.refuse)
+            store.show(why.message, tone: "warn")
+        case nil: break
+        }
     }
 
     private func buyFromCity(_ choice: CityPlaceChoice) {

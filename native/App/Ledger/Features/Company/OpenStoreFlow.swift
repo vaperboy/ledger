@@ -26,6 +26,9 @@ struct OpenStoreFlow: View {
     @State private var forecastDone = false
     @State private var month: Double = 12
     @State private var year: StoreForecast.Year = .normal
+    @State private var onMap = false
+    @State private var mapPending: PendingAction?
+    @Environment(OnlineSession.self) private var online: OnlineSession?
 
     private var pace: Stores.FitOutPace { quick ? .quick : .standard }
     private var choices: StorePlans.Choices { StorePlans.Choices(pace: pace, buyMachines: buyMachines, hireTeam: hireTeam, bring: bring) }
@@ -168,6 +171,7 @@ struct OpenStoreFlow: View {
         let city: String = cityID.isEmpty ? (cities.contains(co.cityID) ? co.cityID : cities.first ?? "") : cityID
         heading("Pick a place", 1)
         own(e, co)
+        if let need = store.cityNeed(companyID: companyID) { mapDoor(need, e.currency(for: co)) }
         if let site = chosen(sites, city: city) {
             let cur: Currency = e.currency(for: co)
             ScrollView(.horizontal) {
@@ -204,6 +208,39 @@ struct OpenStoreFlow: View {
                 .accessibilityIdentifier("store-ready")
         } else {
             Text("No building is available right now.").mbText(.caption, color: MB.inkFaint)
+        }
+    }
+
+    private func mapDoor(_ need: CityPlaceNeed, _ cur: Currency) -> some View {
+        Button("Choose on the city map") { MBHaptics.play(.tick); onMap = true }
+            .buttonStyle(MBSecondaryButtonStyle())
+            .accessibilityIdentifier("store-on-map")
+            .fullScreenCover(isPresented: $onMap) {
+                NavigationStack {
+                    CityPlacePicker(need: need) { (choice: CityPlaceChoice) in confirmMap(choice, cur) }
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) { Button("Close") { onMap = false } }
+                        }
+                }
+                .mbConfirm($mapPending)
+            }
+    }
+
+    private func confirmMap(_ choice: CityPlaceChoice, _ cur: Currency) {
+        let replacing: Bool = grow
+        mapPending = PendingAction(title: "Rent \(choice.address)?", message: "\(cur.compact(Double(choice.monthlyRent))) a month.",
+                                   button: "Rent it", alwaysAsk: true) {
+            Task { @MainActor in
+                switch await store.cityDeal(.rent(company: companyID, replacing: replacing), at: choice, online: online) {
+                case .done:
+                    onMap = false
+                    store.show("Signed. It opens when it is fitted out.", tone: "good")
+                    done()
+                case .refused(let why):
+                    MBHaptics.play(.refuse)
+                    store.show(why, tone: "warn")
+                }
+            }
         }
     }
 

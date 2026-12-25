@@ -213,7 +213,6 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/Ledger/Core/Online/StoreSession.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (eventsEnd).
 - `native/App/Ledger/Core/PushAlerts.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (isPlannedOnPhone).
 - `native/App/Ledger/Features/Bank/BankApp.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (BankFmt).
-- `native/App/Ledger/Features/Build/CityPlacePicker.swift`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (cityNeed, CityPlacePicker).
 - `native/App/Ledger/Features/Company/CompanyDashboard.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (PageGroup).
 - `native/App/Ledger/Features/Company/CompanyOperations.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (OpsWords).
 - `native/App/Ledger/Features/Contracts/ContractPurchase.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (choosesPremisesFinancing).

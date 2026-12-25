@@ -4,6 +4,7 @@ import Businesses
 import Simulation
 @testable import Ledger
 
+@MainActor
 final class GroupBoardPagesTests: XCTestCase {
     private func choice(_ id: String, _ preview: String, _ group: String) -> OwnerMeetings.Choice {
         OwnerMeetings.Choice(id: id, label: id, preview: preview, group: group)

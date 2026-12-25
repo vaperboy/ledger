@@ -60,6 +60,16 @@ final class ListingPictureTests: XCTestCase {
         }
     }
 
+    func testAPlayersVehicleShowsAVehicleOfItsKind() {
+        let cells: [String: [String]] = ["boat": ["ship_s", "ship_l", "ferry"], "plane": ["plane_s"]]
+        for (kind, wanted) in cells {
+            for seed in 1...6 {
+                let shown = MarketPhoto.player(kind: kind, family: kind.capitalized, ref: "", seed: String(seed))
+                XCTAssertTrue(wanted.map { ArtLibrary.cellSource(.items, $0) }.contains(shown), kind)
+            }
+        }
+    }
+
     func testPlacesPlotsAndBusinessesHaveAPicture() {
         for title in ["House", "Office", "Shop", "Kitchen", "Factory", "Warehouse", "Hotel", "Clinic", "Gym", "Plot"] {
             for seed in 1...12 {

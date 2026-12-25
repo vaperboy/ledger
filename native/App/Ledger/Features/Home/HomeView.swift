@@ -6,6 +6,7 @@ import Businesses
 
 struct HomeScreen: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.mbTabActive) private var tabActive
     @Environment(Entitlements.self) private var ent
     @Environment(\.mbAmbient) private var ambient
     @Environment(\.mbMotion) private var motion
@@ -13,9 +14,9 @@ struct HomeScreen: View {
     @ObservedObject private var season = SeasonModel.shared
     @State private var summary = HomeSummary.placeholder
     @State private var flashes: [Int: HomeCompanyTile.Flash] = [:]
-    @State private var scrolled = false
+    @State private var edge = MBScrollEdge()
     @State private var pageWidth: CGFloat = 390
-    @DayKept("home.range") private var range: HomeProfitRange = .month
+    @DayKept("home.range") private var range: HomeProfitRange = .week
 
     private var backgroundID: String { MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]).id }
     private var cardID: String { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id }
@@ -28,8 +29,8 @@ struct HomeScreen: View {
         VStack(spacing: 0) {
             HomeTopBar(header: summary.header, unread: store.unreadCount, showsGold: store.levelOpen(.store))
                 .background(alignment: .top) {
-                    LookTone.scrimColour.color.opacity(scrolled ? 0.92 : 0).ignoresSafeArea(edges: .top).allowsHitTesting(false)
-                        .animation(MBMotion.fade, value: scrolled)
+                    LookTone.scrimColour.color.ignoresSafeArea(edges: .top).allowsHitTesting(false)
+                        .modifier(MBScrollEdgeReveal(edge: edge, shown: 0.92))
                 }
                 .zIndex(1)
             MBScroll(lazy: false) {
@@ -43,10 +44,12 @@ struct HomeScreen: View {
         }
         .frame(minWidth: 0, maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
-        .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
+        .onPreferenceChange(MBScrolledKey.self) { (now: Bool) in
+            MainActor.assumeIsolated { edge.note(now) }
+        }
         .mbClearsTabBar { LookBackdrop(backgroundID: backgroundID) }
         .environment(\.mbSheetLook, look)
-        .task(id: store.revision) { refresh() }
+        .task(id: tabActive ? store.revision : -1) { if tabActive || !summary.isReady { refresh() } }
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
         .onChange(of: store.dayTurn.gate) { _, _ in post() }
         .task(id: ready) {
@@ -78,8 +81,8 @@ struct HomeScreen: View {
 
     private func panel(_ look: PlayerLook) -> some View {
         VStack(spacing: MB.Space.l) {
-            if let waiting = summary.waitingDecisions { HomeWaitingCard(summary: waiting, look: look) }
             if let debt = summary.debt { HomeDebtCard(summary: debt) }
+            if !summary.parts.contains(.businesses) { waiting(look) }
             if let steps = summary.firstSteps {
                 if let goal = steps.goal { HomeFirstGoalCard(summary: steps, line: goal) }
                 if !steps.pastOpening && !steps.asksForFirstBusiness { HomeFirstStepsCard(summary: steps) }
@@ -95,8 +98,10 @@ struct HomeScreen: View {
             HomeShortcuts(goals: summary.goalsTile, look: look)
         case .businesses:
             businesses(look)
+            waiting(look)
         case .today:
             HomeTodayCard(summary: summary.today, look: look)
+            HomeCityCard(news: summary.today.news, look: look)
         case .profit:
             HomeProfitCard(summary: summary.profit, look: look, range: $range)
         case .goal:
@@ -106,6 +111,10 @@ struct HomeScreen: View {
         case .offer:
             HomeOfferCard()
         }
+    }
+
+    @ViewBuilder private func waiting(_ look: PlayerLook) -> some View {
+        if let waiting = summary.waitingDecisions { HomeWaitingCard(summary: waiting, look: look) }
     }
 
     private func businesses(_ look: PlayerLook) -> some View {
@@ -154,6 +163,7 @@ struct HomeScreen: View {
             summary.card = next.card
             summary.profit = next.profit
             summary.today = next.today
+            summary.waitingDecisions = next.waitingDecisions
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))

@@ -64,10 +64,8 @@ struct HomeOfferRead: Equatable, Sendable {
 
 struct HomeOfferPage: View {
     let offerID: String
-    let bought: (String) -> Void
+    let sign: () -> Void
     @Environment(GameStore.self) private var store
-    @State private var problem: String?
-    @State private var pending: PendingAction?
 
     var body: some View {
         let id: String = offerID
@@ -79,12 +77,11 @@ struct HomeOfferPage: View {
                     ForEach(o.figures, id: \.self) { (f: [String]) in HomeFigure(label: f[0], value: f[1]) }
                 }
                 Text(o.rooms).mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
-                HomeNotice(text: problem)
-                Button(o.buy) { confirm(o, contract: false) }
+                Button(o.buy) { open() }
                     .buttonStyle(MBPrimaryButtonStyle())
                     .accessibilityIdentifier("home-buy")
                 if o.canContract {
-                    Button("Pay day by day") { confirm(o, contract: true) }
+                    Button("Pay day by day") { open() }
                         .buttonStyle(MBQuietButtonStyle())
                         .accessibilityIdentifier("home-contract")
                 }
@@ -93,24 +90,11 @@ struct HomeOfferPage: View {
             }
         }
         .mbScreen(title: s?.offer?.title ?? "Home", subtitle: s?.offer?.district ?? "")
-        .mbConfirm($pending)
     }
 
-    private func confirm(_ o: HomeOfferRead, contract: Bool) {
-        pending = PendingAction(title: contract ? "Pay day by day" : o.buy, message: o.title, button: contract ? "Sign" : "Buy", alwaysAsk: true) {
-            let result: Result<String, HomeRefusal>? = store.act { (e: inout GameEngine) -> Result<String, HomeRefusal> in
-                contract ? e.signHomeContract(offerID: offerID) : e.buyHome(offerID: offerID)
-            }
-            switch result {
-            case .success(let key)?:
-                MBHaptics.play(.sealThud)
-                bought(key)
-            case .failure(let refusal)?:
-                problem = refusal.message
-            case nil:
-                break
-            }
-        }
+    private func open() {
+        MBHaptics.play(.pressMain)
+        sign()
     }
 }
 
@@ -260,7 +244,8 @@ struct HomePage: View {
             ForEach(read.figures, id: \.self) { (f: [String]) in HomeFigure(label: f[0], value: f[1]) }
         }
         VStack(spacing: 0) {
-            link("Garage and driveway", id: "home-garage", to: .garage)
+            let outside: Int = read.cars.filter(\.onDrive).count
+            link("Garage and driveway", subtitle: "\(read.cars.count - outside) inside, \(outside) on the drive", id: "home-garage", to: .garage)
             link("All homes, renovations and new builds", id: "home-all", to: .all)
             if online.isSignedIn && store.engine?.isHomeShown(homeKey) == true { link("Visitors and guest book", id: "home-visitors", to: .visitors) }
             if let building = HomeKey.buildingID(homeKey), !h.isRented {
@@ -305,8 +290,8 @@ struct HomePage: View {
         if let s = store.summary("homes.yours", HomesYoursSummary.make) { HomeCollections(plaques: s.plaques) }
     }
 
-    @ViewBuilder private func link(_ title: String, id: String, to target: HousePart) -> some View {
-        Button { part = target } label: { MBRow(title: title, chevron: true) }
+    @ViewBuilder private func link(_ title: String, subtitle: String? = nil, id: String, to target: HousePart) -> some View {
+        Button { part = target } label: { MBRow(title: title, subtitle: subtitle, chevron: true) }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier(id)
         MBHairline()
@@ -436,7 +421,7 @@ struct HomeRoomPage: View {
                 HomeNotice(text: problem)
                 if !bare {
                 let slots: [HomeStyleSlot] = HomeCatalog.slots(for: room)
-                let names: [String] = slots.map(\.title) + [room == .cellar ? "Wine" : "Art"]
+                let names: [String] = slots.map(\.title) + [room == .cellar ? "Wine" : (room == .dock ? "Boat" : "Art")]
                 let shown: String = names.contains(tab) ? tab : (names.first ?? "")
                 MBSegmented(selection: Binding(get: { shown }, set: { (v: String) in tab = v; preview = nil }), items: names, title: { $0 }, label: room.title)
                 if let slot = slots.first(where: { $0.title == shown }) {

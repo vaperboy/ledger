@@ -30,11 +30,12 @@ enum ContractPurchase: Hashable, Sendable {
     case founding(FoundingOrder)
     case listing(company: Int, offer: String)
     case cityPlace(CityPlaceChoice, shared: Bool)
+    case home(offer: String)
 
     var homeTab: AppTab {
         switch self {
         case .plot, .construction, .upgrade, .cityPlace: return .build
-        case .premises, .franchise, .expansion, .founding, .listing: return .company
+        case .premises, .franchise, .expansion, .founding, .listing, .home: return .company
         }
     }
 }
@@ -176,6 +177,7 @@ struct ContractDealSummary: ScreenSummary {
         case .founding(let order): return founding(e, order: order, pay: pay)
         case .listing(let company, let offer): return listed(e, company: company, offer: offer)
         case .cityPlace(let choice, let shared): return cityPlace(e, choice: choice, shared: shared, pay: pay)
+        case .home(let offer): return home(e, offerID: offer, pay: pay)
         }
     }
 
@@ -331,6 +333,36 @@ struct ContractDealSummary: ScreenSummary {
             s.paper.clauses = [ContractClause(lead: "Today", text: "you pay \(cur.amount(quote.cashPrice)) and the place is yours.")]
             s.action = .buyNow
             s.actionTitle = "Buy for \(cur.amount(quote.cashPrice))"
+            s.blocked = cashWhy
+        }
+        return s
+    }
+
+    private static func home(_ e: GameEngine, offerID: String, pay: ContractPayChoice) -> ContractDealSummary {
+        let cur: Currency = e.homeCurrency
+        let desk: String = "Buying a home"
+        guard let offer = e.homeOffer(offerID), let quote = e.quoteHomeContract(offerID: offerID) else { return failed(desk, HomeRefusal.gone.message) }
+        var s = ContractDealSummary()
+        s.desk = desk
+        s.title = offer.title
+        s.lines = costLines(quote, cur)
+        let cashWhy: String? = e.state.cash < offer.price ? HomeRefusal.notEnoughCash.message : nil
+        s.pays = [
+            ContractOption(id: ContractPayChoice.contract.rawValue, title: "Over \(ContractWords.term(days: quote.termDays))", subtitle: "", blocked: quote.signBlock?.message),
+            ContractOption(id: ContractPayChoice.cash.rawValue, title: "All at once", subtitle: "", blocked: cashWhy),
+        ]
+        var chosen: ContractPayChoice = pay == .cash ? .cash : .contract
+        if chosen == .contract && quote.signBlock != nil && cashWhy == nil { chosen = .cash }
+        s.pay = chosen
+        s.paper = paper(e, quote, heading: "Contract of sale", about: "\(offer.title), \(offer.district)", noun: "home",
+                        use: ContractClause(lead: "It is yours to use", text: "from the day you sign."))
+        if chosen == .contract {
+            s.blocked = quote.signBlock?.message
+        } else {
+            s.paper.rows = [ContractRowLine("Price", cur.amount(offer.price))]
+            s.paper.clauses = [ContractClause(lead: "Today", text: "you pay \(cur.amount(offer.price)) and the home is yours.")]
+            s.action = .buyNow
+            s.actionTitle = "Buy for \(cur.amount(offer.price))"
             s.blocked = cashWhy
         }
         return s
@@ -527,6 +559,12 @@ extension ContractPurchase {
             return e.signFoundingPremises(order, financing: pay.financing).map { ContractSignOutcome(contractID: $0.contractID, companyID: $0.outcome.companyID) }
         case .listing(let company, let offer):
             return e.signListingContract(companyID: company, offerID: offer).map { ContractSignOutcome(contractID: $0, companyID: company) }
+        case .home(let offer):
+            let before: Set<Int> = Set(e.contractStatuses.map(\.id))
+            switch e.signHomeContract(offerID: offer) {
+            case .failure(let why): return .failure(.refused(why.message))
+            case .success: return .success(ContractSignOutcome(contractID: e.contractStatuses.first { !before.contains($0.id) }?.id ?? 0))
+            }
         case .expansion(let company, let country):
             return e.signExpansionContract(companyID: company, countryCode: country).map { ContractSignOutcome(contractID: $0, companyID: company) }
         }

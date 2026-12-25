@@ -92,6 +92,7 @@ struct MBPager<T: Hashable, Content: View>: View {
                         if near && (pair.element == selection || warm.contains(pair.element)) {
                             content(pair.element)
                                 .safeAreaPadding(.bottom, bottom)
+                                .geometryGroup()
                                 .accessibilityElement(children: .contain)
                                 .accessibilityIdentifier("segment-page-\(pair.offset)")
                         } else {

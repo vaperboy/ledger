@@ -57,8 +57,8 @@ struct RootView: View {
         @Bindable var store = store
         return ZStack {
             Group {
-                if let e = store.engine, !store.isLoadingSave, LaunchState.shared.hasGame(store) {
-                    if store.showsGameOverPage { GameOverView(engine: e).transition(.opacity) } else { GameShell() }
+                if !store.isLoadingSave, LaunchState.shared.hasGame(store) {
+                    if store.showsGameOverPage { GameOverPage().transition(.opacity) } else { GameShell() }
                 } else {
                     MB.ground
                 }
@@ -120,7 +120,7 @@ private struct PopupPlace: ViewModifier {
 private struct StartStateSync: ViewModifier {
     @Environment(GameStore.self) private var store
 
-    private var noSavedGame: Bool { !store.isLoadingSave && store.engine == nil }
+    private var noSavedGame: Bool { !store.isLoadingSave && !store.hasEngine }
     private var startShown: Bool { LaunchState.shared.surface(store) != .game }
 
     func body(content: Content) -> some View {
@@ -138,6 +138,14 @@ private struct StartStateSync: ViewModifier {
     }
 }
 
+private struct GameOverPage: View {
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        if let e = store.engine { GameOverView(engine: e) }
+    }
+}
+
 struct GameShell: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
@@ -149,6 +157,7 @@ struct GameShell: View {
             if sizeClass == .regular { SidebarShell() } else { PhoneShell() }
         }
         .onAppear { Perf.launchEnded() }
+        .task { store.prepareMapScreens() }
         .task { await TestHookRunner.runLaunchHooks(store: store, ent: ent) }
         .task(id: SeasonModel.shared.pass.equipped) { await NamePlateFace.prepare(worn: SeasonModel.shared.pass.equipped) }
         .task(id: store.engine?.state.week ?? 0) { await online.shareProgress(from: store.engine, trigger: .weekPlayed) }

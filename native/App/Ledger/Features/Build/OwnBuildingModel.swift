@@ -101,9 +101,11 @@ struct OwnBuildingRow: View {
     var detail: String = ""
     var value: String = ""
     var tint: Color = MB.ink
+    var icon: MBIcon? = nil
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+        HStack(alignment: icon == nil ? .firstTextBaseline : .center, spacing: MB.Space.s) {
+            if let icon { MBIconView(icon, size: MB.Icon.m, color: MB.brass).frame(width: 28).accessibilityHidden(true) }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(title).mbFace(14, 700, MB.ink)
                 if !detail.isEmpty { Text(detail).mbFace(12, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
@@ -132,7 +134,7 @@ struct OwnBuildingChoice: View {
                     Text(detail).mbFace(12, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if !value.isEmpty { Text(value).mbFace(14, 800, MB.ink, .figure).lineLimit(1) }
+                if !value.isEmpty { Text(value).mbFace(14, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.7) }
             }
             .padding(MB.Space.m)
             .mbCard()

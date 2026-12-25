@@ -340,10 +340,10 @@ struct CityMapPainter {
         context.fillEllipse(in: CGRect(x: at.x - 1.1, y: at.y - 7.2, width: 2.2, height: 2.2))
     }
 
-    private func shadow(x: Double, y: Double, side: Double, height: Double, _ context: CGContext) {
+    private func shadow(x: Double, y: Double, wide: Double, deep: Double, height: Double, _ context: CGContext) {
         let reachOut: Double = min(0.55, 0.12 + height * 0.1)
-        fill([scene.point(x, y + side), scene.point(x + side, y + side), scene.point(x + side + reachOut, y + side),
-              scene.point(x + side + reachOut, y), scene.point(x + side, y)], colour(CityMapTones.ink, alpha: 0.2), context)
+        fill([scene.point(x, y + deep), scene.point(x + wide, y + deep), scene.point(x + wide + reachOut, y + deep),
+              scene.point(x + wide + reachOut, y), scene.point(x + wide, y)], colour(CityMapTones.ink, alpha: 0.2), context)
     }
 
     private func wall(_ item: CityMapItem) -> UInt32 {
@@ -381,23 +381,25 @@ struct CityMapPainter {
     }
 
     private func standing(_ item: CityMapItem, art: ArtShape, x: Double, y: Double, side: Double, _ context: CGContext) -> Bool {
-        let ground: [CGPoint] = yard(item, x, y, side, side)
+        let ground: [CGPoint] = scene.lot(item)
         let farm: Bool = art.name.contains("|farm")
         let spare: Double = max(side - art.width * art.scale / (2 * CityMapMetrics.unit), 0) / 2
-        let used: Double = min(side, side - 2 * spare + 0.3)
-        let edge: Double = max(0, side - used - max(spare - 0.15, 0))
-        if farm { if !textured(scene.light.winter ? .snow : .farmField, points: ground, context) { fill(ground, colour(CityLandTones.gravel, alpha: 0.55), context) } }
-        else if side - used > 0.5 {
-            fill(ground, colour(CityLandTones.lawn), context)
-            fill(yard(item, x + edge, y + edge, used, used), colour(CityMapTones.paving), context)
-            fill(yard(item, x + edge + used * 0.4, y + edge + used, used * 0.2, side - edge - used), colour(CityMapTones.paving), context)
-        } else { fill(ground, colour(CityMapTones.paving), context) }
+        let front: (x: Double, y: Double) = (x + side - spare, y + side - spare)
+        let wide: Double = art.anchorX * art.scale / CityMapMetrics.unit
+        let deep: Double = (art.width - art.anchorX) * art.scale / CityMapMetrics.unit
+        if farm {
+            if !textured(scene.light.winter ? .snow : .farmField, points: ground, context) { fill(ground, colour(CityLandTones.gravel, alpha: 0.55), context) }
+        } else {
+            if side - max(wide, deep) > 0.25 { fill(ground, colour(CityLandTones.lawn, alpha: 0.7), context) }
+            fill(quad(front.x - wide - 0.05, front.y - deep - 0.05, wide + 0.1, deep + 0.1), colour(CityMapTones.paving), context)
+            if spare > 0.15 { fill(quad(front.x - wide * 0.6, front.y, wide * 0.2, spare + 0.05), colour(CityMapTones.paving), context) }
+        }
         if item.shade == .mine || item.shade == .offer || item.free && scene.filtering && item.lifted {
             let hex: UInt32 = item.shade == .mine ? CityMapTones.mine : item.shade == .offer ? CityMapTones.offer : CityMapTones.freeBuilding
             glow(ground, hex, context)
         }
-        if !item.faded && !farm { shadow(x: x + edge, y: y + edge, side: used, height: item.height, context) }
-        let anchor: CGPoint = scene.point(x + side - spare, y + side - spare)
+        if !item.faded && !farm { shadow(x: front.x - wide, y: front.y - deep, wide: wide, deep: deep, height: item.height, context) }
+        let anchor: CGPoint = scene.point(front.x, front.y)
         guard picture(art, in: CityMapScene.frame(art, anchoredAt: anchor), alpha: item.faded ? 0.45 : 1, context) else { return false }
         if item.shade == .mine { flag(at: scene.point(x + side / 2, y + side / 2, item.height), context) }
         else if item.free && item.lifted && detailed { tag(at: scene.point(x + side * 0.5, y + side), CityMapTones.freeBuilding, context) }
@@ -431,7 +433,12 @@ struct CityMapPainter {
         }
         if item.lawn == "lawn.flowering" && detailed { flowers(item, context) }
         if scene.filtering && item.free { glow(ground, item.shade == .offer ? CityMapTones.offer : CityMapTones.plotLine, context) }
-        else { stroke(ground, colour(item.shade == .offer ? CityMapTones.offer : CityMapTones.paper), width: max(2.2, 1 / max(zoom, 0.03)), context) }
+        else {
+            let edge: CGColor = colour(item.shade == .offer ? CityMapTones.offer : CityMapTones.paper)
+            let wide: CGFloat = max(3, 1.5 / max(zoom, 0.03))
+            if let soft = edge.copy(alpha: 0.4) { stroke(ground, soft, width: wide * 2.6, context) }
+            stroke(ground, edge, width: wide, context)
+        }
         if detailed { for prop in item.dressing { _ = picture(prop.art, in: prop.box, alpha: 1, context) } }
     }
 
@@ -545,6 +552,51 @@ struct CityMapPainter {
             if pin.kind == .home || pin.kind == .business { bubble(pin, unit: unit, context) }
             else if !pin.text.isEmpty { pill(pin, unit: unit, context) }
         }
+        for tag in scene.tags where wide.contains(tag.at) { drawTag(tag, unit: unit, context) }
+        if scene.layer == .traffic {
+            for line in scene.traffic where line.level == 2 && wide.contains(line.road.bend) { jamPill(line.road.bend, unit: unit, context) }
+        }
+    }
+
+    private func drawTag(_ tag: CityMapTag, unit: CGFloat, _ context: CGContext) {
+        let tone: UInt32
+        switch tag.tone {
+        case .good: tone = CityMapTones.go
+        case .bad: tone = CityMapTones.stop
+        case .plaque, .info: tone = CityMapTones.ink
+        case .resource: tone = CityMapTones.mine
+        }
+        if tag.tone == .resource {
+            let zone = CGRect(x: tag.at.x - 90 * unit, y: tag.at.y - 30 * unit, width: 180 * unit, height: 100 * unit)
+            context.setFillColor(CityMapTones.colour(CityMapTones.go, alpha: 0.18))
+            context.fillEllipse(in: zone)
+            context.setStrokeColor(CityMapTones.colour(CityMapTones.paper, alpha: 0.6))
+            context.setLineWidth(unit)
+            context.strokeEllipse(in: zone)
+        }
+        let attributes: [NSAttributedString.Key: Any] = [.font: CityMapType.font(size: 13 * unit, weight: 800), .foregroundColor: UIColor(cgColor: CityMapTones.colour(tone))]
+        let string = NSAttributedString(string: tag.text, attributes: attributes)
+        let extent: CGSize = string.size()
+        let box = CGRect(x: tag.at.x - extent.width / 2 - 10 * unit, y: tag.at.y - 58 * unit, width: extent.width + 20 * unit, height: 27 * unit)
+        context.setFillColor(CityMapTones.colour(tag.tone == .plaque ? CityMapTones.lineYellow : CityMapTones.paper))
+        context.addPath(CGPath(roundedRect: box, cornerWidth: box.height / 2, cornerHeight: box.height / 2, transform: nil))
+        context.fillPath()
+        UIGraphicsPushContext(context)
+        string.draw(at: CGPoint(x: box.midX - extent.width / 2, y: box.midY - extent.height / 2))
+        UIGraphicsPopContext()
+    }
+
+    private func jamPill(_ at: CGPoint, unit: CGFloat, _ context: CGContext) {
+        let attributes: [NSAttributedString.Key: Any] = [.font: CityMapType.font(size: 13 * unit, weight: 800), .foregroundColor: UIColor(cgColor: CityMapTones.colour(CityMapTones.stop))]
+        let string = NSAttributedString(string: "\u{26A0}\u{FE0E} Jam", attributes: attributes)
+        let extent: CGSize = string.size()
+        let box = CGRect(x: at.x - extent.width / 2 - 10 * unit, y: at.y - 30 * unit, width: extent.width + 20 * unit, height: 27 * unit)
+        context.setFillColor(CityMapTones.colour(CityMapTones.paper))
+        context.addPath(CGPath(roundedRect: box, cornerWidth: box.height / 2, cornerHeight: box.height / 2, transform: nil))
+        context.fillPath()
+        UIGraphicsPushContext(context)
+        string.draw(at: CGPoint(x: box.midX - extent.width / 2, y: box.midY - extent.height / 2))
+        UIGraphicsPopContext()
     }
 
     private func pill(_ pin: CityMapPin, unit: CGFloat, _ context: CGContext) {

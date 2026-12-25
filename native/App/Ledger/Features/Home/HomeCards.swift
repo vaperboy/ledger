@@ -2,6 +2,16 @@ import SwiftUI
 import Countries
 import Simulation
 
+struct HomeDateSight: Equatable {
+    var text: String
+    var seen: Bool
+
+    func rolls(over shown: String) -> String? {
+        guard !text.isEmpty, text != shown, seen || shown.isEmpty else { return nil }
+        return text
+    }
+}
+
 struct HomeTopBar: View {
     let header: HomeHeaderSummary
     let unread: Int
@@ -9,6 +19,11 @@ struct HomeTopBar: View {
     @Environment(GameStore.self) private var store
     @Environment(\.dynamicTypeSize) private var type
     @State private var feedback: FeedbackModel?
+    @State private var rolledDate = ""
+
+    private var date: String { rolledDate.isEmpty ? header.dateText : rolledDate }
+
+    private var dateSight: HomeDateSight { HomeDateSight(text: header.dateText, seen: store.dayCover == nil && store.dayReport == nil) }
 
     private static let circle = LookTone.scrimColour.color.opacity(0.55)
 
@@ -35,6 +50,10 @@ struct HomeTopBar: View {
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.xxs)
         .mbFeedbackHost($feedback)
+        .onChange(of: dateSight, initial: true) { _, now in
+            guard let next = now.rolls(over: rolledDate) else { return }
+            withAnimation(MBMotion.roll) { rolledDate = next }
+        }
     }
 
     private var profile: some View {
@@ -62,15 +81,15 @@ struct HomeTopBar: View {
 
     @ViewBuilder private var levelLine: some View {
         if type.isAccessibilitySize {
-            Text("Level \(header.level), \(header.dateText)").mbText(.caption, color: .white)
+            Text("Level \(header.level), \(date)").mbText(.caption, color: .white).contentTransition(.numericText())
         } else {
             ViewThatFits(in: .horizontal) {
-                Text("Level \(header.level), \(header.dateText)").mbText(.caption, color: .white).fixedSize()
+                Text("Level \(header.level), \(date)").mbText(.caption, color: .white).contentTransition(.numericText()).fixedSize()
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Level \(header.level)").mbText(.caption, color: .white)
-                    Text(header.dateText).mbText(.caption, color: .white)
+                    Text(date).mbText(.caption, color: .white).contentTransition(.numericText())
                 }
-                .fixedSize()
+                .mbFixedUnlessLarge()
             }
         }
     }
@@ -174,6 +193,12 @@ struct HomeProfitCard: View {
     static func chartHeight(points: Int) -> CGFloat { points >= 2 ? chartHeight : 0 }
 
     private var series: HomeProfitSeries { summary.of(range) }
+    private var daily: Bool { range == .week && summary.days.count >= 2 }
+    private var line: [Double] { daily ? summary.days : series.points }
+    private var span: String {
+        guard daily else { return range.span(series.points.count) }
+        return line.count == 2 ? "1 day ago" : "\(line.count - 1) days ago"
+    }
 
     static func stacks(_ size: DynamicTypeSize) -> Bool { size.isAccessibilitySize }
 
@@ -182,43 +207,39 @@ struct HomeProfitCard: View {
     }
 
     var body: some View {
-        let head: AnyLayout = row(spacing: MB.Space.s)
-        let figures: AnyLayout = row(spacing: MB.Space.m)
+        let head: AnyLayout = row(spacing: MB.Space.l)
+        let figures: AnyLayout = AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+        let foot: AnyLayout = row(spacing: MB.Space.s)
         return VStack(alignment: .leading, spacing: MB.Space.xxs) {
             head {
-                Text(range.heading).mbText(.caption, color: look.soft).lineLimit(2).accessibilityIdentifier("home-profit-title")
+                figures {
+                    Text(range.heading).mbText(.caption, color: look.soft).lineLimit(2).accessibilityIdentifier("home-profit-title")
+                    Text(summary.currency.change(series.total))
+                        .mbText(.cardFigure, color: look.money(series.total))
+                        .contentTransition(.numericText(value: series.total))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                }
+                .layoutPriority(1)
+                if line.count >= 2 {
+                    MBGlowLine(points: line, label: "Profit by " + range.rawValue, spoken: series.spoken,
+                               height: Self.chartHeight)
+                        .id(range)
+                }
+            }
+            if line.count < 2 {
+                Text(range.emptyText).mbText(.caption, color: look.soft).lineLimit(3)
+                    .accessibilityLabel("Profit by " + range.rawValue).accessibilityValue(series.spoken)
+            }
+            foot {
+                if line.count >= 2, let best = line.max() {
+                    Text(span + ", best " + summary.currency.change(best, compact: true)).mbText(.micro, color: look.soft).lineLimit(2).minimumScaleFactor(0.7)
+                }
                 if !Self.stacks(type) { Spacer(minLength: MB.Space.s) }
                 MBPillToggle(selection: $range, items: HomeProfitRange.allCases, title: { $0.title },
                              identifier: { "profit-range-" + $0.rawValue }, label: "Profit period")
                     .fixedSize()
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            }
-            figures {
-                Text(summary.currency.change(series.total) + " this " + range.rawValue)
-                    .mbText(.cardFigure, color: look.money(series.total))
-                    .contentTransition(.numericText(value: series.total))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .layoutPriority(1)
-                if series.points.count >= 2, let best = series.points.max() {
-                    if !Self.stacks(type) { Spacer(minLength: MB.Space.s) }
-                    Text("Best " + summary.currency.change(best, compact: true)).mbText(.caption, color: look.soft).lineLimit(1).minimumScaleFactor(0.7)
-                }
-            }
-            if series.points.count >= 2 {
-                MBGlowLine(points: series.points, label: "Profit by " + range.rawValue, spoken: series.spoken,
-                           height: Self.chartHeight)
-                    .id(range)
-                    .padding(.top, MB.Space.xs)
-                HStack(spacing: MB.Space.s) {
-                    Text(range.span(series.points.count)).mbText(.micro, color: look.soft).lineLimit(1)
-                    Spacer(minLength: MB.Space.s)
-                    Text("Now").mbText(.micro, color: look.soft)
-                }
-                .accessibilityHidden(true)
-            } else {
-                Text(range.emptyText).mbText(.caption, color: look.soft).lineLimit(3)
-                    .accessibilityLabel("Profit by " + range.rawValue).accessibilityValue(series.spoken)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -415,34 +436,36 @@ struct HomeWaitingCard: View {
     let look: PlayerLook
     @Environment(GameStore.self) private var store
 
-    private var title: String {
-        if summary.count > 1 { return "\(summary.count) decisions wait for you" }
-        return summary.title.isEmpty ? "1 decision waits for you" : summary.title
-    }
-
     var body: some View {
         Button {
             MBHaptics.play(.tick)
-            if let id = summary.messageID {
-                store.openMessage(id)
-            } else {
-                store.openApp(.inbox)
-            }
+            open()
         } label: {
             HStack(spacing: MB.Space.s) {
-                Text(title).mbText(.button, color: look.buttonInk).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                MBBadge(count: summary.count).accessibilityHidden(true)
+                Text(summary.title).mbText(.name, color: look.ink).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: MB.Space.s)
-                MBIconView(.chevron, size: 14, color: look.buttonInk)
+                MBIconView(.chevron, size: 14, color: look.soft)
             }
-            .padding(.horizontal, MB.Space.l)
+            .padding(.horizontal, MB.Space.m)
             .padding(.vertical, MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.button))
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(look.tile))
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
-        .accessibilityHint("Opens your inbox")
+        .accessibilityHint(summary.onlyJobs ? "Opens the team" : "Opens your inbox")
         .accessibilityIdentifier("home-decisions")
+    }
+
+    private func open() {
+        if summary.onlyJobs {
+            store.openHiring()
+        } else if let id = summary.messageID, summary.count == 1 {
+            store.openMessage(id)
+        } else {
+            store.openApp(.inbox)
+        }
     }
 }
 

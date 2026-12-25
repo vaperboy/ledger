@@ -75,8 +75,10 @@ final class GameStore {
     @ObservationIgnored var postedSerious: Set<Int> = []
     @ObservationIgnored var errorIsSave = false
 
+    private(set) var hasEngine: Bool = false
     var engine: GameEngine? {
         didSet {
+            if hasEngine != (engine != nil) { hasEngine = engine != nil }
             memoBox.removeAll(keepingCapacity: true)
             revision &+= 1
             if let e = engine, !isShowcase {
@@ -88,6 +90,10 @@ final class GameStore {
     }
     @ObservationIgnored private var memoBox: [String: Any] = [:]
     @ObservationIgnored var keptSummaries: [String: Any] = [:]
+    @ObservationIgnored var keptStamps: [String: String] = [:]
+    @ObservationIgnored var preparing: [String: String] = [:]
+    var preparedSummaries: Int = 0
+    func seedMemo(_ key: String, _ value: Any) { memoBox[key] = value }
     nonisolated static func saveID(_ s: GameState) -> String { "seed" + String(s.seed) }
     func memo<T>(_ key: String, _ compute: (GameEngine) -> T) -> T? {
         guard let e = engine else { return nil }
@@ -271,7 +277,7 @@ final class GameStore {
             try? saves.save(e.state, summary: saves.summary(of: e.state, trades: e.data.catalog))
         }
         #endif
-        if isShowcase, !Self.has("-showcase-no-game"), let e = Self.makeShowcase() { engine = e }
+        if isShowcase, !Self.has("-showcase-no-game"), let e = Self.makeShowcase() { engine = e; hasEngine = true }
         else if let saves, saves.hasSave() { isLoadingSave = true }
         writer?.onFailure = { [weak self] (message: String) -> Void in self?.errorIsSave = true; self?.errorText = message }
         ConfirmThreshold.delegated = { [weak self] () -> (limit: Double, rate: Double) in self?.engine?.delegatedSpendLimit() ?? (limit: 0, rate: 0) }
@@ -1208,6 +1214,8 @@ final class GameStore {
 
     private func resetNavigation() {
         keptSummaries = [:]
+        keptStamps = [:]
+        preparing = [:]
         dayMemory = [:]
         appPages = [:]
         tab = .company

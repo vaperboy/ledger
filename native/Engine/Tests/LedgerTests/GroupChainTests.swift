@@ -92,6 +92,17 @@ final class GroupChainTests: XCTestCase {
         XCTAssertEqual(e.groupChain().node(cafe)?.needs.first { $0.good == flour }?.state, .flows)
     }
 
+    func testADealOfferedOnAGapIsARealPlayerOfferWithItsSaving() throws {
+        let (e, _, _, cafe) = try world()
+        let gap = try XCTUnwrap(e.chainGap(companyID: cafe, good: flour))
+        let players = e.supplierOffers(companyID: cafe, good: flour).filter { $0.source == .otherPlayer && !$0.isFull && $0.freeCapacity > 0 }
+        XCTAssertEqual(gap.deal == nil, players.isEmpty)
+        if let deal = gap.deal {
+            XCTAssertEqual(deal.sellerID, players.min { ($0.priceAfterGroup, $0.sellerID) < ($1.priceAfterGroup, $1.sellerID) }?.sellerID)
+            XCTAssertGreaterThan(deal.weeklyUnits, 0)
+        }
+    }
+
     func testTheFactoryDrawsItsFarmsGrainBeforeImporting() throws {
         var (e, farm, factory, cafe) = try world()
         let gap = try XCTUnwrap(e.chainGap(companyID: cafe, good: flour))

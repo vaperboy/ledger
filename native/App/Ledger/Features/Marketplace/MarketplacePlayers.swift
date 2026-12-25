@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Countries
 import Businesses
+import Finance
 import Simulation
 import OnlineLogic
 
@@ -71,7 +72,7 @@ final class PlayerMarketModel: ObservableObject {
     static let foregroundSeconds: UInt64 = 120
     static let backgroundSeconds: UInt64 = 600
 
-    private struct Saved: Codable {
+    private struct Saved: Codable, Sendable {
         var listings: [PlayerListing]
         var state: MarketState
         var savedAt: Double
@@ -94,10 +95,16 @@ final class PlayerMarketModel: ObservableObject {
 
     private func restore(_ account: String) {
         accountKey = account
-        guard listings.isEmpty, let url = cacheURL(account), let data = try? Data(contentsOf: url), let saved = try? JSONDecoder().decode(Saved.self, from: data) else { return }
-        listings = saved.listings
-        state = saved.state
-        loaded = true
+        guard listings.isEmpty, let url = cacheURL(account) else { return }
+        Task { [weak self] in
+            let saved: Saved? = await Task.detached(priority: .userInitiated) {
+                (try? Data(contentsOf: url)).flatMap { (data: Data) -> Saved? in try? JSONDecoder().decode(Saved.self, from: data) }
+            }.value
+            guard let self, let saved, self.accountKey == account, self.listings.isEmpty, !self.loaded else { return }
+            self.listings = saved.listings
+            self.state = saved.state
+            self.loaded = true
+        }
     }
 
     private func persist() {
@@ -187,11 +194,11 @@ final class PlayerMarketModel: ObservableObject {
     }
 
     func buy(_ l: PlayerListing, store: GameStore, online: OnlineSession) async -> MarketWrite {
-        await request(l, op: "market_buy", price: l.price, args: ["p_listing": .string(l.id)], store: store, online: online)
+        await request(l, op: "market_buy", price: l.price, args: ["listing": .string(l.id)], store: store, online: online)
     }
 
     func offer(_ l: PlayerListing, price: Double, store: GameStore, online: OnlineSession) async -> MarketWrite {
-        await request(l, op: "market_offer", price: price, args: ["p_listing": .string(l.id), "p_price": .number(price)], store: store, online: online)
+        await request(l, op: "market_offer", price: price, args: ["listing": .string(l.id), "price": .number(price)], store: store, online: online)
     }
 
     private func request(_ l: PlayerListing, op: String, price: Double, args: [String: JSONScalar], store: GameStore, online: OnlineSession) async -> MarketWrite {
@@ -266,7 +273,7 @@ final class PlayerMarketModel: ObservableObject {
     }
 
     func withdraw(_ d: MarketDeal, store: GameStore, online: OnlineSession) async -> MarketWrite {
-        await dealWrite(d, op: "market_withdraw", args: ["p_deal": .string(d.id)], label: "Withdraw request", store: store, online: online)
+        await dealWrite(d, op: "market_withdraw", args: ["deal": .string(d.id)], label: "Withdraw request", store: store, online: online)
     }
 
     func answer(_ d: MarketDeal, accept: Bool, store: GameStore, online: OnlineSession) async -> MarketWrite {
@@ -274,20 +281,19 @@ final class PlayerMarketModel: ObservableObject {
             let need: Double = e.internalAmount(d.specialPrice ?? d.price, currency: d.currency) - e.inventoryHeld(dealID: d.id)
             if need > 0, e.state.cash < need { return .refused("You do not have the cash for this.") }
         }
-        return await dealWrite(d, op: "market_answer", args: ["p_deal": .string(d.id), "p_accept": .bool(accept)], label: "Answer " + d.otherName, store: store, online: online)
+        return await dealWrite(d, op: "market_answer", args: ["deal": .string(d.id), "accept": .bool(accept)], label: "Answer " + d.otherName, store: store, online: online)
     }
 
     func respond(_ d: MarketDeal, reply: MarketReply, price: Double?, store: GameStore, online: OnlineSession) async -> MarketWrite {
-        var args: [String: JSONScalar] = ["p_deal": .string(d.id), "p_action": .string(reply.rawValue)]
-        if let price { args["p_price"] = .number(price) }
+        var args: [String: JSONScalar] = ["deal": .string(d.id), "action": .string(reply.rawValue)]
+        if let price { args["price"] = .number(price) }
         return await dealWrite(d, op: "market_respond", args: args, label: "Answer " + d.otherName, store: store, online: online)
     }
 
     func list(itemID: String, price: Double, store: GameStore, online: OnlineSession) async -> MarketWrite {
         guard let e = store.engine else { return .refused("Not ready.") }
         if let why = e.inventoryListingProblem(itemID: itemID) { return .refused(why) }
-        guard let payload = e.inventoryListingPayload(itemID: itemID),
-              let encoded = try? JSONEncoder().encode(payload), let item = String(data: encoded, encoding: .utf8) else { return .refused("That item is gone.") }
+        guard let payload = e.inventoryListingPayload(itemID: itemID) else { return .refused("That item is gone.") }
         let key: String = actions.makeKey()
         let hold: String = "req-" + key
         let title: String = e.inventoryItems.first { (i: InventoryItem) -> Bool in i.id == itemID }?.title ?? payload["title"].string
@@ -297,7 +303,7 @@ final class PlayerMarketModel: ObservableObject {
         var undone = false
         busy = true
         defer { busy = false }
-        let spec = WriteSpec(op: "market_list", args: ["p_item": .string(item), "p_price": .number(price), "p_currency": .string(e.homeCurrencyCode)],
+        let spec = WriteSpec(op: "market_list", args: ["item": JSONScalar(payload), "price": .number(price), "currency": .string(e.homeCurrencyCode)],
                              label: "List " + title, scope: "listing:new:" + itemID, overlay: .insert, expect: nil, key: key)
         let result: WriteResult = await actions.perform(spec, apply: { [weak self] in
             MBHaptics.play(.pressMain)
@@ -334,7 +340,7 @@ final class PlayerMarketModel: ObservableObject {
     func cancel(_ l: PlayerListing, store: GameStore, online: OnlineSession) async -> MarketWrite {
         busy = true
         defer { busy = false }
-        let spec = WriteSpec(op: "market_cancel", args: ["p_listing": .string(l.id)], label: "Take down " + l.title, scope: "listing:" + l.id,
+        let spec = WriteSpec(op: "market_cancel", args: ["listing": .string(l.id)], label: "Take down " + l.title, scope: "listing:" + l.id,
                              overlay: .remove, expect: nil)
         var undone = false
         let result: WriteResult = await actions.perform(spec, apply: { [weak self] in
@@ -704,7 +710,7 @@ struct MarketSellView: View {
             let summary = store.summary("trade.sell") { TradeSellSummary.make($0) }
             let items: [InventoryItem] = e.inventoryItems
             let pieces: [Luxury.Piece] = Luxury.pieces(e.state).filter { (p: Luxury.Piece) -> Bool in p.companyID == 0 && e.luxurySaleProblem(pieceID: p.id) == nil }
-            let nothing: Bool = (summary?.machines.isEmpty ?? true) && (summary?.properties.isEmpty ?? true) && (summary?.businesses.isEmpty ?? true) && items.isEmpty && pieces.isEmpty
+            let nothing: Bool = MachineLeases.leased(e.state).isEmpty && (summary?.machines.isEmpty ?? true) && (summary?.properties.isEmpty ?? true) && (summary?.businesses.isEmpty ?? true) && items.isEmpty && pieces.isEmpty
             MBScroll {
                 MarketHeadline(label: "You can sell", figure: sellWords(sellCount(summary, items, pieces)))
                     .accessibilityAddTraits(.isHeader)
@@ -715,6 +721,7 @@ struct MarketSellView: View {
                         .accessibilityIdentifier("empty-marketplace")
                 }
                 TradeMachinesSection(sell: { (ref: AssetRef) in onSell(.sell(.machine(ref))) })
+                TradeLeasedMachinesSection()
                 LookSellSection()
                 TradeSellPicker(includeMachines: false, choose: { (t: TradeSellTarget) in onSell(.sell(t)) })
                 if !items.isEmpty || !pieces.isEmpty { ownedPanel(e, items, pieces) }

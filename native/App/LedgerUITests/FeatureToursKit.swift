@@ -613,8 +613,14 @@ class FeatureTourCase: XCTestCase {
     }
 
     func openManageFor(_ id: String) {
-        guard id == "company-tab-team" || id == "company-tab-sales", find(wait: 0.5, { (h: Hit) -> Bool in h.id == id }) == nil else { return }
-        _ = tapWhere(wait: 3) { $0.id == "company-tab-manage" }
+        let opener: String
+        switch id {
+        case "company-tab-team", "company-tab-sales": opener = "company-tab-manage"
+        case "plot-build", "plot-rent", "plot-sell": opener = "plot-ways"
+        default: return
+        }
+        guard find(wait: 0.5, { (h: Hit) -> Bool in h.id == id }) == nil else { return }
+        _ = tapWhere(wait: 3, search: true) { $0.id == opener }
     }
     @discardableResult func tapText(_ text: String, wait: TimeInterval = 3) -> Bool {
         tapWhere(wait: wait) { ($0.type == .button || $0.type == .cell) && $0.label.localizedCaseInsensitiveContains(text) }

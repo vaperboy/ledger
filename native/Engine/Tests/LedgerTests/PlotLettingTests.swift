@@ -109,6 +109,15 @@ final class PlotLettingTests: XCTestCase {
         XCTAssertFalse(rule.takes(rule.highestRent + 0.01, draw: GuestRentRule.highestDraw))
     }
 
+    func testTheChanceOfALetInTwoWeeksIsGivenOutOfTen() {
+        let rule = GuestRentRule(fairRent: 1000)
+        XCTAssertEqual(rule.chanceOfTen(900, weeks: 2), 8)
+        XCTAssertEqual(rule.chanceOfTen(1000, weeks: 2), 6)
+        XCTAssertEqual(rule.chanceOfTen(1150, weeks: 2), 2)
+        XCTAssertEqual(rule.chanceOfTen(1200, weeks: 2), 0)
+        XCTAssertEqual(rule.chanceOfTen(900, weeks: 0), 0)
+    }
+
     func testAnOfferedRentCanBeChangedAndAnOldDearOfferLowered() throws {
         var e = try game()
         let plot = try buy(&e)

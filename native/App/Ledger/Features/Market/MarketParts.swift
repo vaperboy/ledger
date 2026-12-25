@@ -3,6 +3,31 @@ import GameCore
 import Countries
 import Simulation
 
+enum MarketCode {
+    static func of(_ name: String) -> String {
+        let letters: [Character] = name.uppercased().filter { $0.isLetter || $0.isNumber }.map { $0 }
+        guard let first = letters.first else { return "" }
+        let consonants: [Character] = letters.dropFirst().filter { !"AEIOUY".contains($0) }
+        let vowels: [Character] = letters.dropFirst().filter { "AEIOUY".contains($0) }
+        return String(([first] + consonants + vowels).prefix(4))
+    }
+}
+
+struct MarketCodeText: View {
+    var code: String
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        Text(code)
+            .font(MBFont.custom(size: MarketMetrics.tab, weight: 700, figure: true, relativeTo: .subheadline, type: type, family: palette.fonts.figure))
+            .foregroundStyle(MBInk(MB.ink))
+            .mbOneLine(shrinkTo: 0.6)
+            .frame(width: MarketMetrics.symbol, alignment: .leading)
+            .accessibilityHidden(true)
+    }
+}
+
 enum MarketMetrics {
     static let row: CGFloat = 58
     static let symbol: CGFloat = 52
@@ -116,9 +141,9 @@ struct MarketValueRow<Figure: View>: View {
             Text(label).mbText(.caption, color: MB.inkSoft)
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    figure().fixedSize()
+                    figure().mbFixedUnlessLarge()
                     Spacer(minLength: MB.Space.s)
-                    changeText.fixedSize()
+                    changeText.mbFixedUnlessLarge()
                 }
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     figure().lineLimit(1).minimumScaleFactor(0.5)
@@ -359,7 +384,7 @@ struct MarketHoldingRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     HStack(spacing: MB.Space.s) {
-                        lead.frame(width: MarketMetrics.symbol, alignment: .leading)
+                        MarketCodeText(code: symbol ?? MarketCode.of(position.name))
                         words
                         Spacer(minLength: MB.Space.xs)
                         if position.history.count >= 2 {
@@ -376,17 +401,6 @@ struct MarketHoldingRow: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder private var lead: some View {
-        if let symbol {
-            Text(symbol)
-                .font(MBFont.custom(size: MarketMetrics.tab, weight: 700, figure: true, relativeTo: .subheadline, type: type, family: palette.fonts.figure))
-                .foregroundStyle(MBInk(MB.ink))
-                .mbOneLine(shrinkTo: 0.6)
-        } else {
-            MBIconView(position.assetClass.mbIcon, size: MB.Icon.m, color: MB.inkSoft)
-        }
     }
 
     private var words: some View {

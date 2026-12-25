@@ -94,9 +94,10 @@ import Simulation
     }
 
     private func wear(_ held: CityServiceInbox, store: GameStore) {
-        let hour = Int(Date().timeIntervalSince1970 / 3600)
-        guard !held.jobs.isEmpty else { return }
-        store.act { (e: inout GameEngine) in e.applyCityServiceWear(held.jobs, hour: hour) }
+        let hour = Int((held.now ?? TrustedClock.now().timeIntervalSince1970) / 3600)
+        let wearing: [CityServiceJob] = held.jobs + (held.lapsed ?? [])
+        guard !wearing.isEmpty else { return }
+        store.act { (e: inout GameEngine) in e.applyCityServiceWear(wearing, hour: hour) }
     }
 
     private func matchAuthority(_ held: CityServiceInbox, server: SupabaseOnlineService, store: GameStore) async {

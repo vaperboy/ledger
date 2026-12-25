@@ -6,11 +6,15 @@ struct StoreShelfTitle: View {
     var title: String
     var note: String = ""
     var ends: Date? = nil
+    var line: String = ""
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MB.Space.s) { name; Spacer(minLength: MB.Space.s); side }
-            VStack(alignment: .leading, spacing: MB.Space.xs) { name; side }
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MB.Space.s) { name; Spacer(minLength: MB.Space.s); side }
+                VStack(alignment: .leading, spacing: MB.Space.xs) { name; side }
+            }
+            if !line.isEmpty { Text(line).storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true) }
         }
     }
 
@@ -23,7 +27,7 @@ struct StoreShelfTitle: View {
     @ViewBuilder private var side: some View {
         if let ends {
             TimelineView(.periodic(from: .now, by: 60)) { (tl: TimelineViewDefaultContext) in
-                Text(StoreTimer.text(ends.timeIntervalSince(tl.date)) + " left").storeText(.body, MBStoreTone.urgent)
+                Text(StoreTimer.long(ends.timeIntervalSince(tl.date)) + " left").storeText(.body, MBStoreTone.urgent)
             }
         } else if !note.isEmpty {
             Text(note).storeText(.body, MBStoreTone.urgent)
@@ -37,6 +41,8 @@ struct StoreItemTile: View {
     var price: Int
     var was: Int? = nil
     var tint: Color? = nil
+    var mark: String = ""
+    var caption: String = ""
     var action: () -> Void
 
     private var glowColor: Color { tint ?? rarity.vivid.opacity(0.7) }
@@ -51,8 +57,12 @@ struct StoreItemTile: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 150)
                 .clipped()
+                .overlay(alignment: .topLeading) {
+                    if !mark.isEmpty { StoreLimitedMark(text: mark).padding(MB.Space.xs) }
+                }
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(reward.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                    if !caption.isEmpty { Text(caption).storeText(.note, MBStoreTone.faint).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
                     prices
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -81,7 +91,7 @@ struct StoreItemTile: View {
     }
 
     private var spoken: String {
-        let base: String = reward.title + ", " + rarity.title + ", " + StoreText.gold(price)
+        let base: String = [reward.title, rarity.title, mark, caption, StoreText.gold(price)].filter { !$0.isEmpty }.joined(separator: ", ")
         guard let was else { return base }
         return base + ", usually " + StoreText.gold(was)
     }
@@ -112,7 +122,15 @@ struct StoreTileArt: View {
             StorePrizeArt(reward: reward, width: width, height: min(size.height, width * AvatarArt.aspect))
         } else if reward.kind == .bankCard {
             let width: CGFloat = min(size.width * 0.9, size.height * 1.4)
-            StorePrizeArt(reward: reward, width: width, height: width / BankCardFace.ratio)
+            BankCardFace(cardID: reward.id, balance: "", digits: "", width: width, holder: StorePlayer.name)
+        } else if reward.kind == .screenBackground && size.height >= 120 {
+            ZStack {
+                StorePrizeArt(reward: reward, width: size.width, height: size.height)
+                StoreHomeFrame(backgroundID: reward.id, width: size.height * 0.5, height: size.height * 0.86, ring: MBStoreTone.ink)
+            }
+        } else if reward.kind == .backdrop {
+            CosmeticScene(reward: reward)
+                .frame(width: size.width, height: size.height)
         } else {
             StorePrizeArt(reward: reward, width: size.width, height: size.height)
         }
@@ -164,7 +182,6 @@ struct StoreTodayShelf: View {
             .accessibilityIdentifier("store-deal-" + d.id)
     }
 }
-
 struct StorePicksShelf: View {
     var picks: [SeasonPick]
     var daysLeft: Int
@@ -176,7 +193,7 @@ struct StorePicksShelf: View {
                 StoreShelfTitle(title: "Season picks", note: daysLeft == 1 ? "1 day left" : "\(daysLeft) days left")
                 StoreTileGrid(columns: StoreGrid.columns(count: picks.count, most: 3)) {
                     ForEach(picks) { (p: SeasonPick) in
-                        StoreItemTile(reward: p.item.item, rarity: MBRarity(p.item.rarity), price: p.price) { ask(.limited(p)) }
+                        StoreItemTile(reward: p.item.item, rarity: MBRarity(p.item.rarity), price: p.price, mark: "This season") { ask(.limited(p)) }
                             .accessibilityIdentifier("store-season-" + p.id)
                     }
                 }

@@ -206,7 +206,7 @@ struct GroupChainPage: View {
     private func headline(_ chain: GroupChainRead, _ look: PlayerLook) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Money going to outside suppliers each month").mbText(.body, color: look.soft)
-            Text(store.amount(chain.monthlyOutside)).mbText(.dashFigure, color: look.ink).lineLimit(1).minimumScaleFactor(0.5)
+            Text(store.amount(chain.monthlyOutside)).mbText(.pageFigure, color: look.ink).lineLimit(1).minimumScaleFactor(0.5)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("chain-outside")
@@ -245,7 +245,7 @@ struct GroupChainPage: View {
                     MBHaptics.play(.tick)
                     gap = ChainGapTarget(companyID: end.id, good: n.id)
                 } label: {
-                    line(dot: look.loss, title: n.name + " gap", detail: "Bought outside", figure: store.amount(n.monthlyOutside), look: look)
+                    line(dot: look.loss, title: n.name + " gap", detail: saving(end.id, n), figure: store.amount(n.monthlyOutside), note: "paid outside", look: look)
                 }
                 .buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("chain-gap-" + n.id)
@@ -269,7 +269,13 @@ struct GroupChainPage: View {
         }
     }
 
-    private func line(dot: Color, title: String, detail: String, figure: String, look: PlayerLook) -> some View {
+    private func saving(_ companyID: Int, _ need: ChainNeedRead) -> String {
+        let read: ChainGapRead? = store.memo("groupChainGap.\(companyID).\(need.id)") { (e: GameEngine) -> ChainGapRead? in e.chainGap(companyID: companyID, good: need.good) } ?? nil
+        guard let save = read?.monthlySaving, save >= 1 else { return "Bought outside" }
+        return "Close it and save \(store.amount(save)) a month"
+    }
+
+    private func line(dot: Color, title: String, detail: String, figure: String, note: String = "", look: PlayerLook) -> some View {
         HStack(spacing: MB.Space.m) {
             Circle().fill(dot).frame(width: 9, height: 9)
             VStack(alignment: .leading, spacing: 0) {
@@ -277,7 +283,10 @@ struct GroupChainPage: View {
                 Text(detail).mbText(.caption, color: look.soft).multilineTextAlignment(.leading)
             }
             Spacer(minLength: MB.Space.s)
-            Text(figure).mbText(.name, color: look.ink)
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(figure).mbText(.name, color: look.ink)
+                if !note.isEmpty { Text(note).mbText(.caption, color: look.soft) }
+            }
         }
         .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
@@ -319,6 +328,22 @@ struct GroupChainPage: View {
     }
 }
 
+struct PickMark: View {
+    var on: Bool
+    let look: PlayerLook
+
+    var body: some View {
+        ZStack {
+            Circle().strokeBorder(on ? look.accent : look.soft, lineWidth: 1.5)
+            if on {
+                Circle().fill(look.accent)
+                MBIconView(.check, size: MB.Icon.s, color: look.buttonInk)
+            }
+        }
+        .frame(width: 26, height: 26)
+    }
+}
+
 struct ChainLinkLine: Identifiable {
     var companyID: Int
     var good: GoodID
@@ -353,9 +378,9 @@ struct GroupChainGapPage: View {
                     Text("\(gap.buyerName) buys \(gap.name.lowercased()) outside").mbText(.cardTitle, color: look.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(subtitle(gap)).mbText(.body, color: look.soft).fixedSize(horizontal: false, vertical: true)
-                    card(.make, title: "Make it yourself", detail: makeDetail(gap), look: look) { figures(gap, look) }
-                    card(.buy, title: "Buy a maker from a player", detail: "Companies players are selling", look: look) { EmptyView() }
-                    card(.deal, title: "Deal with a player", detail: "A player sends it every week. You can stop any time.", look: look) { EmptyView() }
+                    card(.make, title: "Make it yourself", detail: makeDetail(gap), look: look, thumb: { siteArt(gap, look) }) { figures(gap, look) }
+                    card(.buy, title: "Buy a maker from a player", detail: "Companies players are selling", look: look, thumb: { iconThumb(.storefront, look) }) { EmptyView() }
+                    card(.deal, title: "Deal with a player", detail: dealDetail(gap), look: look, thumb: { dealThumb(gap, look) }) { dealFigures(gap, look) }
                     main(gap)
                 } else {
                     Text("This gap is closed.").mbText(.body, color: look.soft).accessibilityIdentifier("chain-gap-closed")
@@ -392,13 +417,55 @@ struct GroupChainGapPage: View {
 
     private func fact(_ figure: String, _ words: String, _ color: Color, _ look: PlayerLook) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(figure).mbText(.name, color: color).lineLimit(1).fixedSize()
+            Text(figure).mbText(.name, color: color).lineLimit(1).mbFixedUnlessLarge()
             Text(words).mbText(.caption, color: look.soft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func card<Extra: View>(_ value: Way, title: String, detail: String, look: PlayerLook, @ViewBuilder extra: () -> Extra) -> some View {
+    private func dealDetail(_ gap: ChainGapRead) -> String {
+        guard let deal = gap.deal else { return "A player sends it every week. You can stop any time." }
+        return "\(deal.sellerName) sends \(deal.weeklyUnits) \(deal.unitName) every week"
+    }
+
+    @ViewBuilder private func dealFigures(_ gap: ChainGapRead, _ look: PlayerLook) -> some View {
+        if let deal = gap.deal {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: MB.Space.l) { dealFacts(deal, look) }
+                VStack(alignment: .leading, spacing: MB.Space.s) { dealFacts(deal, look) }
+            }
+        }
+    }
+
+    @ViewBuilder private func dealFacts(_ deal: ChainDealRead, _ look: PlayerLook) -> some View {
+        fact(store.amount(0), "to start", look.ink, look)
+        fact((deal.monthlySaving >= 0 ? "+" : "\u{2212}") + store.amount(abs(deal.monthlySaving)), "a month", look.money(deal.monthlySaving), look)
+        fact("Any time", "you can stop", look.ink, look)
+    }
+
+    private func siteArt(_ gap: ChainGapRead, _ look: PlayerLook) -> some View {
+        MBArt(EmpireArt.trade(gap.needsFarm ? "farm" : "factory"), contentMode: .fit)
+            .padding(MB.Space.xs)
+            .frame(width: 48, height: 48)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(look.line))
+            .accessibilityHidden(true)
+    }
+
+    private func iconThumb(_ icon: MBIcon, _ look: PlayerLook) -> some View {
+        MBIconView(icon, size: MB.Icon.l, color: look.accent)
+            .frame(width: 48, height: 48)
+            .background(Circle().fill(look.line))
+    }
+
+    @ViewBuilder private func dealThumb(_ gap: ChainGapRead, _ look: PlayerLook) -> some View {
+        if let deal = gap.deal {
+            MBPortrait(face: nil, name: deal.sellerName, mood: nil, size: .m, label: deal.sellerName, ring: .none)
+        } else {
+            iconThumb(.handshake, look)
+        }
+    }
+
+    private func card<Thumb: View, Extra: View>(_ value: Way, title: String, detail: String, look: PlayerLook, @ViewBuilder thumb: () -> Thumb, @ViewBuilder extra: () -> Extra) -> some View {
         let on: Bool = way == value
         return Button {
             MBHaptics.play(.tick)
@@ -406,19 +473,13 @@ struct GroupChainGapPage: View {
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(spacing: MB.Space.m) {
+                    thumb()
                     VStack(alignment: .leading, spacing: 0) {
                         Text(title).mbText(.name, color: look.ink).multilineTextAlignment(.leading)
                         Text(detail).mbText(.caption, color: look.soft).multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: MB.Space.s)
-                    ZStack {
-                        Circle().strokeBorder(on ? look.accent : look.soft, lineWidth: 1.5)
-                        if on {
-                            Circle().fill(look.accent)
-                            MBIconView(.check, size: MB.Icon.s, color: look.buttonInk)
-                        }
-                    }
-                    .frame(width: 26, height: 26)
+                    PickMark(on: on, look: look)
                 }
                 extra()
             }
@@ -438,7 +499,7 @@ struct GroupChainGapPage: View {
         switch way {
         case .make: title = gap.sites.isEmpty ? "Start a \(gap.needsFarm ? "farm" : "factory")" : "Add the \(gap.name.lowercased()) line"
         case .buy: title = "See companies for sale"
-        case .deal: title = "Open supply deals"
+        case .deal: title = gap.deal.map { (d: ChainDealRead) -> String in "Buy from \(d.sellerName)" } ?? "Open supply deals"
         }
         return Button {
             MBHaptics.play(.tick)
@@ -454,7 +515,18 @@ struct GroupChainGapPage: View {
     private func take(_ gap: ChainGapRead) {
         switch way {
         case .buy: store.openApp(.marketplace)
-        case .deal: showDeals = true
+        case .deal:
+            guard let deal = gap.deal else { showDeals = true; return }
+            guard let choice = store.act({ (e: inout GameEngine) -> SupplierChoice in e.supplierChoose(companyID: companyID, good: good, sellerID: deal.sellerID) }) else { return }
+            switch choice {
+            case .signed:
+                MBHaptics.play(.sealThud)
+                store.show("\(deal.sellerName) now sends it every week.", tone: "good")
+                dismiss()
+            case .refused(let why):
+                MBHaptics.play(.refuse)
+                store.show(why, tone: "warn")
+            }
         case .make:
             guard let site = gap.sites.first else { store.push(.newCompany); return }
             guard let result = store.act({ (e: inout GameEngine) -> ChainCloseResult in e.closeChainGap(recipeID: gap.recipeID, site: site) }) else { return }

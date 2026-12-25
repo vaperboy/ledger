@@ -60,7 +60,7 @@ struct LookListingCard: View {
                     AuctionClock(endsAt: listing.endsAt, role: .caption)
                 }
             } else {
-                Text(listing.mine ? "You" : seller).marketType(13, 400, MB.inkSoft).lineLimit(1)
+                Text(listing.mine ? "You" : seller).marketType(13, 400, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -246,11 +246,13 @@ struct LookRoutePage: View {
 struct LookSellLink: View {
     let look: String
     let close: () -> Void
+    let title: String
     @Environment(GameStore.self) private var store
     private let model = LookMarketModel.shared
 
-    init(look: String, close: @escaping () -> Void) {
+    init(look: String, title: String = "Sell in Marketplace", close: @escaping () -> Void) {
         self.look = look
+        self.title = title
         self.close = close
     }
 
@@ -260,7 +262,7 @@ struct LookSellLink: View {
                 if let block = LookMarketWords.block(own) {
                     Text(block).storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Button("Sell in Marketplace") {
+                    Button(title) {
                         let id: String = look
                         close()
                         StorePurchase.afterPopup { store.openMarketLook(id) }

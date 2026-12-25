@@ -19,6 +19,7 @@ struct MBPillToggle<T: Hashable>: View {
                     Text(title(item))
                         .mbText(.buttonS, color: on ? MB.brassHi : MB.inkSoft)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .padding(.horizontal, 10)
                         .frame(minHeight: 30)
                         .background {

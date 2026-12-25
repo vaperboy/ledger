@@ -60,15 +60,20 @@ struct WarehouseScreen: View {
         } else {
             MBRowStack {
                 ForEach(r.savers) { (s: WarehouseSaverRead) in
-                    MBRow(title: s.name, subtitle: "Cheaper imports of \(s.goods.joined(separator: ", "))") {
+                    MBRow(title: s.name, subtitle: "Cheaper imports of \(s.goods.joined(separator: ", "))", leading: { logo(s.companyID, e) }, trailing: {
                         Text(DeliveryMoney.text(s.weeklySaving * 52 / 12, cur)).mbText(.rowFigure, color: MB.ink)
-                    }
+                    })
                 }
             }
         }
         if r.weeklyUpkeep > 0 {
             Text("Upkeep \(DeliveryMoney.text(r.weeklyUpkeep * 52 / 12, cur)) a month").mbText(.caption, color: MB.inkSoft)
         }
+    }
+
+    private func logo(_ companyID: Int, _ e: GameEngine) -> some View {
+        let style: (theme: String, badge: String) = e.companyStyle(companyID: companyID)
+        return LogoTile(logoID: e.companyLogoID(companyID: companyID), tradeID: e.state.company(companyID)?.type ?? "", hue: style.theme, mark: style.badge, size: 40)
     }
 
     private func space(_ s: WarehouseSpaceWire, _ e: GameEngine) -> some View {

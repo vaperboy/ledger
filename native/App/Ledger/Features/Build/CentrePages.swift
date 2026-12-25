@@ -86,8 +86,8 @@ struct CentrePage: View {
     @State private var pending: PendingAction?
 
     var body: some View {
-        SharedPage(title: "Shopping centre", identifier: "centre-page") {
-            if let address = row?.address { BuildNote(text: "\(address), \(key.cityID.capitalized)") }
+        SharedPage(title: "Shopping centre", identifier: "centre-page",
+                   subtitle: row.map { "\($0.address), \(key.cityID.capitalized)" } ?? "") {
             if loading {
                 SharedBusy()
             } else if let problem, centre == nil {
@@ -124,7 +124,12 @@ struct CentrePage: View {
         SharedFigures(items: [(CentreWords.percent(shown), centre.anchored ? "people, thanks to the anchor" : "people, thanks to the neighbours"),
                               ("\(centre.occupied) of \(centre.units.count)", "units taken"),
                               ("\(centre.units.reduce(0) { $0 + $1.m2 }) m\u{00B2}", "floor")])
-        ForEach(centre.units) { (unit: CityCentreUnit) in unitRow(centre, unit: unit, mine: mine) }
+        VStack(spacing: 0) {
+            ForEach(centre.units) { (unit: CityCentreUnit) in
+                MBHairline()
+                unitRow(centre, unit: unit, mine: mine).padding(.vertical, MB.Space.xs)
+            }
+        }
         if let mine {
             Button("Leave this unit") { askLeave(centre, unit: mine) }
                 .buttonStyle(BuildButtonStyle(kind: .outline))
@@ -158,7 +163,7 @@ struct CentrePage: View {
             }
         } else {
             SharedRow(title: (unit.company ?? "A company") + (unit.mine ? " (yours)" : ""),
-                      detail: unit.anchor ? "Anchor, \(unit.m2) m\u{00B2}" : "Unit \(unit.unit + 1), \(unit.m2) m\u{00B2}") { EmptyView() }
+                      detail: unit.anchor ? "Anchor, \(unit.m2) m\u{00B2}" : "Unit \(unit.unit + 1), \(unit.m2) m\u{00B2}", trade: unit.trade) { EmptyView() }
                 .accessibilityElement(children: .combine)
         }
     }
@@ -208,7 +213,7 @@ struct CentreRentPage: View {
     @State private var chosen: Int?
 
     var body: some View {
-        SharedPage(title: "Rent a unit", identifier: "centre-rent-page") {
+        SharedPage(title: "Rent a unit", identifier: "centre-rent-page", subtitle: centre?.name ?? "") {
             if loading {
                 SharedBusy()
             } else if let problem, centre == nil {
@@ -244,28 +249,32 @@ struct CentreRentPage: View {
             .frame(maxWidth: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
             .accessibilityHidden(true)
-        Text("\(found.anchor ? "Anchor unit" : "Unit \(found.unit + 1)"), \(centre.name)").mbFace(20, 800, MB.ink, .title)
-        BuildNote(text: "\(found.m2) m\u{00B2}" + (anchorName.map { " next to \($0)" } ?? ""))
-        if companies.isEmpty {
-            BuildNote(text: "You have no company in this country.")
-            Button("Start a business") { store.push(.newCompany) }
-                .buttonStyle(BuildButtonStyle(kind: .outline))
-        } else {
-            ForEach(companies) { (item: Company) in
-                Button { chosen = item.id } label: {
-                    SharedRow(title: item.name, detail: "Your company", dot: item.id == company?.id ? MB.gain : MB.inkSoft) {
-                        if item.id == company?.id { MBIconView(.check, size: MB.Icon.s, color: MB.gain) }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("\(found.anchor ? "Anchor unit" : "Unit \(found.unit + 1)"), \(centre.name)").mbFace(20, 800, MB.ink, .title)
+            BuildNote(text: "\(found.m2) m\u{00B2}" + (anchorName.map { " next to \($0)" } ?? ""))
+            if companies.isEmpty {
+                BuildNote(text: "You have no company in this country.")
+                Button("Start a business") { store.push(.newCompany) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+            } else {
+                ForEach(companies) { (item: Company) in
+                    Button { chosen = item.id } label: {
+                        SharedRow(title: item.name, detail: "Your company", trade: item.type) {
+                            if item.id == company?.id { MBIconView(.check, size: MB.Icon.s, color: MB.gain) }
+                        }
                     }
+                    .buttonStyle(MBPressStyle())
+                    .accessibilityAddTraits(item.id == company?.id ? [.isSelected] : [])
+                    .accessibilityIdentifier("centre-company-\(item.id)")
                 }
-                .buttonStyle(MBPressStyle())
-                .accessibilityAddTraits(item.id == company?.id ? [.isSelected] : [])
-                .accessibilityIdentifier("centre-company-\(item.id)")
             }
+            BuildLine(label: "Rent a month", value: rent)
+            BuildLine(label: "Deposit, \(months) months", value: money?.amount(Double(deposit)) ?? "\(deposit)")
+            BuildLine(label: "People at your door", value: "\(Figures.percent(Double(CentreWords.newTenantMille(centre, unit: found.unit) - 1000) / 1000, decimals: 0)) more", tint: MB.gain)
+            BuildNote(text: "A month is paid every 4 real days. Miss \(CityTuning.bundled.rules.missedPeriodsLimit) payments and you lose the unit. Leave when you like: you get the deposit back, less any unpaid rent.")
         }
-        BuildLine(label: "Rent a month", value: rent)
-        BuildLine(label: "Deposit, \(months) months", value: money?.amount(Double(deposit)) ?? "\(deposit)")
-        BuildLine(label: "People at your door", value: "\(Figures.percent(Double(CentreWords.newTenantMille(centre, unit: found.unit) - 1000) / 1000, decimals: 0)) more", tint: MB.gain)
-        BuildNote(text: "A month is paid every 4 real days. Miss \(CityTuning.bundled.rules.missedPeriodsLimit) payments and you lose the unit. Leave when you like: you get the deposit back, less any unpaid rent.")
+        .padding(MB.Space.l)
+        .mbCard(lift: .flat)
         SharedFigures(items: [(money?.amount(Double(pay)) ?? "\(pay)", "pay now"), (money?.amount(store.engine?.state.cash ?? 0) ?? "", "in the bank")])
         Button("Sign and pay") { if let company { sign(company, rent: found.rent) } }
             .buttonStyle(BuildButtonStyle())

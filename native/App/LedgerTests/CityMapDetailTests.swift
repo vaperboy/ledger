@@ -26,4 +26,12 @@ final class CityMapDetailTests: XCTestCase {
         XCTAssertEqual(cells.count, 2)
         XCTAssertEqual(cells.map(\.value).min() ?? 0, 0.4, accuracy: 0.0001)
     }
+
+    func testTheMapIsDrawnInDaylightAtNightAndInWinter() {
+        for (hour, month) in [(23, 1), (3, 12), (20, 2), (12, 7)] {
+            XCTAssertEqual(CityMapLight.at(hour: hour, month: month), CityMapLight(), "hour \(hour) month \(month)")
+        }
+        XCTAssertFalse(CityMapLight().evening)
+        XCTAssertFalse(CityMapLight().winter)
+    }
 }

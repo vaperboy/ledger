@@ -111,7 +111,7 @@ struct CityContestScreen: View {
 
     private func side(_ c: CityRivalry, name: String, who: String, figure: String?, color: Color) -> some View {
         VStack(spacing: MB.Space.xs) {
-            LogoTile(logoID: "", tradeID: c.trade, hue: "", mark: "", size: 64)
+            logo(c, mine: who == "You")
             if let figure { Text(figure).mbFace(34, 800, color, .figure).lineLimit(1).minimumScaleFactor(0.5) }
             Text(name).mbFace(14, 800, MB.ink).lineLimit(2).multilineTextAlignment(.center)
             if figure == nil { Text(who).mbFace(12, 500, MB.inkSoft) }
@@ -120,7 +120,17 @@ struct CityContestScreen: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func logo(_ c: CityRivalry, mine: Bool) -> some View {
+        let own: Int? = mine ? companyID(c) : nil
+        let logoID: String = own.flatMap { id in store.engine?.companyLogoID(companyID: id) } ?? ""
+        let style: (theme: String, badge: String)? = own.flatMap { id in store.engine?.companyStyle(companyID: id) }
+        return LogoTile(logoID: logoID, tradeID: c.trade, hue: style?.theme ?? "", mark: style?.badge ?? "", size: 64)
+    }
+
     @ViewBuilder private func invitation(_ c: CityRivalry) -> some View {
+        if let town = town(c) {
+            CityPlacePicture(read: store.cityMapSummary(town)?.read?.place(c.mine), height: 120).frame(maxWidth: .infinity).accessibilityHidden(true)
+        }
         sides(c, mine: c.myCompany ?? "Your shop", theirs: c.theirCompany ?? "Their shop")
         Text("Who gets most guests?").mbFace(24, 800, MB.ink, .title).multilineTextAlignment(.center)
         Text(c.asked ? "\(c.them ?? "A player") asks you to a contest of one game week, about a real day."
@@ -160,7 +170,7 @@ struct CityContestScreen: View {
         CityNeighbourFacts(icon: .tag, title: "Your prices: \(price < 0 ? "cheap" : price > 0 ? "dear" : "normal")",
                            detail: price < 0 ? "Cheap prices bring more guests" : "Cheaper would bring more guests")
         if let id = companyID(c) {
-            Button("See my business") { store.openCompany(id) }
+            Button("See my \(store.engine.map { $0.cityServiceTradeName(c.trade).lowercased() } ?? "business")") { store.openCompany(id) }
                 .buttonStyle(MBPrimaryButtonStyle())
                 .accessibilityIdentifier("city-contest-company")
         }
@@ -172,12 +182,15 @@ struct CityContestScreen: View {
         if won { CitySticker() }
         Text(won ? "You won" : level ? "It ended level" : "They had more guests").mbFace(30, 800, MB.ink, .title).multilineTextAlignment(.center)
         if won, let until = c.stickerUntil {
-            Text("The sticker is yours until \(CityNeighbourWords.when(until)).").mbFace(14, 500, MB.inkSoft).multilineTextAlignment(.center)
+            Text("The sticker is in your window until \(CityNeighbourWords.when(until)). Everyone who passes can see it.").mbFace(14, 500, MB.inkSoft).multilineTextAlignment(.center)
         }
         HStack(alignment: .top) {
             figure(c.myGuests.formatted(), "your guests")
             figure(c.theirGuests.formatted(), c.theirCompany ?? "their guests")
             figure((c.myGuests - c.theirGuests).formatted(.number.sign(strategy: .always(includingZero: false))), "the gap")
+        }
+        if won, c.hasSticker(now: Date().timeIntervalSince1970) {
+            CityNeighbourFacts(icon: .star, title: "On the map", detail: "\(c.myCompany ?? "Your business") wears the sticker")
         }
         HStack(spacing: MB.Space.s) {
             Button("Ask again") { again(c) }
@@ -185,7 +198,7 @@ struct CityContestScreen: View {
                 .disabled(working)
                 .accessibilityIdentifier("city-contest-again")
             if let town = town(c) {
-                Button("Show the place") { store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: c.mine)) }
+                Button("Show the map") { store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: c.mine)) }
                     .buttonStyle(MBPrimaryButtonStyle())
                     .accessibilityIdentifier("city-contest-map")
             }
@@ -254,15 +267,15 @@ struct CityContestBars: View {
             HStack {
                 Text("Guests each day").mbFace(14, 800, MB.ink)
                 Spacer(minLength: MB.Space.s)
-                Text("You").mbFace(12, 700, MB.brass)
-                Text(them).mbFace(12, 700, MB.inkSoft)
+                legend("You", MB.brass)
+                legend(them, MB.loss)
             }
             HStack(alignment: .bottom, spacing: MB.Space.s) {
                 ForEach(0..<7, id: \.self) { (day: Int) in
                     VStack(spacing: MB.Space.xs) {
                         HStack(alignment: .bottom, spacing: MB.Space.xxs) {
                             bar(day < mine.count ? mine[day] : 0, top: top, color: MB.brass)
-                            bar(day < theirs.count ? theirs[day] : 0, top: top, color: MB.inkFaint)
+                            bar(day < theirs.count ? theirs[day] : 0, top: top, color: MB.loss)
                         }
                         .frame(height: 96, alignment: .bottom)
                         Text("Day \(day + 1)").mbFace(11, 600, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
@@ -272,6 +285,13 @@ struct CityContestBars: View {
                     .accessibilityLabel("Day \(day + 1): you \(day < mine.count ? mine[day] : 0), \(them) \(day < theirs.count ? theirs[day] : 0)")
                 }
             }
+        }
+    }
+
+    private func legend(_ name: String, _ colour: Color) -> some View {
+        HStack(spacing: MB.Space.xxs) {
+            Circle().fill(colour).frame(width: 8, height: 8).accessibilityHidden(true)
+            Text(name).mbFace(12, 700, MB.ink)
         }
     }
 

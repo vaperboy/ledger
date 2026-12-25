@@ -35,6 +35,11 @@ struct BuildingFloorPage: View {
         MBScroll {
             if let read, let unit {
                 VStack(alignment: .leading, spacing: MB.Space.m) {
+                    MBArt(.file(premisesPicture(unit.use)))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 130)
+                        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
+                        .accessibilityHidden(true)
                     header(unit)
                     if unit.holder == nil { empty(unit, read: read) } else { held(unit, read: read) }
                     if level == 0 {
@@ -52,6 +57,14 @@ struct BuildingFloorPage: View {
         .mbConfirm($pending)
         .accessibilityIdentifier("building-floor")
         .task { server = await store.buildingServer(placeID) }
+    }
+
+    private func premisesPicture(_ use: FloorUse) -> String {
+        switch use {
+        case .shop: return "premises.shop-medium.1"
+        case .office: return "premises.office-large.1"
+        default: return "premises.hotel-large.1"
+        }
     }
 
     private var listed: BuildingServerUnit? { server?.units.first { $0.level == level && $0.part == part } }

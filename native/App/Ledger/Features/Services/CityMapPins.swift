@@ -1,11 +1,34 @@
 import SwiftUI
 import UIKit
+import Property
 import Simulation
 
 struct CityJobPin: Equatable {
     var placeID: String
     var text: String
     var government: Bool
+    var icon: MBIcon = .wrench
+
+    static func neighbourPins(_ contests: [CityRivalry], openings: [CityOpeningNear], town: Set<String>, now: Double) -> [CityJobPin] {
+        var pins: [CityJobPin] = []
+        for c in contests where town.contains(c.mine) {
+            if c.status == .asked || c.status == .running {
+                pins.append(CityJobPin(placeID: c.mine, text: "Contest", government: false, icon: .star))
+            } else if c.hasSticker(now: now) {
+                pins.append(CityJobPin(placeID: c.mine, text: "Most guests", government: false, icon: .star))
+            }
+        }
+        for o in openings where !o.visited && o.gift == nil {
+            pins.append(CityJobPin(placeID: o.placeID, text: "Opening party", government: false, icon: .gift))
+        }
+        return pins
+    }
+
+    static func centrePins(_ centres: [CityCentreRow]) -> [CityJobPin] {
+        centres.filter { $0.free > 0 }.map { (c: CityCentreRow) -> CityJobPin in
+            CityJobPin(placeID: c.placeID, text: "\(c.free) \(c.free == 1 ? "unit" : "units") free", government: false, icon: .storefront)
+        }
+    }
 
     static func pins(_ jobs: [CityServiceJob]) -> [CityJobPin] {
         jobs.map { (j: CityServiceJob) -> CityJobPin in
@@ -19,7 +42,7 @@ private struct CityJobPinLabel: View {
 
     var body: some View {
         HStack(spacing: MB.Space.xs) {
-            MBIconView(.wrench, size: MB.Icon.s, color: MB.brass)
+            MBIconView(pin.icon, size: MB.Icon.s, color: MB.brass)
             Text(pin.text).mbText(.pill, color: MB.ink)
         }
         .padding(.horizontal, MB.Space.m)

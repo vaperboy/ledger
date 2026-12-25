@@ -42,7 +42,7 @@ struct CustomersRegulars: View {
                     content(read, held: held)
                 } else {
                     Text("Regulars").mbText(.pageTitle).accessibilityAddTraits(.isHeader)
-                    Text("Open the map in the Build tab to place this business and see who comes here.").mbText(.body, color: MB.inkSoft)
+                    Text("Open the Map tab to place this business and see who comes here.").mbText(.body, color: MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

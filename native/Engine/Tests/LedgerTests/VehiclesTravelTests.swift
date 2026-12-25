@@ -233,7 +233,7 @@ final class VehiclesTravelTests: XCTestCase {
         XCTAssertEqual(e.toggleStaffPerk(companyID: id, perk: "car"), true)
         let co = try XCTUnwrap(e.state.company(id))
         let neutral = VehicleRunning.weeklyCharges(e.state, co, data: e.data)
-        let cityTax = e.data.catalog.tables.raw["RUNNING"]["cityRoadTaxPerYear"].double
+        let cityTax = Currency(country: try XCTUnwrap(e.data.countries["DE"]), rates: ExchangeRates(drift: e.state.exchangeRates.values)).scaledPrice(e.data.catalog.tables.raw["RUNNING"]["cityRoadTaxPerYear"].double)
         XCTAssertEqual(neutral.insurance, 0, "no sourced insurance figure for DE: nothing is charged")
         XCTAssertEqual(neutral.benefitCharge, 0, "no sourced benefit figure for DE: nothing is charged")
         XCTAssertEqual(neutral.vehicleTax, cityTax / 52, accuracy: 1e-6, "one company vehicle pays the city road tax")

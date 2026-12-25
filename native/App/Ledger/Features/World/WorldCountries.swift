@@ -7,7 +7,7 @@ import Production
 
 struct CountriesSummary: ScreenSummary {
     var mine: [MarketUI.CountryLine]
-    var groups: [Group]
+    var rest: [MarketUI.CountryLine]
     var countries: Int
     var sites: Int
     var homeName: String
@@ -27,19 +27,10 @@ struct CountriesSummary: ScreenSummary {
         var effect: String
     }
 
-    struct Group: Equatable, Sendable, Identifiable {
-        var id: String
-        var lines: [MarketUI.CountryLine]
-    }
-
     static func make(_ e: GameEngine) -> CountriesSummary {
         let all: [MarketUI.CountryLine] = MarketData.countries(e)
         let mine: [MarketUI.CountryLine] = all.filter { (c: MarketUI.CountryLine) -> Bool in c.yourCompanies > 0 || c.isHome }
         let rest: [MarketUI.CountryLine] = all.filter { (c: MarketUI.CountryLine) -> Bool in c.yourCompanies == 0 && !c.isHome }
-        let regions: [String] = Array(Set(rest.map { (c: MarketUI.CountryLine) -> String in c.region })).sorted()
-        let groups: [Group] = regions.map { (r: String) -> Group in
-            Group(id: r, lines: rest.filter { (c: MarketUI.CountryLine) -> Bool in c.region == r })
-        }
         let sites: Int = mine.reduce(0) { (a: Int, c: MarketUI.CountryLine) -> Int in a + c.yourCompanies }
         let abroad: Int = mine.filter { (c: MarketUI.CountryLine) -> Bool in !c.isHome && c.yourCompanies > 0 }.count
         var moods: [String: Mood] = [:]
@@ -53,7 +44,7 @@ struct CountriesSummary: ScreenSummary {
                 Happening(id: line.id + x.kind, title: x.title(country: line.name, name: MarketWords.good), timing: x.timing, effect: x.effect)
             }
         }
-        return CountriesSummary(mine: mine, groups: groups, countries: abroad == 0 ? 0 : abroad + 1, sites: sites, homeName: e.homeCountry.name,
+        return CountriesSummary(mine: mine, rest: rest, countries: abroad == 0 ? 0 : abroad + 1, sites: sites, homeName: e.homeCountry.name,
                                 moods: moods, happening: happening)
     }
 }
@@ -69,10 +60,8 @@ struct WorldCountriesPage: View {
                 ForEach(s.happening) { (h: CountriesSummary.Happening) in EconomyEventCard(title: h.title, timing: h.timing, effect: h.effect) }
                 Text("Your countries").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
                 countryCard(s.mine, s.moods)
-                ForEach(s.groups) { (g: CountriesSummary.Group) in
-                    Text(g.id).mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
-                    countryCard(g.lines, s.moods)
-                }
+                Text("The rest of the world").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
+                countryCard(s.rest, s.moods)
             }
             .accessibilityIdentifier("world-countries")
         }
@@ -110,17 +99,21 @@ struct WorldCountriesPage: View {
     private func countryRow(_ c: MarketUI.CountryLine, _ mood: CountriesSummary.Mood?) -> some View {
         let pop: String = c.population >= 10 ? String(format: "%.0f m", c.population) : String(format: "%.1f m", c.population)
         let tax: String = "tax " + Figures.percent(c.profitTax, decimals: 0)
+        let facts: String = "\(pop) people \u{00B7} \(c.currency) \u{00B7} \(tax)"
+        let reason: String = mood?.reason ?? ""
         let value: String = c.yourCompanies > 0 ? c.yourCompanies.countText("company", plural: "companies") : (c.isHome ? "Home" : "")
         return Button { open(.country(c.id)) } label: {
-            MBRow(title: c.name + (c.isHome && c.yourCompanies > 0 ? " \u{00B7} home" : ""),
-                  subtitle: "\(pop) people \u{00B7} \(c.currency) \u{00B7} \(tax)" + (mood.map { $0.reason.isEmpty ? "" : "\n" + $0.reason } ?? "")) {
-                Text(c.flag).mbText(.cardFigure, color: MB.ink)
+            MBRow(title: c.name, subtitle: reason.isEmpty ? facts : reason) {
+                Text(c.id).mbText(.bodyStrong, color: MB.ink)
                     .mbSlotWell(radius: MBRowMetrics.slot / 2)
             } trailing: {
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    if !value.isEmpty { Text(value).mbText(.caption, color: MB.ink) }
-                    Text(MarketWords.level(c.demand) + " demand").mbText(.caption, color: MB.inkSoft)
-                    if let mood { Text(mood.word).mbText(.caption, color: EconomyColours.colour(mood.tone)) }
+                    if let mood {
+                        Text(mood.word).mbText(.bodyStrong, color: EconomyColours.colour(mood.tone))
+                    } else {
+                        Text(MarketWords.level(c.demand) + " demand").mbText(.caption, color: MB.inkSoft)
+                    }
+                    if !value.isEmpty { Text(value).mbText(.caption, color: MB.inkSoft) }
                 }
             }
         }
@@ -160,7 +153,11 @@ struct EconomyEventCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(timing).mbText(.caption, color: MB.caution)
+            HStack(alignment: .firstTextBaseline) {
+                Text(timing.hasPrefix("Starts") ? "Coming" : "Happening now").mbText(.caption, color: MB.brass)
+                Spacer(minLength: MB.Space.s)
+                Text(timing).mbText(.caption, color: MB.caution).multilineTextAlignment(.trailing)
+            }
             Text(title).mbText(.cardTitle, color: MB.ink)
             Text(effect).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
@@ -264,9 +261,9 @@ struct CountryPageSummary: ScreenSummary {
         guard let economy = e.countryEconomy(c.code) else { return nil }
         let figures: [Figure] = [
             Figure(label: "Growth", value: Figures.percentChange(economy.growth, decimals: 1)),
-            Figure(label: "Inflation", value: Figures.percent(economy.inflation, decimals: 1)),
+            Figure(label: "Prices", value: Figures.percent(economy.inflation, decimals: 1)),
             Figure(label: "Interest", value: Figures.percent(economy.policyRate, decimals: 2)),
-            Figure(label: "New staff pay", value: Figures.percentChange(economy.wageIndex - 1, decimals: 1)),
+            Figure(label: "Wages", value: Figures.percentChange(economy.wageIndex - 1, decimals: 1)),
             Figure(label: "Out of work", value: Figures.percent(economy.unemployment, decimals: 1)),
         ]
         let events: [CountriesSummary.Happening] = economy.events.map { (x: CountryEconomy.Event) -> CountriesSummary.Happening in
@@ -304,8 +301,8 @@ struct CountryPage: View {
         Group {
             if let s = store.summary("world.country." + countryCode, { CountryPageSummary.make($0, code: countryCode) }), s.known {
                 MBScroll {
-                    hero(s)
                     if let outlook = s.outlook { economy(outlook) }
+                    hero(s)
                     figures(s.figures)
                     yours(s)
                     cities(s)
@@ -315,7 +312,7 @@ struct CountryPage: View {
                         .padding(.horizontal, MB.Space.page)
                         .padding(.vertical, MB.Space.s)
                 }
-                .mbScreen(title: s.name, subtitle: s.region, accent: MBAccent.civic)
+                .mbScreen(title: s.name, subtitle: "World", accent: MBAccent.civic)
                 .navigationDestination(item: $abroadFor) { (id: Int) in AbroadOptionsView(companyID: id, country: countryCode) }
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
                 .mbSheet(isPresented: $choosing, title: "Open a company here", detent: .page) {
@@ -353,7 +350,7 @@ struct CountryPage: View {
                 } else {
                     Text("\(s.here.count)").mbText(.bigFigure, color: MB.inkBright)
                 }
-                Text("\(s.population) people \u{00B7} \(s.currency)").mbText(.caption, color: MB.inkSoft)
+                Text("\(s.region) \u{00B7} \(s.population) people \u{00B7} \(s.currency)").mbText(.caption, color: MB.inkSoft)
             }
             Spacer(minLength: 0)
         }
@@ -377,6 +374,7 @@ struct CountryPage: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("world-country-economy")
         figures(o.figures)
+            .accessibilityIdentifier("world-country-figures")
         if !o.reasons.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Why").mbText(.cardTitle, color: MB.ink)

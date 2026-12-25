@@ -8,9 +8,10 @@ struct RentPlacesScreen: View {
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        let summary: AirStayExploreSummary? = store.summary("stay.explore.all.0..\(CityShared.shared.revision)") {
-            AirStayExploreSummary.make($0, category: nil, query: "", focus: 0, towns: CityShared.shared.states)
+        let directory: AirStayDirectory? = store.summary("stay.directory.0", stamp: "\(CityShared.shared.revision)") {
+            AirStayDirectory.make($0, focus: 0, towns: CityShared.shared.states)
         }
+        let summary: AirStayExploreSummary? = directory.map { (d: AirStayDirectory) -> AirStayExploreSummary in AirStayExploreSummary.make(d, category: nil, query: "") }
         let places: [StayCard] = (summary?.offers ?? []).filter { !$0.isSale }
         VStack(spacing: 0) {
             BuildHeader(title: "Rent a place", trailing: places.count == 1 ? "1 place" : "\(places.count) places")
@@ -40,7 +41,7 @@ struct RentPlacesScreen: View {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text("\(BuildText.money(card.amount, card.currency)) a month").mbFace(17, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
                     Spacer(minLength: MB.Space.s)
-                    if let fits = card.fits { Text(fits).mbFace(11, 700, MB.gain).lineLimit(1) }
+                    if let fits = card.fits { Text(fits).mbFace(11, 700, MB.gain).lineLimit(1).minimumScaleFactor(0.7) }
                 }
                 if let reason = card.reason {
                     Text(reason).mbFace(13, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)

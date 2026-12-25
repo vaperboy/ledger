@@ -1,4 +1,5 @@
 import SwiftUI
+import Countries
 import GameCore
 import LateGame
 import Businesses
@@ -36,20 +37,28 @@ struct EventPoster: View {
     var colour: Int
     var line: String
     var foot: String
+    var titleFirst = false
 
     var body: some View {
         VStack(spacing: MB.Space.s) {
             Text(line).mbFace(13, 700, LateGameTones.posterInk).multilineTextAlignment(.center)
+            if titleFirst { name }
             if let composer = BuildingComposer.bundled, let art = composer.firm("stadium", side: 4) {
                 BuildingPicture(art: art, height: 110)
             }
-            Text(EventWords.title(kind)).mbFace(30, 800, LateGameTones.posterInk).multilineTextAlignment(.center)
+            if !titleFirst { name }
             Text(foot).mbFace(12, 600, LateGameTones.posterInk).multilineTextAlignment(.center)
         }
         .padding(MB.Space.page)
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(LateGameTones.poster(colour)))
+        .rotationEffect(.degrees(-1.2))
+        .padding(.horizontal, MB.Space.l)
         .accessibilityElement(children: .combine)
+    }
+
+    private var name: some View {
+        Text(EventWords.title(kind)).mbFace(30, 800, LateGameTones.posterInk).multilineTextAlignment(.center)
     }
 }
 
@@ -247,12 +256,14 @@ struct EventPage: View {
         let companies: [Company] = (store.engine?.state.companies ?? []).filter { $0.status == .open }
         let selected: String = companies.contains { "own.\($0.id)" == company } ? company : companies.first.map { "own.\($0.id)" } ?? ""
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            EventPoster(kind: event.kind, colour: event.colour, line: EventWords.date(event.day) + ", " + event.place, foot: "Hosted by " + (event.mine ? "you" : event.host))
+            EventPoster(kind: event.kind, colour: event.colour, line: EventWords.date(event.day) + ", " + event.place, foot: "Hosted by " + (event.mine ? "you" : event.host), titleFirst: true)
             Text(event.mine ? "Your event" : standing ? "You have a stand" : fee == 0 ? "Your stand is free" : "A stand costs " + store.compact(fee)).mbText(.dashFigure)
             if fresh && !standing && !event.mine { Text("You are a new company, so you choose first.").mbText(.body, color: MB.inkSoft) }
             MBHairline()
-            fact("Your own stand on the day", "Watch visitors stop at it")
-            fact("A busy week for the whole city", "More customers everywhere")
+            fact(.cart, "Your own stand on the day", "Watch visitors stop at it")
+            MBHairline()
+            fact(.chartUp, "A busy day for the whole city", "\(Figures.percent(LateTuning.bundled.events.eventDayFootfall, decimals: 0)) more customers everywhere")
+            MBHairline()
             HStack {
                 Text("\(event.taken.count) of \(event.stands) stands taken").mbText(.name)
                 Spacer(minLength: MB.Space.s)
@@ -276,8 +287,8 @@ struct EventPage: View {
         }
     }
 
-    private func fact(_ title: String, _ detail: String) -> some View {
-        MBRow(title: title, subtitle: detail)
+    private func fact(_ icon: MBIcon, _ title: String, _ detail: String) -> some View {
+        MBRow(title: title, subtitle: detail, leading: { MBIconView(icon, size: MB.Icon.l, color: MB.brass) }, trailing: { EmptyView() })
     }
 
     private func stand(_ event: CityEventRow, _ s: EventStandRow) -> some View {

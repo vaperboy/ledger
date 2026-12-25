@@ -25,7 +25,7 @@ private struct MBTextModifier: ViewModifier {
             .lineSpacing(spacing)
             .textCase(role == .overline ? .uppercase : nil)
             .foregroundStyle(palette.ink(color ?? role.defaultColor, accent))
-            .modifier(MBTextFit(shrinks: role.isFigure, accessibilitySize: type.isAccessibilitySize, oneFigure: role == .dashFigure))
+            .modifier(MBTextFit(shrinks: role.isFigure, accessibilitySize: type.isAccessibilitySize, oneFigure: role == .dashFigure || role == .pageFigure))
     }
 }
 
@@ -39,8 +39,10 @@ private struct MBTextFit: ViewModifier {
             content.minimumScaleFactor(0.3).lineLimit(1)
         } else if accessibilitySize {
             content.minimumScaleFactor(1).lineLimit(nil)
+        } else if shrinks {
+            content.minimumScaleFactor(0.7)
         } else {
-            content.minimumScaleFactor(shrinks ? 0.7 : 1)
+            content
         }
     }
 }
@@ -48,6 +50,20 @@ private struct MBTextFit: ViewModifier {
 extension View {
     func mbOneLine(shrinkTo scale: CGFloat = 0.8) -> some View {
         modifier(MBOneLine(scale: scale))
+    }
+}
+
+extension View {
+    func mbFixedUnlessLarge() -> some View {
+        modifier(MBFixedUnlessLarge())
+    }
+}
+
+private struct MBFixedUnlessLarge: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var type
+
+    func body(content: Content) -> some View {
+        content.fixedSize(horizontal: !type.isAccessibilitySize, vertical: true)
     }
 }
 

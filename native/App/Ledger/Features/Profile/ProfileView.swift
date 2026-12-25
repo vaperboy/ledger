@@ -11,6 +11,7 @@ enum ProfileTab: String, CaseIterable, Hashable {
 
 struct ProfileView: View {
     @Environment(GameStore.self) var store
+    @Environment(\.mbTabActive) private var tabActive
     @Environment(OnlineSession.self) private var online
     @Environment(Entitlements.self) private var ent
     @ObservedObject private var local = ProfileLocal.shared
@@ -37,7 +38,7 @@ struct ProfileView: View {
                     }
                 }
                 .levelLadderPopup(isPresented: $showLadder, engine: e)
-                .task(id: store.revision) { rebuild(e) }
+                .task(id: tabActive ? store.revision : -1) { if tabActive { rebuild(e) } }
                 .navigationDestination(isPresented: $showFriends) { FriendsScreen() }
                 .navigationDestination(isPresented: $showCard) { YourCardView() }
                 .onAppear { openRequestedFriends() }

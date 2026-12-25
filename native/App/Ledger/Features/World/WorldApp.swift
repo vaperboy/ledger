@@ -9,7 +9,7 @@ enum WorldSection: Hashable {
 }
 
 enum WorldTab: String, CaseIterable, Hashable {
-    case government = "Government", countries = "Countries", people = "People"
+    case government = "Government", countries = "Countries", trade = "Trade", news = "News", people = "People"
 }
 
 struct WorldPanel: View {
@@ -57,6 +57,10 @@ struct WorldPanel: View {
             }
         case .countries:
             WorldCountriesPage(open: { (r: MarketRoute) in route = r })
+        case .trade:
+            WorldTradePage()
+        case .news:
+            WorldNewsPage()
         case .people:
             WorldPeoplePage()
         }
@@ -281,9 +285,9 @@ struct WorldOverview: View {
     private func stat<V: View>(_ label: String, @ViewBuilder _ value: () -> V) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline) {
-                Text(label).mbText(.caption, color: MB.inkSoft).fixedSize()
+                Text(label).mbText(.caption, color: MB.inkSoft).mbFixedUnlessLarge()
                 Spacer(minLength: MB.Space.s)
-                value().fixedSize()
+                value().mbFixedUnlessLarge()
             }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(label).mbText(.caption, color: MB.inkSoft)

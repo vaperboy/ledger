@@ -223,7 +223,7 @@ struct GroupEntityOverview: View {
     private var worth: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text("Worth").mbText(.caption, color: MB.inkSoft)
-            Text(summary.currency.amount(entity.value)).mbText(.dashFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+            Text(summary.currency.amount(entity.value)).mbText(.pageFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
         }
         .accessibilityElement(children: .combine)
     }

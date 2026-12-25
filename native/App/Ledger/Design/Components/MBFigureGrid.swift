@@ -14,7 +14,7 @@ struct MBFigureGrid: View {
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.mbPalette) private var palette
 
-    private var stacks: Bool { palette.isPhone && type.isAccessibilitySize }
+    private var stacks: Bool { type.isAccessibilitySize }
 
     var body: some View {
         let count: Int = stacks ? 1 : max(1, columns)

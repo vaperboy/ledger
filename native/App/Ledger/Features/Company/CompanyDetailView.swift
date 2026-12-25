@@ -114,7 +114,7 @@ struct CompanyDetailView: View {
         let air: CGFloat = headingAir(current)
         return ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                heading(look, summary, air)
+                if current != .team { heading(look, summary, air) }
                 bar(tabs, current)
                 VStack(alignment: .leading, spacing: MB.Space.gutter) {
                     content(current, co, e, summary)
@@ -130,7 +130,7 @@ struct CompanyDetailView: View {
         .scrollDismissesKeyboard(.interactively)
         .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > 4 } action: { (_: Bool, now: Bool) in scrolled = now }
         .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y + g.contentInsets.top > Self.titleDepth + air } action: { (_: Bool, now: Bool) in titleGone = now }
-        .safeAreaInset(edge: .top, spacing: 0) { topBar(co, e, palette) }
+        .safeAreaInset(edge: .top, spacing: 0) { topBar(co, e, palette, pageName: current == .team ? CompanyTab.team.rawValue : nil) }
         .mbClearsTabBar { CompanyHeaderGround(face: look, dimmed: summary.header.lightsOff) }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
@@ -146,7 +146,8 @@ struct CompanyDetailView: View {
 
     private var staffShortage: String? {
         guard let e = store.engine, let co = e.state.company(companyID), co.status != .setup,
-              CompanyManagement.showsRoster(co), Self.availableSections(co, e).contains(.staff), e.state.staff(of: co).isEmpty
+              CompanyManagement.showsRoster(co), Self.availableSections(co, e).contains(.staff), e.state.staff(of: co).isEmpty,
+              let bd = e.data.catalog[co.type], let need = CompanySetup.minimumTeam(co, bd), need.count > 0
         else { return nil }
         return "No staff yet"
     }
@@ -165,14 +166,21 @@ struct CompanyDetailView: View {
             .padding(.top, MB.Space.l + air)
     }
 
-    private func topBar(_ co: Company, _ e: GameEngine, _ palette: CompanyPalette) -> some View {
+    private func topBar(_ co: Company, _ e: GameEngine, _ palette: CompanyPalette, pageName: String?) -> some View {
         HStack(spacing: MB.Space.s) {
             if !hidesBack {
                 PictureButton(icon: .back, label: "Back") { if let back { back() } else { dismiss() } }
                     .accessibilityIdentifier("back-button")
                     .coachAnchor(.back)
             }
-            if titleGone {
+            if let pageName {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(pageName).mbText(.name, color: MB.ink).lineLimit(1).accessibilityAddTraits(.isHeader)
+                    Text(co.name).mbText(.caption, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+            } else if titleGone {
                 Text(co.name)
                     .mbText(.name, color: MB.ink)
                     .lineLimit(1)

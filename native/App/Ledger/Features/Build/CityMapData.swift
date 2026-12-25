@@ -16,7 +16,7 @@ struct CityKey: Hashable, Sendable {
 @MainActor @Observable final class CityShared {
     static let shared = CityShared()
 
-    struct Town: Equatable {
+    struct Town: Equatable, Sendable {
         var browse: CityBrowseRead
         var records: CityRecordsRead?
     }
@@ -118,6 +118,13 @@ struct CitySceneJob: Sendable {
                             })
         let built: [CityLandmarkMark] = marks
         scene.sites = scene.sites.map { (site: CityMapSite) -> CityMapSite in CityLandmarkDressing.dressed(site, built, composer: .bundled) }
+        let items: [String: CityMapItem] = Dictionary(scene.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        scene.tags = e.cityMapTags(in: stamp.read, layer: shown)
+            .compactMap { (tag: CityMapTagRead) -> CityMapTag? in
+                items[tag.placeID].map { (item: CityMapItem) -> CityMapTag in
+                    CityMapTag(at: scene.spot(item), text: tag.text, tone: tag.tone)
+                }
+            }
         if shown == .traffic { scene.traffic = RoadLines.make(levels: traffic, places: stamp.read.places, items: scene.items, roads: scene.roads) }
         return scene
     }
@@ -148,9 +155,26 @@ extension GameStore {
 
     func cityMapSummary(_ key: CityKey, live: Bool = true) -> CityMapSummary? {
         let town: CityShared.Town? = CityShared.shared.town(key)
-        return summary("city.map.\(key.text).\(CityShared.shared.revision)", live: live) { (e: GameEngine) -> CityMapSummary in
+        return summary("city.map.\(key.text)", stamp: "\(CityShared.shared.revision)", live: live) { (e: GameEngine) -> CityMapSummary in
             CityMapSummary.make(e, key: key, town: town)
         }
+    }
+
+    func cityMapShown(_ key: CityKey, live: Bool) -> CityMapSummary? {
+        let town: CityShared.Town? = CityShared.shared.town(key)
+        return refreshedSummary("city.map.\(key.text)", stamp: "\(CityShared.shared.revision)", live: live) { (e: GameEngine) -> CityMapSummary in
+            CityMapSummary.make(e, key: key, town: town)
+        }
+    }
+
+    func prepareMapScreens() {
+        guard let e = engine else { return }
+        let towns: [String: CityTownState] = CityShared.shared.states
+        let stamp: String = "\(CityShared.shared.revision)"
+        prepare("build.root", stamp: stamp) { (held: GameEngine) -> BuildRootSummary in BuildRootSummary.make(held, towns: towns) }
+        let key: CityKey = cityKey(e.state.player.cityID)
+        let town: CityShared.Town? = CityShared.shared.town(key)
+        prepare("city.map.\(key.text)", stamp: stamp) { (held: GameEngine) -> CityMapSummary in CityMapSummary.make(held, key: key, town: town) }
     }
 
     func citySceneJob(_ key: CityKey, summary held: CityMapSummary, filter: CityMapFilter, need: CityPlaceNeed?, hour: Int, layer: CityLayer? = nil) -> CitySceneJob? {
@@ -175,6 +199,15 @@ enum CityMapText {
         case .traffic: return "Traffic"
         case .noise: return "Noise"
         case .free: return "Free"
+        }
+    }
+
+    static func headline(_ layer: CityLayer) -> String? {
+        switch layer {
+        case .customers: return "Where your business would do well"
+        case .noise: return "Noise and smoke now"
+        case .traffic: return "Traffic now"
+        case .prices, .free: return nil
         }
     }
 

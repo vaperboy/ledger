@@ -227,7 +227,7 @@ struct CityMaker {
                 while index < path.count && (path[index] - far).dot(gap.unit) < 0.5 { index += 1 }
                 continue
             }
-            if (kind == Self.hill && level < 3) || kind == Self.built { break }
+            if (kind == Self.hill && level < 3) || kind == Self.built || taken(next, reach: Self.half(level)) { break }
             if travelled > 1.1 {
                 if let found = slot(next), levels[found] != 0 {
                     let other = Int(levels[found])
@@ -318,27 +318,31 @@ struct CityMaker {
         var roll = CityDraw(seed, 100 + index * 7 + site.area.rawValue)
         let first = streets.count
         let style = site.style
-        var spine = CityVector.turned(site.angle)
+        let square = scheme.square
+        let facing = square ?? site.angle
+        var spine = CityVector.turned(facing)
         let reach = site.radius * site.stretch.squareRoot()
         var rootAt = site.at
         if let found = nearest(site.at, levels: 2...2), (found.at - site.at).length > 1.5 {
             let gap = found.at - site.at
             if gap.length > site.radius * 0.6 {
                 let bend = gap.unit.side * roll.between(-4, 4)
-                trace([found.at, (found.at + site.at) * 0.5 + bend, site.at], level: 3, bridging: true)
+                let corner = square.map { found.at + CityVector.turned($0) * gap.dot(CityVector.turned($0)) }
+                trace([found.at, corner ?? (found.at + site.at) * 0.5 + bend, site.at], level: 3, bridging: true)
             } else {
                 rootAt = found.at
                 spine = found.along.side.dot(site.at - found.at) < 0 ? found.along.side * -1 : found.along.side
+                spine = CityVector.turned(scheme.squared(spine.angle))
             }
         }
         var spines: [[CityVector]] = []
         if rootAt == site.at {
             for flip in [1.0, -1.0] {
-                let line = trace(path(from: site.at, heading: site.angle + (flip < 0 ? Double.pi : 0), length: reach, sway: style == .grid ? 0 : 0.22, phase: roll.between(0, 6)), level: 3)
+                let line = trace(path(from: site.at, heading: facing + (flip < 0 ? Double.pi : 0), length: reach, sway: style == .grid || square != nil ? 0 : 0.22, phase: roll.between(0, 6)), level: 3)
                 if !line.isEmpty { spines.append(line) }
             }
         } else {
-            let line = trace(path(from: rootAt, heading: spine.angle, length: reach + (site.at - rootAt).length, sway: style == .grid ? 0 : 0.2, phase: roll.between(0, 6)), level: 3)
+            let line = trace(path(from: rootAt, heading: spine.angle, length: reach + (site.at - rootAt).length, sway: style == .grid || square != nil ? 0 : 0.2, phase: roll.between(0, 6)), level: 3)
             if !line.isEmpty { spines.append(line) }
         }
         if style == .star {
@@ -364,6 +368,7 @@ struct CityMaker {
         case .works: spacing = 9; sway = 0.03; spread = 0.1; long = 1.0; jitter = 2
         case .farm: spacing = 9.5; sway = 0.2; spread = 0.4; long = 0.8; jitter = 3
         }
+        let wave = square == nil ? sway : 0, fan = square == nil ? spread : 0
         var locals: [[CityVector]] = []
         for line in spines {
             var walked = 0.0, mark = roll.between(0.8, spacing)
@@ -371,13 +376,13 @@ struct CityMaker {
                 walked += (to - from).length
                 if walked < mark { continue }
                 mark = walked + max(2.6, spacing + roll.between(-jitter, jitter))
-                let heading = (to - from).angle
+                let heading = scheme.squared((to - from).angle)
                 for flip in [1.0, -1.0] {
                     if style == .farm && roll.unit() < 0.4 { continue }
-                    let angle = heading + flip * (1.5708 + roll.between(-spread, spread))
+                    let angle = heading + flip * (1.5708 + roll.between(-fan, fan))
                     let length = site.radius * long * roll.between(0.6, 1.25)
-                    let turn = style == .loops ? flip * roll.between(0.04, 0.11) : 0
-                    let local = trace(path(from: to, heading: angle, length: length, sway: sway, phase: roll.between(0, 6), turn: turn), level: 4)
+                    let turn = style == .loops && square == nil ? flip * roll.between(0.04, 0.11) : 0
+                    let local = trace(path(from: to, heading: angle, length: length, sway: wave, phase: roll.between(0, 6), turn: turn), level: 4)
                     if !local.isEmpty { locals.append(local) }
                 }
             }
@@ -391,8 +396,8 @@ struct CityMaker {
                 mark = walked + cross + roll.between(-1, jitter)
                 for flip in [1.0, -1.0] {
                     if style != .grid && style != .blocks && roll.unit() < 0.45 { continue }
-                    let angle = (to - from).angle + flip * (1.5708 + roll.between(-spread, spread))
-                    trace(path(from: to, heading: angle, length: style == .works ? 8 : spacing * roll.between(0.9, 1.6), sway: sway, phase: roll.between(0, 6)), level: style == .crooked ? 5 : 4)
+                    let angle = scheme.squared((to - from).angle) + flip * (1.5708 + roll.between(-fan, fan))
+                    trace(path(from: to, heading: angle, length: style == .works ? 8 : spacing * roll.between(0.9, 1.6), sway: wave, phase: roll.between(0, 6)), level: style == .crooked ? 5 : 4)
                 }
             }
         }
@@ -511,6 +516,23 @@ struct CityMaker {
                         }
                     }
                     if !apart { return true }
+                }
+            }
+        }
+        return false
+    }
+
+    private func taken(_ point: CityVector, reach: Double) -> Bool {
+        let x = Int((point.x / 8).rounded(.down)), y = Int((point.y / 8).rounded(.down))
+        for i in x - 1...x + 1 {
+            for j in y - 1...y + 1 {
+                for index in buckets[Self.bucket(i, j)] ?? [] {
+                    let plot = plots[index]
+                    let away = point - plot.centre
+                    let most = plot.size / 2 + reach
+                    if abs(away.x) > most * 1.5 || abs(away.y) > most * 1.5 { continue }
+                    let along = CityVector.turned(Double(plot.turn) * Double.pi / 180)
+                    if abs(away.dot(along)) <= most && abs(away.dot(along.side)) <= most { return true }
                 }
             }
         }

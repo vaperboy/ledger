@@ -563,7 +563,7 @@ struct AuctionLadder: View, Equatable {
             }
         }
         .padding(.horizontal, MB.Space.m)
-        .frame(height: 52)
+        .frame(minHeight: 52)
         .mbPending(r.pending)
         .overlay {
             if flashID == r.id {

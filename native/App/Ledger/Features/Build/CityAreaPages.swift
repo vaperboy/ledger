@@ -66,7 +66,7 @@ struct CityStreetScreen: View {
                 if let art { BuildingPicture(art: art, height: 110) }
                 HStack(spacing: MB.Space.s) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(street.street).mbFace(17, 800, MB.ink, .title).lineLimit(1)
+                        Text(street.street).mbFace(17, 800, MB.ink, .title).lineLimit(1).minimumScaleFactor(0.7)
                         Text(street.line).mbFace(12, 500, MB.inkSoft).lineLimit(2)
                     }
                     Spacer(minLength: MB.Space.s)

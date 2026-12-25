@@ -39,7 +39,7 @@ struct SupplierListScreen: View {
                     if let row, row.ownStock > 0, current?.isOwn != true {
                         Button("Use my own") { useOwn() }
                             .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                            .fixedSize()
+                            .mbFixedUnlessLarge()
                             .accessibilityIdentifier("suppliers-own-\(need.good)")
                     }
                     if models.isEmpty {
@@ -119,7 +119,7 @@ struct SupplierListScreen: View {
             } else {
                 Button("Cancel contract") { confirmCancel(c.sellerName) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                    .fixedSize()
+                    .mbFixedUnlessLarge()
                     .accessibilityIdentifier("supplier-cancel-\(c.sellerID ?? "own")")
             }
         }
