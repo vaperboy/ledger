@@ -79,7 +79,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 19 | 1 | 9 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 3 | 2 |
-| Friends, player groups | system | 24 | 12 | 12 | 2 |
+| Friends, player groups | system | 24 | 12 | 11 | 2 |
 | Selling a company | system | 2 | 1 | 7 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 1 | 5 | 0 |
@@ -648,9 +648,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Online/`: OnlineScreenState, OnlineStates
 - Engine rules:
   - `E:OnlineLogic/`: AccountSyncState, AwayMapping, Backoff, ClockSkew, ConflictVoice, LaunchRules, LinkMachine, LiveCadence, OverlayLedger, RealtimeFrames, RequestKey, WriteQueue
-- Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory, 0181_friends_play, 0413_social_abuse, 0414_social_text, 0442_friend_weeks_from_the_engine
+- Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory, 0181_friends_play, 0413_social_abuse, 0414_social_text
 - Server functions: invite/index.ts
-- Server SQL tests: chat_presence, cheat_social_abuse, cheat_social_money, cheat_social_text, friend_weeks_engine, friends_play
+- Server SQL tests: chat_presence, cheat_social_abuse, cheat_social_money, cheat_social_text, friends_play
 - Tours: FeatureToursWorld, FilmTests+Online
 
 ### Selling a company (system)
