@@ -29,7 +29,7 @@ final class HomeTodayTests: XCTestCase {
         let e = try played()
         let last: Double = try XCTUnwrap(e.recentDayProfits.last)
         let line = try XCTUnwrap(HomeTodaySummary.trading(e))
-        XCTAssertTrue(line.title.hasSuffix(e.homeCurrency.change(last)))
+        XCTAssertEqual(line.title, HomeTodaySummary.tradingTitle(last, amount: e.homeCurrency.amount(abs(last))))
     }
 
     func testNoTradingLineBeforeADayIsPlayed() throws {
