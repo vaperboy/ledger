@@ -9,7 +9,12 @@ import Events
 import SaveSystem
 
 public struct GameEngine: Sendable {
-    public private(set) var state: GameState { didSet { stateStamp = ReadMemo.nextStamp() } }
+    public private(set) var state: GameState {
+        didSet {
+            if state.companies.contains(where: DayAccrual.gone) { DayAccrual.settleGone(&state) }
+            stateStamp = ReadMemo.nextStamp()
+        }
+    }
     var stateStamp: UInt64 = ReadMemo.nextStamp()
     let readMemo = ReadMemo()
     public let data: GameData
