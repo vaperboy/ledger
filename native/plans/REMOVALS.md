@@ -413,3 +413,12 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/Ledger/Design/Events/MBMomentObject.swift`: owner, 25 Dec 2026 (D118, sheet "home-day-turn" approved as drawn: big moments are full pages; D114 "old unused code needs to be deleted"). The flying object of the old moment card has no place on the full page (Design/Events/MBMoment.swift).
 - 25 Dec 2026, owner (D111): the product "Magnate Pro, yearly" (com.ledger.pro.yearly, 39.99) is removed; Pro once becomes Plus for life. The full-screen Pro offer after the first profitable month is replaced by the starter pack offer. The lock on the three Stats charts is removed (they are free).
 - `test testAnOpenDecisionIsTheNextStepAndOpensTheInbox`: owner, 25 Dec 2026 (player walk fault 14: a choice opened from the day report must not land in the Inbox). Now testAnOpenDecisionIsTheNextStepAndIsDecidedFromTheReport.
+- Home rows of docs/qa/ONE_WAY_IN.md (owner, 25 Dec 2026, D122 and D123). Nothing lost: the More circle and the brush are gone (My look opens from the Profile, Records from the Profile, feedback is the last line of Home); the gold amount left the Home header (24 Dec picture; gold stands in the Store); the goal and season rows left Home (a waiting reward is the badge on Goals; claiming is in Goals); "See all businesses" left (every company has a card); "All N companies" on the day report left (The whole day lists them, and its row says how many).
+- `native/App/Ledger/Features/Goals/GoalsPassStrip.swift`: same order. Step, next reward and number ready are on the Battle Pass tab.
+- `test testHomeShowsAtMostFourCompanies`: D123, every company has a card.
+- `test testTheNextGoalIsAReadyOneOrTheClosestOne`: D123, no goal row on Home.
+- `test testTheSeasonCardIsGoneWhenTheSeasonIsOver`: D123, no season row on Home.
+- `test testASeasonNotYetBegunNeverSaysStepZero`: D123, the row that said it is gone.
+- `test testAReadyGoalCanBeClaimedOnHome`: D123, claimed in Goals.
+- `test testTheSeasonRowNamesTheKindOfReward`: D123, no season row on Home.
+- `test testTheHomeHeaderHoldsTheProfileGoldLookAndBell`: D123, the header holds the face and the bell. Covered by testEveryHomeFeatureHasOneWayIn.

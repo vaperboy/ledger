@@ -34,7 +34,7 @@ Differs from the older picture: the gold amount is added (asked); the company ca
 
 The earlier "Today a little higher, first row without scrolling" no longer holds: the older top fills the first screen (D121).
 
-One way in: see native/plans/REMOVALS.md. Under More: Records, Feedback (when it can be sent). "N things need you" is the bell number. The day offer row is the bell and the Inbox. Rivals, your moves, cash changes and tax are on The whole day.
+One way in: see native/plans/REMOVALS.md. "N things need you" is the bell number. The day offer row is the bell and the Inbox. Rivals, your moves, cash changes and tax are on The whole day.
 
 Left for the coordinator: Results (from the profit line) and Records (Profile) both show results over time; merging them needs the Records page's builder. The gold amount and the bell are shortcuts to the Store's gold page and the Inbox, both drawn, so kept. docs/qa/ONE_WAY_IN.md did not exist when this was built.
 
@@ -51,6 +51,29 @@ Left for the coordinator: Results (from the profit line) and Records (Profile) b
 - 20 two ways in: Home's own are done (D122, above). The bell, the face and the Bank and Invest circles stay as drawn; the matching Phone tiles belong to the Phone package.
 
 Engine checks for these: 106 report and history tests pass. ReportsTests/testWeeklyReportsAddUpToTheBooks fails (8 checks) here and the same way on claude/next-build (batch 40); not this package, not fixed.
+
+## ONE_WAY_IN.md, home rows (D123)
+| Row | State |
+|---|---|
+| Records into Results (Q2) | not done: the owner keeps both |
+| Net worth tap, More > Records | done; Records opens from the Profile |
+| Today's figure plain, unused trading case | done |
+| Bank card and money line plain | done |
+| Goal and season rows | removed |
+| Gold in header | removed |
+| All apps | done |
+| Brush, Change look, More circle (Q3) | removed; feedback is Home's last line |
+| See all, `.allCompanies`, HomeCompaniesRoute | removed; every company has a card |
+| Start a business (Q4) | stays on Home |
+| "All N companies" on the day report | removed; The whole day row names the count |
+| `endLines` | removed |
+| GoalsPassStrip | removed |
+| Top goal listed twice | done; Claim all and counts still include it |
+| Second "next unlock" line | not done (optional) |
+| One answer page (Q6) | partly: `store.ask(id)` opens an open question on the day report's page (Home bell, report step); the Inbox rows are the Phone package's. Answered or expired messages and fact links are not on that page, so the Inbox message page must not be deleted yet |
+| GoalRowFrame | removed |
+
+The crash split of claude/w-m-crash is merged and kept (HomePanel is its own view). Not compiled, not run, not seen on a screen.
 
 ## Faults (docs/qa/screens34/home-goals-pass.md)
 Fixed with a test: 5/232, 6/248, 15/245, 132/149, 158, 244, 7/157 (word "step"; SeasonPassTests, MBSkinCatalogTests). 8, 9, 10, 235, 275/281 have source checks in HomeInboxFaultTests, not measured layouts.

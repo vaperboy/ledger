@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 80 (tabs 5, phone apps 11, systems 60, screens 4).
 - Features with no files: 2.
-- Files read: app 1045, engine 1066, tours 87, migrations 318, server functions 12, SQL tests 219.
+- Files read: app 1044, engine 1066, tours 87, migrations 318, server functions 12, SQL tests 219.
 - Shared infrastructure files (design system, core, test kits; not a feature): 360.
 - Orphans (match no feature and no shared group): 0.
 
@@ -73,7 +73,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | House, garage, rooms, wine, collections, renovations | system | 13 | 11 | 13 | 0 |
 | Football club | system | 1 | 1 | 0 | 0 |
 | Expand abroad | system | 1 | 2 | 2 | 1 |
-| Goals, missions, level ladder, streak | system | 16 | 1 | 4 | 0 |
+| Goals, missions, level ladder, streak | system | 15 | 1 | 4 | 0 |
 | Battle Pass (seasons 1 to 3) | system | 5 | 4 | 5 | 2 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 33 | 0 |
 | What's new | system | 4 | 0 | 0 | 0 |
@@ -128,7 +128,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels, 0191_open_company_apps_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursNavHome, TutorialTour, DeviceCheckTour, FeatureToursKit, FeatureToursTests, FilmTests+10, FilmTests (+13 more)
+- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursNavHome, FeatureToursTests, TutorialTour, DeviceCheckTour, FeatureToursKit, FilmTests+10, FilmTests (+13 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -591,7 +591,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Goals, missions, level ladder, streak (system)
 - Screens and app logic:
   - `A:Core/`: GameStore+Missions
-  - `A:Features/Goals/`: GoalsApp, GoalsArt, GoalsFeed, GoalsFinishedCard, GoalsPassStrip, GoalsRows, GoalsSummary, LevelLadder, LevelLock, MissionSection, MissionsPage, NextUpCard, StreakCard, TallyCard, WeekPlanner
+  - `A:Features/Goals/`: GoalsApp, GoalsArt, GoalsFeed, GoalsFinishedCard, GoalsRows, GoalsSummary, LevelLadder, LevelLock, MissionSection, MissionsPage, NextUpCard, StreakCard, TallyCard, WeekPlanner
 - Engine rules:
   - `E:Simulation/Resources/Content/season/`: mission_pool.json
 - Server migrations: 0032_server_wallet, 0035_store_admin, 0038_store_ladder_events, 0085_progression

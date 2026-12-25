@@ -276,9 +276,9 @@ final class GameStore {
         return e
     }
 
-    init() {
+    init(saveFolder: URL? = nil) {
         let folder: String = TestHooks.shared.keepSaves ? "Ledger/TourSaves" : "Ledger/Saves"
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(folder, isDirectory: true)
+        let base: URL = saveFolder ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(folder, isDirectory: true)
         if TestHooks.shared.keepSaves, ProcessInfo.processInfo.arguments.contains("-ui-fresh-saves") { try? FileManager.default.removeItem(at: base) }
         let store: SaveStore? = try? SaveStore(directory: base)
         saves = store
