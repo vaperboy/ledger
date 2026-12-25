@@ -169,22 +169,10 @@ struct HomeShortcuts: View {
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
->>                    item(.stats, "Records", id: "home-records") { store.openApp(.profile, request: .stats) }
-                    if let online, access.canSend {
-                        item(.feedback, "Feedback", id: "home-feedback") {
-                            feedback = FeedbackModel(service: online.service, device: FeedbackDevice.current(),
-                                                     screenshot: FeedbackScreenMemory.shared.take(), place: "Home")
-                        }
-                    }
-                }
-                .transition(.opacity)
-            }
-=======
         HStack(alignment: .top, spacing: MB.Space.s) {
             item(.bank, "Bank", id: "home-bank") { store.openApp(.bank) }
             item(.chartUp, "Invest", id: "home-market", locked: !store.appOpen(.market)) { store.openApp(.market) }
             item(.trophy, "Goals", id: "home-goals", badge: goals.ready) { openGoals() }
->>>>>>> origin/claude/next-build
         }
         .accessibilityElement(children: .contain)
     }

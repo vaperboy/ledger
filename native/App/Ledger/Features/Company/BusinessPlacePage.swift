@@ -106,6 +106,7 @@ struct BusinessPlacePage: View {
     var companyID: Int
     var buildingID: Int? = nil
     @Environment(GameStore.self) private var store
+    @State private var improving = false
     @State private var more = false
 
     var body: some View {
@@ -140,7 +141,7 @@ struct BusinessPlacePage: View {
         PlaceHeadline(title: s.headline, sentence: s.sentence)
         PlaceFacts(facts: facts(s))
         if s.flagship {
-            Button("Improve this place") { store.push(.wardrobeBusiness(companyID)) }
+            Button("Improve this place") { improving = true }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("place-improve")
         }

@@ -83,7 +83,6 @@ struct StoreLooksPage: View {
     @State private var part: Part
     @State private var shop = StoreShop()
     @State private var shown: String?
-    @Environment(GameStore.self) private var store
     @ObservedObject private var season = SeasonModel.shared
     private let session = StoreSession.shared
 
