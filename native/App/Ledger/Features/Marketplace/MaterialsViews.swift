@@ -254,7 +254,7 @@ struct MaterialPage: View {
                     HStack {
                         Text("Arrives").marketType(13, 400, MB.inkSoft)
                         Spacer()
-                        Text(TradeWords.arrival(days: seller.days)).marketType(13, 600)
+                        GameDaysLabel(TradeWords.arrival(days: seller.days), color: MB.ink)
                     }
                 }
             }
