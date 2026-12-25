@@ -12,6 +12,13 @@ public enum Awards {
     public struct Result: Equatable { public var kind: String; public var won: Bool; public var company: String; public var why: String; public var other: String }
     public struct Year: Equatable { public var year: Int; public var results: [Result]; public var rank: Int?; public var netWorth: Double }
 
+    static let sureRank = 10
+
+    static func missedLine(rank: Int) -> String {
+        let goal = "No award this year. The top \(sureRank) companies by sales are sure to win Business of the year."
+        return rank < 1_000_000 ? goal + " Your best place is number \(rank)." : goal
+    }
+
     public static func name(_ kind: String) -> String { categories.first { $0.id == kind }?.name ?? kind }
 
     public static func years(_ s: GameState) -> [Year] {
@@ -46,7 +53,7 @@ public enum Awards {
             res.append(.object(["k": .string(k), "me": .bool(s.random.chance(p)), "co": .string(co), "why": .string(why), "other": .string(otherName())]))
         }
         if let best = live.max(by: { $0.lastWeekRevenue < $1.lastWeekRevenue }) {
-            add("boty", best.name, "one of the biggest in the country", rk <= 10 ? 0.6 : rk <= 50 ? 0.25 : rk <= 300 ? 0.05 : 0)
+            add("boty", best.name, "one of the biggest in the country", rk <= sureRank ? 1 : rk <= 50 ? 0.25 : rk <= 300 ? 0.05 : 0)
             if let big = live.filter({ s.staff(of: $0).count >= 15 }).max(by: { ($0.value("mood").isNull ? 60 : $0.num("mood")) < ($1.value("mood").isNull ? 60 : $1.num("mood")) }) {
                 let m = big.value("mood").isNull ? 60 : big.num("mood")
                 add("emp", big.name, "staff who stay and like their work", clamp((m - 62) / 40, 0, 0.6))
@@ -59,7 +66,7 @@ public enum Awards {
             }
         }
         if let best = live.max(by: { $0.lastWeekRevenue < $1.lastWeekRevenue }) {
-            add("grow", best.name, "grew faster than almost anyone", growRank <= 20 ? 0.45 : growRank <= 100 ? 0.12 : 0)
+            add("grow", best.name, "grew faster than almost anyone", growRank <= sureRank ? 1 : growRank <= 20 ? 0.45 : growRank <= 100 ? 0.12 : 0)
         }
         let prev = aw["years"].array.last?["nw"].double ?? s.openingCash
         let g = prev > 0 ? nw / prev - 1 : 0
@@ -76,7 +83,7 @@ public enum Awards {
         aw["won"] = .array(won)
         s.rest["aw56"] = aw
         let n = res.filter { $0["me"].bool }.count
-        s.addMessage(from: "Business awards", title: "Business awards \(year)", body: n > 0 ? "You took home \(n) \(n == 1 ? "award" : "awards")." : "No award this year. The room still knows your name.", tone: n > 0 ? "good" : "n")
+        s.addMessage(from: "Business awards", title: "Business awards \(year)", body: n > 0 ? "You took home \(n) \(n == 1 ? "award" : "awards")." : missedLine(rank: rk), tone: n > 0 ? "good" : "n")
     }
 
     public static func weekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {

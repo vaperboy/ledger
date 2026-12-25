@@ -45,6 +45,32 @@ extension GameState {
     }
 }
 
+public struct SupplyContractRead: Equatable, Sendable {
+    public var companyID: Int
+    public var buyers: [String]
+    public var good: GoodID
+    public var mostUnits: Double
+    public var marketPrice: Double
+}
+
+public enum SupplyContractRefusal: Error, Equatable, Sendable {
+    case notOpen
+    case alreadyRunning
+    case tooMuch(Double)
+    case priceTooHigh(Double)
+    case weeks
+
+    public var message: String {
+        switch self {
+        case .notOpen: return "This line has no open business behind it."
+        case .alreadyRunning: return "You already have a contract for this product. Finish it first."
+        case .tooMuch(let most): return "The line makes at most \(Int(most)) a week."
+        case .priceTooHigh: return "The buyer will not pay that much for this long."
+        case .weeks: return "A contract runs from 2 to 12 weeks."
+        }
+    }
+}
+
 public struct FieldRead: Equatable, Sendable {
     public var name: String
     public var soil: Double
@@ -74,6 +100,37 @@ public extension GameEngine {
             guard s.productionLine(lineID) != nil else { return }
             FieldRules.setResting(&s, lineID: lineID, resting: resting)
         }
+    }
+
+    func supplyContractOffer(line lineID: Int) -> SupplyContractRead? {
+        guard let factory = factoryLine(lineID), let record = state.productionLine(lineID), let owner = state.businessUsing(record.buildingRef),
+              let co = state.company(owner), co.status == .open, factory.weeklyOutput >= 1, factory.price > 0,
+              !ForwardSales.orders(co).contains(where: { $0.good == factory.good }) else { return nil }
+        return SupplyContractRead(companyID: owner, buyers: ForwardSales.contractBuyers(state, companyID: owner, good: factory.good, data: data),
+                                  good: factory.good, mostUnits: factory.weeklyOutput.rounded(.down), marketPrice: factory.price)
+    }
+
+    @discardableResult
+    mutating func offerSupplyContract(line lineID: Int, buyer: String, units: Double, price: Double, weeks: Int) -> Result<Void, SupplyContractRefusal> {
+        guard let offer = supplyContractOffer(line: lineID), let factory = factoryLine(lineID), offer.buyers.contains(buyer) else {
+            return .failure(supplyContractRefusal(line: lineID))
+        }
+        guard ForwardSales.contractWeeks.contains(weeks) else { return .failure(.weeks) }
+        guard units >= 1, units <= offer.mostUnits else { return .failure(.tooMuch(offer.mostUnits)) }
+        let most = ForwardSales.highestPrice(marketPrice: offer.marketPrice, weeks: weeks)
+        guard price > 0, price <= most else { return .failure(.priceTooHigh(most)) }
+        var done = false
+        update { s, _, _ in
+            done = ForwardSales.agreeContract(&s, companyID: offer.companyID, buyer: buyer, good: offer.good, units: units.rounded(.down), price: price, weeks: weeks,
+                                              countryCode: factory.countryCode)
+        }
+        return done ? .success(()) : .failure(.notOpen)
+    }
+
+    private func supplyContractRefusal(line lineID: Int) -> SupplyContractRefusal {
+        guard let factory = factoryLine(lineID), let record = state.productionLine(lineID), let owner = state.businessUsing(record.buildingRef),
+              let co = state.company(owner), ForwardSales.orders(co).contains(where: { $0.good == factory.good }) else { return .notOpen }
+        return .alreadyRunning
     }
 
     func nightShift(line lineID: Int) -> Bool { NightShift.isOn(state, lineID: lineID) }

@@ -33,6 +33,7 @@ struct GoodsDealInbox: Decodable, Equatable, Sendable {
     var buying: [GoodsDealWire]
     var selling: [GoodsDealWire]
     var rentedCountries: [String]
+    var rentedOutM2: [String: Double]?
 }
 
 struct GoodsDealProspect: Decodable, Equatable, Sendable, Identifiable {
@@ -55,6 +56,8 @@ struct WarehouseSpaceWire: Decodable, Equatable, Sendable, Identifiable {
     var mine: Bool
     var taken: Int
     var slots: Int
+    var floorM2: Int?
+    var spaceM2: Int?
     var rented: Bool
     var tenants: [String]?
 }
@@ -128,7 +131,7 @@ final class GoodsDealsStore: ObservableObject {
             inbox = read
             unavailable = false
             let rented: Set<String> = Set(read.rentedCountries)
-            store.act { (e: inout GameEngine) in e.applyRentedWarehouseSpace(countryCodes: rented) }
+            store.act { (e: inout GameEngine) in e.applyRentedWarehouseSpace(countryCodes: rented, rentedOutM2: read.rentedOutM2 ?? [:]) }
         } catch {
             unavailable = true
         }
@@ -144,6 +147,7 @@ final class GoodsDealsStore: ObservableObject {
     }
 
     static func refusal(_ error: Error) -> String {
+        if case OnlineError.notAvailable = error { return OnlineError.notAvailableLine }
         guard case OnlineError.rejected(let code) = error else { return "Not available right now. Try again soon." }
         switch code {
         case "insufficient_funds": return "Not enough money."
@@ -154,6 +158,7 @@ final class GoodsDealsStore: ObservableObject {
         case "muted": return "They do not take your offers."
         case "wrong_trade": return "Their trade does not use this good."
         case "company_full": return "All space is taken."
+        case "too_small": return "The floor area is too small to rent any of it out."
         case "price_outside_market": return "The price is outside the allowed range."
         default: return "Not possible right now."
         }

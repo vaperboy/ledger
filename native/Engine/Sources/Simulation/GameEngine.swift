@@ -248,6 +248,7 @@ public struct GameEngine: Sendable {
             TaxSettlement.day(&state, data: data, context: context)
         }
         DayLoop.settle(&state, profit: DayAccrual.close(&state, mark: accrual, dailyGross: gross, data: data, context: context))
+        StorePayback.day(&state, data: data)
         recordDay()
         if !completed { sweepLadder() }
         sweepLevel()
@@ -307,6 +308,7 @@ public struct GameEngine: Sendable {
         let seen = self
         state.refreshCityFootfall(companies: due, data: data, engine: seen)
         if day == 0 { state.refreshAreaLife(data: data, engine: seen) }
+        for i in due { noteRegularVisits(companyID: state.companies[i].id) }
         for i in state.companies.indices {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
             DayAccrual.reverse(&state, companyIndex: i)

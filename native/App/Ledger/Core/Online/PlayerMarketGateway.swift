@@ -85,6 +85,9 @@ final class PlayerMarketGateway {
             return
         }
         store.act { (e: inout GameEngine) in e.useExportQuotes(quotes) }
+        if let imports = try? await service.importQuotes(to: home) {
+            store.act { (e: inout GameEngine) in e.useImportQuotes(imports) }
+        }
     }
 
     func sellAbroad(_ good: GoodID, quantity: Double, building: AssetRef, store: GameStore) async -> Double {

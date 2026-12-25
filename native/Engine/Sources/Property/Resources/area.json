@@ -28,7 +28,9 @@
     "maxDropPercent": 25,
     "maxGainPercent": 5,
     "power": { "factory": 120, "workshop": 40, "warehouse": 10, "farm": 2, "fishfarm": 8 },
-    "solarPowerSavedPercent": 35
+    "solarPowerSavedPercent": 35,
+    "filterPowerSavedPercent": 5,
+    "parkPowerSavedPercent": 5
   },
   "resources": {
     "goods": {
@@ -46,7 +48,9 @@
     "yieldHigh": 120,
     "yieldWithout": 70,
     "surveyCostPerM2": 2,
-    "surveyMinimumCost": 5000
+    "surveyMinimumCost": 5000,
+    "surveyWeeks": 1,
+    "trades": { "soil": ["farm"], "forest": [], "stone": [], "oil": ["oil"], "fishing": ["salmon"] }
   },
   "risk": {
     "floodReach": 6000,
@@ -122,7 +126,7 @@
     "roadworksWeeks": 3,
     "roadworksPercent": 8
   },
-  "reputation": { "start": 50, "good": 70, "jobPoints": 2, "jobMost": 25, "rentAllowedPercent": 110, "rentPoints": 15, "staffPull": 0.5, "permitWeeksSaved": 1 },
+  "reputation": { "start": 50, "good": 70, "jobPoints": 2, "jobMost": 25, "rentAllowedPercent": 110, "rentPoints": 15, "rentUnitsForFull": 5, "staffPull": 0.5, "permitWeeksSaved": 1 },
   "why": {
     "lines": 3,
     "offices": 3,

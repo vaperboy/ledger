@@ -85,6 +85,7 @@ extension GameStore {
         postSeriousEvents()
         if tab != .company || depth(.company) > 0 { selectTab(.company, resetRoot: true) }
         if closed { weekClosed(ads: ads) }
+        noteFirstDays()
         requestRatingIfDue()
     }
 
@@ -105,7 +106,7 @@ extension GameStore {
         dayTurn.reset()
         dayTurn.enter(.dusk)
         if let e = engine { dayCover = DayCover.make(e) }
-        events.hold()
+        events.holdForDay()
         ambient?.dayTurnBegan()
         MBHaptics.play(.dayTurn)
         MBSound.play(.dayTurn)

@@ -15,7 +15,7 @@ public enum PlayerDemand {
     public static let referenceCount = 200
     static let softening = 50.0
     static let exponent = 0.25
-    public static let lowest = 0.85
+    public static let lowest = 1.0
     public static let highest = 1.30
 
     nonisolated(unsafe) public static var provider: PlayerCountProvider?

@@ -66,7 +66,7 @@ struct BuildingShopPage: View {
             Text(divided ? "One large shop again" : "Two small shops pay more").mbFace(17, 800, MB.ink, .title)
             let let_: Bool = shops.contains { $0.holder != nil }
             if let_ { OwnBuildingRow(title: "The shop is let", detail: "Give notice on the floor first, then come back.", icon: .group) ; MBHairline() }
-            OwnBuildingRow(title: divided ? "Take the wall down" : "New wall and second door", value: store.buildingMoney(Double(read.divideFee)), icon: .wrench)
+            OwnBuildingRow(title: divided ? "Take the wall down" : "New wall and second door", detail: "Shop closed for \(FloorRules.dividingWeeks) weeks", value: store.buildingMoney(Double(read.divideFee)), icon: .wrench)
             if !divided {
                 MBHairline()
                 let more: Int = halfRent - fair

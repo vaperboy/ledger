@@ -73,6 +73,9 @@ public struct DayReport: Equatable, Sendable {
     public var missed: [DayReportReason] = []
     public var recentProfits: [Double] = []
     public var nextStep: DayNextStep? = nil
+    public var why: DayWhy? = nil
+    public var win: DayWin? = nil
+    public var nextDay: NextDayPromise? = nil
 
     public var costs: Double { max(0, sales - profit) }
     public var resultLines: [DayReportLine] { lines.filter(\.countsInResult) }
@@ -88,12 +91,14 @@ public extension GameEngine {
 
     mutating func dayReportKept(from before: GameEngine, fresh: [Message]) -> DayReport {
         var report: DayReport = dayReport(from: before, fresh: fresh)
+        dayPayoff(report: &report)
         let today: Int = state.week * 7 + state.day
         var kept: [JSONValue] = (state.rest[Self.dayProfitKey]?.array ?? []).filter { $0["d"].int < today && $0["d"].int > today - Self.recentDays }
         kept.append(.object(["d": .number(Double(today)), "p": .number(report.profit)]))
         update { s, _, _ in s.rest[Self.dayProfitKey] = .array(kept) }
         report.recentProfits = kept.map { $0["p"].double }
         report.nextStep = dayNextStep()
+        report.nextDay = nextDayPromise()
         return report
     }
 

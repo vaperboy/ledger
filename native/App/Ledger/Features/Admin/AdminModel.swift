@@ -17,6 +17,7 @@ final class AdminModel {
     private(set) var activity: AdminActivity?
     private(set) var reports: AdminReports?
     private(set) var closedReports: AdminReports?
+    private(set) var ceiling: AdminCeilingList?
     private(set) var loading = false
     private(set) var busy = false
     private(set) var noOlder = false
@@ -75,6 +76,11 @@ final class AdminModel {
     func loadClosedReports() async {
         guard let server else { return }
         do { closedReports = try await server.adminReports(open: false) } catch { failure = text(error) }
+    }
+
+    func loadCeiling() async {
+        guard let server else { return }
+        do { ceiling = try await server.adminGrowthCeiling() } catch { failure = text(error) }
     }
 
     @discardableResult

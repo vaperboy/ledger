@@ -235,7 +235,8 @@ struct SupplierProfileScreen: View {
                     Text(SupplierListModel.noticeLine(weeks: weeks)).mbText(.caption, color: MB.inkSoft).accessibilityIdentifier("supplier-notice")
                 } else {
                     Text(SupplierListModel.currentLabel(onNotice: false)).mbText(.cardTitle, color: MB.ink).accessibilityIdentifier("supplier-current")
-                    Button("Cancel contract") { confirmCancel(current) }
+                    Text("One week's notice. Nothing else is charged.").mbText(.caption, color: MB.inkSoft)
+                    Button("End this supplier") { confirmCancel(current) }
                         .buttonStyle(MBSecondaryButtonStyle(size: .large))
                         .accessibilityIdentifier("supplier-cancel")
                 }
@@ -268,7 +269,7 @@ struct SupplierProfileScreen: View {
     private func confirmCancel(_ c: SupplierContractRow) {
         let id: Int = companyID
         let good = GoodID(rawValue: route.good)
-        pending = PendingAction(title: "Cancel this contract?", message: "\(c.sellerName) keeps supplying for one more week. Nothing else is charged.", button: "Cancel contract", destructive: true) {
+        pending = PendingAction(title: "End this supplier?", message: "\(c.sellerName) keeps supplying for one more week. Nothing else is charged.", button: "End this supplier", destructive: true) {
             let result: SupplierResult? = store.act { (e: inout GameEngine) -> SupplierResult in e.supplierCancel(companyID: id, good: good) }
             if case .refused(let why)? = result { store.show(why, tone: "warn") }
         }

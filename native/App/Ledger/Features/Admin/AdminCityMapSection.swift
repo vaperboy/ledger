@@ -71,7 +71,10 @@ struct AdminCityMapSection: View {
                     AdminFigureRow(title: "Homes within \(CityReachRead.minutes) minutes", value: reach.homes.formatted())
                     if tool != .road { AdminFigureRow(title: "Shops that gain walkers", value: reach.shops.formatted()) }
                 }
-                if tool == .tram { AdminFigureRow(title: "Staff get to work faster", value: "Yes", tint: MB.gain) }
+                if tool == .tram {
+                    AdminFigureRow(title: "Staff get to work faster", value: "Yes", tint: MB.gain)
+                    AdminFigureRow(title: "Opens", value: "In a week")
+                }
                 if tool == .road { Text("Opens the next street in this area.").mbText(.caption, color: MB.inkSoft) }
             }
         }
@@ -80,7 +83,7 @@ struct AdminCityMapSection: View {
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(model.busy)
                 .accessibilityIdentifier("admin-map-place")
-            Text("All players see it at once.").mbText(.caption, color: MB.inkSoft)
+            Text(tool == .tram ? "All players are told now." : "All players see it at once.").mbText(.caption, color: MB.inkSoft)
         }
         .frame(maxWidth: .infinity)
     }
@@ -89,7 +92,7 @@ struct AdminCityMapSection: View {
         let what: Tool = tool
         let area: Int = place.place.area.rawValue
         pending = PendingAction.online(title: what == .road ? "Open the next street?" : "Place the \(what.rawValue.lowercased())?",
-                                       effect: "every player in \(town.name) sees it at once.", button: what == .road ? "Open" : "Place") {
+                                       effect: what == .tram ? "every player in \(town.name) is told now. It opens in a week." : "every player in \(town.name) sees it at once.", button: what == .road ? "Open" : "Place") {
             if what == .road { model.openStreet(city: town.city, area: area) } else { model.add(place: place.id, kind: what.kind) }
         }
     }
@@ -100,7 +103,8 @@ struct AdminCityMapSection: View {
                 VStack(spacing: 0) {
                     ForEach(town.additions) { (a: AdminCityState.Added) in
                         HStack {
-                            AdminRow(title: a.kind == "tram" ? "Tram stop" : "Park", detail: a.address)
+                            AdminRow(title: a.kind == "tram" ? "Tram stop" : "Park",
+                                     detail: (a.opensAt ?? 0) > TrustedClock.now().timeIntervalSince1970 ? a.address + ", opens " + CityAreaText.date(a.opensAt) : a.address)
                             Button("Remove") {
                                 pending = PendingAction.online(title: "Remove it?", effect: "it leaves the map for every player.",
                                                                button: "Remove", destructive: true) { model.remove(a) }

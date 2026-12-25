@@ -248,6 +248,7 @@ struct HomeRentalPage: View {
                     HomeFigure(label: "Average rent for this design", value: store.engine?.homeCurrency.compact(average) ?? "")
                 }
                 HomeFigure(label: "Landlord", value: l.sellerName ?? "")
+                if l.mine != true { AuthorSafetyButton(author: ContentAuthor(kind: .home, ref: l.id, name: l.sellerName ?? "the landlord")) }
                 HomeFigure(label: "District", value: l.home?.district ?? "")
                 HomeFigure(label: "Parking", value: "\(design.garageSpaces) garage, \(design.driveSpaces) drive")
                 HomeNotice(text: problem)

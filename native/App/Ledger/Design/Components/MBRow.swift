@@ -5,6 +5,7 @@ struct MBRow<Leading: View, Trailing: View>: View {
     var subtitle: String? = nil
     var chevron = false
     var isNew = false
+    var subtitleMark: ClockMark? = nil
     private let leading: Leading
     private let trailing: Trailing
     @Environment(\.isEnabled) private var isEnabled
@@ -75,9 +76,20 @@ struct MBRow<Leading: View, Trailing: View>: View {
                 Text(title).mbText(.name, color: MB.ink).lineLimit(type.isAccessibilitySize ? nil : 2)
             }
             if let subtitle {
-                Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(type.isAccessibilitySize ? nil : 2)
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
+                    if let subtitleMark { ClockMarkView(mark: subtitleMark) }
+                    Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(type.isAccessibilitySize ? nil : 2)
+                }
             }
         }
+    }
+}
+
+extension MBRow {
+    func subtitleClock(_ mark: ClockMark?) -> MBRow {
+        var copy = self
+        copy.subtitleMark = mark
+        return copy
     }
 }
 

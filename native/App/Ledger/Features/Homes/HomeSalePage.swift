@@ -23,6 +23,7 @@ struct HomeSaleSection: View {
                 ListingMarketStrip(listingID: listingID, noun: kind == "home" ? "home" : kind, yours: sale.bid ?? sale.asking,
                                    yoursWhat: sale.bid == nil ? "Asking" : "Bid now")
                 if sale.selling { seller(sale) } else { buyer(sale) }
+                if !sale.selling { AuthorSafetyButton(author: ContentAuthor(kind: .home, ref: listingID, name: "the seller")) }
             }
             HomeNotice(text: problem)
         }
@@ -152,13 +153,21 @@ struct HomeSaleSection: View {
         }
     }
 
+    private var deedKey: String { (kind == "home" ? "listing." : "place.") + listingID }
+
     private func ask(_ title: String, _ message: String, _ button: String, _ amount: Double, _ step: HomeSaleStep) {
-        openPaper(title, message, button, amount) { send(step) }
+        openPaper(title, message, button, amount) { (signature: String) in send(step, then: keep(title, amount, signature)) }
+    }
+
+    private func keep(_ title: String, _ amount: Double, _ signature: String) -> @MainActor () -> Void {
+        let heading: String = sale?.title ?? title
+        let key: String = deedKey
+        return { store.act { (e: inout GameEngine) in e.keepSignedDeed(title: title, heading: heading, party: "A player", amount: amount, key: key, signature: signature) } }
     }
 
     private func buy(_ price: Double) {
-        openPaper("Buy for " + money(price), "You pay " + money(price) + " and it is yours.", "Buy", price) {
-            run {
+        openPaper("Buy for " + money(price), "You pay " + money(price) + " and it is yours.", "Buy", price) { (signature: String) in
+            run(then: keep("Contract of sale", price, signature)) {
                 if kind == "home" {
                     _ = try await online.service.buyPlayerHome(listingID, requestID: requestID)
                 } else {
@@ -168,21 +177,22 @@ struct HomeSaleSection: View {
         }
     }
 
-    private func openPaper(_ title: String, _ message: String, _ button: String, _ amount: Double, _ act: @escaping @MainActor () -> Void) {
+    private func openPaper(_ title: String, _ message: String, _ button: String, _ amount: Double, _ act: @escaping @MainActor (String) -> Void) {
         paper = SalePaper(title: title, heading: sale?.title ?? "", message: message, button: "Sign and " + button.lowercased(), amount: money(amount), act: act)
     }
 
-    private func send(_ step: HomeSaleStep) {
-        run { try await online.service.sale(kind, listingID, step: step) }
+    private func send(_ step: HomeSaleStep, then done: (@MainActor () -> Void)? = nil) {
+        run(then: done) { try await online.service.sale(kind, listingID, step: step) }
     }
 
-    private func run(_ work: @escaping @MainActor () async throws -> Void) {
+    private func run(then done: (@MainActor () -> Void)? = nil, _ work: @escaping @MainActor () async throws -> Void) {
         busy = true
         Task {
             do {
                 try await work()
                 problem = nil
                 requestID = UUID().uuidString
+                done?()
                 MBHaptics.play(.sealThud)
             } catch {
                 problem = (error as? OnlineError)?.errorDescription
@@ -200,12 +210,19 @@ struct HomeSaleSection: View {
         let rows: [HomeListingRow] = (try? await online.service.myHomeListings()) ?? []
         if let row = rows.first(where: { $0.id == listingID && !$0.mine && $0.status == "sold" }),
            let key = await HomeSales.receive(row, store: store, service: online.service) {
+            let old: String = deedKey
+            store.act { (e: inout GameEngine) in e.rekeySignedDeeds(from: old, to: key) }
             bought(key)
         }
     }
 
     private func load() async {
-        sale = try? await online.service.sale(kind, listingID)
+        do {
+            sale = try await online.service.sale(kind, listingID)
+        } catch OnlineError.notFound {
+        } catch {
+            problem = (error as? OnlineError)?.errorDescription
+        }
         if amount == 0 { amount = sale?.asking ?? 0 }
     }
 }
@@ -217,7 +234,7 @@ struct SalePaper: Identifiable {
     var message: String
     var button: String
     var amount: String
-    var act: @MainActor () -> Void
+    var act: @MainActor (String) -> Void
 }
 
 struct SalePaperPage: View {
@@ -275,7 +292,7 @@ struct SalePaperPage: View {
             stamped = true
             await MBMotion.sleep(MBMotion.sweep)
             close()
-            paper.act()
+            paper.act(signing.ink.encoded)
         }
     }
 }

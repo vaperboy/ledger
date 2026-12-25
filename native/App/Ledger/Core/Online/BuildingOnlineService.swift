@@ -45,7 +45,26 @@ struct BuildingFloorOffer: Decodable, Equatable, Sendable, Identifiable {
 
 struct BuildingRebuildAnswer: Decodable, Equatable, Sendable {
     var noticed: Int?
+    var noticeAt: Double?
     var charged: Int?
+    var startWeek: Int?
+    var needWeeks: Int?
+}
+
+struct BuildingWaitingWorks: Decodable, Equatable, Sendable {
+    var placeID: String
+    var floors: Int
+    var cost: Int
+    var startWeek: Int
+    var needWeeks: Int
+}
+
+struct BuildingDoneAnswer: Decodable, Equatable, Sendable {
+    var done: Bool
+}
+
+enum BuildingNoticeRules {
+    static let playerRealDays = 8
 }
 
 protocol BuildingOnlineService: Sendable {
@@ -58,7 +77,9 @@ protocol BuildingOnlineService: Sendable {
     func buildingDivide(place: String, level: Int, divided: Bool) async throws
     func buildingJoin(place: String, other: String) async throws
     func buildingSeparate(place: String) async throws
-    func buildingRebuild(place: String, floors: Int, cost: Int) async throws -> BuildingRebuildAnswer
+    func buildingRebuildStart(place: String, floors: Int, cost: Int, gameWeek: Int) async throws -> BuildingRebuildAnswer
+    func buildingRebuildDone(place: String) async throws -> BuildingDoneAnswer
+    func buildingRebuildWaiting() async throws -> [BuildingWaitingWorks]
 }
 
 extension SupabaseOnlineService: BuildingOnlineService {
@@ -100,7 +121,15 @@ extension SupabaseOnlineService: BuildingOnlineService {
         _ = try await rpcData("building_separate", ["p_place": place])
     }
 
-    func buildingRebuild(place: String, floors: Int, cost: Int) async throws -> BuildingRebuildAnswer {
-        try decode(BuildingRebuildAnswer.self, try await rpcData("building_rebuild", ["p_key": UUID().uuidString, "p_place": place, "p_floors": floors, "p_cost": cost]))
+    func buildingRebuildStart(place: String, floors: Int, cost: Int, gameWeek: Int) async throws -> BuildingRebuildAnswer {
+        try decode(BuildingRebuildAnswer.self, try await rpcData("building_rebuild_start", ["p_key": UUID().uuidString, "p_place": place, "p_floors": floors, "p_cost": cost, "p_game_week": gameWeek]))
+    }
+
+    func buildingRebuildDone(place: String) async throws -> BuildingDoneAnswer {
+        try decode(BuildingDoneAnswer.self, try await rpcData("building_rebuild_done", ["p_place": place]))
+    }
+
+    func buildingRebuildWaiting() async throws -> [BuildingWaitingWorks] {
+        try decode([BuildingWaitingWorks].self, try await rpcData("building_rebuild_waiting"))
     }
 }

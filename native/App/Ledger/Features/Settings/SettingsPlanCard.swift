@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsPlanCard: View {
     @Environment(Entitlements.self) private var ent
+    @Environment(PurchaseManager.self) private var purchases
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -14,6 +15,18 @@ struct SettingsPlanCard: View {
                     .accessibilityIdentifier("settings-pass-line")
                 if let end = ent.plusRenews {
                     SettingsRow(title: "Renews") { Text(end.formatted(date: .abbreviated, time: .omitted)).mbText(.body, color: MB.inkSoft) }
+                }
+                SettingsRow(title: "Restore purchases") {
+                    Button("Restore") { Task { await purchases.restore() } }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                        .disabled(purchases.isBusy)
+                        .accessibilityIdentifier("settings-restore")
+                }
+                if let notice = purchases.notice {
+                    Text(([notice.title] + notice.lines).joined(separator: ". ")).mbText(.caption, color: MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, MB.Space.s)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             #if DEBUG

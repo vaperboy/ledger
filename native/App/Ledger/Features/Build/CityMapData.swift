@@ -45,6 +45,11 @@ struct CityKey: Hashable, Sendable {
         }
     }
 
+    func shareLooks(_ key: CityKey, _ store: GameStore) async {
+        guard let read = store.cityMapSummary(key)?.read, let changed = store.engine?.cityLookShares(in: read) else { return }
+        for (place, look) in changed.sorted(by: { $0.key < $1.key }).prefix(10) { try? await service.cityLook(place: place, look: look) }
+    }
+
     func register(_ store: GameStore) async {
         guard !registered, let companies = store.engine?.cityRegistrationCompanies(), !companies.isEmpty else { return }
         guard let answer = try? await service.cityRegister(companies: companies) else { return }
@@ -126,13 +131,14 @@ struct CitySceneJob: Sendable {
         let built: [CityLandmarkMark] = marks
         scene.sites = scene.sites.map { (site: CityMapSite) -> CityMapSite in CityLandmarkDressing.dressed(site, built, composer: .bundled) }
         let items: [String: CityMapItem] = Dictionary(scene.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        scene.tags = e.cityMapTags(in: stamp.read, layer: shown)
+        scene.tags = (quick ? [] : e.cityMapTags(in: stamp.read, layer: shown))
             .compactMap { (tag: CityMapTagRead) -> CityMapTag? in
                 items[tag.placeID].map { (item: CityMapItem) -> CityMapTag in
                     CityMapTag(at: scene.spot(item), text: tag.text, tone: tag.tone)
                 }
             }
         if shown == .traffic { scene.traffic = RoadLines.make(levels: traffic, places: stamp.read.places, items: scene.items, roads: scene.roads) }
+        scene.overview = CityMapOverview.draw(scene)
         return scene
     }
 }
@@ -152,15 +158,23 @@ struct CitySceneJob: Sendable {
         return await Task.detached(priority: .userInitiated) { quick.build(serial: serial) }.value
     }
 
+    static func settle(_ key: CityKey) async {
+        while let current = running[key.text] {
+            _ = await current.value
+            if running[key.text] == current { running[key.text] = nil }
+        }
+    }
+
     static func refresh(_ key: CityKey, job: CitySceneJob) async -> CityMapScene? {
+        await settle(key)
         if let last = held[key.text], last.stamp == job.stamp { return last.scene }
         if Task.isCancelled { return nil }
         let serial: Int = CitySceneSerial.next()
         let work: Task<CityMapScene, Never> = Task.detached(priority: .userInitiated) { job.build(serial: serial) }
         running[key.text] = work
         let made: CityMapScene = await work.value
-        if running[key.text] == work { running[key.text] = nil }
         if (held[key.text]?.scene.serial ?? 0) < serial { held = [key.text: (stamp: job.stamp, scene: made)] }
+        if running[key.text] == work { running[key.text] = nil }
         return Task.isCancelled ? nil : made
     }
 }
@@ -182,10 +196,19 @@ extension GameStore {
 
     func cityMapShown(_ key: CityKey, live: Bool) -> CityMapSummary? {
         let town: CityShared.Town? = CityShared.shared.town(key)
-        return refreshedSummary("city.map.\(key.text)", stamp: "\(CityShared.shared.revision)", live: live) { (e: GameEngine) -> CityMapSummary in
+        return laterSummary("city.map.\(key.text)", stamp: "\(CityShared.shared.revision)", live: live) { (e: GameEngine) -> CityMapSummary in
             CityMapSummary.make(e, key: key, town: town)
         }
     }
+
+    func cityMapReady(_ key: CityKey) async -> CityMapSummary? {
+        let town: CityShared.Town? = CityShared.shared.town(key)
+        return await readySummary("city.map.\(key.text)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> CityMapSummary in
+            CityMapSummary.make(e, key: key, town: town)
+        }
+    }
+
+    func cityMapKept(_ key: CityKey) -> CityMapSummary? { keptSummaries["city.map.\(key.text)"] as? CityMapSummary }
 
     func prepareMapScreens() {
         guard let e = engine else { return }

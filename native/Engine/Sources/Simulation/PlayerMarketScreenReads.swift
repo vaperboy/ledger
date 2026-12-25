@@ -34,6 +34,9 @@ public struct MarketDeliveryRow: Equatable, Sendable, Identifiable {
     public var fromCountryCode: String
     public var daysLeft: Int
     public var shipping: Double
+    public var originCurrency: String
+    public var homeCurrency: String
+    public var exchangeRate: Double?
 }
 
 public struct MarketLeaseRow: Equatable, Sendable, Identifiable {
@@ -134,7 +137,9 @@ public extension GameEngine {
             } else {
                 title = "Delivery"
             }
-            return MarketDeliveryRow(id: index, title: title, quantity: delivery.quantity, fromCountryCode: delivery.fromCountryCode, daysLeft: max(0, delivery.arrivesOnDay - today), shipping: delivery.shippingCost)
+            return MarketDeliveryRow(id: index, title: title, quantity: delivery.quantity, fromCountryCode: delivery.fromCountryCode, daysLeft: max(0, delivery.arrivesOnDay - today), shipping: delivery.shippingCost,
+                                     originCurrency: data.countries[delivery.fromCountryCode]?.currencyCode ?? "", homeCurrency: data.countries[state.homeCountryCode]?.currencyCode ?? "",
+                                     exchangeRate: delivery.exchangeRate)
         }.sorted { ($0.daysLeft, $0.id) < ($1.daysLeft, $1.id) }
     }
 

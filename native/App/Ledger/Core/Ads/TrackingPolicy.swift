@@ -5,7 +5,9 @@ enum TrackingStatus: Equatable, Sendable {
 }
 
 enum TrackingPolicy {
+    static let promptAllowed = false
+
     static func shouldAsk(status: TrackingStatus, appActive: Bool, consentStepDone: Bool) -> Bool {
-        status == .notDetermined && appActive && consentStepDone
+        promptAllowed && status == .notDetermined && appActive && consentStepDone
     }
 }

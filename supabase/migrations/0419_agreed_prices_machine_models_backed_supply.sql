@@ -313,3 +313,207 @@ begin
   delete from private.market_reports where reported_at < since - interval '7 days';
   return n;
 end $function$;
+
+create function private.supply_supplier_ends(p_contract uuid, p_reason public.supply_end, p_forced boolean) returns int language plpgsql security definer set search_path = '' as $$
+declare c public.supply_contracts; l public.supply_listings; fee numeric;
+begin
+  select * into c from public.supply_contracts where id = p_contract and ended_at is null for update;
+  if not found then return 0; end if;
+  update public.supply_contracts set ended_at = now(), end_reason = p_reason where id = c.id;
+  select * into l from public.supply_listings where id = c.listing_id;
+  fee := round(private.fx_convert(c.units_per_week * coalesce(c.unit_price, private.supply_unit_price(l)) * 2, l.currency, 'NOK'), 2);
+  if p_forced then fee := least(fee, private.money_balance(c.supplier_id)); end if;
+  if fee > 0 then
+    perform private.settle_local(c.supplier_id, -fee, 'NOK', 'supply_end_fee', c.id::text || ':end', 'Fee for ending a supply deal early.',
+      jsonb_build_object('companyKey', l.company_key, 'listingID', l.id));
+    perform private.settle_local(c.buyer_id, fee, 'NOK', 'supply_end_fee', c.id::text || ':end', private.display_name(c.supplier_id) || ' ended the supply and paid you the fee of two weeks of the order.',
+      jsonb_build_object('companyKey', c.buyer_company_key, 'lineID', c.line_id));
+  end if;
+  return 1;
+end $$;
+revoke all on function private.supply_supplier_ends(uuid, public.supply_end, boolean) from public, anon, authenticated;
+
+create function private.supply_supplier_stops(p_listing uuid, p_reason public.supply_end, p_forced boolean) returns int language sql security definer set search_path = '' as $$
+  select coalesce(sum(private.supply_supplier_ends(k.id, p_reason, p_forced)), 0)::int
+    from (select id from public.supply_contracts where listing_id = p_listing and ended_at is null order by id) k;
+$$;
+revoke all on function private.supply_supplier_stops(uuid, public.supply_end, boolean) from public, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.stop_supply_listing(p_listing uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare uid uuid := private.require_player();
+begin
+  update public.supply_listings set stopped = true where id = p_listing and owner_id = uid and not stopped;
+  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+  return private.supply_supplier_stops(p_listing, 'stopped', false);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.sync_supply_offers(p_offers jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare uid uuid := private.require_player(); o jsonb; l public.supply_listings; kept uuid[] := '{}'; key text; nm text; tr text; ln text; cur text;
+        cap int; uv numeric; logo text; back text; town text; committed int; live int;
+begin
+  perform private.require_free(uid, 'trade');
+  perform private.supply_limit(uid, 'offers', 300);
+  if p_offers is null or jsonb_typeof(p_offers) <> 'array' or jsonb_array_length(p_offers) > 24 then raise exception 'invalid_listing' using errcode = 'P0001'; end if;
+  for o in select * from jsonb_array_elements(p_offers) loop
+    if jsonb_typeof(o) <> 'object' then raise exception 'invalid_listing' using errcode = 'P0001'; end if;
+    key := o ->> 'companyKey'; nm := trim(coalesce(o ->> 'companyName', '')); tr := o ->> 'tradeID'; ln := o ->> 'lineID'; cur := o ->> 'currency';
+    town := left(coalesce(o ->> 'city', ''), 60); logo := coalesce(o ->> 'logoID', ''); back := coalesce(o ->> 'backdropID', '');
+    if key is null or key !~ '^[A-Za-z0-9._-]{1,64}$' or char_length(nm) not between 1 and 40 or private.name_problem(nm) is not null
+       or cur is null or not exists (select 1 from private.supply_places() sp where sp.currency = cur) or char_length(logo) > 40 or char_length(back) > 40
+       or coalesce(o ->> 'capacity', '') !~ '^[0-9]{1,7}$'
+       or (o ? 'unitValue' and jsonb_typeof(o -> 'unitValue') not in ('number', 'null')) then
+      raise exception 'invalid_listing' using errcode = 'P0001';
+    end if;
+    if not exists (select 1 from public.supply_trade_lines t where t.trade_id = tr and t.line_id = ln) then raise exception 'not_supplied' using errcode = 'P0001'; end if;
+    cap := (o ->> 'capacity')::int;
+    if cap < 1 or cap > private.supply_player_capacity() then raise exception 'invalid_listing' using errcode = 'P0001'; end if;
+    uv := round(coalesce((o ->> 'unitValue')::numeric, private.supply_market_price(cur)), 2);
+    if not private.supply_price_ok(uv, cur) then raise exception 'price_outside_market' using errcode = 'P0001'; end if;
+    select * into l from public.supply_listings s where s.owner_id = uid and s.company_key = key and s.line_id = ln and not s.stopped for update;
+    if found and l.id = any (kept) then raise exception 'invalid_listing' using errcode = 'P0001'; end if;
+    if found and (l.trade_id <> tr or l.currency <> cur) then
+      update public.supply_listings set stopped = true where id = l.id;
+      perform private.supply_supplier_stops(l.id, 'stopped', false);
+      l := null;
+    end if;
+    if l.id is null then
+      insert into public.supply_listings (owner_id, company_key, company_name, trade_id, city, region, line_id, capacity_per_week,
+          lead_days, min_order, terms_days, unit_value, currency, logo_id, backdrop_id)
+        values (uid, key, nm, tr, town, '', ln, cap, private.supply_line_lead(ln), 1, 14, uv, cur, logo, back)
+        returning * into l;
+    else
+      committed := private.supply_committed(l.id);
+      select count(*) into live from public.supply_contracts k where k.listing_id = l.id and k.ended_at is null;
+      if not (o ? 'unitValue') or o -> 'unitValue' = 'null'::jsonb then uv := l.unit_value; end if;
+      if not private.supply_price_ok(uv, cur) then uv := private.supply_market_price(cur); end if;
+      update public.supply_listings set company_name = nm, city = town, capacity_per_week = greatest(cap, committed, 1), logo_id = logo, backdrop_id = back,
+          unit_value = uv, paused = false,
+          price_changes = price_changes + case when live > 0 and uv <> unit_value then live else 0 end
+        where id = l.id returning * into l;
+    end if;
+    kept := kept || l.id;
+  end loop;
+  for l in select * from public.supply_listings s where s.owner_id = uid and not s.stopped and s.id <> all (kept) for update loop
+    update public.supply_listings set stopped = true where id = l.id;
+    perform private.supply_supplier_stops(l.id, 'stopped', false);
+  end loop;
+  return coalesce((select jsonb_agg(private.supply_listing_json(s, uid) order by s.created_at, s.id)
+                     from public.supply_listings s where s.owner_id = uid and not s.stopped), '[]'::jsonb);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.supplier_company_closed(p_company_key text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare uid uuid := private.require_player(); n int := 0; l uuid;
+begin
+  for l in select id from public.supply_listings where owner_id = uid and company_key = p_company_key and not stopped loop
+    update public.supply_listings set stopped = true where id = l;
+    n := n + private.supply_supplier_stops(l, 'bankrupt', true);
+  end loop;
+  return n;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.end_desk_supply(p_request uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare uid uuid := private.require_player(); r public.desk_requests; n int;
+begin
+  select * into r from public.desk_requests where id = p_request and seller_id = uid and kind = 'supply' for update;
+  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if r.status <> 'accepted' then return jsonb_build_object('ended', 0, 'repeated', true); end if;
+  select coalesce(sum(private.supply_supplier_ends(k.id, 'stopped', false)), 0)::int into n from public.supply_contracts k
+   where k.listing_id = r.listing_id and k.buyer_id = r.buyer_id and k.buyer_company_key = r.buyer_key and k.line_id = r.product and k.ended_at is null;
+  update public.desk_requests set changed_at = clock_timestamp(), seller_seen_at = clock_timestamp() where id = r.id;
+  perform private.pulse('u:' || r.buyer_id::text, 'desk', r.id::text);
+  return jsonb_build_object('ended', n, 'repeated', n = 0);
+end $function$
+;
+
+create function private.pitch_return_held() returns trigger language plpgsql security definer set search_path = '' as $$
+declare r record; esc uuid;
+begin
+  esc := (select a.id from public.money_accounts a where a.owner_kind = 'pitch' and a.owner_id = old.id);
+  for r in select e.backer_id, sum(e.amount) as total from public.pitch_escrow e join public.profiles p on p.id = e.backer_id
+            where e.pitch_id = old.id and e.state = 'held' and e.backer_id <> old.founder_id group by e.backer_id order by e.backer_id loop
+    perform private.money_transfer(esc, private.money_wallet(r.backer_id), r.total, 'pitch_refund', old.id::text || ':' || r.backer_id::text);
+  end loop;
+  update public.pitch_escrow set state = 'refunded' where pitch_id = old.id and state = 'held';
+  return old;
+end $$;
+revoke all on function private.pitch_return_held() from public, anon, authenticated;
+create trigger pitch_return_held before delete on public.pitches for each row when (old.state = 'open') execute function private.pitch_return_held();
+
+CREATE OR REPLACE FUNCTION public.attest_register_key(p_user uuid, p_key_id text, p_public_key text, p_environment text, p_challenge text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare until timestamptz; other uuid;
+begin
+  if p_user is null or p_key_id is null or char_length(p_key_id) not between 20 and 100 or p_public_key is null or p_environment not in ('production', 'development') then
+    raise exception 'invalid_request' using errcode = 'P0001';
+  end if;
+  perform private.attest_take_challenge(p_user, p_challenge, 'register');
+  if exists (select 1 from private.attest_keys where user_id = p_user and key_id = p_key_id) then raise exception 'attest_known' using errcode = 'P0001'; end if;
+  if (select count(*) from private.attest_keys where key_id = p_key_id) >= 2 then raise exception 'attest_device_full' using errcode = 'P0001'; end if;
+  if (select count(*) from private.attest_keys where user_id = p_user) >= 3 then raise exception 'attest_keys_full' using errcode = 'P0001'; end if;
+  insert into private.attest_keys (key_id, user_id, public_key, counter, environment) values (p_key_id, p_user, p_public_key, 0, p_environment);
+  for other in select k.user_id from private.attest_keys k join public.profiles p on p.id = k.user_id and p.deleted_at is null where k.key_id = p_key_id and k.user_id <> p_user loop
+    perform private.link_accounts(other, p_user);
+  end loop;
+  until := private.attest_open_session(p_user, p_key_id);
+  return jsonb_build_object('attestedUntil', extract(epoch from until));
+end $function$
+;
+
+select private.link_accounts(a.user_id, b.user_id) from private.attest_keys a join private.attest_keys b on b.key_id = a.key_id and b.user_id > a.user_id;
+
+create table private.growth_ceiling_days (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  day date not null,
+  primary key (user_id, day)
+);
+revoke all on private.growth_ceiling_days from public, anon, authenticated;
+
+create function private.note_growth_ceiling() returns trigger language plpgsql security definer set search_path = '' as $$
+declare today date := (now() at time zone 'utc')::date;
+begin
+  if old.based and new.claim_cash > old.base_cash
+     and new.week_room <= 0.01 * (private.pm_num('week.profit_base_nok') + private.pm_num('week.profit_share') * new.week_base_nw) then
+    insert into private.growth_ceiling_days (user_id, day) values (new.owner_id, today) on conflict do nothing;
+    delete from private.growth_ceiling_days where user_id = new.owner_id and day < today - 30;
+  end if;
+  return new;
+end $$;
+revoke all on function private.note_growth_ceiling() from public, anon, authenticated;
+create trigger note_growth_ceiling after update on public.player_accounts for each row when (new.sync_seq is distinct from old.sync_seq) execute function private.note_growth_ceiling();
+
+create function public.admin_growth_ceiling() returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := private.require_admin(); today date := (now() at time zone 'utc')::date;
+begin
+  return jsonb_build_object('rows', coalesce((select jsonb_agg(jsonb_build_object('id', q.user_id, 'name', q.name, 'days', q.days) order by q.days desc, q.name, q.user_id)
+      from (select g.user_id, coalesce(private.display_name(g.user_id), 'Deleted player') as name, count(*) as days from private.growth_ceiling_days g
+             where g.day > today - 7 group by g.user_id having count(*) >= 3 order by count(*) desc, g.user_id limit 100) q), '[]'::jsonb));
+end $$;
+revoke execute on function public.admin_growth_ceiling() from public, anon, authenticated;
+grant execute on function public.admin_growth_ceiling() to authenticated;

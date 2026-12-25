@@ -52,6 +52,29 @@ final class LateGameAppReadsTests: XCTestCase {
     }
 
 
+    func testAnOpenMuseumEarnsTicketsAndTellsWhenAPieceWasBought() throws {
+        var e = try game()
+        let country = e.homeCountry.code
+        let city = try XCTUnwrap(e.homeCities(countryCode: country).first)
+        let offer = try XCTUnwrap(e.homeOffers(countryCode: country, cityID: city.id).first { $0.classID == .villa })
+        let key = try e.buyHome(offerID: offer.id).get()
+        XCTAssertTrue(e.setMuseumHome(key))
+        XCTAssertEqual(e.museumTicketsAWeek, 0)
+        var wines: [String] = []
+        for _ in 0..<3 {
+            let wine = try e.buyWine(HomeCatalog.wines[0].id).get()
+            _ = try e.placeHomeThing(wine, home: key, room: .cellar).get()
+            wines.append(wine)
+        }
+        XCTAssertEqual(e.museumTicketsAWeek, Double(3 * LateTuning.bundled.museum.ticket))
+        let cash = e.state.cash
+        e.runMuseumTickets()
+        XCTAssertEqual(e.state.cash, cash + e.museumTicketsAWeek, accuracy: 0.5)
+        XCTAssertEqual(e.museumTicketsLastWeek, e.museumTicketsAWeek)
+        XCTAssertNotNil(e.homeVisit(key)?.things.first?.year)
+        XCTAssertEqual(e.purchaseYear(wines[0]), GameCalendar.year(week: e.state.week))
+    }
+
     func testAStadiumLiftEndsWhenItsEventIsOver() throws {
         var e = try game()
         let open = [CityLandmarkOpen(kind: "stadium", upkeepPaid: true)]

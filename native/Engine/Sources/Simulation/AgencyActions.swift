@@ -27,6 +27,7 @@ public extension GameEngine {
             if let why = Agencies.launch(&s, companyID: companyID, brief: brief, offer: offer) { result = .refused(why) }
         }
         markOwnerAction(companyID)
+        if result == .done { notePayoff(.campaign, companyID: companyID, cost: offer.price, days: max(1, offer.weeks) * 7) }
         return result
     }
 

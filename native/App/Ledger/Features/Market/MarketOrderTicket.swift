@@ -528,6 +528,9 @@ struct MarketOrderTicket: View {
                 }
                 if let open = p.statusOpen { MBStatusPill(text: open ? "Open" : "Closed", state: open ? .live : .closed) }
             }
+            if case .live(let id) = kind, let l = live?.board.first(where: { (x: LiveListing) -> Bool in x.id == id }), !l.mine {
+                AuthorSafetyButton(author: .player(l.ownerID, l.ownerName, about: l.name))
+            }
             if case .live = kind, let c = priceCurrency(p) {
                 OrderBookLadder(book: book, loading: bookLoading, currency: c) { (v: Double) in
                     model.limitText = NumberStyle.home.number(v, decimals: 2)

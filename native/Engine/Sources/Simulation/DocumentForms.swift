@@ -16,6 +16,10 @@ public struct DocumentForm: Equatable, Sendable {
     public var renewsWeek: Int? = nil
     public var renewalDue: Bool = false
     public var renewalFee: Double = 0
+    public var validUntilWeek: Int? = nil
+    public var weeksValid: Int? = nil
+    public var renewalSoon: Bool { !renewalDue && renewalFee > 0 && (weeksValid ?? .max) <= DocumentForm.noticeWeeks }
+    public static let noticeWeeks = 8
 }
 
 public struct LicenceLine: Equatable, Identifiable, Sendable {
@@ -37,6 +41,9 @@ public extension GameEngine {
             form.renewsWeek = bought + 52 * (max(0, state.week - bought) / 52 + 1)
             form.renewalDue = d["due"].double > 0
             form.renewalFee = Documents.renewalCost(documentID, company: co, w)
+            let until: Int = form.renewalDue ? state.week + max(0, 5 - Int(saturating: d["due"].double)) : form.renewsWeek ?? state.week
+            form.validUntilWeek = until
+            form.weeksValid = max(0, until - state.week)
         }
         return form
     }

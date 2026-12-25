@@ -102,12 +102,14 @@ struct ProfileLinks: View {
 
     @ViewBuilder private var friendsRow: some View {
         if online.isSignedIn {
+            let unread: Int = ChatUnreadCounts.shared.total
             NavigationLink { FriendsScreen() } label: {
-                MBRow(title: friendsTitle, subtitle: friends?.isEmpty == true ? "Add your first friend" : "Requests, search and gifts", chevron: true,
+                MBRow(title: friendsTitle, subtitle: unread > 0 ? unread.countText("unread message") : friends?.isEmpty == true ? "Add your first friend" : "Requests, search and gifts", chevron: true,
                       leading: { MBIconView(.team, size: 20, color: MB.brass) }, trailing: { strip })
             }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("profile-add-friend")
+            .task(id: online.accountID) { if let me = online.accountID { ChatUnreadCounts.shared.start(accountID: me) } }
         } else {
             MBRow(title: "Friends", subtitle: "Shown once you are online", leading: { MBIconView(.team, size: 20, color: MB.brass) }, trailing: { EmptyView() })
         }

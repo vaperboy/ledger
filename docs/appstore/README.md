@@ -10,6 +10,8 @@ Checked against the App Review Guidelines on developer.apple.com (page last upda
 | [purchases.md](purchases.md) | The 12 in-app purchases |
 | [screenshots.md](screenshots.md) | Screenshot plan |
 | [risks.md](risks.md) | Open risks and what the owner has to decide or do |
+| [privacy-answers.md](privacy-answers.md) | App Privacy answers that match the code |
+| [checklist.md](checklist.md) | What to switch in App Store Connect and AdMob |
 
 ## Where the guidelines are met in the code
 
@@ -26,5 +28,5 @@ Checked against the App Review Guidelines on developer.apple.com (page last upda
 | 4.8 | Sign in with Apple |
 | 5.1.1(v) deletion | Settings > Privacy and data > Delete account; revokes the Apple token; removes chat text, guest book notes, election and application texts (`0397_deleted_words.sql`) |
 | 5.1.1(v) guests | Play without an account; plans can be bought and restored without one |
-| 5.1.2(i) | Apple's tracking prompt before any ad loads; the game is the same if refused |
+| 5.1.2(i) | No tracking: non-personalised ads only, no tracking prompt, the advertising identifier is never read |
 | 5.3.2 | Terms say Apple does not sponsor rankings or season rewards |

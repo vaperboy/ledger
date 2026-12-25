@@ -9,11 +9,17 @@ public struct CityAddition: Equatable, Sendable, Identifiable, Codable {
     public var id: Int
     public var placeID: String
     public var kind: String
+    public var opensAt: Double?
 
-    public init(id: Int, placeID: String, kind: String) {
+    public init(id: Int, placeID: String, kind: String, opensAt: Double? = nil) {
         self.id = id
         self.placeID = placeID
         self.kind = kind
+        self.opensAt = opensAt
+    }
+
+    public func isOpen(at now: Date = TrustedClock.now()) -> Bool {
+        opensAt.map { now.timeIntervalSince1970 >= $0 } ?? true
     }
 }
 
@@ -52,21 +58,36 @@ enum CityAdditions {
     static let park = "park"
     static let tramPassengers = 2000
     static let shopTaxKey = "cityShopTax"
+    static let shopTaxPaidKey = "cityShopTaxPaid"
+    static let townTaxKey = "townTax"
     static let countsKey = "cityJobCounts"
     static let shopTaxMostPermille = 80
     static let smallShopM2 = 200
     static let parkLift = 1.03
 }
 
+public struct TownShopTaxRead: Equatable, Sendable {
+    public struct Row: Equatable, Sendable, Identifiable {
+        public var companyID: Int
+        public var shop: String
+        public var town: String
+        public var permille: Int
+        public var id: Int { companyID }
+    }
+
+    public var thisYear: Double
+    public var rows: [Row]
+}
+
 extension GameState {
     func cityAdditionList(_ town: String) -> [CityAddition] {
         guard case .object(let towns)? = rest[CityAdditions.key], let listed = towns[town]?.array else { return [] }
-        return listed.map { CityAddition(id: $0["id"].int, placeID: $0["place"].string, kind: $0["kind"].string) }
+        return listed.map { CityAddition(id: $0["id"].int, placeID: $0["place"].string, kind: $0["kind"].string, opensAt: $0["from"].isNull ? nil : $0["from"].double) }
     }
 
     func cityStops(_ town: String, map: CityNeighbourhood) -> [CityTransportStop] {
         cityAdditionList(town).compactMap { added in
-            guard added.kind == CityAdditions.tram, let spot = map.plan.spots[added.placeID] else { return nil }
+            guard added.kind == CityAdditions.tram, added.isOpen(), let spot = map.plan.spots[added.placeID] else { return nil }
             let half = spot.side * CityPlan.cell / 2
             return CityTransportStop(x: (spot.x + half) / CityPlan.cell, y: (spot.y + half) / CityPlan.cell, passengers: CityAdditions.tramPassengers)
         }
@@ -104,11 +125,37 @@ extension GameState {
         let profit = PeriodTotals.profit(companies[i].activity.total) - PeriodTotals.profit(before)
         let amount = (profit * Double(cityShopPermille(town)) / 1000).rounded()
         guard amount > 0 else { return }
-        Payments.companyPays(&self, companyID: companies[i].id, amount: amount, category: "oth", label: "City small shop tax")
+        TaxBills.accrue(&self, amount)
+        let year = GameCalendar.year(week: week)
+        rest[CityAdditions.townTaxKey] = .object(["y": .number(Double(year)), "a": .number(townShopTaxThisYear + amount)])
+        var paid: [String: JSONValue] = [:]
+        if case .object(let held)? = rest[CityAdditions.shopTaxPaidKey] { paid = held }
+        paid[String(companies[i].id)] = .object(["town": .string(town), "amount": .number(amount)])
+        rest[CityAdditions.shopTaxPaidKey] = .object(paid)
+    }
+
+    var townShopTaxThisYear: Double {
+        let held = rest[CityAdditions.townTaxKey] ?? .null
+        return held["y"].int == GameCalendar.year(week: week) ? held["a"].double : 0
     }
 }
 
+public struct CityShopTaxPayment: Equatable, Sendable {
+    public var companyID: Int
+    public var town: String
+    public var amount: Int
+}
+
 public extension GameEngine {
+    func cityShopTaxPayments() -> [CityShopTaxPayment] {
+        guard case .object(let held)? = state.rest[CityAdditions.shopTaxPaidKey] else { return [] }
+        return held.compactMap { (key: String, value: JSONValue) -> CityShopTaxPayment? in
+            guard let id = Int(key), state.company(id)?.status.isLive == true, !value["town"].string.isEmpty else { return nil }
+            return CityShopTaxPayment(companyID: id, town: value["town"].string, amount: Int(value["amount"].double))
+        }
+        .sorted { $0.companyID < $1.companyID }
+    }
+
     mutating func rememberCityShopTax(_ town: String, permille: Int) {
         var towns: [String: JSONValue] = [:]
         if case .object(let held)? = state.rest[CityAdditions.shopTaxKey] { towns = held }
@@ -121,6 +168,19 @@ public extension GameEngine {
 
     func cityShopPermille(_ town: String) -> Int { state.cityShopPermille(town) }
 
+    var townShopTax: TownShopTaxRead {
+        var rows: [TownShopTaxRead.Row] = []
+        for co in state.companies where co.status.isLive {
+            guard let town = state.smallShopTown(co, data: data) else { continue }
+            let permille = state.cityShopPermille(town)
+            guard permille > 0 else { continue }
+            let parts = town.split(separator: ".").map(String.init)
+            let name = data.countries[parts[0]]?.city(parts[1])?.name ?? town
+            rows.append(TownShopTaxRead.Row(companyID: co.id, shop: co.name, town: name, permille: permille))
+        }
+        return TownShopTaxRead(thisYear: state.townShopTaxThisYear, rows: rows)
+    }
+
     func cityAdditions(_ town: String) -> [CityAddition] { state.cityAdditionList(town) }
 
     mutating func rememberCityAdditions(_ town: String, additions: [CityAddition]) {
@@ -128,7 +188,11 @@ public extension GameEngine {
         update { s, _, _ in
             var towns: [String: JSONValue] = [:]
             if case .object(let held)? = s.rest[CityAdditions.key] { towns = held }
-            towns[town] = .array(additions.map { JSONValue.object(["id": .number(Double($0.id)), "place": .string($0.placeID), "kind": .string($0.kind)]) })
+            towns[town] = .array(additions.map { added -> JSONValue in
+                var row: [String: JSONValue] = ["id": .number(Double(added.id)), "place": .string(added.placeID), "kind": .string(added.kind)]
+                if let opens = added.opensAt { row["from"] = .number(opens) }
+                return .object(row)
+            })
             s.rest[CityAdditions.key] = .object(towns)
         }
     }

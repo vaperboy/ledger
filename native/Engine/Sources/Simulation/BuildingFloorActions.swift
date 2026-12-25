@@ -6,7 +6,7 @@ import Finance
 import Property
 
 public enum FloorRefusal: Error, Equatable, Sendable {
-    case notYours, noFloor, floorTaken, wrongUse, rentOutOfRange, notEnoughCash, companyNotFound, companyElsewhere, notNextDoor, tooTall, worksUnderWay, joined
+    case notYours, noFloor, floorTaken, wrongUse, rentOutOfRange, notEnoughCash, companyNotFound, companyElsewhere, notNextDoor, tooTall, worksUnderWay, joined, closedForWorks
 
     public var message: String {
         switch self {
@@ -22,6 +22,7 @@ public enum FloorRefusal: Error, Equatable, Sendable {
         case .tooTall: return "The city does not allow a building that tall here."
         case .worksUnderWay: return "Building work is already under way."
         case .joined: return "Separate the two places first."
+        case .closedForWorks: return "The floor is closed while the work is done."
         }
     }
 }
@@ -44,6 +45,8 @@ public struct FloorUnitRead: Equatable, Sendable, Identifiable {
     public var companyName: String?
     public var emptyWeeks: Int?
     public var noticeWeeks: Int?
+    public var upkeep = 0
+    public var movingWeeks: Int? = nil
 
     public var id: String { "\(level).\(part)" }
 }
@@ -80,6 +83,7 @@ public struct BuildingFloorsRead: Equatable, Sendable {
     public var rebuild: [RebuildOption]
     public var neighbours: [JoinOption]
     public var divideFee: Int
+    public var closedWeeks = 0
 
     public var monthlyIncome: Double { units.reduce(0) { $0 + $1.monthlyIncome } }
 }
@@ -110,6 +114,10 @@ struct FloorSite {
 
     func fair(level: Int, part: Int) -> Int {
         FloorRules.fairRent(baseRent: baseRent, m2: squareMetres(level: level, part: part) ?? 0, totalM2: totalM2, level: level, floors: top, divided: plan.divided.contains(level))
+    }
+
+    func closedWeeks(level: Int, week: Int) -> Int {
+        level == 0 ? max(0, (plan.closedUntil ?? week) - week) : 0
     }
 
     func stored(level: Int, part: Int) -> StoredFloor {
@@ -191,10 +199,12 @@ public extension GameEngine {
                     name = state.company(id)?.name
                 case nil: break
                 }
+                let moving: Int? = stored.movedWeek.map { $0 - state.week }.flatMap { $0 > 0 ? $0 : nil }
                 units.append(FloorUnitRead(level: level, part: part, squareMetres: m2, use: stored.use, allowedUses: FloorUse.allowed(level: level), holder: stored.holder,
                                            fairRent: fair, rentRange: FloorRules.rentRange(fair: fair), monthlyIncome: income, companyName: name,
                                            emptyWeeks: stored.holder == nil ? stored.emptyWeek.map { max(0, state.week - $0) } : nil,
-                                           noticeWeeks: stored.noticeWeek.map { max(0, $0 - state.week) }))
+                                           noticeWeeks: stored.noticeWeek.map { max(0, $0 - state.week) },
+                                           upkeep: stored.holder == nil ? FloorRules.emptyUpkeep(fair: fair) : 0, movingWeeks: moving))
             }
         }
         let fee: (CityPlace) -> Int = { (o: CityPlace) -> Int in (site.place.basePrice + o.basePrice) * FloorRules.joinPercent / 100 }
@@ -210,7 +220,8 @@ public extension GameEngine {
         return BuildingFloorsRead(placeID: placeID, ref: site.record.ref, address: site.place.address, country: site.profile.countryCode, floors: site.floors, floorM2: site.totalM2,
                                   units: units, divided: site.plan.divided, joined: site.other.map { JoinOption(placeID: $0.id, address: $0.address, fee: 0) },
                                   works: site.plan.works, weeksLeft: max(0, (site.plan.works?.readyWeek ?? state.week) - state.week), rebuild: site.rebuildOptions,
-                                  neighbours: neighbours.sorted { $0.placeID < $1.placeID }, divideFee: site.place.basePrice * FloorRules.dividePercent / 100)
+                                  neighbours: neighbours.sorted { $0.placeID < $1.placeID }, divideFee: site.place.basePrice * FloorRules.dividePercent / 100,
+                                  closedWeeks: site.closedWeeks(level: 0, week: state.week))
     }
 
     @discardableResult
@@ -225,6 +236,7 @@ public extension GameEngine {
 
     @discardableResult
     mutating func letFloorToTown(placeID: String, level: Int, part: Int = 0, rent: Double) -> Result<Void, FloorRefusal> {
+        if state.floorSite(placeID, data: data).map({ $0.closedWeeks(level: level, week: state.week) > 0 }) == true { return .failure(.closedForWorks) }
         stopWholeTownRent(placeID: placeID)
         return editFloor(placeID: placeID, level: level, part: part) { (site: FloorSite, unit: inout StoredFloor) -> FloorRefusal? in
             if let holder = unit.holder, case .town = holder {} else if unit.holder != nil { return .floorTaken }
@@ -279,6 +291,7 @@ public extension GameEngine {
         if let used = site.record.usedBy, used != companyID { return .failure(.companyElsewhere) }
         guard site.squareMetres(level: level, part: part) != nil else { return .failure(.noFloor) }
         guard site.stored(level: level, part: part).holder == nil else { return .failure(.floorTaken) }
+        guard site.closedWeeks(level: level, week: state.week) == 0 else { return .failure(.closedForWorks) }
         stopWholeTownRent(placeID: placeID)
         if site.record.usedBy == nil {
             let old = state.premises(ofBusiness: companyID)
@@ -300,9 +313,11 @@ public extension GameEngine {
             }
         }
         let rent = Double(site.fair(level: level, part: part) * FloorRules.companyPercent / 100)
+        let moved: Int = state.week + FloorRules.moveWeeks
         return editFloor(placeID: placeID, level: level, part: part) { (_: FloorSite, unit: inout StoredFloor) -> FloorRefusal? in
             unit.holder = .company(id: companyID, rent: rent)
             unit.emptyWeek = nil
+            unit.movedWeek = moved
             return nil
         }
     }
@@ -321,6 +336,7 @@ public extension GameEngine {
             var plan = site.plan
             plan.units.removeAll { $0.level == level }
             plan.divided = divided ? (plan.divided + [level]).sorted() : plan.divided.filter { $0 != level }
+            if level == 0 { plan.closedUntil = s.week + FloorRules.dividingWeeks }
             s.setFloorPlan(placeID, plan)
         }
         return .success(())
@@ -358,13 +374,19 @@ public extension GameEngine {
         return .success(())
     }
 
+    func rebuildRefusal(placeID: String, floors: Int) -> FloorRefusal? {
+        guard let site = state.floorSite(placeID, data: data) else { return .notYours }
+        guard site.plan.joined == nil else { return .joined }
+        guard site.plan.works == nil else { return .worksUnderWay }
+        guard site.rebuildOptions.contains(where: { $0.floors == floors }) else { return .tooTall }
+        guard !site.plan.units.contains(where: { if case .player = $0.holder { return true } else { return false } }) else { return .floorTaken }
+        return nil
+    }
+
     @discardableResult
     mutating func rebuildBigger(placeID: String, floors: Int, charged: Bool = true) -> Result<RebuildStep, FloorRefusal> {
-        guard let site = state.floorSite(placeID, data: data) else { return .failure(.notYours) }
-        guard site.plan.joined == nil else { return .failure(.joined) }
-        guard site.plan.works == nil else { return .failure(.worksUnderWay) }
-        guard let option = site.rebuildOptions.first(where: { $0.floors == floors }) else { return .failure(.tooTall) }
-        guard !site.plan.units.contains(where: { if case .player = $0.holder { return true } else { return false } }) else { return .failure(.floorTaken) }
+        if let why = rebuildRefusal(placeID: placeID, floors: floors) { return .failure(why) }
+        guard let site = state.floorSite(placeID, data: data), let option = site.rebuildOptions.first(where: { $0.floors == floors }) else { return .failure(.notYours) }
         let tenants = site.plan.units.filter { if case .town = $0.holder { return true } else { return false } }
         if !tenants.isEmpty {
             for unit in tenants { giveFloorNotice(placeID: placeID, level: unit.level, part: unit.part) }
@@ -381,6 +403,23 @@ public extension GameEngine {
             s.setFloorPlan(placeID, plan)
         }
         return .success(.started(weeks: option.weeks))
+    }
+
+    mutating func followSharedRebuild(placeID: String, floors: Int, readyWeek: Int, cost: Int) -> Bool {
+        guard let site = state.floorSite(placeID, data: data) else { return false }
+        if site.floors >= floors { return true }
+        if site.plan.works == nil {
+            stopWholeTownRent(placeID: placeID)
+            update { s, _, _ in
+                if let ref = s.cityRecord(placeID: placeID)?.ref { s.addBuildingSpend(ref, Double(cost)) }
+                var plan = s.floorPlans[placeID] ?? FloorPlan()
+                plan.works = FloorWorks(floors: floors, readyWeek: readyWeek, cost: Double(cost))
+                s.setFloorPlan(placeID, plan)
+            }
+        }
+        guard state.floorSite(placeID, data: data)?.plan.works?.floors == floors, state.week >= readyWeek else { return false }
+        finishRebuild(placeID: placeID, floors: floors)
+        return true
     }
 
     mutating func finishRebuild(placeID: String, floors: Int) {
@@ -421,6 +460,7 @@ enum BuildingFloorWeek {
             }
             guard let site = s.floorSite(placeID, data: data) else { continue }
             var plan = site.plan
+            if let until = plan.closedUntil, s.week >= until { plan.closedUntil = nil }
             for i in plan.units.indices {
                 if let due = plan.units[i].noticeWeek, s.week >= due {
                     plan.units[i].holder = nil
@@ -441,14 +481,30 @@ enum BuildingFloorWeek {
         }
     }
 
-    static func monthly(_ s: inout GameState) {
-        for (_, plan) in s.floorPlans.sorted(by: { $0.key < $1.key }) {
+    static func upkeep(_ s: GameState, placeID: String, data: GameData) -> Int {
+        guard let site = s.floorSite(placeID, data: data), site.plan.held, site.plan.works == nil else { return 0 }
+        var total = 0
+        for level in 0 ..< site.top {
+            for part in 0 ..< (site.plan.divided.contains(level) ? 2 : 1) where site.squareMetres(level: level, part: part) != nil && site.stored(level: level, part: part).holder == nil {
+                total += FloorRules.emptyUpkeep(fair: site.fair(level: level, part: part))
+            }
+        }
+        return total
+    }
+
+    static func monthly(_ s: inout GameState, data: GameData? = nil) {
+        for (placeID, plan) in s.floorPlans.sorted(by: { $0.key < $1.key }) {
+            if let data {
+                let due = upkeep(s, placeID: placeID, data: data)
+                if due > 0 { Payments.playerPays(&s, Double(due), label: "Upkeep of empty floors") }
+            }
             for unit in plan.units {
                 switch unit.holder {
                 case .town(let rent):
                     let amount = rent * unit.occupancy
                     if amount > 0 { Payments.playerReceives(&s, amount, label: "Floor rent from tenants") }
                 case .company(let id, let rent):
+                    guard (unit.movedWeek ?? 0) <= s.week else { break }
                     Payments.companyPays(&s, companyID: id, amount: rent, category: "rent", label: "Rent to you")
                     Payments.playerReceives(&s, rent, label: "Floor rent from your business", companyID: id)
                 case .player, nil: break
@@ -459,8 +515,9 @@ enum BuildingFloorWeek {
 
     static func finish(_ s: inout GameState, placeID: String, floors: Int, data: GameData) {
         guard let site = s.floorSite(placeID, data: data) else { return }
+        guard floors >= site.floors else { return }
         var plan = site.plan
-        plan.works = nil
+        if let works = plan.works, works.floors <= floors { plan.works = nil }
         plan.floors = floors
         s.setFloorPlan(placeID, plan)
         if var building = s.building(site.record.ref) {

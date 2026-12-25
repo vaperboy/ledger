@@ -10,9 +10,11 @@ public extension GameEngine {
     @discardableResult
     mutating func addRetailItem(companyID: Int, defID: String) -> SettingResult {
         let data = self.data
-        return applySetting(refuse: { s in RetailItems.addRefusal(s, companyID: companyID, defID: defID, data: data) }, probe: { $0.companySnapshot(companyID) }) { s, d, _ in
+        let result = applySetting(refuse: { s in RetailItems.addRefusal(s, companyID: companyID, defID: defID, data: data) }, probe: { $0.companySnapshot(companyID) }) { s, d, _ in
             _ = RetailItems.add(&s, companyID: companyID, defID: defID, data: d)
         }
+        if result.didChange { notePayoff(.item, companyID: companyID) }
+        return result
     }
 
     func carRepairQuote(garageID: Int, kind: String, scale: Double = 1) -> RepairQuote? {

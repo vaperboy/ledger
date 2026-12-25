@@ -18,6 +18,8 @@ struct WardrobeView: View {
     @State private var part: WardrobePart = .you
     @State private var pending: PendingAction?
     @State private var tryOn: TryOnRequest?
+    @State private var shortOfGold = false
+    @State private var shortNeed = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -37,7 +39,10 @@ struct WardrobeView: View {
                 .padding(.bottom, MB.Space.s)
         }, trailing: { MBGoldPill(id: "wardrobe") })
         .mbConfirm($pending)
-        .cosmeticTryOn($tryOn, onShort: { (_: Int) in StoreFocus.shared.target = "store-gold"; store.openStore() })
+        .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
+        .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) {
+            ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } })
+        }
         .onAppear {
             if let focus = WardrobeFocus.shared.part { part = focus }
             WardrobeFocus.shared.part = nil

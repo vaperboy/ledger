@@ -103,11 +103,13 @@
    ],
    "migrations": [
     "0066_auction_holds.sql",
-    "0407_auction_bid_holds.sql"
+    "0407_auction_bid_holds.sql",
+    "0510_auction_highest_bid.sql"
    ],
    "sqltests": [
     "auctions_open.sql",
-    "cheat_follow_auction_hold.sql"
+    "cheat_follow_auction_hold.sql",
+    "auction_highest_bid.sql"
    ],
    "tours": [
     "FilmTests+Auctions.swift"
@@ -169,6 +171,7 @@
     "0204_city_replaces_land_claims.sql",
     "0207_city_zones_rules.sql",
     "0208_city_live.sql",
+    "0516_city_raw_goods_land.sql",
     "0300_together_base.sql",
     "0301_together_centres.sql",
     "0302_together_joint_building.sql",
@@ -185,6 +188,8 @@
     "0315_late_game_calls.sql",
     "0316_museum_visits.sql",
     "0460_museum_loans.sql",
+    "0495_museum_likes.sql",
+    "0497_company_first_seen.sql",
     "0360_late_game_pushes.sql",
     "0320_city_services.sql",
     "0361_late_game_app_reads.sql",
@@ -192,6 +197,8 @@
     "0321_city_service_deals.sql",
     "0461_agents_let_homes_and_sender_rating.sql",
     "0462_company_card.sql",
+    "049*_*.sql",
+    "0512_city_shop_tax_figures.sql",
     "0350_together_app_reads.sql",
     "0351_together_bargain_age.sql",
     "0352_together_social_pushes.sql",
@@ -199,12 +206,17 @@
     "0408_city_money_is_game_money.sql",
     "045*_city_service*.sql",
     "0431_goods_deal_fee_game_money.sql",
-    "0432_city_link_holding.sql"
+    "0432_city_link_holding.sql",
+    "0542_landmark_paid_until.sql",
+    "0560_city_service_posting.sql",
+    "0551_city_job_supply.sql"
    ],
    "sqltests": [
     "city_*.sql",
+    "funding_friend_towns.sql",
     "late_game.sql",
     "museum_loans.sql",
+    "social_extras.sql",
     "shared_land.sql",
     "together.sql",
     "late_game_pushes.sql",
@@ -215,7 +227,8 @@
     "funding_pages.sql",
     "together_phone_reads.sql",
     "cheat_city_*.sql",
-    "goods_deal_fee_abroad.sql"
+    "goods_deal_fee_abroad.sql",
+    "rebuild_game_weeks.sql"
    ],
    "engine": [
     "LateGame"
@@ -250,12 +263,15 @@
     "0113_computer_player_week.sql",
     "0114_computer_players_job.sql",
     "0115_retire_server_bots.sql",
-    "0141_admin_computer_players.sql"
+    "0141_admin_computer_players.sql",
+    "047*_townsfolk*.sql",
+    "0480_townsfolk_bidding_and_hours.sql"
    ],
    "sqltests": [
     "bots_retired.sql",
     "computer_players.sql",
-    "admin_computer_players.sql"
+    "admin_computer_players.sql",
+    "townsfolk*.sql"
    ]
   },
   "Contracts and tenders (discussions)": {
@@ -303,12 +319,14 @@
     "0061_player_directory.sql",
     "0181_friends_play.sql",
     "0413_social_abuse.sql",
-    "0414_social_text.sql"
+    "0414_social_text.sql",
+    "0451_clubs_for_company_grant.sql"
    ],
    "sqltests": [
     "chat_presence.sql",
     "friends_play.sql",
-    "cheat_social_*.sql"
+    "cheat_social_*.sql",
+    "clubs_for_company.sql"
    ],
    "tours": [
     "FilmTests+Online.swift"
@@ -533,7 +551,8 @@
     "0126_retire_startups.sql"
    ],
    "sqltests": [
-    "pitch_escrow.sql"
+    "pitch_escrow.sql",
+    "cheat_follow_pitch_founder_deleted.sql"
    ],
    "tours": [
     "FeatureToursVentures.swift"
@@ -581,9 +600,11 @@
     "0330_fair_time.sql",
     "0333_fair_friends.sql",
     "0334_fair_pass.sql",
-    "0442_friend_weeks_from_the_engine.sql"
+    "0442_friend_weeks_from_the_engine.sql",
+    "0511_rankings_waiting_moves_and_race_stake.sql"
    ],
    "sqltests": [
+    "rankings_waiting_and_stake.sql",
     "net_worth_company_records.sql",
     "board_history.sql",
     "profile_extras.sql",
@@ -592,7 +613,8 @@
     "fair_money.sql",
     "fair_pass.sql",
     "fair_time.sql",
-    "friend_weeks_engine.sql"
+    "friend_weeks_engine.sql",
+    "cheat_follow_growth_ceiling.sql"
    ]
   },
   "Run a business (sales, prices, products, customers, marketing)": {
@@ -665,7 +687,8 @@
    ],
    "sqltests": [
     "cheat_money_guest_gold.sql",
-    "cheat_platform_guest_gate.sql"
+    "cheat_platform_guest_gate.sql",
+    "cheat_follow_shared_device_key.sql"
    ]
   },
   "Stock exchange, funds, prices": {
@@ -722,7 +745,9 @@
     "0198_farm_factory_goods.sql",
     "0280_world_economy.sql",
     "0281_trade_between_countries.sql",
-    "0282_trade_export_indexes.sql"
+    "0282_trade_export_indexes.sql",
+    "0505_import_quotes.sql",
+    "0506_world_event_length.sql"
    ],
    "sqltests": [
     "goods_market.sql",
@@ -732,9 +757,12 @@
     "farm_factory_goods.sql",
     "trade_between_countries.sql",
     "world_economy.sql",
+    "import_quotes.sql",
+    "world_event_length.sql",
     "cheat_money_broke_buyer_supply.sql",
     "cheat_follow_supply_price.sql",
-    "cheat_follow_unbacked_supply.sql"
+    "cheat_follow_unbacked_supply.sql",
+    "cheat_follow_stop_listing_fee.sql"
    ]
   },
   "Trophies, collections, artifacts": {
@@ -797,6 +825,34 @@
    "sqltests": [
     "company_hidden_debt.sql",
     "company_sale_stock.sql"
+   ]
+  },
+  "Your own building floor by floor: each floor shop, office or flats; your business moves in and pays the building, players rent it through AirStay (deposit, three missed payments), town tenants, or empty; divide the street floor or join next door; rebuild bigger (8 weeks notice, 20 weeks plus 5 a floor); style of the country, architect styles from the company look": {
+   "migrations": [
+    "0485_place_looks.sql"
+   ],
+   "sqltests": [
+    "place_looks.sql"
+   ]
+  },
+  "Trade between countries": {
+   "migrations": [
+    "0500_export_arrival.sql",
+    "0501_import_freight_and_duty.sql"
+   ],
+   "sqltests": [
+    "import_freight_and_duty.sql"
+   ]
+  },
+  "Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup)": {
+   "migrations": [
+    "0502_warehouse_floor_area.sql",
+    "0543_supply_real_days.sql"
+   ]
+  },
+  "Chains (more locations)": {
+   "migrations": [
+    "0550_second_location_feature_level.sql"
    ]
   }
  },

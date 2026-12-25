@@ -6,6 +6,12 @@ struct HomeDateSight: Equatable {
     var text: String
     var seen: Bool
 
+    static func words(_ e: GameEngine) -> String { "\(e.homeCountry.flag) \(e.date)" }
+
+    static func now(engine: GameEngine?, header: String, covered: Bool) -> HomeDateSight {
+        HomeDateSight(text: engine.map { (e: GameEngine) -> String in words(e) } ?? header, seen: !covered)
+    }
+
     func rolls(over shown: String) -> String? {
         guard !text.isEmpty, text != shown, seen || shown.isEmpty else { return nil }
         return text
@@ -21,9 +27,13 @@ struct HomeTopBar: View {
     @State private var feedback: FeedbackModel?
     @State private var rolledDate = ""
 
-    private var date: String { rolledDate.isEmpty ? header.dateText : rolledDate }
+    private var date: String { rolledDate.isEmpty ? dateSight.text : rolledDate }
 
-    private var dateSight: HomeDateSight { HomeDateSight(text: header.dateText, seen: store.dayCover == nil && store.dayReport == nil) }
+    private var dateSight: HomeDateSight {
+        let filming: Bool = store.dayCover != nil
+        let reporting: Bool = store.dayReport != nil
+        return HomeDateSight.now(engine: store.engine, header: header.dateText, covered: filming || reporting)
+    }
 
     private static let circle = LookTone.scrimColour.color.opacity(0.55)
 
@@ -50,8 +60,12 @@ struct HomeTopBar: View {
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.xxs)
         .mbFeedbackHost($feedback)
-        .onChange(of: dateSight, initial: true) { _, now in
-            guard let next = now.rolls(over: rolledDate) else { return }
+        .task(id: dateSight) {
+            guard let next = dateSight.rolls(over: rolledDate) else { return }
+            if !rolledDate.isEmpty {
+                await MBMotion.sleep(0.45)
+                guard !Task.isCancelled else { return }
+            }
             withAnimation(MBMotion.roll) { rolledDate = next }
         }
     }
@@ -74,7 +88,7 @@ struct HomeTopBar: View {
         .buttonStyle(MBPressStyle())
         .layoutPriority(1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(header.name), level \(header.level), \(header.dateText)")
+        .accessibilityLabel("\(header.name), level \(header.level), \(dateSight.text)")
         .accessibilityHint("Opens your profile")
         .accessibilityIdentifier("home-profile")
     }
@@ -294,7 +308,7 @@ struct HomeCompanyTile: View, Equatable {
         .coachAnchor(.homeCompany, enabled: first)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel([summary.name, summary.kindLine, summary.statusText, summary.identity.standing.word, summary.weekSpoken, recentLine, summary.customers, summary.reason].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityLabel([summary.name, summary.kindLine, summary.statusText, summary.identity.standing.word, summary.weekSpoken, recentLine, summary.customers, summary.reason, summary.payback].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityHint("Opens the business")
         .accessibilityIdentifier("home-company-\(summary.id)")
     }
@@ -336,6 +350,10 @@ struct HomeCompanyTile: View, Equatable {
             Text(summary.customers.isEmpty ? (summary.isOpen ? "No customers counted yet" : summary.statusText) : summary.customers)
                 .mbText(.caption, color: colours.ink).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.7)
             Text(summary.reason).mbText(.micro, color: colours.soft).lineLimit(type.isAccessibilitySize ? 4 : 2, reservesSpace: true).multilineTextAlignment(.leading)
+            if !summary.payback.isEmpty {
+                Text(summary.payback).mbText(.micro, color: colours.ink).lineLimit(type.isAccessibilitySize ? 4 : 2).multilineTextAlignment(.leading)
+                    .accessibilityIdentifier("home-company-payback-\(summary.id)")
+            }
         }
         .padding(.horizontal, MB.Space.m)
         .padding(.vertical, MB.Space.snug)
@@ -390,6 +408,7 @@ struct HomeCompaniesSection: View, Equatable {
                         if canStart { startTile }
                     }
                     .padding(.horizontal, MB.Space.page)
+                    .transaction(value: rows.map(\.id)) { (t: inout Transaction) in t.animation = nil }
                 }
                 .scrollIndicators(.hidden)
                 .padding(.horizontal, -MB.Space.page)

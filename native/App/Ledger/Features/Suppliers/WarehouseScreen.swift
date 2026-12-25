@@ -24,6 +24,7 @@ struct WarehouseScreen: View {
                         BuildingPicture(art: art, height: 190)
                     }
                     if let read { savings(read, e) }
+                    if let read, read.floorM2 > 0 { floorArea(read) }
                     ForEach(mine) { (s: WarehouseSpaceWire) in space(s, e) }
                     if let board, !board.places.isEmpty {
                         NavigationLink { WarehouseRentOutScreen(countryCode: code) } label: { Text(mine.isEmpty ? "Rent out space" : "Change the rent").frame(maxWidth: .infinity) }
@@ -71,6 +72,18 @@ struct WarehouseScreen: View {
         }
     }
 
+    private func floorArea(_ r: WarehouseCountryRead) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("\(Int(r.floorM2)) m\u{00B2} of floor").mbText(.cardTitle)
+            MBProgressBar(fraction: min(1, (r.rentedOutM2 + r.goodsM2) / max(1, r.floorM2)), tint: MB.brass)
+            Text("\(Int(r.goodsM2)) m\u{00B2} holds your goods, \(Int(r.rentedOutM2)) m\u{00B2} is rented out, \(Int(r.freeM2)) m\u{00B2} is free.")
+                .mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("warehouse-floor")
+    }
+
     private func logo(_ companyID: Int, _ e: GameEngine) -> some View {
         let style: (theme: String, badge: String) = e.companyStyle(companyID: companyID)
         return LogoTile(logoID: e.companyLogoID(companyID: companyID), tradeID: e.state.company(companyID)?.type ?? "", hue: style.theme, mark: style.badge, size: 40)
@@ -81,7 +94,7 @@ struct WarehouseScreen: View {
             HStack {
                 Text(s.address).mbText(.name, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
-                Text("\(s.taken) of \(s.slots) places rented").mbText(.caption, color: MB.inkSoft)
+                Text("\(s.taken) of \(s.slots) places rented" + (s.spaceM2.map { (m: Int) -> String in ", \(m) m\u{00B2} each" } ?? "")).mbText(.caption, color: MB.inkSoft)
             }
             MBProgressBar(fraction: Double(s.taken) / Double(max(1, s.slots)), tint: MB.brass)
             ForEach(Array((s.tenants ?? []).enumerated()), id: \.offset) { (_: Int, name: String) in
@@ -98,6 +111,7 @@ struct WarehouseScreen: View {
 
     private func offer(_ s: WarehouseSpaceWire, _ e: GameEngine) -> some View {
         MBRow(title: s.ownerName, subtitle: "\(s.address), \(DeliveryMoney.server(Double(s.price), code: "NOK", e)) a week") {
+            if !s.mine { AuthorSafetyButton(author: ContentAuthor(kind: .warehouse, ref: s.id, name: s.ownerName), compact: true) }
             if s.rented {
                 Button("Leave") { run { try await $0.warehouseSpaceLeave(s.id) } }
                     .buttonStyle(MBSecondaryButtonStyle(size: .compact))

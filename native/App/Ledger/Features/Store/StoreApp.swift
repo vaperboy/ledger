@@ -64,7 +64,7 @@ struct StoreApp: View {
             .onChange(of: tabActive, initial: true) { _, now in if now { Analytics.shared.track(.storeView, ["screen": .text("store")]) } }
             .task(id: summaryKey) { refresh() }
             .mbConfirm($pending)
-            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .card) {
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .page) {
                 ShortOfGoldCard(needed: shortNeed, onPacks: {
                     shortOfGold = false
                     StorePurchase.afterPopup { focus.target = "store-gold" }

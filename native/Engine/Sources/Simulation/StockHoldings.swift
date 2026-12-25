@@ -55,8 +55,15 @@ extension GameState {
         return b
     }
 
+    func floorArea(of building: Building, tuning: PropertyTuning) -> (total: Double, rentedOut: Double) {
+        let total = Double(building.capacity(tuning: tuning))
+        let rented = cityPlaceID(of: building.assetRef).map { DeliveryRules.rentedOutM2(self, placeID: $0) } ?? 0
+        return (total, min(total, rented))
+    }
+
     func warehouse(of building: Building, tuning: PropertyTuning) -> Warehouse {
-        let capacity = Double(building.capacity(tuning: tuning)) * Self.storageVolumePerSquareMetre
+        let area = floorArea(of: building, tuning: tuning)
+        let capacity = (area.total - area.rentedOut) * Self.storageVolumePerSquareMetre
         return Warehouse(owner: playerOwner, building: building.assetRef, capacity: capacity, lots: stockLots(in: building.assetRef), nextLotID: nextID + 1, isCold: isCold(building.assetRef))
     }
 

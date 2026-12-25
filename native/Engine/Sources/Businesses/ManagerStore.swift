@@ -91,7 +91,7 @@ enum ManagerStore {
         let room = weeklyCeiling(co) - others
         let now = mkt[ch]["b"].double
         let steps = ManagerModel.marketingSteps(ch, cur)
-        let name = ch == "google" ? "Google" : "Meta"
+        let name = ch == "google" ? "search" : "social"
         let share = Int(saturating: jsRound(marketingShare(co) * 100))
         if now > 0 && now > room {
             guard Double(s.week) >= (mkt[ch]["lock"].isNull ? 0 : mkt[ch]["lock"].double) else { return }

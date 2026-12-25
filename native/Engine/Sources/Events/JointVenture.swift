@@ -31,6 +31,7 @@ public enum JointVenture {
         public var expires: Int
         public var status: String
         public var remoteID: String? = nil
+        public var endsAt: Double? = nil
     }
     public struct Item: Codable, Equatable, Identifiable, Sendable {
         public var id: Int
@@ -415,7 +416,7 @@ public enum JointVenture {
         for i in s.companies.indices where s.companies[i].status.isLive {
             guard var st = state(s.companies[i]) else { continue }
             var changed = false
-            for k in st.invites.indices where st.invites[k].status == "sent" && s.week > st.invites[k].expires { st.invites[k].status = "expired"; changed = true }
+            for k in st.invites.indices where st.invites[k].status == "sent" && st.invites[k].mock && s.week > st.invites[k].expires { st.invites[k].status = "expired"; changed = true }
             for k in st.meetings.indices where !isRemote(st) && !st.meetings[k].closed && st.meetings[k].closesAt == nil && s.week > st.meetings[k].deadline {
                 count(&s, i, &st, k, data: data, context: fc)
                 changed = true

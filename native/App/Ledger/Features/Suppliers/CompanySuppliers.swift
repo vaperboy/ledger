@@ -26,10 +26,11 @@ struct CompanySuppliers: View {
                     NavigationLink { WarehouseScreen() } label: { MBRow(title: "Harbour warehouse", subtitle: "Cheaper imports for all your companies", chevron: true) }
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("suppliers-warehouse")
-                    NavigationLink { SupplyDealsScreen() } label: { MBRow(title: "Supply deals", subtitle: "Weekly supply between players", chevron: true) }
+                    NavigationLink { SupplyDealsScreen() } label: { MBRow(title: "Supply deals", subtitle: "Between players, \(SupplyDealWords.every.lowercased())", chevron: true) }
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("suppliers-deals")
                 }
+                CompanyVansCard(companyID: company.id)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .navigationDestination(item: $opened) { (r: SupplierNeedRoute) in SupplierListScreen(companyID: company.id, need: r).modifier(CompanyColours(companyID: company.id)) }

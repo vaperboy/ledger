@@ -64,6 +64,8 @@ final class PlayerBusinessMarketService {
             return nil
         } catch OnlineError.rejected(let why) {
             return why
+        } catch OnlineError.notAvailable {
+            return OnlineError.notAvailableLine
         } catch {
             return "The server did not accept the listing. Try again in a minute."
         }

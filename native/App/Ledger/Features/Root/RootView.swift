@@ -71,7 +71,6 @@ struct RootView: View {
         }
         .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)
         .onAppear { TestHookRunner.online = online }
-        .task(id: firstScreenShown) { if firstScreenShown { await ads.askTrackingIfNeeded() } }
         .modifier(StartStateSync())
         .modifier(MoneyTroubleLanding())
         .background(MB.ground.ignoresSafeArea())
@@ -99,7 +98,6 @@ struct RootView: View {
 
     private var startShown: Bool { LaunchState.shared.surface(store) != .game }
 
-    private var firstScreenShown: Bool { LaunchState.shared.phase == .done && !store.isLoadingSave && !LaunchState.shared.menuOpen && !FoundingCenter.shared.isActive }
 }
 
 private struct PopupPlace: ViewModifier {

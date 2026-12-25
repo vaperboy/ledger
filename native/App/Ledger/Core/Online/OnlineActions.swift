@@ -122,7 +122,7 @@ final class OnlineActions {
     func claim(takeover: Bool = false) async {
         let mine: String = device()
         guard let claimed = try? await service.claimDevice(mine, takeover: takeover) else { return }
-        leaseHeldElsewhere = claimed.holder != mine
+        leaseHeldElsewhere = claimed.holder == "other"
     }
 
     func bind(accountID id: String, toast sink: (@MainActor (MBEvent) -> Void)?) {

@@ -19,7 +19,10 @@ public extension GameEngine {
     func inventoryCanKeepLuxury(itemID: String) -> Bool { PlayerInventory.canKeepLuxury(state, id: itemID) }
     func vehicleSaleProblem(companyID: Int, vehicleID: Int) -> String? { PlayerInventory.canMoveVehicle(state, companyID: companyID, vehicleID: vehicleID, data: data) }
     func unitSaleProblem(companyID: Int, equipmentID: String, unitID: Int) -> String? { PlayerInventory.canMoveUnit(state, companyID: companyID, equipmentID: equipmentID, unitID: unitID) }
-    func luxurySaleProblem(pieceID: Int) -> String? { PlayerInventory.canMoveLuxury(state, pieceID: pieceID) }
+    func luxurySaleProblem(pieceID: Int) -> String? {
+        if museumShows(HomeKey.luxury(pieceID)) { return "It is on show in your museum. Take it down first." }
+        return PlayerInventory.canMoveLuxury(state, pieceID: pieceID)
+    }
     func serverAmount(_ internalAmount: Double, currency: String) -> Double { PlayerInventory.toServer(internalAmount, currency: currency, state, data) }
     func internalAmount(_ serverAmount: Double, currency: String) -> Double { PlayerInventory.fromServer(serverAmount, currency: currency, state, data) }
 
