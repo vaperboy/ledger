@@ -108,4 +108,20 @@ final class AgencyCampaignTests: XCTestCase {
         let back = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
         XCTAssertEqual(back.company(id).flatMap { Agencies.campaign($0) }, e.agencyCampaign(companyID: id))
     }
+
+
+    func testChangingTheBriefDoesNotDrawNewAgencies() throws {
+        let (e, id) = try cafe()
+        let budget = try XCTUnwrap(e.agencyBudgets(companyID: id).last)
+        var seen: [[String]] = []
+        for goal in Agencies.Goal.allCases {
+            for crowd in Agencies.Crowd.allCases {
+                let offers = e.agencyOffers(companyID: id, brief: Agencies.Brief(goal: goal, crowd: crowd, budget: budget))
+                seen.append(offers.map { "\($0.agency) \($0.quality) \($0.colour)" })
+                XCTAssertTrue(offers.allSatisfy { goal.headlines.contains($0.headline) })
+            }
+        }
+        XCTAssertGreaterThan(seen.count, 1)
+        XCTAssertEqual(Set(seen).count, 1)
+    }
 }

@@ -97,4 +97,42 @@ final class CityFootfallTests: XCTestCase {
         XCTAssertNil(try demand(after, game.company).part("place on the map"))
         XCTAssertEqual(try demand(after, game.company), try demand(game.engine, game.company))
     }
+
+
+    private func stored(_ e: GameEngine, _ id: Int) throws -> Double {
+        try XCTUnwrap(e.state.company(id)).value(CompanyKey.cityFootfall).double
+    }
+
+    private func nearby(_ e: GameEngine, _ id: Int, trade: String) throws -> [CityHolder] {
+        let here = try XCTUnwrap(e.companySite(id)?.placeID)
+        let circle = try XCTUnwrap(e.walkingCircle(placeID: here, trade: "cafe"))
+        return circle.placeIDs.prefix(6).map { CityHolder(placeID: $0, name: "Other", mine: false, tenure: .lease, trade: trade) }
+    }
+
+    func testAnotherPlayersCafeNextDoorLowersCustomersAndAFittingNeighbourRaisesThem() throws {
+        let game = try cafe()
+        let alone = refreshed(game.engine)
+        let key = try XCTUnwrap(alone.state.company(game.company)).countryCode + "." + game.city
+        var crowded = alone
+        crowded.rememberCityNeighbours(key, holders: try nearby(alone, game.company, trade: "cafe"))
+        XCTAssertLessThan(try stored(crowded, game.company), try stored(alone, game.company))
+        var fitting = alone
+        fitting.rememberCityNeighbours(key, holders: try nearby(alone, game.company, trade: "bakery"))
+        XCTAssertGreaterThan(try stored(fitting, game.company), try stored(alone, game.company))
+    }
+
+    func testAPlaceInABlockOpenedAfterTheTownWasReadStillGetsItsFootfall() throws {
+        let game = try cafe()
+        var e = refreshed(game.engine)
+        let company = try XCTUnwrap(e.state.company(game.company))
+        let profile = try XCTUnwrap(e.cityProfile(cityID: game.city, countryCode: company.countryCode))
+        let first = CityLayout.initialBlocks(profile, .centre) + 3
+        let far = try XCTUnwrap(CityLayout.places(profile, .centre, blocks: first..<(first + 1)).first { $0.role == .firm || $0.role == .ready })
+        let ref = try XCTUnwrap(e.state.premisesRecord(ofBusiness: game.company)?.ref)
+        e.update { s, _, _ in
+            s.setBuildingDetail(ref, BuildingDetail.centre, .string(far.id))
+            if let i = s.companyIndex(game.company) { s.companies[i].set(CompanyKey.cityFootfall, JSONValue.null) }
+        }
+        XCTAssertGreaterThan(try stored(refreshed(e), game.company), 0)
+    }
 }

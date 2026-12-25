@@ -24,6 +24,8 @@ struct CityKey: Hashable, Sendable {
     private(set) var towns: [CityKey: Town] = [:]
     private(set) var revision = 0
     private var registered = false
+    var onBrowse: ((CityKey, [CityHolder]) -> Void)?
+    var newsAt: Date?
     var service: any CityService = OnlineBackend.shared
 
     func town(_ key: CityKey) -> Town? { towns[key] }
@@ -37,6 +39,7 @@ struct CityKey: Hashable, Sendable {
                 towns[key] = next
                 revision &+= 1
             }
+            onBrowse?(key, browse.cityHolders)
         } catch {
             if towns.removeValue(forKey: key) != nil { revision &+= 1 }
         }
