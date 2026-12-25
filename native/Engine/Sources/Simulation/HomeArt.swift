@@ -113,6 +113,23 @@ public enum HomeArt {
     public static func carKey(_ style: CarStyle, angle: CarAngle) -> String { "car.\(style.rawValue).\(angle.rawValue)" }
     public static func roomKey(_ room: HomeRoomID, furniture: String) -> String { "room.\(room.rawValue).\(furniture)" }
 
+    public static func layerKey(_ room: HomeRoomID, furniture: String, slot: HomeStyleSlot, style: String) -> String {
+        roomKey(room, furniture: furniture) + "." + slot.rawValue + "." + style
+    }
+
+    public static func layerKeys(_ room: HomeRoomID, styles: [String: String]) -> [String] {
+        let furniture = styles[HomeStyleSlot.furniture.rawValue] ?? HomeCatalog.styles(.furniture)[0].id
+        return HomeCatalog.slots(for: room).filter { $0 != .furniture }.compactMap { slot in
+            guard let style = styles[slot.rawValue], style != HomeCatalog.styles(slot)[0].id else { return nil }
+            return layerKey(room, furniture: furniture, slot: slot, style: style)
+        }
+    }
+
+    public static func offered(_ style: HomeStyle, in room: HomeRoomID, has: (String) -> Bool) -> Bool {
+        if style.slot == .furniture || style.id == HomeCatalog.styles(style.slot)[0].id { return true }
+        return HomeCatalog.styles(.furniture).allSatisfy { has(layerKey(room, furniture: $0.id, slot: style.slot, style: style.id)) }
+    }
+
     public static func driveSpaces(countryCode: String, tier: Int) -> Int { data.homes[homeKey(countryCode: countryCode, tier: tier)]?.spots.count ?? 1 }
 
     public static func aspect(_ key: String) -> Double? {

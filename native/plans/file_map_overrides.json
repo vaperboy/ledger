@@ -8,6 +8,8 @@
     "0255_property_sales.sql",
     "0256_place_sales.sql",
     "0257_forced_and_sealed_sales.sql",
+    "0456_home_flip_prices.sql",
+    "0457_home_places.sql",
     "0435_sales_tick_survives.sql"
    ],
    "sqltests": [
@@ -18,6 +20,7 @@
     "homes_sales_race.sql",
     "homes_place_sales.sql",
     "homes_forced_sealed.sql",
+    "homes_flip_prices_and_places.sql",
     "homes_sales_one_fails.sql"
    ]
   },
