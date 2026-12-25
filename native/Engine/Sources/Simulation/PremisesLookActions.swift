@@ -11,6 +11,15 @@ public struct PremisesLookChoice: Equatable, Sendable, Identifiable {
     public var seats: Int
     public var weeksLeft: Int
     public var id: String { item.id }
+
+    public init(item: PremisesLookItem, price: Double, owned: Bool, chosen: Bool, seats: Int, weeksLeft: Int) {
+        self.item = item
+        self.price = price
+        self.owned = owned
+        self.chosen = chosen
+        self.seats = seats
+        self.weeksLeft = weeksLeft
+    }
 }
 
 public struct PremisesLookRead: Equatable, Sendable {
