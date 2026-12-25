@@ -54,7 +54,7 @@ struct MBSlider: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(value.spoken)
+        .accessibilityValue(text?(value) ?? value.spoken)
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: move(to: value + step)
@@ -149,6 +149,7 @@ struct MBStepper: View {
     var unit: String = ""
     var decimals: Int = 0
     var label: String = ""
+    var text: ((Double) -> String)? = nil
 
     @State private var repeating: Task<Void, Never>?
     @State private var held = false
@@ -159,8 +160,14 @@ struct MBStepper: View {
     var body: some View {
         HStack(spacing: MB.Space.s) {
             button(.minus, delta: -step)
-            MBRollingFigure(value: value, currency: nil, role: .rowFigure, kind: .amount, unit: unit, decimals: decimals)
-                .frame(minWidth: 36)
+            Group {
+                if let text {
+                    Text(text(value)).mbText(.rowFigure).lineLimit(1).minimumScaleFactor(0.7).contentTransition(.numericText())
+                } else {
+                    MBRollingFigure(value: value, currency: nil, role: .rowFigure, kind: .amount, unit: unit, decimals: decimals)
+                }
+            }
+            .frame(minWidth: 36)
             button(.plus, delta: step)
         }
         .padding(.horizontal, 3)

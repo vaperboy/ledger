@@ -110,7 +110,7 @@ struct AuctionsApp: View {
     private var cashLine: some View {
         HStack(spacing: MB.Space.s) {
             if let currency {
-                MBCashPill(label: "Cash", amount: Double(session.spendableCash) * currency.rate, currencyCode: currency.country.currencyCode)
+                MBCashPill(label: "Cash", amount: AuctionCash.shown(cash: store.engine?.state.cash ?? 0, locked: Double(session.lockedCash) * currency.rate), currencyCode: currency.country.currencyCode)
             }
             if session.heldCash > 0 {
                 Text("\(session.money(session.heldCash)) held in bids").mbText(.caption, color: MB.inkSoft).lineLimit(2)
@@ -372,9 +372,7 @@ struct LiveAuctionsList: View {
                 .scrollClipDisabled()
             }
             if list.isEmpty {
-                MBEmptyState(drawing: .emptyAuctions, title: "No auctions are running right now. Check back soon.", action: nil)
-                    .frame(maxWidth: .infinity, minHeight: 240)
-                    .accessibilityIdentifier("empty-auctions")
+                empty
             } else {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.page, alignment: .top), count: type.isAccessibilitySize ? 1 : 2),
                           alignment: .leading, spacing: MB.Space.stageSide) {
@@ -390,6 +388,37 @@ struct LiveAuctionsList: View {
         }
         .onChange(of: rungNow) { _, new in pulse(new) }
         .onAppear { rungs = rungNow }
+    }
+
+    @ViewBuilder private var empty: some View {
+        if session.auctions?.couldNotLoad == true {
+            AuctionLoadError()
+        } else if let rarity, !summary.live.isEmpty {
+            MBEmptyState(drawing: .emptyAuctions, title: AuctionWords.noneOf(rarity), actionTitle: "Show all", action: { self.rarity = nil })
+                .frame(maxWidth: .infinity, minHeight: 240)
+                .accessibilityIdentifier("empty-auctions-rarity")
+        } else {
+            MBEmptyState(drawing: .emptyAuctions, title: "No auctions are running right now. Check back soon.", action: nil)
+                .frame(maxWidth: .infinity, minHeight: 240)
+                .accessibilityIdentifier("empty-auctions")
+        }
+    }
+}
+
+enum AuctionWords {
+    static func noneOf(_ rarity: BoxRarity) -> String { "No \(rarity.title.lowercased()) auctions right now." }
+    static let couldNotLoad = "The auctions could not load. Check your connection."
+}
+
+enum AuctionCash {
+    static func shown(cash: Double, locked: Double) -> Double { max(0, cash - locked) }
+}
+
+struct AuctionLoadError: View {
+    var body: some View {
+        MBEmptyState.error(title: AuctionWords.couldNotLoad, retry: { Task { await StoreSession.shared.refreshAuctions() } })
+            .frame(maxWidth: .infinity, minHeight: 240)
+            .accessibilityIdentifier("auctions-offline")
     }
 }
 
@@ -407,7 +436,9 @@ struct MyAuctionsList: View {
             group("Outbid", "The money held for your bid is free again.", summary.outbid)
             group("You are selling", "A piece comes off sale if nobody bids and you cancel; with bids it runs to the end.", summary.selling)
             group("Ended", "", summary.ended)
-            if !summary.hasMine {
+            if session.auctions?.couldNotLoad == true {
+                AuctionLoadError()
+            } else if !summary.hasMine {
                 MBEmptyState.nothingYet(title: "You have no bids or listings yet.", action: nil)
                     .frame(maxWidth: .infinity)
             }
@@ -726,7 +757,8 @@ struct AuctionPopup: View {
 
     private func limitStepper(_ a: Auction, floor: Int) -> some View {
         MBStepper(value: $amount, range: Double(floor)...Double(max(floor, session.spendableCash + (a.leader == GoldVault.meID ? a.currentPrice : 0))),
-                  step: Double(AuctionRules.increment(at: max(1, Int(amount)))), label: "Your highest bid")
+                  step: Double(AuctionRules.increment(at: max(1, Int(amount)))), label: "Your highest bid",
+                  text: { (v: Double) -> String in session.money(Int(v)) })
             .disabled(bidding)
     }
 

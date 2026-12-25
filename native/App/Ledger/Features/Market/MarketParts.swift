@@ -5,7 +5,16 @@ import Simulation
 
 enum MarketCode {
     static func of(_ name: String) -> String {
-        let letters: [Character] = name.uppercased().filter { $0.isLetter || $0.isNumber }.map { $0 }
+        let words: [String] = name.uppercased().split(separator: " ").map { $0.filter { $0.isLetter || $0.isNumber } }.filter { !$0.isEmpty }
+        if words.count > 1, let last = words.last {
+            let initials = String(words.dropLast().compactMap(\.first).prefix(2))
+            return String((initials + short(last)).prefix(4))
+        }
+        return short(words.first ?? "")
+    }
+
+    private static func short(_ word: String) -> String {
+        let letters: [Character] = Array(word)
         guard let first = letters.first else { return "" }
         let consonants: [Character] = letters.dropFirst().filter { !"AEIOUY".contains($0) }
         let vowels: [Character] = letters.dropFirst().filter { "AEIOUY".contains($0) }
