@@ -385,7 +385,7 @@ do $$
 declare b reset_before; t text; n bigint;
 begin
   select * into b from reset_before;
-  for t in select r.t from reset_wiped r where r.t not in ('public.leaderboard_entries', 'public.player_accounts', 'public.player_holdings', 'public.player_market_listings') loop
+  for t in select r.t from reset_wiped r where r.t not in ('public.leaderboard_entries', 'public.player_accounts', 'public.player_holdings', 'public.player_market_listings', 'private.listing_worths') loop
     execute format('select count(*) from %s', t) into n;
     if n <> 0 then raise exception 'check failed: % still has % rows', t, n; end if;
   end loop;
@@ -394,6 +394,9 @@ begin
      or exists (select 1 from public.player_holdings where owner_id not in (select user_id from private.computer_players))
      or exists (select 1 from public.player_market_listings where seller_id not in (select user_id from private.computer_players)) then
     raise exception 'check failed: the new world holds rows of someone who is not a computer player';
+  end if;
+  if to_regclass('private.listing_worths') is not null and exists (select 1 from private.listing_worths w where not exists (select 1 from public.player_market_listings l join private.computer_players c on c.user_id = l.seller_id where l.id = w.listing_id)) then
+    raise exception 'check failed: a worth is kept for an offer that is gone';
   end if;
   if (select count(*) from auth.users) < b.players then raise exception 'check failed: a player account is gone'; end if;
   if (select count(*) from public.profiles where not is_bot and id not in (select user_id from private.computer_players)) <> b.players then raise exception 'check failed: the number of players changed'; end if;

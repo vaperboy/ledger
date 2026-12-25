@@ -124,7 +124,7 @@ export async function verifyAppleJWS(jws: string, opts: { rootSha256?: string; n
   const parts = jws.split(".");
   if (parts.length !== 3) throw new AppleJWSError("format");
   const header = JSON.parse(new TextDecoder().decode(b64(parts[0])));
-  if (header.alg !== "ES256" || !Array.isArray(header.x5c) || header.x5c.length < 3) throw new AppleJWSError("header");
+  if (header.alg !== "ES256" || !Array.isArray(header.x5c) || header.x5c.length !== 3) throw new AppleJWSError("header");
   const payload = JSON.parse(new TextDecoder().decode(b64(parts[1])));
   const certs = (header.x5c as string[]).map((c) => parseCert(b64(c)));
   const root = certs[certs.length - 1];
