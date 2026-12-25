@@ -10,6 +10,8 @@ struct DecisionPanel: View {
     var answersFirst: Bool = false
     var flat: Bool = false
     var onResolved: () -> Void = {}
+    var inboxDays: Int? = nil
+    var onDetails: (() -> Void)? = nil
 
     @Environment(GameStore.self) private var store
     @Environment(\.popupClose) private var popupClose
@@ -23,7 +25,10 @@ struct DecisionPanel: View {
 
     var body: some View {
         Group {
-            MBDecisionCard(summary: shownSummary, state: .asked, currencyCode: currencyCode,
+            if let onDetails {
+                InboxQuestionCard(summary: shownSummary, daysLeft: inboxDays, onAnswer: answer, onDetails: onDetails)
+            } else {
+                MBDecisionCard(summary: shownSummary, state: .asked, currencyCode: currencyCode,
                            onAnswer: answer,
                            onOpenInbox: openInbox,
                            onOpenLink: { (r: NavRoute) in
@@ -32,6 +37,7 @@ struct DecisionPanel: View {
                            },
                            answersFirst: answersFirst,
                            flat: flat)
+            }
         }
         .mbConfirm($pending)
         .transition(animatesIn ? .opacity.combined(with: .scale(scale: 0.97)) : .identity)

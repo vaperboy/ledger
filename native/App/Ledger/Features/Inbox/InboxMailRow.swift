@@ -63,7 +63,11 @@ struct InboxSenderDisc: View {
 
     var body: some View {
         SenderMark(face: row.face, crest: row.crest, name: row.sender) {
-            InboxGlyphDisc(icon: row.glyph)
+            if row.glyph == .bank {
+                MBAppIcon(app: .bank, size: InboxMetrics.disc)
+            } else {
+                InboxGlyphDisc(icon: row.glyph)
+            }
         }
     }
 }
@@ -175,8 +179,16 @@ struct InboxMailRow: View {
         Text(sender).mbText(row.isUnread ? .name : .bodyStrong).fixedSize(horizontal: false, vertical: true)
     }
 
-    private var whenText: some View {
-        Text(row.when).mbText(.caption, color: whenColor).fixedSize()
+    @ViewBuilder private var whenText: some View {
+        if let days = row.daysLeft, row.isOpen {
+            HStack(spacing: MB.Space.xs) {
+                MBIconView(.calendar, size: MB.Icon.s, color: MB.brass)
+                Text(InboxWords.left(days)).mbText(.caption, color: MB.brass)
+            }
+            .fixedSize()
+        } else {
+            Text(row.when).mbText(.caption, color: whenColor).fixedSize()
+        }
     }
 
     private var words: some View {
