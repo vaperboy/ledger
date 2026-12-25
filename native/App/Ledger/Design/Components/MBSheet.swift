@@ -63,6 +63,7 @@ struct MBSheet<Content: View>: View {
     @AccessibilityFocusState private var titleFocused: Bool
 
     private static var headerHeight: CGFloat { 64 }
+    private static var headerButtonRow: CGFloat { MB.Space.touch }
 
     private var bottomInset: CGFloat { keyboardUp || !detent.drags ? 0 : MBSheetEdge.bottomInset }
 
@@ -176,7 +177,7 @@ struct MBSheet<Content: View>: View {
                             .accessibilityFocused($titleFocused)
                     }
                     .padding(.horizontal, 72)
-                    .frame(maxWidth: .infinity, minHeight: Self.headerHeight - 12)
+                    .frame(maxWidth: .infinity, minHeight: Self.headerButtonRow)
                     .padding(.top, 12)
                 }
             }
@@ -191,6 +192,7 @@ struct MBSheet<Content: View>: View {
                     .accessibilityIdentifier("popup-close")
                 if detent == .page { Spacer(minLength: 0) }
             }
+            .frame(height: Self.headerButtonRow)
             .padding(.horizontal, MB.Space.page)
             .padding(.top, 12)
         }
