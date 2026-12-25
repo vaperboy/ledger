@@ -70,7 +70,7 @@ struct PlotScreen: View {
         .mbSheet(isPresented: $selling, title: "Sell the plot", detent: .page) {
             TradeListingEditor(target: .property(ref), listed: {}).environment(store)
         }
-        .mbSheet(isPresented: $dressing, title: "Dress your plot", detent: .full) {
+        .mbSheet(isPresented: $dressing, title: "Dress your plot", detent: .page) {
             PlotLookPage(plot: ref).environment(store)
         }
     }

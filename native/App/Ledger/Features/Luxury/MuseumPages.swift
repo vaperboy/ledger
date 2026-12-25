@@ -417,6 +417,12 @@ struct MuseumVisitPage: View {
         }
     }
 
+    private var guestChoices: some View {
+        ForEach(Self.lines, id: \.self) { (text: String) in
+            BuildChip(title: text, selected: line == text, identifier: "museum-line-\(text)") { line = text }
+        }
+    }
+
     private func book(_ m: MuseumListing, home: FriendHome) -> some View {
         let liked: Bool = home.liked.contains(Self.likeRoom)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -435,10 +441,9 @@ struct MuseumVisitPage: View {
                 MBRow(title: n.author ?? "A player", subtitle: n.body)
                 MBHairline()
             }
-            HStack(spacing: MB.Space.s) {
-                ForEach(Self.lines, id: \.self) { (text: String) in
-                    BuildChip(title: text, selected: line == text, identifier: "museum-line-\(text)") { line = text }
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MB.Space.s) { guestChoices }
+                VStack(alignment: .leading, spacing: MB.Space.xs) { guestChoices }
             }
             Button("Sign the guest book") {
                 let text: String = line

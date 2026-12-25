@@ -21,6 +21,7 @@ struct CityMapView: View {
     var topInset: CGFloat = 0
     var focus: String? = nil
     var title: CityMapTitle? = nil
+    var idle: AnyView? = nil
     @State private var opened = false
     @State private var headerHeight: CGFloat = 0
     @Environment(GameStore.self) private var store
@@ -197,8 +198,11 @@ struct CityMapView: View {
                 .padding(.horizontal, MB.Space.s)
                 .padding(.bottom, MB.Space.s)
         } else if choose == nil {
-            CityMapRoundButton(icon: .list, label: "Your property and the city", identifier: "build-overview-open") { opened = true }
-                .padding(MB.Space.page)
+            VStack(alignment: .trailing, spacing: 0) {
+                CityMapRoundButton(icon: .list, label: "Your property and the city", identifier: "build-overview-open") { opened = true }
+                    .padding(MB.Space.page)
+                if let idle { idle }
+            }
         }
     }
 

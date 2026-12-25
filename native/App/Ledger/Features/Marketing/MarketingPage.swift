@@ -56,8 +56,8 @@ struct MarketingPage: View {
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .padding(.bottom, MB.Space.xl)
             }
-            .mbScreen(title: "Marketing", subtitle: m.companyName)
             .safeAreaInset(edge: .bottom, spacing: 0) { bar(m) }
+            .mbScreen(title: "Marketing", subtitle: m.companyName)
             .mbConfirm($pending)
             .modifier(CompanyColours(companyID: companyID))
         } else {
