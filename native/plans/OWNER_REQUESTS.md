@@ -857,6 +857,3 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Chain: own farm goods go to the own factory and factory goods to own cafes and shops in the same country, freight by distance, each link can be switched off. Group > Chain shows the drawing, money to outside suppliers, gaps in red and three ways to close one.
 - Head office and directors: finance, people and property directors, seats open past 10 companies, skill sets the saving, own or rented office shown on the map. The data analyst is no longer paid twice.
 - Goals for the year: pick 2 or 3 that fit the group; quarterly targets unchanged, a missed goal costs nothing, reached goals lift every good name and unlock a logo (no gold chain sign or flag art yet).
->>
-=======
->>>>>>> origin/claude/w-b-traffic
