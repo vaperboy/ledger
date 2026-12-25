@@ -71,12 +71,14 @@ public enum OverheadShape {
         var total = base * flatShare(bd.id) + base * shares.variable * busy
         if !boughtPower { total += base * shares.power * busy * saving * EnergyMarket.costFactor(s) }
         var goodsCost = 0.0
+        var helpPaid = 0.0
         for line in lines(bd.id) {
             let activityFactor = line.good == powerGood ? busy * saving : 1
             let value = base * line.share * activityFactor
             let used = GoodsFlow.consumeLine(&s, companyIndex: i, good: line.good, valueAtReference: value, priceFactor: line.good == powerGood ? EnergyMarket.costFactor(s) : 1, w)
             total += used.open
             goodsCost += used.stock
+            helpPaid += used.paid
         }
         if total > 0 { Payments.companyPays(&s, companyID: s.companies[i].id, amount: total, category: "oth") }
         if goodsCost > 0 {
@@ -84,6 +86,6 @@ public enum OverheadShape {
             s.books.add("oth", goodsCost)
             var b = s.companies[i].activity; b.add("oth", goodsCost); s.companies[i].activity = b
         }
-        return total + goodsCost
+        return total + goodsCost + helpPaid
     }
 }

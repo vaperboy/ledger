@@ -249,7 +249,7 @@ public extension GameEngine {
                                         daysLeft: pace > 0.001 ? Double(held) / pace : nil, onTheWay: record.onOrder))
         }
         if supplies {
-            for good in supplierGoods(companyID: companyID) where good.weeklyUnits > 0 {
+            for good in supplierGoods(companyID: companyID) where good.weeklyUnits > 0 && !good.isService {
                 let pace = Double(good.weeklyUnits) / 7
                 rows.append(StockOutlookRow(id: "supply." + good.good.rawValue, kind: .supply, name: good.name, onHand: good.onHand, perDay: pace,
                                             daysLeft: Double(good.onHand) / pace, onTheWay: good.inTransit))
