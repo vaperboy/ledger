@@ -141,7 +141,7 @@ struct CityReasonList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(reasons.enumerated()), id: \.offset) { (_: Int, reason: CityReason) in
-                CityAreaRow(icon: reason.good ? .check : .close, tint: reason.good ? MB.gain : MB.loss, title: reason.text)
+                CityAreaRow(icon: Self.icon(good: reason.good), tint: reason.good ? MB.gain : MB.loss, title: reason.text)
             }
         }
         .accessibilityIdentifier("city-reasons")

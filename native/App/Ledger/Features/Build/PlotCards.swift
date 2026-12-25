@@ -43,6 +43,15 @@ struct PlotBanner: View {
 }
 
 enum PlotWords {
+    static func dressing(_ pieces: [PremisesLookItem]) -> [PlotFigure] {
+        let lawn: String = pieces.first { $0.slot == .lawn }?.id ?? ""
+        let fence: String = pieces.first { $0.slot == .fence }?.id ?? ""
+        let signed: Bool = pieces.contains { $0.slot == .sign }
+        return [PlotFigure(value: lawn == "lawn.mown" ? "Mown" : lawn == "lawn.meadow" ? "Meadow" : lawn == "lawn.flowering" ? "Flowers" : "Grass", label: "Lawn"),
+                PlotFigure(value: fence == "fence.hedge" ? "Hedge" : fence == "fence.wood" ? "Wood" : "None", label: "Fence"),
+                PlotFigure(value: signed ? "Your logo" : "None", label: "Sign")]
+    }
+
     static func passing(footfall: Int, reasons: [CityReason]) -> String {
         if reasons.contains(where: { $0.text == "Busy street" }) { return "Busy" }
         if reasons.contains(where: { $0.text == "Few people pass by" }) { return "Quiet" }

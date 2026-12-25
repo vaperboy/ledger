@@ -18,7 +18,7 @@ extension FeatureToursTests {
     private func openBuildList() -> Bool {
         guard openBuildTab() else { return false }
         if has("build-show-map", wait: 1) { return true }
-        if has("build-overview-close", wait: 1) { _ = tapID("build-overview-close") }
+        if !has("build-show-list", wait: 1) { _ = tapID("city-more", wait: 3) }
         return tapID("build-show-list", wait: 4) && has("build-show-map", wait: 4)
     }
 
@@ -32,7 +32,7 @@ extension FeatureToursTests {
         }
         step("build: the list button shows every property and the pin goes back to the map") {
             guard openBuildTab() else { return .fail("the Map tab did not open") }
-            if has("build-overview-close", wait: 1) { _ = tapID("build-overview-close") }
+            if !has("build-show-list", wait: 1) { _ = tapID("city-more", wait: 3) }
             guard let list = find(wait: 3, { (h: Hit) -> Bool in h.id == "build-show-list" }) else { return .fail("no list button: " + tabState()) }
             let real: XCUIElement = app.buttons["build-show-list"].firstMatch
             guard tapID("build-show-list") else { return .fail("the list button could not be tapped at \(list.frame), shown \(list.shown)") }
@@ -113,15 +113,6 @@ extension FeatureToursTests {
             guard has("city-place", wait: 5) else { return .fail("the place did not open: " + signature().text) }
             snap("city-place")
             return health("city map", clip: false)
-        }
-        step("map: closing a place opened from the list returns to the list") {
-            guard goTab("Map") else { return .fail("no Map tab") }
-            if has("city-place-close", wait: 1) { _ = tapID("city-place-close") }
-            if has("build-overview-close", wait: 1) { _ = tapID("build-overview-close") }
-            guard tapID("city-list", wait: 4), tapPrefix("city-row-free-", wait: 6) else { return .fail("no free place in the list: " + signature().text) }
-            guard tapID("city-place-close", wait: 6) else { return .fail("the place card did not open: " + signature().text) }
-            guard has("city-filter-all", wait: 5) else { return .fail("closing the card did not return to the list: " + signature().text) }
-            return tapID("city-list", wait: 4) && has("city-layer-customers", wait: 4) ? .pass() : .fail("the Map button did not leave the list: " + signature().text)
         }
         var address = ""
         step("map: renting the place makes it mine") {

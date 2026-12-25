@@ -22,10 +22,27 @@ struct LateGameMapRow: View {
     var open: (LatePage) -> Void
 
     var body: some View {
-        CityGlassChip(title: "Events", icon: .calendar, selected: false, identifier: "build-events") { open(.events) }
-        CityGlassChip(title: "Landmarks", icon: .trophy, selected: false, identifier: "build-landmarks") { open(.landmarks) }
-        if showsWall {
-            CityGlassChip(title: "Founders' wall", icon: .crown, selected: false, identifier: "build-founders-wall") { open(.foundersWall) }
+        HStack(spacing: MB.Space.s) {
+            Button("Landmarks") {
+                MBHaptics.play(.tick)
+                open(.landmarks)
+            }
+            .buttonStyle(BuildButtonStyle(kind: .outline))
+            .accessibilityIdentifier("build-landmarks")
+            Button("Events") {
+                MBHaptics.play(.tick)
+                open(.events)
+            }
+            .buttonStyle(BuildButtonStyle(kind: .outline))
+            .accessibilityIdentifier("build-events")
+            if showsWall {
+                Button("Founders' wall") {
+                    MBHaptics.play(.tick)
+                    open(.foundersWall)
+                }
+                .buttonStyle(BuildButtonStyle(kind: .outline))
+                .accessibilityIdentifier("build-founders-wall")
+            }
         }
     }
 }

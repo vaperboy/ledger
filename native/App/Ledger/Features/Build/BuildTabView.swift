@@ -59,7 +59,7 @@ struct BuildRootScreen: View {
                     .buildPage()
                     .onAppear { store.mapShown = false }
             } else {
-                CityBuildPage(summary: summary, cityID: shown, focus: focus, showList: { listed = true }, pickCity: { sheet = .city }, showRecords: { let key = store.cityKey(shown); store.push(.cityRecords(countryCode: key.countryCode, cityID: key.cityID)) })
+                CityBuildPage(summary: summary, cityID: shown, focus: focus, showList: { listed = true }, pickCity: { sheet = .city }, showRecords: { let key = store.cityKey(shown); store.push(.cityRecords(countryCode: key.countryCode, cityID: key.cityID)) }, showRentals: { sheet = .rentals })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .mbClearsTabBar { Color.clear }
                     .toolbar(.hidden, for: .navigationBar)
@@ -77,7 +77,9 @@ struct BuildRootScreen: View {
         .onChange(of: summary.places.count) { _, _ in takeFocus(summary) }
         .onChange(of: store.mapFocus) { _, _ in takeFocus(summary) }
         .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .page) { (s: BuildRootSheet) in
-            if s == .crew {
+            if s == .rentals {
+                CityPlaceRows(places: summary.places.filter { $0.rentedByCity && $0.cityID == shown }, focus: focus)
+            } else if s == .crew {
                 BuilderCrewSheet()
             } else {
                 CitiesPage(chosen: shown, extra: BuildCityChoice.forMap(summary, rows: rows)) { (id: String) in cityID = id }
