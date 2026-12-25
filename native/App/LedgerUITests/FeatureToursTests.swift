@@ -302,7 +302,7 @@ final class FeatureToursTests: FeatureTourCase {
             guard openSellSection(), tapID("sell-open", wait: 3) else { return .skip("no Sell company button") }
             guard has("sell-page-public", wait: 4) else { return .fail("the sell page did not open: \(signature().text)") }
             var problems: [String] = rawProblems("sell page")
-            for id in ["trade-price", "trade-share-percent", "trade-list"] where bringIn({ (h: Hit) -> Bool in h.id == id }, wait: 3, search: true) == nil { problems.append("no \(id)") }
+            for id in ["trade-price", "trade-share-whole", "trade-list"] where bringIn({ (h: Hit) -> Bool in h.id == id }, wait: 3, search: true) == nil { problems.append("no \(id)") }
             guard tapBack() else { return .fail("no Back on the sell page") }
             if !has("sell-open", wait: 4) { problems.append("Back did not return to the Sell button") }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))

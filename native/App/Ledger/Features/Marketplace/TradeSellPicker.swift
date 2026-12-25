@@ -1,5 +1,6 @@
 import SwiftUI
 import Countries
+import Finance
 import GameCore
 import PlayerMarket
 import Simulation
