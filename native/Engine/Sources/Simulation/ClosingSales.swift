@@ -2,6 +2,7 @@ import Foundation
 import GameCore
 import Businesses
 import Countries
+import PlayerMarket
 
 public enum ClosingSaleRules {
     public static let lowShare = 0.5
@@ -120,7 +121,7 @@ public extension GameEngine {
             let lots = state.holdings.held(by: state.playerOwner, kind: .stockLot).filter { record in
                 record.detail[MarketStockDetail.good]?.string == good.good.rawValue
                     && (record.detail[MarketStockDetail.country]?.string ?? state.homeCountryCode) == good.countryCode
-                    && record.detail[MarketStockDetail.business]?.int.map { state.isClosedBusiness($0) } == true
+                    && (record.detail[MarketStockDetail.business]?.int).map { state.isClosedBusiness($0) } == true
             }
             guard let company = lots.first?.detail[MarketStockDetail.business]?.int else { return nil }
             let closed = Int(lots.reduce(0) { $0 + ($1.detail[MarketStockDetail.quantity]?.double ?? 0) })
