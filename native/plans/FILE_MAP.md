@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 1008, engine 1057, tours 87, migrations 318, server functions 12, SQL tests 219.
+- Files read: app 1010, engine 1057, tours 87, migrations 318, server functions 12, SQL tests 219.
 - Shared infrastructure files (design system, core, test kits; not a feature): 355.
 - Orphans (match no feature and no shared group): 0.
 
@@ -25,7 +25,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 2 | 3 |
 | Luxury | phone app | 5 | 2 | 0 | 2 |
-| Marketplace | phone app | 33 | 33 | 39 | 3 |
+| Marketplace | phone app | 35 | 33 | 39 | 3 |
 | AirStay | phone app | 4 | 1 | 1 | 2 |
 | Rankings | phone app | 15 | 0 | 14 | 1 |
 | Inbox | phone app | 16 | 0 | 1 | 3 |
@@ -67,7 +67,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Joint ventures | system | 7 | 3 | 3 | 0 |
 | Pitch and ventures (replaces Startups) | system | 7 | 40 | 6 | 2 |
 | Stock exchange, funds, prices | system | 1 | 4 | 6 | 0 |
-| Bank, loans, tax | system | 10 | 19 | 3 | 3 |
+| Bank, loans, tax | system | 10 | 19 | 3 | 4 |
 | Rankings, reviews | system | 1 | 2 | 4 | 0 |
 | Private offers | system | 2 | 1 | 2 | 0 |
 | Market research | system | 0 | 1 | 0 | 0 |
@@ -199,7 +199,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: MarketPayments, MarketplaceBridge
   - `A:Core/Online/`: MarketplaceService, MockMarketplace, PlayerDealsService, PlayerMarketGateway, PlayerMarketService, SupabaseMarketplace
   - `A:Core/Online/Sim/`: FakeSupabase, NetSim, SimTokens
-  - `A:Features/Marketplace/`: ClosingSalePages, MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketListingPage, MarketMyListings, MarketShop, MarketStripLoader, MarketStripPlaces, MarketStripReads, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, MaterialsViews, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
+  - `A:Features/Marketplace/`: ClosingSalePages, MarketCards, MarketChrome, MarketFilterSheet, MarketItems, MarketListingPage, MarketMineOrder, MarketModelPictures, MarketMyListings, MarketShop, MarketStripLoader, MarketStripPlaces, MarketStripReads, MarketThumbs, MarketplaceApp, MarketplaceMoves, MarketplacePlayers, MaterialsViews, TradeKit, TradeListingEditor, TradeMachinesSection, TradeSellPicker, TradeSummaries
   - `A:Features/Phone/`: BrandKit
 - Engine rules:
   - `E:PlayerMarket/`: BusinessBundle, BuyAction, BuyRequest, BuyerLogistics, CentRounding, Delivery, DeliveryQuote, DistanceGroup, LeaseActions, Listing, ListingActions, ListingKind, ListingRequest, ListingValidation, MarketEffect, MarketError, MarketNotice, MarketOutcome, MarketSearch, MarketState, ModelKey, MoneyMove, PriceBand, ReferencePrice, ReferenceSubject, RegionTable, SaleEffects, SaleFee, SaleTransfer, ShippingTariff, TradeRecord, Transfers, UsedPrice
@@ -562,7 +562,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Finance/`: AccountingLedger, Annuity, Banking, BankingInstalments, BusinessStatementLines, CompanyFigures, ContractPayments, FinanceContext, Ledger, LoanEasing, LossCarry, MachineLeases, Payments, PersonalFinance, ProfitTax, ReportCounters, TaxBills
   - `E:Simulation/`: BankReads, BankruptcyRestart
 - Server migrations: 0002_money_core, 0068_device_lease, 0133_settle_through_wallet
-- Tours: FeatureToursHomeBank, FeatureToursFlows, FilmTests
+- Tours: FeatureToursHomeBank, FeatureToursFlows, FeatureToursTests, FilmTests
 
 ### Rankings, reviews (system)
 - Screens and app logic:

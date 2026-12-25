@@ -50,6 +50,7 @@ struct TradeSellPicker: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 MBRow(title: title, subtitle: detail, chevron: block == nil, leading: { MarketThumb(source: photo, icon: icon) })
+                    .leadingPicture()
                 if let block { Text(block).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
             }
         }

@@ -499,12 +499,17 @@ extension FeatureToursTests {
 
     private func openBankAccount(_ acc: String) -> Bool {
         guard openPhoneApp("Bank") else { return false }
-        if has("bank-tab-Account", wait: 1) { _ = tapID("bank-tab-Account") }
+        return backToBankAccount()
+    }
+
+    private func backToBankAccount() -> Bool {
+        if has("bank-balance", wait: 2) { return true }
+        if has("bank-tab-Account", wait: 1) { _ = tapID("bank-tab-Account") } else { _ = tapBack() }
         return has("bank-balance", wait: 4)
     }
 
     private func bankTab(_ t: String) -> Bool {
-        if t == "Account" { return has("bank-balance", wait: 2) || tapID("bank-tab-Account", wait: 3) }
+        if t == "Account" { return backToBankAccount() }
         return tapID("bank-tab-" + t, wait: 3, search: true)
     }
 

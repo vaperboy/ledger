@@ -37,6 +37,7 @@ struct TradeMachinesSection: View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Button { sell(m.ref) } label: {
                 MBRow(title: m.name, subtitle: TradeWords.age(m.ageYears) + " \u{00B7} " + stateText(m), chevron: m.band != nil, leading: { MarketThumb(source: store.engine.flatMap { MarketPictures.ownedMachine(m, $0) }, icon: .wrench) })
+                    .leadingPicture()
             }
             .buttonStyle(MBRowButtonStyle())
             .disabled(m.band == nil)
