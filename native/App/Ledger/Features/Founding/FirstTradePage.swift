@@ -89,7 +89,7 @@ private struct FirstTradeCard: View {
         let shape = RoundedRectangle(cornerRadius: MBAppLook.city.radii.card, style: .continuous)
         return Button(action: action) {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                TradePicture(trade: choice.id, width: 120, height: 110).frame(maxWidth: .infinity)
+                TradeTilePicture(trade: choice.id, width: 120, height: 110).frame(maxWidth: .infinity)
                 Text(choice.name).mbFace(16.5, 650)
                 Text(need ?? " ").mbFace(12.8, 500, MB.inkSoft).lineLimit(2, reservesSpace: true)
                 Spacer(minLength: 0)

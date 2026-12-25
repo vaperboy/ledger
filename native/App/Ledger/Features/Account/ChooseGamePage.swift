@@ -99,7 +99,7 @@ struct ChooseGamePage: View {
                 MBHairline()
                 HStack(spacing: MB.Space.s) {
                     if i < rows.count {
-                        TradePicture(trade: rows[i].trade, width: 30, height: 30)
+                        TradeTilePicture(trade: rows[i].trade, width: 30, height: 30)
                         Text(rows[i].name).mbFace(12.8, 600).lineLimit(2).multilineTextAlignment(.leading)
                     } else if i == 0, game != nil {
                         Text("No company yet").mbFace(12.8, 500, MB.inkSoft)

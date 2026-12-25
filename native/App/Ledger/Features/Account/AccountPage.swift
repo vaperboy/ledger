@@ -82,7 +82,7 @@ struct AccountPage: View {
 
     private func kept(_ game: KeptGame) -> some View {
         HStack(spacing: MB.Space.fieldInset) {
-            TradePicture(trade: game.shops.first?.trade, width: 44, height: 44)
+            TradeTilePicture(trade: game.shops.first?.trade, width: 44, height: 44)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text("Your progress is kept").mbFace(15, 650)
                 Text(game.line).mbFace(13, 500, MB.inkSoft)

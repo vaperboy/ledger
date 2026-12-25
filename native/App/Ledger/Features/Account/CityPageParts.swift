@@ -73,7 +73,7 @@ struct CityPageRow: View {
     }
 }
 
-struct TradePicture: View {
+struct TradeTilePicture: View {
     var trade: String?
     var width: CGFloat
     var height: CGFloat
