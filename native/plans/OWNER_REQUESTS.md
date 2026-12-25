@@ -11,6 +11,8 @@ On claude/w-m-home (app not compiled, not run on a Mac, in no build). Details an
 - Home and the day report count the day before in one way (test HomeWordsTests).
 - The home-goals fault list is worked through; not done and why are listed in docs/built/home.md.
 
+## 25 Dec: the approved Map built (D115, branch claude/w-m-map, app not compiled, in no build)
+- One white search line replaces the rows of buttons; one sheet asks what to see; a list, My places, More and the event cards as drawn. What differs is in docs/built/map.md.
 ## 25 Dec: the owner's newest screenshots, package cities
 On claude/w-p-cities (engine and SQL tests run on Linux; app not compiled, app tests not run, migration 0570 not applied to the live server, in no build).
 - 1, every town could be chosen: the three pickers (map, buy land, founding) offer open towns and towns where you already hold or run something; the others cannot be chosen and say 'Opens when <town> is full' or the date; city_register no longer opens towns (0570). Tests CityOpenTownsTests, LandScreensTests, supabase/tests/city_register_open.sql.
@@ -1455,6 +1457,18 @@ Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the a
 - 82. As 4.
 - 83. As 9.
 - 84. As 72; people are drawn only close.
+## 25 Dec: the owner's screenshots of build 75, package map
+- 13: the panel button says "See the place".
+- 19: the no-internet line shows only when loading failed.
+- 20: "City news", on the button and the page.
+- 23, 36: price tags say "Buy" or "a month".
+- 25: the Buy land header stays put.
+- 29: street names are drawn into every map tile they reach.
+- 33: each layer's legend and header line use its own words.
+- 37: your business pin shows the trade picture.
+>>>>
+
+
 ## 25 Dec: the owner's newest screenshots, package design-kit (branch claude/w-p-design-kit, not in a build; app not compiled)
 Numbers are IMG_39xx. Includes the merge of claude/w-o-design-shared.
 - 18, the speech bubble at the top right: the header now has the More menu with "Send feedback" inside, and the feedback icon is a megaphone.
@@ -1617,6 +1631,15 @@ Branch claude/w-p-map-plots, in no build. The app is not compiled on a Mac; the 
 - 24, a farm on a villa's plot: no two lots share ground, in every bundled city (CityLotTests).
 - 26, a one-floor home shown as a tall villa: the picture follows floors and size and varies by place; large or tall homes are blocks of flats.
 - 27, field stripes under houses: fields stop at plots, roads, water and forests.
+## 25 Dec: the owner's screenshots of build 75, package map
+- 13: the panel button says "See the place".
+- 19: the no-internet line shows only when loading failed.
+- 20: "City news", on the button and the page.
+- 23, 36: price tags say "Buy" or "a month".
+- 25: the Buy land header stays put.
+- 29: street names are drawn into every map tile they reach.
+- 33: each layer's legend and header line use its own words.
+- 37: your business pin shows the trade picture.
 ## 25 Dec: faults the coordinator saw in the Mac's pictures
 Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app and UI tests not run, in no build).
 - 1 Terms page: the text scrolls above a solid footer with the age line and the button. UI test MacShotFaultUITests.

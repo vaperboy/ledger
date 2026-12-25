@@ -29,8 +29,8 @@ final class BuildPageWordsTests: XCTestCase {
     }
 
     func testTheWordsOfAFreePlaceFitWhatItIs() {
-        XCTAssertEqual(CityFreeCard.overline(.emptyPlot, plot: true, rents: false), "Plot for sale")
-        XCTAssertEqual(CityFreeCard.overline(.house, plot: false, rents: false), "House for sale")
-        XCTAssertEqual(CityFreeCard.overline(.farm, plot: false, rents: true), "Farm to rent or buy")
+        XCTAssertEqual(CityCardWords.offered(.emptyPlot, floorM2: 0, buying: true, address: "Elm Road 2"), "Plot to buy, Elm Road 2")
+        XCTAssertEqual(CityCardWords.offered(.house, floorM2: 120, buying: true, address: "Elm Road 2"), "House to buy, Elm Road 2")
+        XCTAssertEqual(CityCardWords.offered(.farm, floorM2: 300, buying: false, address: "Elm Road 2"), "Farm to rent, Elm Road 2")
     }
 }

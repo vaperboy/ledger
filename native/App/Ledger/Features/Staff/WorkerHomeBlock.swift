@@ -242,7 +242,7 @@ struct CityRouteMap: View {
     var body: some View {
         let held: CityMapSummary? = store.cityMapSummary(key)
         let hour: Int = Calendar.current.component(.hour, from: Date())
-        let job: CitySceneJob? = held.flatMap { store.citySceneJob(key, summary: $0, filter: .all, need: nil, hour: hour, layer: nil) }
+        let job: CitySceneJob? = held.flatMap { store.citySceneJob(key, summary: $0, hour: hour) }
         Color.clear
             .aspectRatio(Self.size.width / Self.size.height, contentMode: .fit)
             .overlay {

@@ -1,0 +1,83 @@
+# Map (D115), branch claude/w-m-map
+
+Joined first: w-p-map-plots, w-p-map-calm, w-f-perf, w-o-map. w-o-map redid the same tags, layers and map page as the calm map; where both did, the calm map was kept and w-o-map's separate fixes (households page, wanted-homes card, buy-land header, price judged on rent, offline words) were carried over.
+
+## Screens
+
+| Picture | State | Where |
+|---|---|---|
+| far, mid, close | built | CityMapView, CityMapCalm, CityMapScene, CityMapStamps |
+| land | the map's own shape; not changed here | CityTerrain belongs to the plots work |
+| ask | built | CityMapSearch (CityAskSheet) |
+| states (the white line) | built | CityMapSearch (CityMapSearchLine) |
+| closesel | built for a free place | CityPlacePanel |
+| list | built | CityMapList |
+| mine | built | CityMyPlaces |
+| more | built | CityMorePage |
+| cust | built | CityMapPainter (colour on streets and ground), CityExplainCard |
+| marks | built (6 cheapest, green ground) | CityMapCalm, CityMapPainter |
+| ev-away, ev-new, ev-party, ev-road | built | CityAwayPanel, NewPlayerHeadStart, CityPartyPages, CityMapView |
+
+No fault package.
+
+## Where the old things went
+Rows of chips and the three round buttons: the white line and its sheet. Find my place: My places, tap a row. Panel counts: More. Rented out by the city: More > City offers. City button: More > City records. Street chips and the week: More > Streets. Landmarks, Events, Built together, Founders' wall, Send feedback: More. Buy land, Rent a place, My home: My places. Your property list: More > Your property. Notes near you: My places > News near you. Ticks, crosses, blue dots, flags on your places: gone as marks (the notes say so); kept as ground colour and as reasons on the card. Area tags (soil, stone and the like): close up only, with nothing else switched on.
+
+## Differs from the picture, and why
+- Sheet pictures: To rent, To buy and Mine show the city's own art; Jobs and Vans show an icon; the colour tiles are a three-colour square with an icon. No painted thumbnails exist.
+- More: the tiles show a city building with an icon; no event or trophy painting is wired.
+- The place card's three reasons are the engine's own sentences, not the three in the picture.
+- Street names are read from the addresses and placed along their places; a city whose addresses give no street shows none.
+- The line under the city names the district ("Busiest in Centre.") where the picture says "by the park".
+- The party card says the address, not "next to" your shop: the server does not send which shop.
+- News count includes contests.
+- The people and cars are unchanged.
+
+## Performance
+Only items, roads, traffic lines, props and colour blots inside the drawn tile are painted; tags only inside the window; colour moved from a whole-map layer into the tiles. CityMapCalmTests.testOnlyWhatIsInViewIsDrawn counts it. Frame time on a phone: not measured.
+
+## Not checked
+Nothing in the app was compiled or run: no Mac here. Engine suites CityShowTests and CityInsightTests pass on Linux. App tests and tours were updated but not run. Large text and the iPhone 17e width: not seen.
+
+## Where a compile error is most likely
+CityMapView (stage, loading, foot), CityMapList (the memo closure), CityMapSearch (tile's view builder), CityMorePage, CityMapScene (the new block after pins), the updated tests.
+
+## Testers on the approved designs (CLICKER_DESIGNS, map)
+
+| Item | State |
+|---|---|
+| My places cannot hold twenty places | done: only the place rows scroll (testOnlyThePlaceRowsScrollSoTheButtonsStayInReach) |
+| News near you leads to no drawn page | done: changes, opening parties, new shops and contests in one list in the away card's style; a shop with a party is one row (testANewShopWithAPartyIsOneRowOfNews) |
+| Who-rents and next job sit behind unmarked taps | done: chevron on To rent, To buy and Jobs (testOnlyChipsThatOpenSomethingCarryAChevron) |
+| Two different map tops | done for the map: My places and the white line only, no More button and no drop-down header. The home cards belong to the places builder |
+| The same home listed twice | done: a company at home is part of the My home row, with its 7-day figure (testACompanyThatWorksFromHomeSharesTheHomeRow) |
+| Green ground means two things | done: with a colour on, matches get a white edge and a tag only (testGreenGroundMeansOneThingAtATime) |
+
+## OWNER_SHOTS_LEFT, map
+
+| Item | State |
+|---|---|
+| 6, list return inside opened groups | no longer exists: the new list has no groups, every row is its own scroll target. Not seen on a phone |
+| 27, colour is a continuous wash | done for the ground: at most a third of the areas, never touching, none for "usual" (testTheColourOnTheGroundNeverBecomesOneWash). Streets are coloured along their whole length, as drawn |
+| 30, overlapping tags | done: a pin takes a zoom step only if it is free at every closer step too (testPriceTagsNeverLieOnEachOtherAtAnyRank); drawn tags were already checked against each other |
+
+## Second stage: map-city-tapping-places (D118)
+
+Joined first: claude/next-build (batch 37) and claude/w-m-places (its place, resident and city pages; its map card was replaced by the sheet's card, its words kept).
+
+| Picture | State | Where |
+|---|---|---|
+| 1 Prices | built | CityMapPainter, CityMapCalm, CityExplainCard |
+| 2, 3, 4a, 5a, 5c, 5d, 5e, 5f, 5h cards | built as one card | CityPlaceCard |
+| 5b Details | built | CityPlaceCard (opened) |
+| 2b, 2c, 2d, 3b, 3c, 3d, 4, 4b to 4h, 5g, 5i to 5l pages | not mine: the places builder's | |
+
+Where the old card's things are: who lives here, who wants to live here, change use, contests, opening party, sealed bids, shopping centre, build together, pop-up, report or block: Details. Filter: Price of a filter. Garage and Go inside: the home card. Household faces on the card: gone, the sheet moves the people to Details.
+
+Differs from the pictures: no face on a neighbour's card (players have none on the map); the home line is "You live here." (who else does is not known); the contest row has no "part 4 of 7"; the party row has no day or guests; "Places near homes" opens the list inside the card; the record line shows only on someone else's place; a noisy place keeps the sheet's two lines and drops the other reasons; cheap, usual and expensive are judged without your money on the card, with it on the map.
+
+Not compiled, not run. Most likely to fail: CityPlaceCard, the shortened CityPlacePanel.
+
+## CLICKER, going back: a place opened from the list
+
+done: closing it with the cross, a swipe down on the card or a swipe from the left edge returns to the list at the same rows (testClosingAPlaceOpenedFromTheListReturnsToTheSameRows, testASwipeClosesTheCardFromTheEdgeOrDownwards). The tester walked next-build b789dc565, which did not have the return yet. Not run on a simulator.

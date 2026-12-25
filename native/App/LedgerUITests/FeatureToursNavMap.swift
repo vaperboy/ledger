@@ -24,7 +24,7 @@ extension FeatureToursTests {
             guard tapBack() else { return .fail("no Back on the new plot") }
             pause(1)
             if has("plot-read", wait: 1) || has("contract-continue", wait: 1) || has("plot-continue", wait: 1) { return .fail("Back walked into the sale: " + signature().text) }
-            return find(wait: 4, { (h: Hit) -> Bool in h.id == "build-buy-plot" || h.id == "city-more" }) != nil ? .pass() : .fail("Back did not land on the map: " + signature().text)
+            return find(wait: 4, { (h: Hit) -> Bool in h.id == "build-buy-plot" || h.id == "build-overview-open" }) != nil ? .pass() : .fail("Back did not land on the map: " + signature().text)
         }
         step("map: after starting a build Back returns to the plot, not the forms") {
             guard openMapRoot(), tapID("build-buy-plot", wait: 4, search: true) else { return .fail("Buy land did not open") }

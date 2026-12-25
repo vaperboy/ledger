@@ -289,7 +289,9 @@ struct TowerDrawing: View {
     var look: TowerLook
     var height: CGFloat = 200
 
-    private var shownFloors: Int { min(max(floors, 1), Self.mostFloors) }
+    static func upperFloors(_ floors: Int) -> Int { min(max(floors, 1), mostFloors) - 1 }
+
+    private var shownFloors: Int { Self.upperFloors(floors) + 1 }
 
     var body: some View {
         Canvas { (context: inout GraphicsContext, size: CGSize) in
