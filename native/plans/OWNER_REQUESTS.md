@@ -1039,6 +1039,14 @@ On claude/w-r-manager-prices (engine tests run, app not compiled, in no build).
 - [IMG_3905] No reason for the loss: the price page now says "Why it loses money" when each sale pays for its materials but not wages and rent, naming the biggest cost.
 - [IMG_3911] Stop ended advertising at once: it now asks "Stop <name>?" once and says what is lost.
 - [IMG_3907] The campaign said "Week 1 of 2" before and after its first week: it now counts the week it is in.
+Branch claude/w-r-day-moves-offers: engine tests run on Linux, app not compiled on a Mac, in no build.
+- Offer buttons and an offer thrown away by Next day: fixed. Buttons "Pay ..." or "Take the order", "No thanks", "Decide later" (also on the redesigned offer page); the offer is open 7 days, says so, and stays under "Needs you".
+- Cheaper lease offered again while running: fixed.
+- The same kind of news under two headings on Home: fixed by claude/w-o-home-inbox (joined here), news is in the bell and Inbox only.
+- "94 days left" (seasons still half a year): not changed here; built on claude/w-v-plans with D111, not yet joined.
+- Flyers 16 kr for a whole extra customer: fixed; at least 100 kr, part-customers counted.
+- Price rise with no downside and no percentage: fixed; says "Prices 4% higher", the lost customers are booked.
+- A day card for a firm with under one customer a day: fixed, no card; none either when under 50 kr is at stake.
 
 ## 25 Dec: Missions, Battle Pass and long goals (branch claude/w-v-goals2, app not compiled, in no build)
 - Owner: a "Today" goal takes one game week at most and the page shows the time left. Daily money goals now ask for 2 to 3 days of takings (profit 5 days at 60%), takings count day by day, and the target is read from what the shop really takes. A goal can still be missed when a shop's takings are falling. Weekly goals are unchanged.
@@ -1087,6 +1095,7 @@ Branch claude/w-q-redtests (not on main, app not compiled, the six tests not run
 - 25 Dec 2026, owner: "Something's are cheaply made like logos and colors when backdrops exist and properly made logos." CAUSE FOUND for the backdrops: no painted backdrop has loaded since 24 Dec 18:53 (d9abc3ecf, in build 75). The view that waits for the picture became an empty view, and SwiftUI never starts the loading task of an empty view, so Home, every screen, the Store previews and the company banners all kept the stand-in drawing of hills and a moon. Fixed: the waiting view is clear, not empty; a background with only a tall picture uses it in small previews too. Tests: PictureLoadTests.testABackdropStartsLoadingWithNothingCached (fails on the old code), testEveryBackdropHasItsPaintedPicture. Still to draw: 14 screen backgrounds have no tall picture and are stretched from small ones.
 - 25 Dec 2026, on claude/w-x-setup (engine tests on Linux, app not compiled, in no build): the bad year of the store forecast now counts replacing new staff at three times the usual rate, and the page states the bad-to-good range. Open: over eight kiosk seeds (16 openings) the normal forecast is 13% too optimistic on average, 11 of 16 within 25%, worst 53%.
 - 25 Dec 2026, coordinator: the 10-gold race stake stays. On claude/w-g-apps2: the server pays or hands back a finished pot by itself (0571, numbered 0513 on the branch), a tie or no score hands it back, the host leaving keeps the others' stakes, money bought with gold no longer counts in the race score, the rule is one sentence above the button, and docs/appstore/risks.md lists the stake. The score is still the phone's figure.
+=======
 ## 25 Dec: the owner's screenshots of build 75, package phone-apps
 Branch claude/w-o-phone-apps (parse check, guards and the board server test; app not compiled, app tests not run, in no build).
 - 235, 236, 237: a MAISON picture too small for the cover is shown small and whole, never stretched past 1.5 times; portrait covers are listed in ART_NEEDED.md (pictures still to be made).

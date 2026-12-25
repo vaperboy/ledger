@@ -88,7 +88,7 @@ final class MotionFilmTests: XCTestCase {
     private func clearCards() {
         for _ in 0..<8 {
             var closed = false
-            for id in ["confirm-go", "alarm-choice-0", "moment-continue", "home-decision-option-0", "report-continue", "Later"] {
+            for id in ["confirm-go", "alarm-choice-0", "moment-continue", "home-decision-option-0", "report-continue", "Decide later"] {
                 let b = app.buttons[id].firstMatch
                 if b.exists && b.isHittable { b.tap(); closed = true; pause(1) }
             }

@@ -95,4 +95,11 @@ final class HomeTodayTests: XCTestCase {
             if !s.nextTitle.isEmpty { XCTAssertGreaterThan(s.nextTier, s.tier) }
         }
     }
+
+    func testAnOpenOfferNeedsYouOnHome() throws {
+        var e = try played()
+        for _ in 0..<200 where e.dayOffer == nil { e.nextDay() }
+        let offer = try XCTUnwrap(e.dayOffer)
+        XCTAssertEqual(HomeSummary.make(e, cards: [], seasonReady: 0).dayOffer?.title, "Needs you: " + offer.title)
+    }
 }
