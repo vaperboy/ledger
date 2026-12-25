@@ -1755,3 +1755,6 @@ On claude/w-m-supplies (engine tests run on Linux, app not compiled, app and UI 
 ## 25 Dec: build pages second round and homes and plots from players (branch claude/w-m-build, app not compiled, in no build)
 - D116: plot pages are cream by day and dark by night. Pay now says who builds, offers two friends, and warns when the daily payments empty the account. Land tax is on the contract for plots bought from the city.
 - D118 sheet map-property-homes-market built; what differs is in docs/built/build.md.
+
+## 25 Dec: older mockups, places (branch claude/w-m-places, app not compiled, in no build)
+- D121 and D122 and the "places" list of docs/qa/OLDER_MOCKUPS.md: ticked per picture in `docs/built/places.md`. Two are not done: room layer pictures are missing, and the resource zones are not drawn on the map.
