@@ -5,6 +5,17 @@ import Simulation
 enum OnlineDirectoryCache {
     nonisolated(unsafe) static var players: [PlayerProfile] = []
     nonisolated(unsafe) static var live = false
+    nonisolated(unsafe) static var shared: [RealCompany]? = nil
+
+    static func refreshShared(from service: any OnlineService, countries: Set<String>) async {
+        guard let server = service as? SupabaseOnlineService, !countries.isEmpty else { return }
+        var list: [RealCompany] = []
+        for code in countries.sorted() {
+            guard let found = try? await server.cityCompanies(countryCode: code) else { return }
+            list += found.map(\.rival)
+        }
+        shared = list
+    }
 
     static func refresh(from service: any OnlineService) async {
         if service is MockOnlineService {
@@ -28,8 +39,14 @@ enum OnlineDirectoryCache {
 }
 
 extension GameStore {
+    var companyCountries: Set<String> { Set(engine?.state.companies.map(\.countryCode) ?? []) }
+
     @MainActor func syncPlayerCompanies() {
         whenIdle { [weak self] in
+            if let shared = OnlineDirectoryCache.shared {
+                _ = self?.act { $0.setSharedRivals(shared) }
+                return
+            }
             let list = OnlineDirectoryCache.playerCompanies()
             guard !list.isEmpty else { return }
             _ = self?.act { $0.setPlayerCompanies(list) }

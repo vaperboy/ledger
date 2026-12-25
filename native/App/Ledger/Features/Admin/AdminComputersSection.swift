@@ -21,7 +21,7 @@ struct AdminComputersSection: View {
     private func controls(_ computers: AdminComputerPlayers) -> some View {
         let allPaused: Bool = computers.paused == computers.count
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            AdminHeading(title: "Computer players", note: "Two per country keep the player market stocked. Changes apply to every player and are logged.")
+            AdminHeading(title: "Computer players", note: "Each country has traders who keep the player market stocked and townsfolk who run businesses. Changes apply to every player and are logged.")
             AdminCard {
                 AdminSplit {
                     AdminRow(title: allPaused ? "All paused" : "\(computers.count - computers.paused) running", detail: "\(computers.count) computer players, \(computers.paused) paused")
