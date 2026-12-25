@@ -12,7 +12,7 @@ public extension GameEngine {
         let graceLeft = Banking.graceUntil(state).map { min(AccountSnapshot.graceWeekLimit, max(1, $0 - state.week)) } ?? 0
         let worth = Valuation.netWorth(state, trades: data.catalog).total
         let booked = OnlineSettlements.walletBooked(state)
-        let held = PlayerInventory.heldTotal(state) + state.accountHeldInBids
+        let held = PlayerInventory.heldTotal(state) + state.accountHeldInBids + state.sharedRentHeld
         return AccountSnapshot(currency: PlayerInventory.homeCurrency(state, data), cash: Self.bounded(state.cash - booked + held), netWorth: Self.bounded(worth),
                                loanTotal: max(0, Self.bounded(loans.reduce(0) { $0 + $1.balance } + state.contractDebt)), loanCount: min(500, loans.count + state.paymentContracts.filter(\.isOpen).count),
                                taxOwed: max(0, Self.bounded(TaxBills.owed(state))), wageShortfall: max(0, Self.bounded(state.bills.wageShortfalls.values.reduce(0, +))),
