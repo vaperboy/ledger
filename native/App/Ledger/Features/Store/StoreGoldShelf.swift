@@ -40,6 +40,16 @@ struct StoreGoldShelf: View {
         purchases.request(.goldPack(pack.id), leaving: popupClose)
     }
 
+    private func money(_ pack: GoldPack) -> Decimal? {
+        purchases.products[PurchaseCatalog.productID(.goldPack(pack.id))]?.price
+    }
+
+    private func extraPercent(_ pack: GoldPack) -> Int? {
+        guard let base = GoldStore.packs.min(by: { $0.gold < $1.gold }), base.id != pack.id,
+              let price = money(pack), let basePrice = money(base) else { return nil }
+        return GoldCompare.extraPercent(gold: pack.gold, price: price, baseGold: base.gold, basePrice: basePrice)
+    }
+
     private func blocked(_ pack: GoldPack) -> Bool {
         purchases.isBusy || purchases.price(.goldPack(pack.id)) == nil
     }
@@ -47,11 +57,13 @@ struct StoreGoldShelf: View {
     private func tile(_ pack: GoldPack, first: Bool) -> some View {
         let total: String = StoreText.gold(GoldStore.totalGold(pack, firstPurchase: first))
         let doubled: String = first ? "\(pack.gold.whole) + \(GoldStore.firstPurchaseBonus(pack).whole) first time" : ""
+        let extra: Int? = extraPercent(pack)
         return Button { buy(pack) } label: {
             VStack(spacing: MB.Space.xs) {
                 GoldPackPicture(pack: pack, size: 66)
                 Text(total).storeText(.name).lineLimit(1).minimumScaleFactor(0.7)
                 if !doubled.isEmpty { Text(doubled).storeText(.note, MBStoreTone.gold).lineLimit(2).minimumScaleFactor(0.7) }
+                if let extra { Text(Figures.percentPoints(Double(extra), decimals: 0) + " more gold").storeText(.note, MBStoreTone.soft).lineLimit(2).minimumScaleFactor(0.7) }
                 Spacer(minLength: 0)
                 Text(priceText(pack)).storeText(.name, MBStoreTone.goldInk)
                     .lineLimit(1).minimumScaleFactor(0.7)
@@ -67,7 +79,7 @@ struct StoreGoldShelf: View {
         }
         .buttonStyle(MBPressStyle())
         .disabled(blocked(pack))
-        .accessibilityLabel([total, priceText(pack), doubled].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityLabel([total, priceText(pack), doubled, extra.map { GoldCompare.line($0) } ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityIdentifier("pack-" + pack.id)
     }
 }
@@ -82,6 +94,9 @@ struct StoreMoneyShelf: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if !canSellForCash { Text("Open a game to buy money").storeText(.body, MBStoreTone.soft) }
+            if canSellForCash, let first = money.first(where: { !$0.isFree }) {
+                Text(StoreText.gold(first.pack.gold) + " is " + first.fact).storeText(.note, MBStoreTone.soft)
+            }
             ForEach(money.filter { !$0.isFree }) { (m: MoneySummary) in row(m) }
             ForEach(money.filter { $0.isFree }) { (m: MoneySummary) in row(m) }
             Text("It does not count in the friends' weekly race.").storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
@@ -90,7 +105,7 @@ struct StoreMoneyShelf: View {
     }
 
     private func title(_ m: MoneySummary) -> String {
-        m.isFree ? "Free: " + (m.fact.isEmpty ? "money" : m.fact) + " for an ad" : StoreText.gold(m.pack.gold)
+        m.isFree ? "Free: " + (m.fact.isEmpty ? "money" : m.fact) + " for an ad" : m.name + ", " + StoreText.gold(m.pack.gold)
     }
 
     private func notes(_ m: MoneySummary) -> [String] {

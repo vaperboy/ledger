@@ -42,8 +42,8 @@ final class PopupShotsTests: FeatureTourCase {
         return false
     }
 
-    private func tapDownTheStore(_ pred: (Hit) -> Bool) -> Bool {
-        guard goTab("Store") else { return false }
+    private func tapDownTheStore(door: String, _ pred: (Hit) -> Bool) -> Bool {
+        guard goTab("Store"), tapID("store-door-" + door, wait: 4) else { return false }
         var drags = 0
         while drags < 40 {
             if let h = find(pred), h.frame.midY > win().minY + 100, h.frame.midY < win().maxY - 120 { break }
@@ -148,14 +148,14 @@ final class PopupShotsTests: FeatureTourCase {
         }
         step("popup store-box-page") {
             self.clearPopups()
-            guard self.tapDownTheStore({ $0.type == .button && $0.id.hasPrefix("store-box-") }) else { return .fail("no box on the Store: \(self.signature().text)") }
+            guard self.tapDownTheStore(door: "boxes", { $0.type == .button && $0.id.hasPrefix("store-box-") }) else { return .fail("no box on the Store: \(self.signature().text)") }
             guard self.find(wait: 4, { $0.id == "box-open" || $0.id == "box-xray" }) != nil else { return .fail("the box tile opened no box page: \(self.signature().text)") }
             self.pause(1.0)
             let result: R = self.health("store-box-page", title: false)
             self.toRoot()
             return result
         }
-        popupStep("store-plan") { self.tapDownTheStore({ $0.id == "plan-plus" }) }
+        popupStep("store-plan") { self.tapDownTheStore(door: "plans", { $0.id == "plan-plus" }) }
     }
 
     func testPopupsLuxury() {
@@ -193,7 +193,7 @@ final class PopupShotsTests: FeatureTourCase {
         }
         step("view store-plans") {
             self.clearPopups()
-            guard self.tapDownTheStore({ $0.id == "plan-pro" }), self.popupUp(4) else { return .fail("no Pro plan on the Store: \(self.signature().text)") }
+            guard self.tapDownTheStore(door: "plans", { $0.id == "plan-pro" }), self.popupUp(4) else { return .fail("no Pro plan on the Store: \(self.signature().text)") }
             self.pause(1.0)
             return self.health("store plans", title: false)
         }

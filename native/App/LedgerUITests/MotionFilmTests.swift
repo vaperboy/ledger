@@ -248,6 +248,7 @@ final class MotionFilmTests: XCTestCase {
         start("f-box")
         tap("tab-Store", settle: 2.5)
         dump("store")
+        tap("store-door-boxes", wait: 4, settle: 1)
         if !tap(first(prefix: "store-box-"), "store-box", wait: 4, settle: 2) { tap("store-hero-open", settle: 2) }
         dump("box")
         tap("box-open", wait: 4, settle: 1)

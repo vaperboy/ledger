@@ -415,6 +415,8 @@ struct BoxStage: View {
     @State private var model: BoxStageModel
     @State private var opacity: Double = 0
     @State private var showShort = false
+    @State private var prizeAt = 0
+    @State private var showsAll = false
     @Environment(GameStore.self) private var store
     @Environment(\.mbMotion) private var motion
     private let session = StoreSession.shared
@@ -461,8 +463,15 @@ struct BoxStage: View {
             model.cancelAll()
             store.events.endTask("boxStage")
         }
+        .onChange(of: model.openings) { _, _ in
+            prizeAt = 0
+            showsAll = false
+        }
+        .onChange(of: model.phase) { _, now in
+            if now == .shown, !model.single, let first = model.grouped.first { model.pick = first.id }
+        }
         .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .page) {
-            ShortOfGoldCard(needed: model.again.cost, onPacks: { showShort = false; leave { store.openStoreGold() } })
+            ShortOfGoldCard(needed: model.again.cost, art: BoxPicture.name(model.kind), what: model.kind.title, onPacks: { showShort = false; leave { store.openStoreGold() } })
         }
         .mbPopupHost()
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in
@@ -620,6 +629,8 @@ struct BoxStage: View {
                     VStack(spacing: MB.Space.s) {
                         if model.single, let r = model.results.first, let entry = model.entries.first {
                             single(r, entry)
+                        } else if let entry = current {
+                            onePrize(entry)
                         } else {
                             haulTitle
                             BoxHaulPanel(entry: model.entries.first { (e: HaulEntry) -> Bool in e.id == model.pick }, summary: model.summary,
@@ -643,6 +654,46 @@ struct BoxStage: View {
             }
         }
         .animation(MBMotion.enter, value: model.phase)
+    }
+
+    private var current: HaulEntry? {
+        guard model.phase == .shown, !model.single, !showsAll, prizeAt < model.grouped.count else { return nil }
+        return model.grouped[prizeAt]
+    }
+
+    private func onePrize(_ e: HaulEntry) -> some View {
+        let rarity: MBRarity = MBRarity(e.rarity)
+        let total: Int = model.grouped.count
+        return VStack(spacing: MB.Space.xs) {
+            Text(prizeTitle(e)).storeText(.title).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+            Text(e.line).storeText(.body, rarity.color).multilineTextAlignment(.center)
+            Text(prizeAt == 0 ? "Your best: prize 1 of \(total)." : "Prize \(prizeAt + 1) of \(total).")
+                .storeText(.note, MBStoreTone.soft)
+            if e.item.map({ model.desk.fates[$0.id] == nil }) ?? true {
+                RewardUseBar(item: e.unlockable, showsPlace: e.kind == .artifact).id(e.id)
+            }
+            if let item = e.item { PieceActions(item: item, desk: model.desk) }
+        }
+        .frame(maxWidth: 350)
+    }
+
+    private func prizeTitle(_ e: HaulEntry) -> String {
+        switch e.kind {
+        case .gold: return BoxWords.won(StoreText.gold(e.goldTotal))
+        case .cash: return BoxWords.won(e.count == 1 ? "a cash prize" : "\(e.count) cash prizes")
+        case .cosmetic, .artifact: return BoxWords.yours(e.title)
+        }
+    }
+
+    private func nextPrize() {
+        MBHaptics.play(.tick)
+        if prizeAt + 1 < model.grouped.count {
+            prizeAt += 1
+            model.pick = model.grouped[prizeAt].id
+        } else {
+            showsAll = true
+        }
     }
 
     private func single(_ r: BoxResult, _ entry: HaulEntry) -> some View {
@@ -717,10 +768,19 @@ struct BoxStage: View {
                         .accessibilityIdentifier("box-skip")
                 }
             case .shown:
-                againButton
-                Button { leave { } } label: { Text("Done") }
-                    .buttonStyle(MBQuietButtonStyle())
-                    .accessibilityIdentifier("box-done")
+                if current != nil {
+                    Button { nextPrize() } label: { Text(prizeAt + 1 < model.grouped.count ? "Next prize" : "See them all") }
+                        .buttonStyle(MBStoreGoldButtonStyle(wide: true))
+                        .accessibilityIdentifier("box-next-prize")
+                    Button { MBHaptics.play(.tick); showsAll = true } label: { Text("Skip to the end") }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .accessibilityIdentifier("box-skip-end")
+                } else {
+                    againButton
+                    Button { leave { } } label: { Text("Done") }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .accessibilityIdentifier("box-done")
+                }
             case .failed:
                 Button { model.retry() } label: { Text("Try again").frame(maxWidth: .infinity) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .compact))

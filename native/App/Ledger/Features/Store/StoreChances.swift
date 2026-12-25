@@ -11,16 +11,20 @@ enum StoreChances {
         switch kind {
         case .free: return "Season box"
         case .eventBasic, .eventPremium, .eventElite:
-            return (EventBoxes.box(kind)?.setTitle ?? "Event") + " " + StoreOdds.tierTitle(kind)
+            let set: String = EventBoxes.box(kind)?.setTitle ?? "Event"
+            return (set.split(separator: " ").last.map(String.init) ?? set) + ", " + StoreOdds.tierTitle(kind)
         default: return kind.title
         }
+    }
+
+    static func betterText(_ kind: BoxKind) -> String {
+        StoreOdds.percentText(StoreOdds.shares(kind).filter { $0.rarity != .common }.reduce(0) { $0 + $1.percent })
     }
 
     static func headline(_ kind: BoxKind) -> String {
         let shares: [(rarity: BoxRarity, percent: Double)] = StoreOdds.shares(kind)
         if !shares.contains(where: { $0.rarity == .common }) { return "Always rare or better" }
-        let better: Double = shares.filter { $0.rarity != .common }.reduce(0) { $0 + $1.percent }
-        return "Rare or better: " + StoreOdds.percentText(better)
+        return "Rare or better: " + betterText(kind)
     }
 
     static func share(_ kind: BoxKind, _ rarity: BoxRarity) -> String {
@@ -30,6 +34,7 @@ enum StoreChances {
 
 struct StoreChanceBar: View {
     var kind: BoxKind
+    var labels = true
 
     var body: some View {
         let shares: [(rarity: BoxRarity, percent: Double)] = StoreOdds.shares(kind)
@@ -44,9 +49,11 @@ struct StoreChanceBar: View {
             .frame(height: 10)
             .clipShape(Capsule())
             .accessibilityHidden(true)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: MB.Space.m) { ForEach(shares, id: \.rarity) { label($0) } }
-                VStack(alignment: .leading, spacing: MB.Space.xxs) { ForEach(shares, id: \.rarity) { label($0) } }
+            if labels {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: MB.Space.m) { ForEach(shares, id: \.rarity) { label($0) } }
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) { ForEach(shares, id: \.rarity) { label($0) } }
+                }
             }
         }
         .accessibilityElement(children: .ignore)

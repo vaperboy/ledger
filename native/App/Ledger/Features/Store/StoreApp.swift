@@ -67,8 +67,8 @@ struct StoreApp: View {
         StoreHero(boxes: session.eventBoxes, paidAllowed: paidBoxesAllowed, selected: tier,
                   select: { (kind: BoxKind) in tier = kind }, open: shop.openBox, see: see,
                   openAll: { shop.openAll(paidAllowed: paidBoxesAllowed) },
-                  stock: stock, rewards: rewards, deals: session.deals.count,
-                  collect: { store.openGoals(tab: .pass) }, seeDeals: { push(.offers) })
+                  stock: stock, rewards: rewards,
+                  collect: { store.openGoals(tab: .pass) })
     }
 
     private var doors: some View {
@@ -77,16 +77,16 @@ struct StoreApp: View {
         let kinds: Int = StoreChances.kinds.filter { $0.isPaid }.count
         return LazyVGrid(columns: columns, spacing: MBStoreTone.gap) {
             door(title: "Looks", note: deals > 0 ? "\(deals) on sale" : "Backdrops and cards", identifier: "store-door-looks", action: { push(.looks) }) {
-                BankCardFace(cardID: StorePlayer.cardID, balance: "", digits: "", width: 96, holder: StorePlayer.name)
+                doorBackdrop
             }
             door(title: "Boxes", note: "\(kinds) kinds", identifier: "store-door-boxes", action: { push(.boxes) }) {
-                BoxPicture(kind: .elite, size: 64)
+                BoxPicture(kind: .elite, size: 60)
             }
             door(title: "Gold", note: "Free or buy", identifier: "store-door-gold", action: { store.openStoreGold() }) {
-                if let pack = StorePurchase.bestPack { GoldPackPicture(pack: pack, size: 64) }
+                if let pack = StorePurchase.bestPack { GoldPackPicture(pack: pack, size: 60) }
             }
             door(title: "Plans and pass", note: rewards == 0 ? "Season Pass" : rewards == 1 ? "1 reward ready" : "\(rewards) rewards ready", identifier: "store-door-plans", action: { push(.plans) }) {
-                StoreItemPicture(name: "offer.plus", symbol: "ticket.fill", size: 64)
+                StoreItemPicture(name: "offer.battlepass", symbol: "ticket.fill", size: 60)
             }
         }
         .padding(.horizontal, MB.Space.page)
@@ -95,14 +95,18 @@ struct StoreApp: View {
     private func door<Picture: View>(title: String, note: String, identifier: String, action: @escaping () -> Void, @ViewBuilder picture: () -> Picture) -> some View {
         let art: Picture = picture()
         return Button { MBHaptics.play(.tick); action() } label: {
-            VStack(spacing: MB.Space.xs) {
-                art.frame(height: 66).accessibilityHidden(true)
-                Text(title).storeText(.name)
-                Text(note).storeText(.note, MBStoreTone.gold)
+            HStack(spacing: MB.Space.xs) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).storeText(.name)
+                    Text(note).storeText(.note, MBStoreTone.gold)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                art.frame(width: 60, height: 66).accessibilityHidden(true)
             }
-            .multilineTextAlignment(.center)
             .padding(MB.Space.s)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .storeTile(radius: MBStoreTone.tileRadius)
         }
         .buttonStyle(MBPressStyle())
@@ -110,6 +114,14 @@ struct StoreApp: View {
         .accessibilityLabel(title + ", " + note)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(identifier)
+    }
+
+    @ViewBuilder private var doorBackdrop: some View {
+        if let item = StoreLooks.backgrounds.first, let reward = SeasonRewards.item(item.id) {
+            StorePrizeArt(reward: reward, width: 60, height: 66)
+                .frame(width: 60, height: 66)
+                .clipShape(RoundedRectangle(cornerRadius: MBStoreTone.tileRadius, style: .continuous))
+        }
     }
 
     private var stock: [BoxKind] {

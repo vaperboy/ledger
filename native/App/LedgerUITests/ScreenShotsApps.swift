@@ -79,11 +79,13 @@ extension ScreenShotsTests {
         scrolled("store", on: appOpen, why: "the Store did not open", pages: 3)
         popup("store-odds") {
             guard storeTop(), tapID("store-door-boxes", wait: 3) else { return "no Boxes door" }
-            return ok(tapMid("box-info"), "no odds button")
+            guard tapMid("store-box-elite") else { return "no box row" }
+            return ok(tapMid("box-info"), "no odds row")
         }
-        popup("store-buy-confirm") {
+        screen("store-buy-confirm") {
             guard storeTop(), tapID("store-door-looks", wait: 3) else { return "no Looks door" }
-            return ok(seek(drags: 14) { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id.hasPrefix("skin-") }, "no gold item left to buy")
+            guard seek(drags: 14, { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id.hasPrefix("skin-") }) else { return "no look to open" }
+            return ok(tapMid("look-buy"), "no gold look left to buy")
         }
         popup("store-plan-options") {
             guard storeTop(), tapID("store-door-plans", wait: 3) else { return "no Plans door" }

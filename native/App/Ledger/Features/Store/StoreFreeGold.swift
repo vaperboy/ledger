@@ -11,7 +11,7 @@ struct StoreFreeGoldSection: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             adChoice
             choice("Season Pass", "Gold waits on some steps", identifier: "free-gold-pass", action: openPass)
-            choice("Goals", "Daily reward and missions", identifier: "free-gold-missions", action: openLevels)
+            choice("Goals", "Daily reward and missions. Mission gold has a daily and weekly limit", identifier: "free-gold-missions", action: openLevels)
             choice("Level up", "Many levels pay gold", identifier: "free-gold-levels", action: openLevels)
             choice("Friends' weekly race", "The best three win gold", identifier: "free-gold-friends", action: openFriends)
             supporter
@@ -24,12 +24,20 @@ struct StoreFreeGoldSection: View {
         let gold: Int = terms?.gold ?? terms?.baseGold ?? 1
         let wait: Int = (session.isSupporter ? (terms?.supporterCooldown ?? 180) : (terms?.baseCooldown ?? 300)) / 60
         let left: Int = terms?.left ?? terms?.perDay ?? 10
-        return HStack(spacing: MB.Space.s) {
-            words("Watch a short ad", "\(StoreText.gold(gold)) each, \(left) left today. \(wait) minutes between ads.")
-            AdGoldBubble(listed: true)
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("\(wait) minutes between ads.").storeText(.note, MBStoreTone.soft)
+            HStack(spacing: MB.Space.s) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text("Watch a short ad").storeText(.name, MBStoreTone.goldInk)
+                    Text("\(StoreText.gold(gold)) each, \(left) left today").storeText(.note, MBStoreTone.goldInk)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                AdGoldBubble(listed: true)
+            }
+            .padding(MB.Space.m)
+            .storeTile(fill: MBStoreTone.gold, radius: MBStoreTone.tileRadius)
         }
-        .padding(MB.Space.m)
-        .storeTile(edge: MBStoreTone.gold.opacity(0.5), radius: MBStoreTone.tileRadius)
     }
 
     private func words(_ title: String, _ note: String) -> some View {
@@ -53,7 +61,13 @@ struct StoreFreeGoldSection: View {
         let plus: Int = terms?.supporterGold ?? base
         let extra: String = plus > base ? "a badge, \(StoreText.gold(plus)) per ad and a shorter wait" : "a badge and a shorter wait"
         let watched: Int = min(terms?.watched ?? 0, ads)
+        let figures: [String] = [StoreText.gold(plus) + " per ad", "\((terms?.supporterCooldown ?? 180) / 60) min between ads", "A badge"]
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(session.isSupporter ? "Your Supporter perks" : "Become a Supporter").storeText(.section).accessibilityAddTraits(.isHeader)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MB.Space.m) { ForEach(figures, id: \.self) { Text($0).storeText(.name, MBStoreTone.gold).fixedSize() } }
+                VStack(alignment: .leading, spacing: MB.Space.xxs) { ForEach(figures, id: \.self) { Text($0).storeText(.name, MBStoreTone.gold) } }
+            }
             HStack(spacing: MB.Space.s) {
                 SupporterMark()
                 if session.isSupporter {

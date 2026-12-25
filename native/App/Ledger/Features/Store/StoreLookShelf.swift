@@ -22,7 +22,7 @@ enum StoreLooks {
     }
 
     static func shelf(_ items: [MBSkinItem], owned: Set<String>) -> [MBSkinItem] {
-        items.filter { !isOwned($0.id, owned) } + items.filter { isOwned($0.id, owned) }
+        items.filter { isOwned($0.id, owned) } + items.filter { !isOwned($0.id, owned) }
     }
 
     static func price(_ id: String) -> Int? {
@@ -73,7 +73,7 @@ struct StoreLookShelf: View {
 
     private func tile(_ item: MBSkinItem, owned: Bool, worn: Bool) -> some View {
         let price: Int? = StoreLooks.price(item.id)
-        let note: String = worn ? "On Home now" : owned ? "Yours" : price.map { StoreText.gold($0) } ?? StoreLooks.how(item.id)
+        let note: String = worn ? "In use" : owned ? "Yours" : price.map { StoreText.gold($0) } ?? StoreLooks.how(item.id)
         return Button { open(item.id) } label: {
             VStack(spacing: MB.Space.xs) {
                 picture(item)
@@ -83,7 +83,9 @@ struct StoreLookShelf: View {
                     if part == .backdrops { Text(item.rarity.title).storeText(.note, item.rarity.color) }
                 }
                 .padding(.horizontal, MB.Space.xs)
-                .padding(.bottom, MB.Space.xs)
+                .padding(.vertical, MB.Space.xs)
+                .frame(maxWidth: .infinity)
+                .background(foot(item.id))
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
@@ -94,6 +96,12 @@ struct StoreLookShelf: View {
         .accessibilityLabel(item.title + (part == .cards ? " bank card, " : " backdrop, ") + note)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("skin-" + item.id)
+    }
+
+    private func foot(_ id: String) -> Color {
+        guard part == .backdrops else { return Color.clear }
+        let tone: LookTone = LookTone.of(id)
+        return tone.isDark ? tone.ground.color : tone.accent.over(LookRGB(0x0A1220), alpha: 0.22).color
     }
 
     @ViewBuilder private func picture(_ item: MBSkinItem) -> some View {

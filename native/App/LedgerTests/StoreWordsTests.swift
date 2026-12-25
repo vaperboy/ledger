@@ -42,6 +42,15 @@ final class StoreWordsTests: XCTestCase {
         XCTAssertEqual(BoxWords.yours("Teal card"), "The Teal card is yours")
     }
 
+    func testEveryStoreRuleHasATitle() {
+        XCTAssertEqual(StoreRulesPage.titles.count, LootBoxInfoContent.rules.count)
+    }
+
+    func testAChestSaysItsChanceOfSomethingBetter() {
+        XCTAssertEqual(StoreChances.betterText(.elite), "100%")
+        XCTAssertEqual(StoreChances.headline(.elite), "Always rare or better")
+    }
+
     private func plain(_ name: String) -> String {
         name.lowercased().replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "\u{2019}", with: "")
             .split(separator: " ").map { $0.hasSuffix("s") ? String($0.dropLast()) : String($0) }.joined(separator: " ")

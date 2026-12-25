@@ -6,26 +6,22 @@ final class StoreShop {
     var pending: PendingAction?
     var shortOfGold = false
     var shortNeed = 0
+    var shortKind: BoxKind?
     var stage: BoxStageRequest?
     var celebration: StoreCelebrationData?
-    var tryOn: TryOnRequest?
     var offer: StorePageOffer?
-    var info: BoxKind?
 
     private var session: StoreSession { StoreSession.shared }
 
-    func preview(_ reward: SeasonReward) {
-        tryOn = TryOnRequest(reward)
-    }
-
-    func needGold(_ need: Int) {
+    func needGold(_ need: Int, for kind: BoxKind? = nil) {
         shortNeed = need
+        shortKind = kind
         shortOfGold = true
     }
 
     func openBox(_ kind: BoxKind) {
         let plan: BoxPlan = BoxPlan(kind: kind, count: 1, stock: session.state.count(kind), gold: session.available)
-        BoxTap.run(plan, pending: binding(\.pending), short: { [weak self] (need: Int) in self?.needGold(need) },
+        BoxTap.run(plan, pending: binding(\.pending), short: { [weak self] (need: Int) in self?.needGold(need, for: kind) },
                    present: { [weak self] (request: BoxStageRequest) in
                        guard let self else { return }
                        BoxTap.present(request, into: self.binding(\.stage))
@@ -62,13 +58,13 @@ private struct StoreShopHost: ViewModifier {
         content
             .mbConfirm(shop.binding(\.pending))
             .mbSheet(isPresented: shop.binding(\.shortOfGold), title: "Not enough gold", detent: .page) {
-                ShortOfGoldCard(needed: shop.shortNeed, onPacks: {
+                ShortOfGoldCard(needed: shop.shortNeed, art: shop.shortKind.map { BoxPicture.name($0) }, what: shop.shortKind?.title ?? "", onFree: {
+                    shop.shortOfGold = false
+                    StorePurchase.afterPopup { store.push(.storePage(.freeGold)) }
+                }, onPacks: {
                     shop.shortOfGold = false
                     StorePurchase.afterPopup { store.openStoreGold() }
                 })
-            }
-            .mbSheet(isPresented: infoShown, title: "Chances and rules", detent: .page, bleed: true) {
-                LootBoxInfoSheet(kind: shop.info ?? .cabinet, others: StoreChances.kinds.filter { $0 != (shop.info ?? .cabinet) })
             }
             .fullScreenCover(item: shop.binding(\.offer)) { (o: StorePageOffer) in
                 StoreOfferPage(offer: o, close: { shop.offer = nil }, buy: { (good: GoldGood) in
@@ -78,13 +74,8 @@ private struct StoreShopHost: ViewModifier {
                 .presentationBackground(MBStoreTone.navy)
             }
             .boxStage(shop.binding(\.stage))
-            .cosmeticTryOn(shop.binding(\.tryOn), onShort: { (price: Int) in shop.needGold(price) }, onBox: { (kind: BoxKind) in store.push(.box(kind)) })
             .overlay { celebrationLayer }
             .animation(MBMotion.fade, value: shop.celebration)
-    }
-
-    private var infoShown: Binding<Bool> {
-        Binding(get: { shop.info != nil }, set: { if !$0 { shop.info = nil } })
     }
 
     @ViewBuilder private var celebrationLayer: some View {

@@ -5,12 +5,24 @@ struct GoldPacksPage: View {
     @Environment(PurchaseManager.self) private var purchases
     @Environment(GameStore.self) private var store
 
+    private var adLine: String {
+        let terms: ServerStoreInfo.AdTerms? = StoreSession.shared.adTerms
+        let gold: Int = terms?.gold ?? terms?.baseGold ?? 1
+        let left: Int = terms?.left ?? terms?.perDay ?? 10
+        return "\(StoreText.gold(gold)) each time, \(left) left today"
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: MB.Space.m) {
                 StoreHeadline(title: "Gold buys looks and boxes", line: "It never turns into real money.")
                 HStack(spacing: MB.Space.s) {
-                    Text("Free: watch a short ad").storeText(.name).frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text("Free: watch a short ad").storeText(.name)
+                        Text(adLine).storeText(.note, MBStoreTone.soft)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     AdGoldBubble(listed: true)
                 }
                 .padding(MB.Space.m)
