@@ -6,7 +6,7 @@ import Finance
 import Simulation
 
 final class VenueItemsTests: XCTestCase {
-    static let all = ["nightclub", "casino", "fun", "skires", "indoorski", "gym", "club"]
+    static let all = ["nightclub", "casino", "fun", "skires", "indoorski", "gym", "club", "nursery", "carehome", "cinema", "theatre"]
 
     struct Run { var e: GameEngine; var id: Int; var invested: Double }
 
