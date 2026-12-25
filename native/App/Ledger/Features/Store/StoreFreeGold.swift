@@ -55,7 +55,9 @@ struct StoreFreeGoldSection: View {
     private var supporter: some View {
         let terms: ServerStoreInfo.AdTerms? = session.adTerms
         let ads: Int = terms?.supporterAds ?? 50
-        let plus: Int = terms?.supporterGold ?? 2
+        let base: Int = terms?.baseGold ?? 1
+        let plus: Int = terms?.supporterGold ?? base
+        let extra: String = plus > base ? "a badge, \(StoreText.gold(plus)) per ad and a shorter wait" : "a badge and a shorter wait"
         let watched: Int = min(terms?.watched ?? 0, ads)
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(spacing: MB.Space.s) {
@@ -66,7 +68,7 @@ struct StoreFreeGoldSection: View {
                     Text("Ads watched \(watched) of \(ads)").mbText(.name).monospacedDigit()
                 }
             }
-            Text("Buy anything with real money, or watch \(ads) ads, to be a Supporter for good: a badge, \(StoreText.gold(plus)) per ad and a shorter wait. No edge in the game.")
+            Text("Buy anything with real money, or watch \(ads) ads, to be a Supporter for good: \(extra). No edge in the game.")
                 .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, MB.Space.xs)

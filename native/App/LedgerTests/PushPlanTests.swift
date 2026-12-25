@@ -33,6 +33,18 @@ final class PushPlanTests: XCTestCase {
         XCTAssertEqual(Set(alerts.map(\.category)), [.daily])
     }
 
+    func testEachReminderNamesSomethingFromTheGameAndTheStreakComesOnDaySix() {
+        var wanted = input(now: date(10, 9))
+        wanted.facts = ["You made 4 sales on your last day.", "20 XP left to level 2."]
+        wanted.streakDays = 5
+        let alerts = PushPlanner.plan(wanted)
+        XCTAssertEqual(alerts.map(\.body), ["You made 4 sales on your last day.", "20 XP left to level 2.", "You made 4 sales on your last day.",
+                                            "Your 5-day streak is still safe if you open today or tomorrow."])
+        XCTAssertEqual(alerts.last?.date, date(16, 18))
+        XCTAssertEqual(alerts.last?.id, "ledger.streak")
+        XCTAssertTrue(PushPlanner.identifiers.contains("ledger.streak"))
+    }
+
     func testSwitchesOffPlanNothing() {
         let w = PushPlanner.Waiting(id: "ledger.jv.urgent", title: "Cafe")
         XCTAssertTrue(PushPlanner.plan(input(now: date(10, 9), enabled: [], serious: w, waiting: [w])).isEmpty)

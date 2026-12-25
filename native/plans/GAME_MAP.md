@@ -35,7 +35,7 @@ Locked tabs show a lock screen with "Unlocks at level N". There is no Companies 
 - Balance card: net worth; tap opens Profile > Records.
 - Four round buttons: Bank, Invest, Goals (badge when a reward is ready), More (opens the Phone tab). Goals is not a phone app: two pages (Missions: level, today, this week, streak, first steps, level ladder; Battle Pass: season track, next reward, claim, buying the pass) open from this button, the first-steps card and the "season" link.
 - Debt card (only when in debt), business cards (picture, last day's result, customers, one reason, staff faces) with "Start a business" and the all businesses sheet, Today (last day of trading, deliveries on the way, weather, news), profit chart (last 7 days, month, year), next goal, season, store offer. The order is fixed; Home cannot be rearranged.
-- Next day (round button and bar), decisions popup, day report (headline, profit, last seven days, reasons, one next step). There are no weekly, monthly or yearly report popups; the period figures live in Bank statements and Stats.
+- Next day (round button and bar), decisions popup, day report (headline with its proven cause and a button to that page, payoff stamp, profit, last seven days, reasons, one next step). There are no weekly, monthly or yearly report popups; the period figures live in Bank statements and Stats.
 - Opening a business gives its pages: Overview, Work, Team, Results, Manage, Sales, Marketing, Customers, Market, Setup, Growth and trade pages Plant, Fish, Club (`CompanySection`).
 
 After an app update, What's new opens once over Home (up to 5 pages, before other pop-ups).

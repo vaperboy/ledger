@@ -266,7 +266,7 @@ final class EconomyCircleTests: XCTestCase {
         XCTAssertLessThan(stocked.stockLeft, 5)
     }
 
-    func testFleetCarWithoutStockPaysFreightAndDuty() throws {
+    func testFleetCarWithoutStockCostsFiftyPercentMore() throws {
         let none = try buyTaxiCar(stockQuantity: 0)
         XCTAssertGreaterThan(none.price, 0)
         XCTAssertEqual(none.cash, none.price * none.wholesale, accuracy: 2)

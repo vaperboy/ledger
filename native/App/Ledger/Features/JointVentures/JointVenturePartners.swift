@@ -55,9 +55,10 @@ struct JointVenturePartnersCard: View {
                     ForEach(stakes) { (s: JointVenture.Stake) in stakeRow(s, offer: offers.first { $0.memberID == s.id }, cur: cur) }
                     ForEach(sent) { (inv: JointVenture.Invite) in
                         MBRow(title: inv.name,
-                              subtitle: "Offered \(Figures.percentPoints(inv.pct, decimals: 0)) for \(cur.amount(inv.price)) · until \(GameCalendar.dateString(week: inv.expires))",
+                              subtitle: "Offered \(Figures.percentPoints(inv.pct, decimals: 0)) for \(cur.amount(inv.price)) · " + inviteEnd(inv),
                               leading: { Circle().strokeBorder(MBPageInk(MB.hairStrong), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 36, height: 36) },
                               trailing: { MBStatusPill(text: "Invited", state: .live) })
+                            .subtitleClock(inv.mock ? .game : .real)
                     }
                     if let st { meetingsRow(st, waiting: waiting) }
                 }
@@ -74,7 +75,7 @@ struct JointVenturePartnersCard: View {
             JVInvitePage(companyID: company.id).environment(store).environment(online)
         }
         .mbSheet(isPresented: $rulesOpen, title: "How partners work", detent: .card) {
-            Text("A proposal passes only with yes votes from more than half of all shares; an owner who does not vote abstains. The dividend policy, group rules, payouts and a sale all go to the board. A new partner cannot sell or leave for \(JVRules.lockUpWeeks) weeks; after that you can offer to buy their shares, and they accept or decline.")
+            Text("A proposal passes only with yes votes from more than half of all shares; an owner who does not vote abstains. The dividend policy, group rules, payouts and a sale all go to the board. A new partner cannot sell or leave for \(RealTimeWords.days(JVRules.lockUpWeeks)) with a friend, or \(JVRules.lockUpWeeks) of your game weeks with a practice partner; after that you can offer to buy their shares, and they accept or decline.")
                 .mbText(.body, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -86,6 +87,12 @@ struct JointVenturePartnersCard: View {
             await JointVentureCoordinator.shared.sync(store)
         }
         .mbSheet(item: $buyTarget, title: { _ in "Offer for their shares" }, detent: .page) { (t: BuyTarget) in JVBuybackSheet(companyID: company.id, memberID: t.id).environment(store) }
+    }
+
+    private func inviteEnd(_ inv: JointVenture.Invite) -> String {
+        if inv.mock { return "until \(GameCalendar.dateString(week: inv.expires))" }
+        if let ends = inv.endsAt { return "until \(JVClock.text(Date(timeIntervalSince1970: ends)))" }
+        return "open for \(RealTimeWords.days(JVRules.inviteRealDays))"
     }
 
     private func stakeRow(_ s: JointVenture.Stake, offer: JointVenture.Buyback?, cur: Currency) -> some View {
@@ -117,6 +124,7 @@ struct JointVenturePartnersCard: View {
                               .accessibilityIdentifier("jv-buyback")
                       }
                   })
+                .subtitleClock(offer != nil || (s.locked && s.lockAt != nil) ? .real : (s.locked ? .game : nil))
         }
     }
 
@@ -137,11 +145,12 @@ struct JointVenturePartnersCard: View {
     }
 
     private func meetingsRow(_ st: JointVenture.State, waiting: Int) -> some View {
-        let next: String = st.members.count > 1 ? "Next board meeting \(JVClock.text(engine.jvNextMeeting()))" : "The board meets weekly once a partner has joined"
+        let next: String = st.members.count > 1 ? "Next board meeting \(JVClock.text(engine.jvNextMeeting()))" : "The board meets every real Monday once a partner has joined"
         return Button { MBHaptics.play(.tick); meetingsOpen = true } label: {
             MBRow(title: "Meetings", subtitle: waiting > 0 ? "\(waiting) waiting for your vote" : next, chevron: true,
-                  leading: { MBIconView(.calendar, size: 22, color: waiting > 0 ? MB.caution : MB.brass) },
+                  leading: { MBIconView(.team, size: 22, color: waiting > 0 ? MB.caution : MB.brass) },
                   trailing: { if waiting > 0 { MBBadge(count: waiting) } })
+                .subtitleClock(waiting == 0 && st.members.count > 1 ? .real : nil)
         }
         .buttonStyle(MBPressStyle())
         .accessibilityIdentifier("jv-meetings")

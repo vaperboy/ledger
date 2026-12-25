@@ -188,6 +188,8 @@
     "0315_late_game_calls.sql",
     "0316_museum_visits.sql",
     "0460_museum_loans.sql",
+    "0495_museum_likes.sql",
+    "0497_company_first_seen.sql",
     "0360_late_game_pushes.sql",
     "0320_city_services.sql",
     "0361_late_game_app_reads.sql",
@@ -204,13 +206,17 @@
     "0408_city_money_is_game_money.sql",
     "045*_city_service*.sql",
     "0431_goods_deal_fee_game_money.sql",
-    "0432_city_link_holding.sql"
+    "0432_city_link_holding.sql",
+    "0542_landmark_paid_until.sql",
+    "0560_city_service_posting.sql",
+    "0551_city_job_supply.sql"
    ],
    "sqltests": [
     "city_*.sql",
     "funding_friend_towns.sql",
     "late_game.sql",
     "museum_loans.sql",
+    "social_extras.sql",
     "shared_land.sql",
     "together.sql",
     "late_game_pushes.sql",
@@ -221,7 +227,8 @@
     "funding_pages.sql",
     "together_phone_reads.sql",
     "cheat_city_*.sql",
-    "goods_deal_fee_abroad.sql"
+    "goods_deal_fee_abroad.sql",
+    "rebuild_game_weeks.sql"
    ],
    "engine": [
     "LateGame"
@@ -840,6 +847,11 @@
   "Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup)": {
    "migrations": [
     "0502_warehouse_floor_area.sql"
+   ]
+  },
+  "Chains (more locations)": {
+   "migrations": [
+    "0550_second_location_feature_level.sql"
    ]
   }
  },

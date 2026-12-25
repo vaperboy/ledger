@@ -91,6 +91,7 @@ struct GivingView: View {
     @ViewBuilder private func page(_ places: [Giving.Place], _ place: Giving.Place?) -> some View {
         if let e = store.engine {
             VStack(alignment: .leading, spacing: MB.Space.l) {
+                if !inGroup { GivingCityHero() }
                 if let place {
                     standing(e, place, places)
                     VStack(alignment: .leading, spacing: 0) {
@@ -306,6 +307,22 @@ struct GivingFoundationPage: View {
             case .alreadyDone?: store.show("You already have a foundation.", tone: "warn")
             default: store.show("It could not be started.", tone: "warn")
             }
+        }
+    }
+}
+
+private struct GivingCityHero: View {
+    var body: some View {
+        if let reward = SeasonRewards.item("screen.citynight") {
+            GeometryReader { (g: GeometryProxy) in
+                BackdropPicture(reward: reward, tall: true, moving: false)
+                    .frame(width: g.size.width, height: g.size.height)
+            }
+            .frame(height: 260)
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.65), .init(color: .clear, location: 1)],
+                                 startPoint: .top, endPoint: .bottom))
+            .padding(.horizontal, -MB.Space.page)
+            .accessibilityHidden(true)
         }
     }
 }

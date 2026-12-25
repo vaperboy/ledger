@@ -127,4 +127,12 @@ final class LoanFlowTests: XCTestCase {
         XCTAssertEqual(back, e.state)
         XCTAssertNotNil(Banking.paidThroughMonth(try XCTUnwrap(back.loans.first { $0.id == loanID })))
     }
+
+    func testTheAgreementSpeaksOfYourCreditAndMonthlyPayments() throws {
+        let e = try ScenarioTests.engine()
+        let text = e.loanAgreement(kind: "cons", amount: 100_000, termMonths: 36).map(\.body).joined(separator: " ")
+        XCTAssertTrue(text.contains("your credit, which is \(Banking.creditWord(e.state.credit).lowercased())"), text)
+        XCTAssertFalse(text.contains("credit band"), text)
+        XCTAssertFalse(text.lowercased().contains("instalment"), text)
+    }
 }

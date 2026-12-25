@@ -85,6 +85,7 @@ extension GameStore {
         postSeriousEvents()
         if tab != .company || depth(.company) > 0 { selectTab(.company, resetRoot: true) }
         if closed { weekClosed(ads: ads) }
+        noteFirstDays()
         requestRatingIfDue()
     }
 

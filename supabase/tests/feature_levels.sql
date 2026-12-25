@@ -33,6 +33,7 @@ begin
   if exists (select 1 from public.feature_levels where feature in ('marketing', 'management', 'phone', 'insurance', 'marketplace', 'airStay', 'desk')) then raise exception 'these are open from the start'; end if;
   if (select level from public.feature_levels where feature = 'store') <> 2 then raise exception 'the store opens at level 2'; end if;
   if (select level from public.feature_levels where feature = 'auctions') <> 3 then raise exception 'auctions open at level 3'; end if;
+  if (select level from public.feature_levels where feature = 'chain') <> 6 then raise exception 'a second location opens at level 6'; end if;
   if (select level from public.feature_levels where feature = 'franchise') <> 18 then raise exception 'franchise opens at level 18'; end if;
   if (select level from public.feature_levels where feature = 'jointVentures') <> 19 then raise exception 'joint ventures open at level 19'; end if;
 end $$;
