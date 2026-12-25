@@ -34,3 +34,20 @@
 - "Behind every screen" was also in one box event item and two season items. They are changed too, because the sentence was just as untrue there.
 - Branches that only share the plan documents with this one were not merged: it would have pulled other teams' unfinished work into this package.
 - Commit messages carry the model that wrote them, not the line quoted in the brief.
+
+## 25 Dec, package map-plots
+
+- Every place keeps its spot, size and id from the city plan, because the server lays out the same city. The room a building needs is found around its spot instead: the free ground up to the next lot, road, rail or shore. In tight streets the drawn lot may move, at most 1.9 cells, to reach free ground.
+- One drawing scale for every building: 0.65 of the picture's own size. Why: it is the largest scale tried at which every building of every bundled city still fits its own ground without shrinking, and only about 5 homes in 100 lose their garden.
+- A building that does not fit takes a smaller picture, never a shrunk one: a smaller home, then a smaller block with the same number of floors, then a slim glass house.
+- A built lot is the picture's ground plus a yard, with cut corners, so it is not a perfect square. It is not turned with the street, because the pictures cannot turn. Empty plots stay turned and irregular.
+- A home of up to 400 m2 and 2 floors is one house; anything larger or taller is a block of flats. Why: the city data has 900 m2 homes with up to 11 floors, and no villa picture is true for those.
+- A one-floor home gets a one-floor picture. There is none in the European set, so the Nordic cottage is used there.
+- The tests ask that the ground of one building never covers the middle of another. A tall building in front can still hide part of one behind it: that is the viewing angle, not a plot fault.
+- "Never see-through" won over "a building in front of a free plot fades". The faded flag stays; it now only drops the shadow and the sign.
+- Free view: one thin blue outline (the free-building blue) for plots and buildings alike.
+- Under zoom 0.2 a building is a roofed block, not its picture: drawing thousands of small pictures would make the overview slow.
+- Paved squares inside the city plan keep their place but are a smaller paved centre on a lawn.
+- An unbuilt landmark site that touches water has no ground slab. This includes the bridge site on a river; its name and its tap stay.
+- The sea runs on past the scene by moving its two outer corners only. The shoreline and every plot stay the same, and a test holds both.
+- A building site is drawn smaller to fit its irregular plot. It is the one picture that is scaled to its ground.

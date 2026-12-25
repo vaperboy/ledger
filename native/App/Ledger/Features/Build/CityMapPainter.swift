@@ -392,7 +392,8 @@ struct CityMapPainter {
     private func plot(_ item: CityMapItem, _ context: CGContext) {
         let ground: [CGPoint] = scene.lot(item)
         let meadow: Bool = item.lawn == "lawn.meadow"
-        if !textured(scene.light.winter ? .snow : meadow ? .grass : .lawnPlot, points: ground, context) {
+        if far { fill(ground, colour(CityLandTones.lawn, alpha: 0.6), context) }
+        else if !textured(scene.light.winter ? .snow : meadow ? .grass : .lawnPlot, points: ground, context) {
             if meadow { fill(ground, colour(CityLandTones.meadow[0]), context) } else { stripes(item, ground, context) }
         }
         if item.lawn == "lawn.flowering" && detailed { flowers(item, ground, context) }
