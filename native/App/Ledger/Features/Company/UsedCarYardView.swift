@@ -166,13 +166,13 @@ struct UsedCarYardSection: View {
             UsedCarYardSummary.make(engine: e, company: company)
         } ?? UsedCarYardSummary.make(engine: engine, company: company)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            CompanyTradeScene(tradeID: "carrepair", fallback: summary.picture)
+            TradeHead(height: 240) { CompanyTradeScene(tradeID: "carrepair", fallback: summary.picture) }
             MBSegmented(selection: $tab, items: UsedCarYardTab.allCases, title: { (t: UsedCarYardTab) -> String in t.rawValue }, style: .tabs, label: "Used cars")
             carsBlock(summary)
             FactBox(items: summary.facts)
             if !summary.cars.isEmpty {
                 Button { store.openApp(.marketplace) } label: { Text("Find cars").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("dealer-find-cars")
             }
             buyersBlock(summary)

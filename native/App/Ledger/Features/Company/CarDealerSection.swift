@@ -123,11 +123,11 @@ struct CarDealerSection: View {
     private func showroom(_ s: CarDealerSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if s.entries.isEmpty {
-                CompanyPageArt(height: 240) { MBArt(s.picture) }
+                TradeHead(height: 240) { MBArt(s.picture) }
             } else {
-                CompanyTradeScene(tradeID: "cardealer", fallback: s.picture)
+                TradeHead(height: 240) { CompanyTradeScene(tradeID: "cardealer", fallback: s.picture) }
             }
-            Text(s.headline).mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            TradeSentence(title: s.headline)
             if s.entries.isEmpty {
                 MBEmptyState(drawing: .emptyShowroom, title: "The showroom is empty. Order cars and they arrive on the lot.", actionTitle: "Order cars", action: { ordering = true })
                     .mbCard()
@@ -146,13 +146,13 @@ struct CarDealerSection: View {
                 }
             }
             FactBox(items: s.facts)
-            HStack(spacing: MB.Space.m) {
+            TradeButtons {
                 Button { MBHaptics.play(.tick); store.push(.dealerAddons(company.id)) } label: { Text("Sale extras").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
                     .accessibilityIdentifier("sales-addons")
                 if !s.entries.isEmpty {
                     Button { ordering = true } label: { Text("Order cars").frame(maxWidth: .infinity) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
                         .accessibilityIdentifier("dealer-order-cars")
                 }
             }
