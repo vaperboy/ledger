@@ -65,9 +65,12 @@ struct SponsorPage: View {
     var body: some View {
         MBTaskPage(title: "Sponsor") {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(company.name).mbText(.dashFigure)
-                    Text("\(company.trade) in \(company.city)").mbText(.caption, color: MB.inkSoft)
+                HStack(spacing: MB.Space.m) {
+                    MBIconWell(icon: .storefront)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(company.name).mbText(.storyTitle).fixedSize(horizontal: false, vertical: true)
+                        Text("\(company.trade) in \(company.city)").mbText(.caption, color: MB.inkSoft)
+                    }
                 }
                 HStack(spacing: MB.Space.s) {
                     ForEach(Self.choices, id: \.self) { (v: Double) in
@@ -80,15 +83,15 @@ struct SponsorPage: View {
                 }
                 if other { MBField(text: $typed, placeholder: "Amount", keyboard: .numberPad, isAmount: true) }
                 Text("You give").mbText(.name)
-                MBRow(title: store.compact(amount) + ", paid once", subtitle: "Goes straight to \(ownerName)'s company")
+                line(.gift, store.compact(amount) + ", paid once", "Goes straight to \(ownerName)'s company")
                 Text("You get").mbText(.name)
-                MBRow(title: "Your name on their page", subtitle: "For 30 days")
+                line(.tag, "Your name on their page", "For 30 days")
                 MBHairline()
                 if let room, room.isNew {
-                    MBRow(title: "\(room.points) helper points", subtitle: "Because they are new")
+                    line(.star, "\(room.points) helper points", "Because they are new")
                     MBHairline()
                 }
-                MBRow(title: "No shares, no profit, no say", subtitle: "They run it alone")
+                line(.lock, "No shares, no profit, no say", "They run it alone")
                 if let room {
                     VStack(alignment: .leading, spacing: MB.Space.xs) {
                         HStack {
@@ -114,6 +117,11 @@ struct SponsorPage: View {
         }
         .mbConfirm($pending)
         .task { await reload() }
+        .mbPageLook(MBAppLook.city)
+    }
+
+    private func line(_ icon: MBIcon, _ title: String, _ detail: String) -> some View {
+        MBRow(title: title, subtitle: detail, leading: { MBIconView(icon, size: MB.Icon.l, color: MB.brass) }, trailing: { EmptyView() })
     }
 
     private var allowed: Bool {
