@@ -1727,3 +1727,9 @@ Branch claude/w-q-firsthour (engine tests run on Linux, app not compiled, app an
 - 90 No second amount that contradicts "You pay now".
 - 91 The monthly figure reads "You pay each month".
 - 92 Monthly wages follow Core team or Full team.
+- 99: no empty full-height signing page.
+- 159: the picture of what is sold is large at the top.
+- 171: no empty chart before two weeks of history.
+- 172: the chart is labelled as weekly history.
+- 175: bought-in hours are not in the Supplies list.
+- 179: Team and Sales sit on the plain company ground.
