@@ -57,3 +57,19 @@ Deno.test("a validly signed transaction for another bundle id is refused", async
     throw new Error(`accepted bundle ${bundleId}`);
   }
 });
+
+Deno.test("a chain longer than Apple's three certificates is refused", async () => {
+  const signed = await jws({ ...purchase, bundleId: APP_BUNDLE_ID });
+  const [head, body] = signed.split(".");
+  const header = JSON.parse(atob(head.replace(/-/g, "+").replace(/_/g, "/")));
+  header.x5c.splice(2, 0, header.x5c[2]);
+  const longer = url(new TextEncoder().encode(JSON.stringify(header)));
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, signer, new TextEncoder().encode(`${longer}.${body}`)));
+  try {
+    await verifyAppleTransaction(`${longer}.${body}.${url(sig)}`, { rootSha256 });
+  } catch (e) {
+    if ((e as Error).message === "header") return;
+    throw e;
+  }
+  throw new Error("accepted a four certificate chain");
+});
