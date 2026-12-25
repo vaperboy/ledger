@@ -67,14 +67,14 @@ struct NewPlayerHeadStart: View {
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text("You are new, so you get a head start").mbText(.name).fixedSize(horizontal: false, vertical: true)
-                Text("Day \(day) of \(days). You are level \(store.engine?.playerLevel.level ?? 1).").mbText(.caption, color: MB.inkSoft)
+                GameDaysLabel("Day \(day) of \(days). You are level \(store.engine?.playerLevel.level ?? 1).")
             }
             MBProgressBar(fraction: Double(day) / Double(max(1, days)), tint: MB.gain, height: 7)
             CityAreaRow(icon: .check, tint: MB.gain, title: "Starter plots only new players can buy")
             CityAreaRow(icon: .check, tint: MB.gain, title: "Some local customers are kept for you")
             BuildLine(label: "Starter plots you may buy", value: "1")
-            BuildLine(label: "Keep it before you can sell", value: "90 days")
-            BuildLine(label: "Protection ends", value: "Day \(days) or level \(p.endsAtLevel)")
+            BuildLine(label: "Keep it before you can sell", value: RealTimeWords.days(90))
+            BuildLine(label: "Protection ends", value: "Your day \(days) or level \(p.endsAtLevel)")
             if let starter {
                 Button("See a starter plot") {
                     opened = false

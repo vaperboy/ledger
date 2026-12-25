@@ -1,4 +1,5 @@
 import SwiftUI
+import GameCore
 
 enum HelpTopic: String, CaseIterable, Identifiable {
     case places, players, towns, rules, money
@@ -40,7 +41,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .towns:
             return ["A town has a border and grows until it reaches it.",
                     "When 85% of its places are taken, the next town in the country opens.",
-                    "You are told seven game days before."]
+                    "You are told \(RealTimeWords.days(1)) before."]
         case .rules:
             return ["Every town is split into zones. The zone decides what may be built on a plot, and the plot page says so before you pay.",
                     "Tax follows your home country. Your profit is taxed once.",

@@ -39,11 +39,11 @@ struct CityJobReminderPage: View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text("Your \(CityServiceText.noun(job.kind)) on \(CityServiceText.street(job.address)) \(CityServiceText.needs(job.kind))")
                 .mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
-            Text("\(job.address). The job waits 3 days.").mbText(.body, color: MB.inkSoft)
+            Text("\(job.address). The job waits \(RealTimeWords.days(3)).").mbText(.body, color: MB.inkSoft)
         }
         HStack(alignment: .top, spacing: MB.Space.m) {
             CityServiceFigure(value: CityServiceText.money(job.market, engine), label: "usual price")
-            CityServiceFigure(value: CityServiceText.left(hours), label: "left to choose")
+            CityServiceFigure(value: CityServiceText.left(hours), label: "left to choose", clock: .real)
             if let building { CityServiceFigure(value: "\(Int(building.condition.rounded())) of 100", label: "building condition") }
         }
         offers(engine)

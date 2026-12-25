@@ -57,7 +57,7 @@ enum CityServiceText {
         return words.isEmpty ? address : words.joined(separator: " ")
     }
 
-    static func left(_ hours: Int) -> String { hours >= 24 ? "\(hours / 24) d \(hours % 24) h" : "\(hours) h" }
+    static func left(_ hours: Int) -> String { RealTimeWords.wait(Double(hours) * 3_600) }
 
     static func money(_ nok: Int, _ engine: GameEngine) -> String { engine.homeCurrency.amount(engine.cityServiceMoney(nok: Double(nok))) }
 
@@ -124,10 +124,14 @@ struct CityServiceFigure: View {
     var value: String
     var label: String
     var tint: Color = MB.ink
+    var clock: ClockMark? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(value).mbText(.cardFigure, color: tint).lineLimit(1).minimumScaleFactor(0.7)
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.xxs) {
+                if let clock { ClockMarkView(mark: clock) }
+                Text(value).mbText(.cardFigure, color: tint).lineLimit(1).minimumScaleFactor(0.7)
+            }
             Text(label).mbText(.micro, color: MB.inkSoft).lineLimit(2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

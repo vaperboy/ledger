@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 997, engine 1043, tours 80, migrations 291, server functions 12, SQL tests 205.
+- Files read: app 998, engine 1043, tours 80, migrations 291, server functions 12, SQL tests 205.
 - Shared infrastructure files (design system, core, test kits; not a feature): 351.
 - Orphans (match no feature and no shared group): 0.
 
@@ -18,7 +18,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Map | tab | 86 | 24 | 44 | 4 |
 | Map | tab | 86 | 24 | 44 | 4 |
 | Group | tab | 20 | 0 | 0 | 2 |
-| Home | tab | 44 | 0 | 2 | 29 |
+| Home | tab | 45 | 0 | 2 | 29 |
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 49 | 0 | 11 | 8 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
@@ -138,7 +138,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Decisions/`: DecisionAnswerKit, DecisionCards, DecisionPanel, DecisionPopup
   - `A:Features/Home/`: CoachTourHost, HomeAlive, HomeCards, HomeDebtCard, HomeDebtSummary, HomeFirstSteps, HomeOfferCard, HomeSummary, HomeToday, HomeTurn, HomeView, NextDayBar, TabHomeState, TutorialTours, WelcomeBack
   - `A:Features/NextDay/`: DayCover, NextDayCover, NextDayFilm
-  - `A:Features/Reports/`: BusinessResultsSummary, BusinessResultsView, DayReportScreen, TaxViews
+  - `A:Features/Reports/`: BusinessResultsSummary, BusinessResultsView, DayReportNext, DayReportScreen, TaxViews
   - `A:Features/Root/`: CompanyRouteDestinations, CustomTabView, GameOverView, GamePopups, LaunchLine, LoadingBackdrop, PhoneStatusBar, RootView
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels, 0191_open_company_apps_feature_levels

@@ -177,7 +177,7 @@ struct CityNewOfferPage: View {
             HStack(spacing: MB.Space.m) {
                 CityServiceIcon(icon: .clock)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Waits 3 days").mbText(.bodyStrong, color: MB.ink)
+                    Text("Waits " + RealTimeWords.days(3)).mbText(.bodyStrong, color: MB.ink)
                     Text("They accept, decline or let it run out").mbText(.caption, color: MB.inkSoft)
                 }
             }

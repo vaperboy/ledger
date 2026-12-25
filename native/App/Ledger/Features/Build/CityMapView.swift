@@ -200,6 +200,10 @@ struct CityMapView: View {
         return held?.vans(minute: hour * 60 + Calendar.current.component(.minute, from: Date())) ?? []
     }
 
+    private var weekTrips: Int {
+        store.engine?.deliveryTrips(countryCode: key.countryCode, cityID: key.cityID).count ?? 0
+    }
+
     private var vanMarks: [String: CityVanMark] {
         let held: CityVanTrips? = store.summary("map.vans." + key.text, live: false) { (e: GameEngine) -> CityVanTrips in
             CityVanTrips(trips: [], marks: CityVanTrips.marks(e))
@@ -210,7 +214,7 @@ struct CityMapView: View {
     private func titled(_ title: CityMapTitle, vans: Int) -> CityMapTitle {
         var out: CityMapTitle = title
         if let said = layer.flatMap(CityMapText.headline) { out.day = said }
-        if showsVans { out.day = vans == 1 ? "1 delivery on the road" : "\(vans) deliveries on the road" }
+        if showsVans { out.day = (weekTrips == 1 ? "1 delivery" : "\(weekTrips) deliveries") + " this game week, \(vans) on the road now" }
         return out
     }
 

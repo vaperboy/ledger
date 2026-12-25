@@ -106,8 +106,11 @@ struct CityJobsNearbyPage: View {
                 Spacer(minLength: MB.Space.s)
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(CityServiceText.money(job.market, engine)).mbText(.rowFigure, color: job.government ? MB.gain : MB.ink)
-                    Text(job.government ? "at most" : CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())) + " left")
-                        .mbText(.micro, color: MB.inkSoft)
+                    if job.government {
+                        Text("at most").mbText(.micro, color: MB.inkSoft)
+                    } else {
+                        RealTimeLabel(CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())) + " left", role: .micro)
+                    }
                 }
             }
             .frame(minHeight: MB.Space.touch)
@@ -321,7 +324,7 @@ struct CityJobMapCard: View {
             if let engine = store.engine {
                 HStack(alignment: .top, spacing: MB.Space.m) {
                     CityServiceFigure(value: CityServiceText.money(job.market, engine), label: "price offered")
-                    CityServiceFigure(value: CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())), label: "left of 3 days")
+                    CityServiceFigure(value: CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())), label: "left of " + RealTimeWords.days(3), clock: .real)
                     if !mine, let near = nearest(engine) {
                         CityServiceFigure(value: "\(near.formatted()) m", label: "\(CityStaffHomes.minutes(distance: near)) min away")
                     }

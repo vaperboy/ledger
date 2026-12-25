@@ -22,9 +22,9 @@ enum EventWords {
 
     static func when(_ day: String) -> String {
         let ahead: Int = EventDays.ahead(day)
-        if ahead > 1 { return "In \(ahead) days" }
-        if ahead == 1 { return "Tomorrow" }
-        return ahead == 0 ? "Today" : "Over"
+        if ahead > 0 { return "In " + RealTimeWords.days(ahead) }
+        guard ahead == 0, let date = EventDays.date(day) else { return "Over" }
+        return "On now, " + RealTimeWords.day(date, timeZone: .gmt)
     }
 
     @MainActor static func cityName(_ key: CityKey, store: GameStore) -> String {
@@ -156,8 +156,8 @@ struct HostEventPage: View {
                 MBHairline()
                 HStack {
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(EventWords.date(day)).mbText(.name)
-                        Text("\(rules.minDaysAhead) to \(rules.maxDaysAhead) days ahead").mbText(.caption, color: MB.inkSoft)
+                        RealTimeLabel(EventWords.date(day), role: .name, color: MB.ink)
+                        Text("\(rules.minDaysAhead) to \(RealTimeWords.days(rules.maxDaysAhead)) ahead").mbText(.caption, color: MB.inkSoft)
                     }
                     Spacer(minLength: MB.Space.s)
                     stepper(label: "Day", less: { ahead = max(rules.minDaysAhead, ahead - 1) }, more: { ahead = min(rules.maxDaysAhead, ahead + 1) })
@@ -176,7 +176,7 @@ struct HostEventPage: View {
                     .disabled(working)
                     .accessibilityIdentifier("event-host-confirm")
                 if let message { Text(message).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
-                Text("Stand fees can pay back up to what it cost, never more. One event every \(rules.hostEveryDays / 7) weeks.")
+                Text("Stand fees can pay back up to what it cost, never more. One event every \(RealTimeWords.days(rules.hostEveryDays)).")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -262,7 +262,7 @@ struct EventPage: View {
             MBHairline()
             fact(.cart, "Your own stand on the day", "Watch visitors stop at it")
             MBHairline()
-            fact(.chartUp, "A busy day for the whole city", "\(Figures.percent(LateTuning.bundled.events.eventDayFootfall, decimals: 0)) more customers everywhere")
+            fact(.clock, "A busy day for the whole city", "\(Figures.percent(LateTuning.bundled.events.eventDayFootfall, decimals: 0)) more customers on the days you play on \(EventWords.date(event.day))")
             MBHairline()
             HStack {
                 Text("\(event.taken.count) of \(event.stands) stands taken").mbText(.name)

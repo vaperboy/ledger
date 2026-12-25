@@ -43,7 +43,7 @@ struct FriendRaceBoard: View {
                 Text("\(at + 1)").mbFace(72, 800, MB.ink, .figure)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("You are \(ordinal(at + 1)) of \(race.count)").mbText(.momentTitle)
-                    Text(left == 1 ? "Ends tonight" : "\(left) days left").mbText(.caption)
+                    RealTimeLabel(left == 1 ? "Less than \(RealTimeWords.days(1)) left" : RealTimeWords.daysLeft(left), identifier: "friend-race-left")
                 }
             }
             .accessibilityElement(children: .combine)

@@ -66,6 +66,7 @@ struct DayReportTable: View {
             if let onStep, let step = r.nextStep { nextStep(step, onStep) }
             if !r.lines.isEmpty { linesCard }
             if r.lines.contains(where: { !$0.countsInResult }) { setAsideCard }
+            DayReportNext(promise: r.nextDay)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("day-report-table")
