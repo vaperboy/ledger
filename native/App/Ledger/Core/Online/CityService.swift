@@ -93,7 +93,7 @@ struct CityRegisterRead: Decodable, Sendable {
     var placements: [CityPlacement]?
 }
 
-protocol CityService: CityWorkService {
+protocol CityService: CityWorkService, FundingService {
     func cityBrowse(country: String, city: String) async throws -> CityBrowseRead
     func cityRecords(country: String, city: String) async throws -> CityRecordsRead
     func cityRegister(companies: [String]) async throws -> CityRegisterRead

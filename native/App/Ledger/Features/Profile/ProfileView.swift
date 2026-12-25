@@ -70,7 +70,9 @@ struct ProfileView: View {
     }
 
     private func front(_ s: ProfileSummary) -> some View {
-        ProfileFront(data: s.card, line: ProfileWords.line(level: s.level.level, title: s.rank, country: ""), onName: { renaming = true },
+        var card: PlayerCardData = s.card
+        card.funder = FunderShared.shared.mine?.tier?.rawValue ?? ""
+        return ProfileFront(data: card, line: ProfileWords.line(level: s.level.level, title: s.rank, country: ""), onName: { renaming = true },
                      founder: ent.showsFounderSeal, rankPosition: BoardRankMemory.lastRank(.netWorth), companies: s.companies,
                      openCompany: { (id: Int) in store.openCompany(id) },
                      buttons: { buttons }, rest: { rest(s) })
@@ -106,6 +108,7 @@ struct ProfileView: View {
         ProfileLinks(summary: s, friends: friends)
         InviteAcceptCard()
         ProfileShelfSection(trophyCount: s.trophyCount, trophyTotal: s.trophyTotal)
+        FunderProfileSection()
         ProfileCollectionRow(itemIDs: Self.collectionIDs(store.engine))
         ProfileSettingsCard(privacy: $privacy, plan: ent.planName)
         ProfileAccountCard()

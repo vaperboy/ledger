@@ -63,7 +63,7 @@ struct FriendPlayGroups: View {
     }
 
     private var raceGroup: some View {
-        OnlineGroup(title: "Weekly race", footer: "Friends race on how much their net worth grows this week. The top three win gold.") {
+        OnlineGroup(title: "Weekly race", footer: "Friends race on net worth growth per game week played this week. The top three win gold.") {
             if model.race.count < 2 {
                 Text("Add a friend to start a race.").mbText(.body)
             } else {
@@ -155,11 +155,11 @@ struct FriendPlayGroups: View {
         if let g = model.goal {
             let fraction: Double = min(1, g.total / max(1, g.target))
             let prize: String = GoldCosmetics.cosmetic(g.reward)?.item.title ?? ""
-            OnlineGroup(title: "Shared goal", footer: prize.isEmpty ? "You already own every reward on offer." : "Everyone who plays adds the units they sold. Reach the target together for \(prize).") {
+            OnlineGroup(title: "Shared goal", footer: prize.isEmpty ? "You already own every reward on offer." : "Everyone who plays adds the units they sell in a game week. Reach the target together for \(prize).") {
                 HStack(spacing: MB.Space.l) {
                     MBRingGauge(value: fraction, label: "Shared goal", tone: .brass, size: .s64, centre: "\(Figures.percent(fraction, decimals: 0))")
                     VStack(alignment: .leading, spacing: MB.Space.xs) {
-                        Text("Sell \(Int(saturating: g.target)) units together this week").mbText(.body)
+                        Text("Sell \(Int(saturating: g.target)) units a game week together").mbText(.body)
                         Text("\(Int(saturating: g.total)) of \(Int(saturating: g.target)) units").mbText(.caption).monospacedDigit()
                         if model.goalClaimable {
                             Button("Claim \(prize)") { claimGoal() }

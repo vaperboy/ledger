@@ -132,7 +132,9 @@ struct AuctionsApp: View {
                             ForEach(0..<4, id: \.self) { (_: Int) in MBSkeletonCard(kind: .half) }
                         } else if t == .live {
                             LiveAuctionsList(summary: summary, rarity: $rarity, open: open)
+                            LookAuctionShelf()
                         } else {
+                            LookMineSection(auctionsOnly: true)
                             MyAuctionsList(summary: summary, open: open, list: list)
                         }
                     }
@@ -518,6 +520,7 @@ struct AuctionLadder: View, Equatable {
     var meID: String
     var currency: Currency?
     var startText: String
+    var amountText: ((Double) -> String)? = nil
 
     @State private var flashID: String?
     @Environment(\.mbMotion) private var motion
@@ -551,6 +554,7 @@ struct AuctionLadder: View, Equatable {
         return HStack(spacing: MB.Space.m) {
             PlayerRow(identity: PlayerIdentity(id: r.id, name: r.name, isYou: r.isMe)) {
                 if r.isTop { MBStatusPill(text: "Leading", state: .live) }
+                if let amountText { Text(amountText(r.amount)).mbText(.rowFigure) }
                 if let currency { MBMoney(amount: r.amount, currency: currency, role: .rowFigure, kind: .amount) }
                 Text(r.ago).mbText(.caption, color: MB.inkSoft)
             }

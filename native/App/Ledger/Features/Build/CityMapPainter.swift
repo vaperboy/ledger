@@ -19,7 +19,7 @@ struct CityMapPainter {
     func draw(_ context: CGContext) {
         context.setFillColor(colour(CityMapTones.ground))
         context.fill(clip)
-        drawGrass(context)
+        if !textured(scene.light.winter ? .snow : .grass, context, clipping: { (c: CGContext) -> Void in c.addRect(clip) }) { drawGrass(context) }
         let wild = scene.terrain.countryside(in: clip, zoom: Double(zoom))
         lay(wild.patches, context)
         lay(scene.ground, context)
@@ -39,6 +39,7 @@ struct CityMapPainter {
             case .person(let i): if detailed { drawPerson(scene.people[i], context) }
             }
         }
+        drawVerdicts(context)
         drawMarks(context)
         drawWords(context)
         drawPins(context)
@@ -102,6 +103,20 @@ struct CityMapPainter {
 
     private func lay(_ patches: [CityMapPatch], _ context: CGContext) {
         for patch in patches where patch.box.intersects(clip) && patch.points.count > 1 {
+            if let texture = CityGroundTexture.of(tone: patch.tone), !(scene.light.winter && texture == .farmField) {
+                let drawn: Bool = textured(texture, alpha: CGFloat(patch.alpha), context) { (c: CGContext) -> Void in
+                    c.addLines(between: patch.points)
+                    if patch.width > 0 {
+                        c.setLineWidth(CGFloat(patch.width))
+                        c.setLineCap(.round)
+                        c.setLineJoin(.round)
+                        c.replacePathWithStrokedPath()
+                    } else {
+                        c.closePath()
+                    }
+                }
+                if drawn { continue }
+            }
             context.beginPath()
             context.addLines(between: patch.points)
             if patch.width > 0 {
@@ -178,6 +193,17 @@ struct CityMapPainter {
         context.restoreGState()
     }
 
+    private func surface(_ roads: [CityMapRoad], _ texture: CityGroundTexture, _ tone: UInt32, width: Double, _ context: CGContext) {
+        if roads.isEmpty { return }
+        let drawn: Bool = textured(texture, context) { (c: CGContext) -> Void in
+            for road in roads { curve(road, shift: 0, c) }
+            c.setLineWidth(CGFloat(width))
+            c.setLineCap(.round)
+            c.replacePathWithStrokedPath()
+        }
+        if !drawn { pave(roads, colour(tone), width: width, context) }
+    }
+
     private func drawRoads(bridges: Bool, _ context: CGContext) {
         let tile: Double = CityMapMetrics.unit * 1.2
         let seen: [CityMapRoad] = scene.roads.filter { (r: CityMapRoad) -> Bool in
@@ -185,10 +211,15 @@ struct CityMapPainter {
         }
         let main: [CityMapRoad] = seen.filter(\.main)
         let minor: [CityMapRoad] = seen.filter { !$0.main }
-        pave(minor, colour(bridges ? CityMapTones.bridge : CityMapTones.pavement), width: 0.56 * tile, context)
-        pave(main, colour(bridges ? CityMapTones.bridge : CityMapTones.pavement), width: 0.78 * tile, context)
-        pave(minor, colour(CityMapTones.road), width: 0.38 * tile, context)
-        pave(main, colour(CityMapTones.road), width: 0.58 * tile, context)
+        if bridges {
+            pave(minor, colour(CityMapTones.bridge), width: 0.56 * tile, context)
+            pave(main, colour(CityMapTones.bridge), width: 0.78 * tile, context)
+        } else {
+            surface(minor, .pavement, CityMapTones.pavement, width: 0.56 * tile, context)
+            surface(main, .pavement, CityMapTones.pavement, width: 0.78 * tile, context)
+        }
+        surface(minor, .asphalt, CityMapTones.road, width: 0.38 * tile, context)
+        surface(main, .asphalt, CityMapTones.road, width: 0.58 * tile, context)
         if !detailed { return }
         let edge: CGColor = colour(scene.look.yellowEdge ? CityMapTones.lineYellow : CityMapTones.lineWhite, alpha: 0.85)
         for shift in [-0.24 * tile, 0.24 * tile] { pave(main, edge, width: 0.6, shift: CGFloat(shift), context) }
@@ -225,11 +256,13 @@ struct CityMapPainter {
         }
     }
 
-    private func disc(_ x: Double, _ y: Double, _ radius: Double, _ colour: CGColor, _ context: CGContext) {
+    private func disc(_ x: Double, _ y: Double, _ radius: Double, _ tone: UInt32, _ texture: CityGroundTexture?, _ context: CGContext) {
         let at: CGPoint = scene.point(x, y)
         let wide: CGFloat = CGFloat(radius * CityMapMetrics.unit * 1.42)
-        context.setFillColor(colour)
-        context.fillEllipse(in: CGRect(x: at.x - wide, y: at.y - wide / 2, width: wide * 2, height: wide))
+        let box = CGRect(x: at.x - wide, y: at.y - wide / 2, width: wide * 2, height: wide)
+        if let texture, textured(texture, context, clipping: { (c: CGContext) -> Void in c.addEllipse(in: box) }) { return }
+        context.setFillColor(colour(tone))
+        context.fillEllipse(in: box)
     }
 
     private func drawJunctions(_ context: CGContext) {
@@ -238,10 +271,10 @@ struct CityMapPainter {
             if !reach.contains(at) { continue }
             switch junction.kind {
             case .roundabout:
-                disc(junction.x, junction.y, 0.62, colour(CityMapTones.pavement), context)
-                disc(junction.x, junction.y, 0.54, colour(CityMapTones.road), context)
-                disc(junction.x, junction.y, 0.26, colour(CityMapTones.lineWhite), context)
-                disc(junction.x, junction.y, 0.22, colour(CityMapTones.ground), context)
+                disc(junction.x, junction.y, 0.62, CityMapTones.pavement, .pavement, context)
+                disc(junction.x, junction.y, 0.54, CityMapTones.road, .asphalt, context)
+                disc(junction.x, junction.y, 0.26, CityMapTones.lineWhite, nil, context)
+                disc(junction.x, junction.y, 0.22, CityMapTones.ground, scene.light.winter ? .snow : .grass, context)
             case .lights:
                 if !detailed { continue }
                 for (dx, dy) in [(-0.45, 0.0), (0.45, 0.0), (0.0, -0.45), (0.0, 0.45)] {
@@ -353,7 +386,7 @@ struct CityMapPainter {
         let spare: Double = max(side - art.width * art.scale / (2 * CityMapMetrics.unit), 0) / 2
         let used: Double = min(side, side - 2 * spare + 0.3)
         let edge: Double = max(0, side - used - max(spare - 0.15, 0))
-        if farm { fill(ground, colour(CityLandTones.gravel, alpha: 0.55), context) }
+        if farm { if !textured(scene.light.winter ? .snow : .farmField, points: ground, context) { fill(ground, colour(CityLandTones.gravel, alpha: 0.55), context) } }
         else if side - used > 0.5 {
             fill(ground, colour(CityLandTones.lawn), context)
             fill(yard(item, x + edge, y + edge, used, used), colour(CityMapTones.paving), context)
@@ -392,6 +425,26 @@ struct CityMapPainter {
             stroke(ground, colour(CityMapTones.flatLine), width: 1.2, context)
             return
         }
+        let meadow: Bool = item.lawn == "lawn.meadow"
+        if !textured(scene.light.winter ? .snow : meadow ? .grass : .lawnPlot, points: ground, context) {
+            if meadow { fill(ground, colour(CityLandTones.meadow[0]), context) } else { stripes(item, ground, context) }
+        }
+        if item.lawn == "lawn.flowering" && detailed { flowers(item, context) }
+        if scene.filtering && item.free { glow(ground, item.shade == .offer ? CityMapTones.offer : CityMapTones.plotLine, context) }
+        else { stroke(ground, colour(item.shade == .offer ? CityMapTones.offer : CityMapTones.paper), width: max(2.2, 1 / max(zoom, 0.03)), context) }
+        if detailed { for prop in item.dressing { _ = picture(prop.art, in: prop.box, alpha: 1, context) } }
+    }
+
+    private func flowers(_ item: CityMapItem, _ context: CGContext) {
+        for turn in 0..<14 {
+            let mixed: Int = CityMapMetrics.hash(turn, Int(item.x * 31) &+ Int(item.y * 57))
+            let at: CGPoint = scene.point(item.x + item.side * (0.2 + 0.6 * Double(mixed % 100) / 100), item.y + item.side * (0.2 + 0.6 * Double(mixed / 100 % 100) / 100))
+            context.setFillColor(colour(CityLandTones.flower[turn % CityLandTones.flower.count]))
+            context.fillEllipse(in: CGRect(x: at.x - 1.6, y: at.y - 0.8, width: 3.2, height: 1.6))
+        }
+    }
+
+    private func stripes(_ item: CityMapItem, _ ground: [CGPoint], _ context: CGContext) {
         fill(ground, colour(CityMapTones.mown), context)
         context.saveGState()
         context.beginPath()
@@ -405,8 +458,6 @@ struct CityMapPainter {
             fill(yard(item, x, y + each * Double(row), side, each), colour(CityMapTones.mownStripe), context)
         }
         context.restoreGState()
-        if scene.filtering && item.free { glow(ground, item.shade == .offer ? CityMapTones.offer : CityMapTones.plotLine, context) }
-        else { stroke(ground, colour(item.shade == .offer ? CityMapTones.offer : CityMapTones.paper), width: max(2.2, 1 / max(zoom, 0.03)), context) }
     }
 
     private func windows(_ item: CityMapItem, x: Double, y: Double, side: Double, _ context: CGContext) {
@@ -442,14 +493,19 @@ struct CityMapPainter {
 
     private func drawHeat(_ context: CGContext) {
         guard scene.layer != nil else { return }
-        context.setFillColor(CityMapTones.colour(CityMapTones.ink, alpha: 0.38))
-        context.fill(clip)
         let radius: CGFloat = 130
         let wide: CGRect = clip.insetBy(dx: -radius, dy: -radius)
         for cell in scene.heat where wide.contains(cell.at) {
             let hex: UInt32 = cell.value < 0.34 ? CityMapTones.stop : cell.value < 0.67 ? CityMapTones.lineYellow : CityMapTones.go
-            blot(cell.at, radius: radius, CityMapTones.colour(hex, alpha: 0.55), context)
-            if cell.value >= 0.67 || cell.value < 0.34 { mark(cell.at, good: cell.value >= 0.67, context) }
+            blot(cell.at, radius: radius, CityMapTones.colour(hex, alpha: 0.3), context)
+        }
+    }
+
+    private func drawVerdicts(_ context: CGContext) {
+        guard scene.layer != nil else { return }
+        let wide: CGRect = clip.insetBy(dx: -30, dy: -30)
+        for cell in scene.heat where wide.contains(cell.at) && (cell.value >= 0.67 || cell.value < 0.34) {
+            mark(cell.at, good: cell.value >= 0.67, context)
         }
     }
 

@@ -2,6 +2,7 @@ import XCTest
 import GameCore
 import Countries
 import Finance
+import Property
 @testable import Businesses
 @testable import Simulation
 
@@ -156,5 +157,75 @@ final class PremisesLookTests: XCTestCase {
         XCTAssertEqual(PremisesSeason.decorations(scene: .winter, followSeason: false, month: 6), PremisesSeason.snow)
         XCTAssertEqual(PremisesSeason.decorations(scene: .holidays, followSeason: false, month: 6), ["look.season.bunting", "look.season.stall"])
         XCTAssertTrue(PremisesSeason.decorations(scene: .evening, followSeason: false, month: 11).isEmpty)
+    }
+
+    private var lShape: [PlotPoint] {
+        [(0, 1), (15, 0), (21, 6), (20, 17), (9, 18), (9, 13), (0, 12)].map { PlotPoint(x: $0.0, y: $0.1) }
+    }
+
+    func testTheOwnerDressesAnEmptyPlotAndItOnlyCostsOnce() throws {
+        var e = try game()
+        guard case .success(let plot) = e.buyPlot(cityID: e.state.player.cityID, district: CityArea.centre.district(), intendedKind: .house) else { throw SetupFailure("no plot") }
+        let price = try XCTUnwrap(e.plotLookRead(plot: plot)?.choices.first { $0.id == "trees.linden" }?.price)
+        let cash = e.state.cash
+        XCTAssertEqual(e.usePlotLook(plot: plot, itemID: "trees.linden"), .applied)
+        XCTAssertEqual(e.state.cash, cash - price, accuracy: 1)
+        XCTAssertEqual(e.clearPlotLook(plot: plot, slot: .trees), .applied)
+        let after = e.state.cash
+        XCTAssertEqual(e.usePlotLook(plot: plot, itemID: "trees.linden"), .applied)
+        XCTAssertEqual(e.state.cash, after)
+        XCTAssertTrue(e.usePlotLook(plot: plot, itemID: "roof.green").isRefused)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+    }
+
+    func testSomeoneElsesPlotCannotBeDressed() throws {
+        var e = try game()
+        XCTAssertTrue(e.usePlotLook(plot: AssetRef(kind: .plot, id: 987_654), itemID: "lawn.mown").isRefused)
+    }
+
+    func testAnUndressedPlotIsNeverBare() {
+        for area in CityArea.allCases { XCTAssertEqual(PlotDressing.cityDefault(area: area).filter { $0.slot == .lawn }.count, 1) }
+        XCTAssertEqual(PlotDressing.cityDefault(area: .countryside).first?.id, "lawn.meadow")
+        XCTAssertEqual(PlotDressing.cityDefault(area: .centre).first?.id, "lawn.mown")
+        var look = PremisesLook()
+        look.chosen["fence"] = "fence.hedge"
+        XCTAssertEqual(PlotDressing.shown(look: look, week: 0, area: .suburbs).map(\.id), ["lawn.meadow", "fence.hedge"])
+    }
+
+    func testPiecesStayInsideThePlotAndDoNotMove() {
+        let pieces = ["trees.linden", "tables.bench", "lights.lamps", "plants.boxes", "sign.logo", "fence.wood"].compactMap(PremisesLooks.item)
+        let spots = PlotLayout.place(polygon: lShape, pieces: pieces, seed: "UK.london.3.4")
+        XCTAssertEqual(spots, PlotLayout.place(polygon: lShape, pieces: pieces.reversed(), seed: "UK.london.3.4"))
+        XCTAssertNotEqual(spots, PlotLayout.place(polygon: lShape, pieces: pieces, seed: "UK.london.3.5"))
+        XCTAssertEqual(Set(spots.map(\.item)), Set(pieces.map(\.id)))
+        for spot in spots where spot.item != "fence.wood" {
+            XCTAssertTrue(PlotLayout.contains(lShape, PlotPoint(x: spot.x, y: spot.y), margin: 0.9), spot.item)
+        }
+    }
+
+    func testAHouseInTheMiddleKeepsPiecesOnTheFreeGround() {
+        let house = [(5.0, 5.0), (15.0, 5.0), (15.0, 13.0), (5.0, 13.0)].map { PlotPoint(x: $0.0, y: $0.1) }
+        let pieces = ["trees.linden", "tables.bench", "lights.lamps", "plants.boxes"].compactMap(PremisesLooks.item)
+        let empty = PlotLayout.place(polygon: lShape, pieces: pieces, seed: "a")
+        let built = PlotLayout.place(polygon: lShape, pieces: pieces, seed: "a", footprint: house)
+        for spot in built { XCTAssertFalse(PlotLayout.contains(house, PlotPoint(x: spot.x, y: spot.y), margin: 0)) }
+        for spot in empty where !PlotLayout.contains(house, PlotPoint(x: spot.x, y: spot.y), margin: 0) && PlotLayout.clear(house, PlotPoint(x: spot.x, y: spot.y), margin: 2.2) {
+            XCTAssertTrue(built.contains(spot), spot.item)
+        }
+        let all = [(-5.0, -5.0), (30.0, -5.0), (30.0, 30.0), (-5.0, 30.0)].map { PlotPoint(x: $0.0, y: $0.1) }
+        let covered = PlotLayout.place(polygon: lShape, pieces: pieces, seed: "a", footprint: all)
+        XCTAssertTrue(covered.isEmpty)
+        XCTAssertEqual(PlotLayout.unplaced(pieces, in: covered).map(\.id), pieces.map(\.id))
+    }
+
+    func testBuildingOnADressedPlotKeepsTheDressing() throws {
+        var e = try game()
+        guard case .success(let plot) = e.buyPlot(cityID: e.state.player.cityID, district: CityArea.centre.district(), intendedKind: .house) else { throw SetupFailure("no plot") }
+        XCTAssertEqual(e.usePlotLook(plot: plot, itemID: "trees.linden"), .applied)
+        _ = try e.startBuild(plot: plot, kind: .house, floors: 1, mode: .projectManager).get()
+        for _ in 0..<80 where !e.state.buildProjects.isEmpty { BuildTestSupport.week(&e) }
+        let built = e.state.buildingsOwned().first?.assetRef
+        let ref = try XCTUnwrap(built)
+        XCTAssertEqual(e.plotLookRead(plot: ref)?.look.chosen["trees"], "trees.linden")
     }
 }

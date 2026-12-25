@@ -58,7 +58,12 @@ struct CityPlacePanel: View {
 
     var body: some View {
         Group {
-            if choose == nil, let read = summary.read {
+            if choose == nil, place.status == .mine, let own = store.engine?.buildingFloors(placeID: place.id) {
+                OwnBuildingCard(read: own, areaName: place.zoneName.isEmpty ? place.place.area.name() : place.zoneName,
+                                open: { store.push(.ownBuilding(place.id, .floors)) },
+                                details: { store.push(.cityPlace(countryCode: summary.read?.countryCode ?? "", cityID: summary.read?.cityID ?? "", placeID: place.id)) },
+                                close: close)
+            } else if choose == nil, let read = summary.read {
                 SharedPlacePanel(key: CityKey(countryCode: read.countryCode, cityID: read.cityID), place: place, currency: summary.currency, close: close) { standard }
             } else {
                 standard
@@ -144,6 +149,7 @@ struct CityPlaceScreen: View {
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var sending = false
     @State private var letting = false
+    @State private var dressing: PlotToDress?
     @State private var renovating: String?
 
     private var key: CityKey { CityKey(countryCode: countryCode, cityID: cityID) }
@@ -170,6 +176,7 @@ struct CityPlaceScreen: View {
                         }
                         land(place, read: read)
                         actions(place, held: held)
+                        FundingPlaceSection(countryCode: countryCode, cityID: cityID, placeID: placeID, emptyPlot: place.status == .mine && place.place.floorM2 == 0 && place.holder?.tenure == .own && place.holder?.companyKey == nil, mine: place.status == .mine)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, MB.Space.page)
@@ -181,6 +188,9 @@ struct CityPlaceScreen: View {
         .buildPage()
         .accessibilityIdentifier("city-place-page")
         .mbSheet(isPresented: $letting, title: "Let out a place", detent: .page) { lettingSheet }
+        .mbSheet(item: $dressing, title: { (_: PlotToDress) -> String in "Dress your plot" }, detent: .full) { (p: PlotToDress) in
+            PlotLookPage(plot: p.plot).environment(store)
+        }
         .task { await CityShared.shared.load(key) }
         .navigationDestination(item: $renovating) { (id: String) in HomeFlipPage(flipID: id, country: countryCode) }
     }
@@ -294,6 +304,11 @@ struct CityPlaceScreen: View {
             }
                 .buttonStyle(BuildButtonStyle(kind: .outline))
                 .accessibilityIdentifier("city-open-property")
+            if store.engine?.plotLookRead(plot: ref) != nil {
+                Button("Dress plot") { dressing = PlotToDress(plot: ref) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("city-dress-plot")
+            }
             if canLet(ref) {
                 Button("Let it out in AirStay") { letting = true }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
@@ -318,7 +333,7 @@ struct CityPlaceScreen: View {
             e.cityProfile(cityID: cityID, countryCode: countryCode).map { e.cityCompanies(for: place.place, in: $0) }
         } ?? []
         if place.place.floorM2 == 0 || place.place.kind == .house {
-            Button("Buy for \(held.currency.amount(Double(place.price)))") { openPurchase(place, shared: held.shared) }
+            Button(place.place.floorM2 == 0 ? "See price" : "Buy for \(held.currency.amount(Double(place.price)))") { openPurchase(place, shared: held.shared) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("city-buy")
         }

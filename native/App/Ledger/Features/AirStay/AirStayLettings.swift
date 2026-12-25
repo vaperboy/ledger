@@ -31,6 +31,7 @@ struct AirStayLettingsPage: View {
     var body: some View {
         let summary = store.summary("stay.lettings") { AirStayLettingsSummary.make($0) }
         MBScroll {
+            AirStayFloors()
             if let summary {
                 if summary.places.isEmpty && summary.listings.isEmpty && summary.leases.isEmpty {
                     MBEmptyState.nothingYet(title: "You own no building to let out yet.")

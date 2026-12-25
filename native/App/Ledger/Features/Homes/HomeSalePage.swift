@@ -48,6 +48,7 @@ struct HomeSaleSection: View {
             }
         }
         bidding(sale)
+        if kind == "home" && sale.status == "open" { CityAgentRow(listingID: listingID) }
         ForEach(sale.offers) { (offer: HomeSaleOffer) in
             MBRow(title: offer.name ?? "A player", subtitle: offer.status == "countered" ? "You asked " + money(offer.counter ?? 0) : nil) {
                 Text(money(offer.amount)).mbText(.rowFigure, color: MB.ink)

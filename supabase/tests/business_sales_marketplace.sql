@@ -214,8 +214,10 @@ begin
   perform pg_temp.company(b, 7, 40000, 20000, 0, 100);
   update public.player_accounts set game_week = 101 where owner_id = b;
   perform pg_temp.expect_error($q$select pg_temp.pub(7, 100000)$q$, 'just_bought');
-  update public.player_accounts set game_week = 102 where owner_id = b;
-  if pg_temp.pub(7, 100000) ->> 'status' <> 'open' then raise exception 'after 14 game days it can be sold'; end if;
+  update public.player_accounts set game_week = 100000 where owner_id = b;
+  perform pg_temp.expect_error($q$select pg_temp.pub(7, 100000)$q$, 'just_bought');
+  update public.company_offers set answered_at = now() - interval '3 days' where buyer_id = b and status = 'accepted';
+  if pg_temp.pub(7, 100000) ->> 'status' <> 'open' then raise exception 'after two real days it can be sold'; end if;
 end $$;
 
 do $$

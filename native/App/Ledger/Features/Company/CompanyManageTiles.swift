@@ -6,7 +6,7 @@ import Businesses
 
 struct ManageTile: Identifiable, Equatable, Sendable {
     enum Target: Equatable, Sendable {
-        case team, sales, stock, customers, work, marketing, growth
+        case team, sales, stock, customers, work, marketing, growth, services
         case station(StationSummary)
     }
 
@@ -36,6 +36,7 @@ struct ManageTilesSummary: ScreenSummary {
             out.append(marketing(e, co))
             out.append(customers(page))
             out.append(growth(e, co))
+            out.append(ManageTile(id: "manage-services", icon: .handshake, title: "Jobs and offers", state: "Other players", warning: false, target: .services))
             if sections.contains(.projects) {
                 out.append(ManageTile(id: "manage-work", icon: .projects, title: CompanyDetailView.workTitle(co, e), state: "", warning: false, target: .work))
             }

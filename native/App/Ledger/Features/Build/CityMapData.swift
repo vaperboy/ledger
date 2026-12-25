@@ -4,6 +4,7 @@ import GameCore
 import Countries
 import Property
 import Simulation
+import Businesses
 
 struct CityKey: Hashable, Sendable {
     var countryCode: String
@@ -109,7 +110,11 @@ struct CitySceneJob: Sendable {
                             light: CityMapLight.at(hour: hour, month: month), serial: serial,
                             art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in CityMapPictures.art(p, slot: slot, engine: e, flips: wear) },
                             sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) }, layer: shown,
-                            life: CityMapLife.make(e, places: stamp.read.places, hour: hour, quiet: quiet), added: added, money: e.state.cash)
+                            life: CityMapLife.make(e, places: stamp.read.places, hour: hour, quiet: quiet), added: added, money: e.state.cash,
+                            dress: { (p: CityPlaceRead) -> CityLotDress? in
+                                let pieces: [PremisesLookItem] = e.plotDressing(placeID: p.id, area: p.place.area)
+                                return CityLotDress(lawn: pieces.first { $0.slot == .lawn }?.id ?? "", pieces: pieces)
+                            })
         let built: [CityLandmarkMark] = marks
         scene.sites = scene.sites.map { (site: CityMapSite) -> CityMapSite in CityLandmarkDressing.dressed(site, built, composer: .bundled) }
         return scene

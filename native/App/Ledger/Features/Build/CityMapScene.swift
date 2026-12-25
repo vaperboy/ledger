@@ -4,6 +4,7 @@ import CoreGraphics
 #endif
 import Property
 import Simulation
+import Businesses
 
 enum CityMapShade: Equatable, Sendable {
     case plot, house, building, mine, taken, offer
@@ -28,6 +29,8 @@ struct CityMapItem: Equatable, Sendable {
     var faded = false
     var box: CGRect = .zero
     var turn: Double = 0
+    var lawn: String = ""
+    var dressing: [CityMapProp] = []
 }
 
 struct CityMapProp: Equatable, Sendable {
@@ -35,6 +38,11 @@ struct CityMapProp: Equatable, Sendable {
     var x: Double
     var y: Double
     var box: CGRect = .zero
+}
+
+struct CityLotDress {
+    var lawn: String
+    var pieces: [PremisesLookItem]
 }
 
 struct CityMapPerson: Equatable, Sendable {
@@ -220,7 +228,8 @@ final class CityMapScene: Sendable {
     init(places: [CityPlaceRead], filtering: Bool, matches: (CityPlaceRead) -> Bool, price: (CityPlaceRead) -> String,
          light: CityMapLight, serial: Int, art: (CityPlaceRead, ArtSlot) -> ArtShape? = { _, _ in nil },
          sign: (CityPlaceRead) -> String? = { _ in nil }, composer: BuildingComposer? = BuildingComposer.bundled, layer: CityLayer? = nil,
-         life: CityMapLife? = nil, added: [CityAddition] = [], money: Double = .greatestFiniteMagnitude) {
+         life: CityMapLife? = nil, added: [CityAddition] = [], money: Double = .greatestFiniteMagnitude,
+         dress: (CityPlaceRead) -> CityLotDress? = { _ in nil }) {
         let named: [String] = places.first?.id.split(separator: ".").map(String.init) ?? []
         let plan = CityMapScene.plan(places)
         let country: String = named.first ?? ""
@@ -301,6 +310,25 @@ final class CityMapScene: Sendable {
                 box = box.union(CityMapScene.frame(art, anchoredAt: CGPoint(x: front.x + shift.x, y: front.y + shift.y)))
             }
             made[i].box = box
+        }
+
+        let nature: [String: TileSprite] = composer.map { PremisesArt.composer($0).set.nature } ?? [:]
+        let reads: [String: CityPlaceRead] = Dictionary(places.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for i in made.indices where made[i].landOnly && made[i].shade != .mine && made[i].shade != .taken && made[i].lifted {
+            let item = made[i]
+            guard let composer, let read = reads[item.id], let chosen = dress(read) else { continue }
+            let polygon: [PlotPoint] = PlotArt.polygon(id: item.id, squareMetres: Double(read.place.landM2), narrow: item.area == .oldTown)
+            let metres: Double = max(Double(read.place.landM2), 60).squareRoot()
+            let side: Double = item.side - 2 * CityMapMetrics.inset
+            let spots: [PlotSpot] = PlotLayout.place(polygon: polygon, pieces: chosen.pieces, seed: item.id)
+            made[i].lawn = chosen.lawn
+            made[i].dressing = spots.sorted { $0.x + $0.y < $1.x + $1.y }.prefix(24).compactMap { (spot: PlotSpot) -> CityMapProp? in
+                let scale: Double = CityMapMetrics.spriteScale * (spot.tile.hasPrefix("tree.") ? 1.4 : 1.1)
+                guard let art = composer.sprite(nature[spot.tile], name: spot.tile, scale: scale) else { return nil }
+                let world = CityMapScene.turn(item, item.x + CityMapMetrics.inset + side * spot.x / metres, item.y + CityMapMetrics.inset + side * spot.y / metres)
+                let at: CGPoint = CityMapScene.project(world.x, world.y, 0)
+                return CityMapProp(art: art, x: world.x, y: world.y, box: CityMapScene.frame(art, anchoredAt: CGPoint(x: at.x + shift.x, y: at.y + shift.y)))
+            }
         }
 
         var names: [CityMapAreaLabel] = []

@@ -16,9 +16,6 @@ enum CityMapTones {
     static let mownStripe: UInt32 = 0xB0DE69
     static let plotLine: UInt32 = 0xFFA51F
     static let paving: UInt32 = 0xCDC8BD
-    static let layerCustomers: UInt32 = 0x0F8B6E
-    static let layerPrices: UInt32 = 0x2D5FB8
-    static let layerNoise: UInt32 = 0xD9731F
     static let card: UInt32 = 0xFBF5E6
     static let glass: UInt32 = 0x10291D
     static let glassInk: UInt32 = 0xF2F6F0
