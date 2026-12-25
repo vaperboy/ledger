@@ -78,3 +78,22 @@ App not compiled, no screenshots, no UI tour. `SaleStageTests` (app, not run) co
 
 Likely compile errors: HomeSalePage.swift, HomeVisits.swift, HouseScreen.swift, PlaceSalePages.swift.
 
+## D120 to D122
+next-build (batch 39, which holds this branch's earlier work) was taken in first. Nothing here is compiled or run in the app.
+
+| Older picture | State |
+|---|---|
+| city-life: own buildings, building together, market prices, landmarks, funding | pages already built from these sheets before 25 Dec; not rebuilt and not compared picture by picture |
+| homes-listing-photos, homes-parking-rooms, homes-natural-plots | art sheets; the pictures are what the home pages already show |
+| buildings-that-grow | not looked at |
+| hiring-stores-buying-homes.html, the homes part | covered by the homes market; not compared picture by picture |
+
+D122, one way in:
+| Feature | State |
+|---|---|
+| homes market | one opener (`openHomesMarket`) for My home and Repairs. The page outside the phone only shows while Marketplace is still locked |
+| plot | two pages for land for sale remain: the map's plot and `LandPlotScreen` from Buy land (plots by district, another rule). Joining them changes how land is bought |
+| build together | Pay step, the plot's More page and the map panel. Both rows were asked for; needs the entrance table |
+| collect money | Pay step and the plot's More page, as drawn |
+| rent a place | `RentPlacesScreen` (the places builder's) lists what AirStay lists |
+

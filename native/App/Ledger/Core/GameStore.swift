@@ -214,6 +214,7 @@ final class GameStore {
     var dayMemory: [String: String] = [:]
     @ObservationIgnored private var appPages: [PhoneApp: [NavRoute]] = [:]
     private(set) var appRequest: AppRequest?
+    var homesMarketStart: MarketHomesFilter?
     private(set) var loadProblem: String?
     private(set) var isLoadingSave: Bool = false
 
