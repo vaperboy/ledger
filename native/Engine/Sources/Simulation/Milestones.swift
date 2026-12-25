@@ -9,6 +9,7 @@ public struct MilestoneProgress: Equatable, Sendable {
     public var reached: [Reached]
     public var next: Double
     public var bestWeek: Double
+    public var bestWeekProfit: Double = 0
 }
 
 public enum Milestones {
@@ -41,6 +42,8 @@ public enum Milestones {
             let gain = nw - m["w"].double
             m["w"] = .number(nw)
             if gain > m["bw"].double { m["bw"] = .number(gain) }
+            let profit = Reports.stored(s, .week).last?.group.pnl.netProfit ?? 0
+            if profit > m["bp"].double { m["bp"] = .number(profit) }
         }
         s.rest["miles"] = m
     }
@@ -55,7 +58,8 @@ public extension GameEngine {
         let reached = r.enumerated().map { (i: Int, v: JSONValue) -> MilestoneProgress.Reached in
             MilestoneProgress.Reached(amount: i < old ? cur.scaledPrice(Milestones.base(i)) : Milestones.threshold(i, cur), day: v.int)
         }
-        return MilestoneProgress(reached: reached, next: Milestones.threshold(r.count, cur), bestWeek: m["bw"].double)
+        return MilestoneProgress(reached: reached, next: Milestones.threshold(r.count, cur), bestWeek: m["bw"].double,
+                                 bestWeekProfit: max(m["bp"].double, Reports.stored(state, .week).map(\.group.pnl.netProfit).max() ?? 0))
     }
 
     internal mutating func checkMilestones(weekClosed: Bool) {

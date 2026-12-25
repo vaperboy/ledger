@@ -179,7 +179,7 @@ extension GameState {
         guard quantity > 0 else { return .failure(.quantityUnavailable) }
         let total = CentRounding.cents(listing.unitPrice * Double(quantity))
         guard marketCash(of: buyer, world: world) >= total else { return .failure(.insufficientFunds(needed: total)) }
-        adjustMarketCash(buyer, by: -total, label: Self.marketLabel(.purchase, paying: true), world: &world)
+        adjustMarketCash(buyer, by: -total, label: Self.marketLabel(.purchase, paying: true, goods: good), world: &world)
         world.deliveries.append(Delivery(buyer: buyer, good: good, quantity: quantity, fromCountryCode: countryCode, toCountryCode: countryCode,
                                          unitCost: listing.unitPrice, arrivesOnDay: marketToday + GoodsMarket.rules.deliveryDays))
         if buyer == playerOwner { GoodsMarket.imported(&self, good, countryCode, units: Double(quantity)) }

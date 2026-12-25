@@ -71,6 +71,18 @@ public struct BankStatement: Equatable, Sendable {
     public var lines: [BankTransaction]
     public var moneyIn: Double
     public var moneyOut: Double
+
+    public var spending: [FinanceLine] { Self.spending(lines) }
+
+    public static func spending(_ lines: [BankTransaction]) -> [FinanceLine] {
+        var sums: [String: Double] = [:]
+        for l in lines where l.amount < 0 {
+            sums[l.label.components(separatedBy: " \u{00B7} ").first ?? l.label, default: 0] -= l.amount
+        }
+        let total = sums.values.reduce(0, +)
+        return sums.map { FinanceLine(id: $0.key, label: $0.key, amount: $0.value, share: total > 0 ? $0.value / total : 0) }
+            .sorted { $0.amount != $1.amount ? $0.amount > $1.amount : $0.id < $1.id }
+    }
 }
 
 public struct BankAccountDetail: Equatable, Sendable {
