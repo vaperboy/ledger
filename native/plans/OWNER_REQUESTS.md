@@ -1629,3 +1629,8 @@ Branch claude/w-o-map (engine suites CityInsightTests and AreaLifeTests pass; ap
 - 90 No second amount that contradicts "You pay now".
 - 91 The monthly figure reads "You pay each month".
 - 92 Monthly wages follow Core team or Full team.
+
+## Store rebuilt after the approved mockups (branch claude/w-m-store, not in a build)
+
+- Front page with four doors, sub pages for looks, boxes, gold, free gold, swap, plans and More. What is and is not built: docs/built/store.md.
+- Store faults 14, 153, 155, 156, 159, 161, 163, 164: fixed in the branch, not compiled.
