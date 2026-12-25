@@ -39,9 +39,7 @@ struct SalesSummary: ScreenSummary {
         let health: CompanyHealth = e.companyHealth(co)
         let best: SalesItem? = sales.max { (a: SalesItem, b: SalesItem) -> Bool in a.recentRevenue < b.recentRevenue }
         let noCap: Bool = e.operationsFigures(companyID: companyID)?.weeks.last.map { $0.capacity <= 0 && $0.demand > 0 } ?? false
-        let brand: String = "Brand " + BrandWords.label(score: e.brandValue(companyID: companyID)).lowercased()
-        let bestWeek: Double = best?.recentRevenue ?? 0
-        let caption: String = noCap ? "No one could be served" : (bestWeek > 0 ? brand + " \u{00B7} best seller " + (best?.name ?? "") : brand)
+        let brand: String = BrandWords.plain(score: e.brandValue(companyID: companyID))
         let spend: Double = co.value("mkt").object.values.reduce(0) { $0 + $1["b"].double }
         let choices: [SalesItemChoice] = e.salesItemChoices(companyID: companyID)
         let stock: [String: StockOutlookRow] = Dictionary(e.stockOutlook(companyID: companyID, supplies: false).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -54,20 +52,51 @@ struct SalesSummary: ScreenSummary {
                 case .breakEven: return ("break-even", .neutral)
                 }
             } ?? ("", .neutral)
-            let off: String = it.discountPercent > 0 ? " \u{00B7} \(Figures.percentPoints(it.discountPercent, decimals: 0)) off" : ""
-            let sold: String = it.recentUnits > 0 ? " \u{00B7} " + ItemPriceWords.units(it.recentUnits / 7) + " a day" : ""
-            return ItemRowSummary(id: it.id, name: it.name, isService: it.isService, artKeys: ProductArt.keys(co, name: it.name), subtitle: (page?.statusWord ?? "On sale") + off + sold,
+            return ItemRowSummary(id: it.id, name: it.name, isService: it.isService, artKeys: ProductArt.keys(co, name: it.name), subtitle: Self.rowWords(status: page?.statusWord ?? "On sale", discount: it.discountPercent, weekly: it.recentUnits),
                                   price: it.price, note: reading.text, tone: reading.tone, perDay: it.recentUnits / 7, daysLeft: stock[it.id]?.daysLeft)
         }
         let rows: [ItemRowSummary] = choices.isEmpty ? offeredRows : choices.map { (c: SalesItemChoice) -> ItemRowSummary in
             offeredRows.first { (r: ItemRowSummary) -> Bool in r.id == c.id }
                 ?? ItemRowSummary(id: c.id, name: c.name, isService: c.isService, artKeys: ProductArt.keys(co, name: c.name), subtitle: c.reason ?? "Not on sale", price: 0, note: "", tone: .neutral, isOffered: false)
         }
+        let onSale: Int = rows.filter { (i: ItemRowSummary) -> Bool in i.isOffered }.count
+        let caption: String = noCap ? "No one could be served" : Self.caption(brand: brand, bestSeller: (best?.recentRevenue ?? 0) > 0 ? best?.name : nil, onSale: onSale)
         return SalesSummary(week: e.lastSevenDays(co).sales, revenue: Array(health.revenueSeries.suffix(12)), caption: caption, marketing: spend,
                             supportsAddons: DealerAddons.supports(co),
                             service: !rows.isEmpty && rows.allSatisfy { (i: ItemRowSummary) -> Bool in i.isService },
                             items: rows,
-                            supplies: e.levelOpen(.suppliers) ? e.stockOutlook(companyID: companyID, supplies: true).filter { $0.kind == .supply } : [])
+                            supplies: e.levelOpen(.suppliers) ? shelfSupplies(e.stockOutlook(companyID: companyID, supplies: true)) : [])
+    }
+
+    static func shelfSupplies(_ rows: [StockOutlookRow]) -> [StockOutlookRow] {
+        rows.filter { (g: StockOutlookRow) -> Bool in g.kind == .supply && !g.isService }
+    }
+
+    static func firstToRunOut(rows: [ItemRowSummary], supplies: [StockOutlookRow]) -> String? {
+        let items: [(String, Double)] = rows.compactMap { (r: ItemRowSummary) -> (String, Double)? in
+            r.isOffered ? r.daysLeft.map { (r.name, $0) } : nil
+        }
+        let goods: [(String, Double)] = shelfSupplies(supplies).compactMap { (g: StockOutlookRow) -> (String, Double)? in g.daysLeft.map { (g.name, $0) } }
+        guard let first = (items + goods).min(by: { $0.1 < $1.1 }), first.1 < 4 else { return nil }
+        return first.0 + ": " + daysWords(first.1).lowercased()
+    }
+
+    static func daysWords(_ d: Double) -> String {
+        if d < 1 { return "Under a day left" }
+        if d >= 99 { return "99+ days left" }
+        return Figures.counted(Int(saturating: d.rounded(.down)), "day", "days") + " left"
+    }
+
+    static func caption(brand: String, bestSeller: String?, onSale: Int) -> String {
+        guard let bestSeller, onSale >= 2 else { return brand }
+        return brand + " \u{00B7} best seller " + bestSeller
+    }
+
+    static func rowWords(status: String, discount: Double, weekly: Double) -> String {
+        var parts: [String] = status == "Service" ? [] : [status]
+        if discount > 0 { parts.append("\(Figures.percentPoints(discount, decimals: 0)) off") }
+        if weekly > 0 { parts.append(ItemPriceWords.pace(weekly: weekly)) }
+        return parts.joined(separator: " \u{00B7} ")
     }
 }
 
@@ -136,8 +165,11 @@ struct CompanySales: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Sales, last 7 days").mbText(.overline, color: MB.inkSoft)
             MBRollingFigure(value: s.week, currency: cur, role: .bigFigure, kind: .amount)
-            MBSparkline(points: s.revenue)
-                .frame(height: 40)
+            if s.revenue.count >= 2 {
+                MBSparkline(points: s.revenue)
+                    .frame(height: 40)
+                Text("Line: sales a week, last \(s.revenue.count) weeks").mbText(.caption, color: MB.inkSoft)
+            }
             if !s.caption.isEmpty { Text(s.caption).mbText(.caption, color: MB.inkSoft) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

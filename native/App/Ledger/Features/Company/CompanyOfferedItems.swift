@@ -33,7 +33,7 @@ struct OfferedItemsSection: View {
                     MBHairline()
                     Button { MBHaptics.play(.tick); onAdd() } label: {
                         MBRow(title: "Add a \(noun)", leading: {
-                            CompanySlot { MBIconView(.plus, size: MB.Icon.m, color: MBArea.company.accent.color) }
+                            MBIconView(.plus, size: MB.Icon.m, color: MB.brass).mbSlotWell(radius: MB.Radius.slot)
                         })
                         .contentShape(Rectangle())
                     }
@@ -47,20 +47,7 @@ struct OfferedItemsSection: View {
     }
 
     private var runsOutFirst: String? {
-        let items: [(String, Double)] = rows.compactMap { (r: ItemRowSummary) -> (String, Double)? in
-            r.isOffered ? r.daysLeft.map { (r.name, $0) } : nil
-        }
-        let goods: [(String, Double)] = supplies.compactMap { (g: StockOutlookRow) -> (String, Double)? in g.daysLeft.map { (g.name, $0) } }
-        guard let first = (items + goods).min(by: { $0.1 < $1.1 }), first.1 < 4 else { return nil }
-        if first.1 < 1 { return first.0 + " runs out today" }
-        if first.1 < 2 { return first.0 + " runs out tomorrow" }
-        return first.0 + " runs out in \(Int(saturating: first.1.rounded(.down))) days"
-    }
-
-    private func daysWords(_ d: Double) -> String {
-        if d < 1 { return "Under a day left" }
-        if d >= 99 { return "99+ days left" }
-        return Figures.counted(Int(saturating: d.rounded(.down)), "day", "days") + " left"
+        SalesSummary.firstToRunOut(rows: rows, supplies: supplies)
     }
 
     private func bar(_ days: Double) -> some View {
@@ -82,7 +69,7 @@ struct OfferedItemsSection: View {
                 ForEach(supplies) { (g: StockOutlookRow) in
                     MBHairline()
                     MBRow(title: g.name, subtitle: g.onTheWay > 0 ? "\(g.onTheWay) on the way" : nil, leading: { EmptyView() }, trailing: {
-                        if let d = g.daysLeft { Text(daysWords(d)).mbText(.rowFigure, color: d < 2 ? MB.caution : MB.ink) }
+                        if let d = g.daysLeft { Text(SalesSummary.daysWords(d)).mbText(.rowFigure, color: d < 2 ? MB.caution : MB.ink) }
                     })
                 }
             }
@@ -115,7 +102,7 @@ struct OfferedItemsSection: View {
     }
 
     private func subtitle(_ r: ItemRowSummary) -> String {
-        r.isOffered ? ([cur.compact(r.price), r.subtitle] + (r.daysLeft.map { [daysWords($0)] } ?? [])).joined(separator: " \u{00B7} ") : r.subtitle
+        r.isOffered ? ([cur.compact(r.price), r.subtitle] + (r.daysLeft.map { [SalesSummary.daysWords($0)] } ?? [])).filter { !$0.isEmpty }.joined(separator: " \u{00B7} ") : r.subtitle
     }
 
     private func binding(_ r: ItemRowSummary) -> Binding<Bool> {
