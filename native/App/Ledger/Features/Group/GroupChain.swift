@@ -68,11 +68,17 @@ struct ChainDrawing: Equatable {
             edge("gap-" + worst.id, "co-\(end.id)", worst.name.lowercased(), .gap)
         }
         return ChainDrawing(top: top.values.sorted { (a: Box, b: Box) -> Bool in a.id < b.id },
-                            middle: Array(middle.values.sorted { (a: Box, b: Box) -> Bool in a.id < b.id }.prefix(3)),
+                            middle: shownMakers(Array(middle.values)),
                             bottom: Box(id: "co-\(end.id)", title: end.name, detail: "your company", tradeID: end.tradeID, gap: false),
                             edges: labels.keys.sorted().compactMap { (key: String) -> Edge? in
                                 labels[key].map { held in Edge(id: key, from: held.from, to: held.to, label: listed(held.words), state: held.state) }
                             })
+    }
+
+    static func shownMakers(_ boxes: [Box]) -> [Box] {
+        let gaps: [Box] = boxes.filter { (b: Box) -> Bool in b.gap }
+        let own: [Box] = boxes.filter { (b: Box) -> Bool in !b.gap }.sorted { (a: Box, b: Box) -> Bool in a.id < b.id }
+        return Array(own.prefix(max(0, 3 - gaps.count))) + gaps
     }
 
     static func biggestGap(_ node: ChainNodeRead) -> ChainNeedRead? {
@@ -485,7 +491,7 @@ struct GroupChainGapPage: View {
                 }
                 extra()
             }
-            .padding(MB.Space.l)
+            .padding(MB.Space.card)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
             .overlay(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).strokeBorder(on ? look.accent : Color.clear, lineWidth: 1.5))
