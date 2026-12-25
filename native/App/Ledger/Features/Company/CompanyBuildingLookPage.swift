@@ -29,6 +29,10 @@ enum BuildingLookText {
         case .tables: return "Tables"
         case .plants: return "Plants"
         case .lights: return "Lights"
+        case .lawn: return "Lawn"
+        case .trees: return "Trees"
+        case .fence: return "Fence"
+        case .sign: return "Sign"
         }
     }
 
@@ -63,7 +67,7 @@ enum BuildingLookText {
         switch slot {
         case .wall: return "Paint for \(price)"
         case .roof: return "Build for \(price)"
-        case .tables, .plants, .lights: return "Buy for \(price)"
+        case .tables, .plants, .lights, .lawn, .trees, .fence, .sign: return "Buy for \(price)"
         }
     }
 }
@@ -152,6 +156,7 @@ struct CompanyBuildingLookPage: View {
         case .tables: shown.tables = item
         case .plants: shown.plants = item
         case .lights: shown.lights = item
+        case .lawn, .trees, .fence, .sign: break
         }
     }
 
@@ -235,28 +240,9 @@ struct CompanyBuildingLookPage: View {
                       title: String, line: String, on: Bool) -> some View {
         var shown: PremisesLookShown = standing(read)
         apply(item, slot: slot, to: &shown)
-        let shape = RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous)
-        return Button {
-            MBHaptics.play(.select)
+        return LookChoiceTile(title: title, line: line, on: on, identifier: "building-look-item-" + (item?.id ?? "asbuilt"), action: {
             picked = item?.id ?? ""
-        } label: {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                preview(base, composer, shown, scene: .day, height: 80)
-                    .padding(MB.Space.xs)
-                    .frame(width: 96, height: 96)
-                    .mbFixedWell()
-                    .overlay(shape.strokeBorder(on ? MB.brass : .clear, lineWidth: MB.Stroke.icon))
-                Text(title).mbText(.name).lineLimit(2)
-                Text(line).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-            }
-            .frame(width: 96, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MBScalePressStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(line)")
-        .accessibilityIdentifier("building-look-item-" + (item?.id ?? "asbuilt"))
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        }) { preview(base, composer, shown, scene: .day, height: 80) }
     }
 
     @ViewBuilder private func actions(_ s: BuildingLookSummary, _ read: PremisesLookRead, slot: PremisesLookSlot, special: Bool,
@@ -362,5 +348,39 @@ struct CompanyBuildingLookPage: View {
         .buttonStyle(MBPrimaryButtonStyle())
         .disabled(!changed)
         .accessibilityIdentifier("building-look-keep")
+    }
+}
+
+struct LookChoiceTile<Picture: View>: View {
+    var title: String
+    var line: String
+    var on: Bool
+    var identifier: String
+    var action: () -> Void
+    @ViewBuilder var picture: () -> Picture
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous)
+        Button {
+            MBHaptics.play(.select)
+            action()
+        } label: {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                picture()
+                    .padding(MB.Space.xs)
+                    .frame(width: 96, height: 96)
+                    .mbFixedWell()
+                    .overlay(shape.strokeBorder(on ? MB.brass : .clear, lineWidth: MB.Stroke.icon))
+                Text(title).mbText(.name).lineLimit(2)
+                Text(line).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+            }
+            .frame(width: 96, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBScalePressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), \(line)")
+        .accessibilityIdentifier(identifier)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 }

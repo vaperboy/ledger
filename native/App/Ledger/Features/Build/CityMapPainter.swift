@@ -425,9 +425,23 @@ struct CityMapPainter {
             stroke(ground, colour(CityMapTones.flatLine), width: 1.2, context)
             return
         }
-        if !textured(scene.light.winter ? .snow : .lawnPlot, points: ground, context) { stripes(item, ground, context) }
+        let meadow: Bool = item.lawn == "lawn.meadow"
+        if !textured(scene.light.winter ? .snow : meadow ? .grass : .lawnPlot, points: ground, context) {
+            if meadow { fill(ground, colour(CityLandTones.meadow[0]), context) } else { stripes(item, ground, context) }
+        }
+        if item.lawn == "lawn.flowering" && detailed { flowers(item, context) }
         if scene.filtering && item.free { glow(ground, item.shade == .offer ? CityMapTones.offer : CityMapTones.plotLine, context) }
         else { stroke(ground, colour(item.shade == .offer ? CityMapTones.offer : CityMapTones.paper), width: max(2.2, 1 / max(zoom, 0.03)), context) }
+        if detailed { for prop in item.dressing { _ = picture(prop.art, in: prop.box, alpha: 1, context) } }
+    }
+
+    private func flowers(_ item: CityMapItem, _ context: CGContext) {
+        for turn in 0..<14 {
+            let mixed: Int = CityMapMetrics.hash(turn, Int(item.x * 31) &+ Int(item.y * 57))
+            let at: CGPoint = scene.point(item.x + item.side * (0.2 + 0.6 * Double(mixed % 100) / 100), item.y + item.side * (0.2 + 0.6 * Double(mixed / 100 % 100) / 100))
+            context.setFillColor(colour(CityLandTones.flower[turn % CityLandTones.flower.count]))
+            context.fillEllipse(in: CGRect(x: at.x - 1.6, y: at.y - 0.8, width: 3.2, height: 1.6))
+        }
     }
 
     private func stripes(_ item: CityMapItem, _ ground: [CGPoint], _ context: CGContext) {
