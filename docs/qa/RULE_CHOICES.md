@@ -91,3 +91,4 @@
 - An unbuilt landmark site that touches water has no ground slab. This includes the bridge site on a river; its name and its tap stay.
 - The sea runs on past the scene by moving its two outer corners only. The shoreline and every plot stay the same, and a test holds both.
 - A building site is drawn smaller to fit its irregular plot. It is the one picture that is scaled to its ground.
+- Branch claude/w-o-map (pushed 13:16 on 25 Dec) was not merged here. It rewrites the same tags, layers and map page as map-calm in another way (28 conflicts in 9 files, most of them on map-calm's lines). Its one plot change, a built lot that is not turned, is already covered here. Joining it belongs with map-calm's owner.
