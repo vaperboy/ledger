@@ -63,7 +63,7 @@ struct CityPersonSummary: ScreenSummary {
             out.work = "Works at \(address)"
             let parts: [String] = place.split(separator: ".").map(String.init)
             if parts.count > 2, let read = e.cityMap(cityID: parts[1], countryCode: parts[0]),
-               let distance = read.neighbourhood().distance(day.person.homeID, place) {
+               let distance = read.neighbourhood().metres(day.person.homeID, place) {
                 let walks: Bool = distance <= PeopleTuning.bundled.staff.walkLimit
                 out.workNote = "\(CityStaffHomes.minutes(distance: distance)) minutes " + (walks ? "on foot" : "away")
             }

@@ -2,7 +2,7 @@ import SwiftUI
 import GameCore
 import Simulation
 
-struct InboxList: View {
+struct InboxList<Below: View>: View {
     let summary: InboxSummary
     let tab: InboxFilter
     let searching: Bool
@@ -13,6 +13,7 @@ struct InboxList: View {
     let onAnswer: (InboxRowSummary, InboxAnswer) -> Void
     let onGroup: (String) -> Void
     let onMore: () -> Void
+    @ViewBuilder var below: () -> Below
     @Environment(GameStore.self) private var store
 
     var body: some View {
@@ -20,16 +21,21 @@ struct InboxList: View {
             MBField(text: $query, placeholder: "Search inbox")
                 .accessibilityIdentifier("inbox-search")
         }
+        if let k = kind { filterLine(k.rawValue) { kind = nil } }
+        if let f = companyFilter { filterLine(summary.companies.first { $0.id == f }?.name ?? "A former company") { companyFilter = nil } }
+        if !summary.pinnedAsking.isEmpty { group(title: "Pinned", rows: summary.pinnedAsking, index: 0) }
+        ForEach(summary.askingSections) { (sec: InboxRowSection) in
+            group(title: sec.title, rows: sec.rows, index: 0)
+        }
+        below()
         if let o = store.summary("inbox.overview", { (e: GameEngine) -> InboxOverview in InboxOverview.make(e) }) {
             InboxOverviewLine(overview: o)
         }
-        if let k = kind { filterLine(k.rawValue) { kind = nil } }
-        if let f = companyFilter { filterLine(summary.companies.first { $0.id == f }?.name ?? "A former company") { companyFilter = nil } }
         if summary.isEmpty { InboxEmpty(tab: tab, kind: kind, query: query) }
         ForEach(Array(summary.payroll.enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in payrollCard(p.element) }
-        if !summary.pinned.isEmpty { group(title: "Pinned", rows: summary.pinned, index: 0) }
-        ForEach(Array(summary.sections.enumerated()), id: \.element.id) { (i: Int, sec: InboxRowSection) in
-            group(title: sec.title, rows: sec.rows, index: i + 1)
+        if !summary.pinnedOther.isEmpty { group(title: "Pinned", rows: summary.pinnedOther, index: 1) }
+        ForEach(Array(summary.otherSections.enumerated()), id: \.element.id) { (i: Int, sec: InboxRowSection) in
+            group(title: sec.title, rows: sec.rows, index: i + 2)
         }
         if summary.hidden > 0 { Color.clear.frame(height: 1).onAppear { onMore() } }
     }
