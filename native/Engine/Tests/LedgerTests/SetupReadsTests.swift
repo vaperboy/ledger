@@ -13,7 +13,7 @@ final class SetupReadsTests: XCTestCase {
             guard e.state.company(id)?.status == .setup else { continue }
             checked += 1
             let r = try XCTUnwrap(e.businessResults(companyID: id))
-            for figures in [r.week, r.month, r.year] {
+            for figures in [r.lastSevenDays, r.month, r.year] {
                 XCTAssertEqual(figures.sales, 0, trade)
                 XCTAssertLessThanOrEqual(figures.estimatedProfit, 0, trade)
             }

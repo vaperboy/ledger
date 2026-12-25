@@ -36,6 +36,20 @@ final class HomeSummaryTests: XCTestCase {
         }
     }
 
+    func testBusinessCardsAddUpToTheHomeFigureForTheLastSevenDays() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        for _ in 0..<9 {
+            let home = HomeSummary.make(e, cards: [], seasonReady: 0).profit.of(.week).total
+            let cards: Double = e.state.liveCompanies.reduce(0) { (sum: Double, co: Company) -> Double in
+                sum + HomeSummary.makeCompany(co, e, cards: []).weekProfit
+            }
+            XCTAssertEqual(cards, home, accuracy: 0.01)
+            _ = e.nextDay()
+        }
+        XCTAssertEqual(HomeProfitRange.week.caption, "Last 7 days")
+        XCTAssertEqual(HomeProfitRange.week.heading, "Profit, last 7 days")
+    }
+
     func testCardShowsFourStableDigitsAndTheMonthChange() throws {
         let e = try GameEngine.showcase(wealthy: false)
         let a = HomeSummary.make(e, cards: [], seasonReady: 0)

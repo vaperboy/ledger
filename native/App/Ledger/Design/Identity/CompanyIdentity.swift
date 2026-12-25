@@ -38,7 +38,7 @@ struct CompanyIdentity: Equatable, Sendable, Identifiable {
     }
 
     static func make(_ e: GameEngine, _ co: Company, ownerName: String) -> CompanyIdentity {
-        let profit: Double? = e.businessResults(companyID: co.id)?.week.estimatedProfit
+        let profit: Double? = e.businessResults(companyID: co.id)?.lastSevenDays.estimatedProfit
         let currency: Currency = e.currency(for: co)
         return CompanyIdentity(
             id: "company-\(co.id)",

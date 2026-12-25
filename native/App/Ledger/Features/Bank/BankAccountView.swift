@@ -112,7 +112,7 @@ struct BankAccountScreen: View {
             if s.taxBill > 0 { taxBill(s) }
             BankRecentList(seeAll: { tab = .statements })
             if s.taxBill <= 0, let title = s.nextBillTitle { nextBill(title, s) }
-            BankSection("This week") {
+            BankSection("Last 7 days") {
                 MBFigureGrid(items: week(s))
             }
             BankSection("What you hold") {
@@ -148,8 +148,8 @@ struct BankAccountScreen: View {
     }
 
     private func changeText(_ change: Double, _ currency: Currency) -> String {
-        if abs(change) < 0.5 { return "No change this week" }
-        return currency.change(change, compact: abs(change) >= 1_000_000) + " this week"
+        if abs(change) < 0.5 { return "No change in the last 7 days" }
+        return currency.change(change, compact: abs(change) >= 1_000_000) + " in the last 7 days"
     }
 
     private var shortcuts: [MBShortcut] {
@@ -173,8 +173,8 @@ struct BankAccountScreen: View {
     }
 
     private func week(_ s: BankHomeSummary) -> [MBFigureItem] {
-        [MBFigureItem(label: "In this week", value: s.currency.change(s.moneyIn, compact: s.moneyIn >= 1_000_000), tint: MB.gain),
-         MBFigureItem(label: "Out this week", value: money(-s.moneyOut, s.currency)),
+        [MBFigureItem(label: "Money in", value: s.currency.change(s.moneyIn, compact: s.moneyIn >= 1_000_000), tint: MB.gain),
+         MBFigureItem(label: "Money out", value: money(-s.moneyOut, s.currency)),
          MBFigureItem(label: "Due in 30 days", value: money(s.dueWithin30Days, s.currency),
                       note: s.covered ? "Covered" : "Short", tint: s.covered ? MB.ink : MB.loss)]
     }
