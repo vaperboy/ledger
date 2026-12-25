@@ -309,12 +309,21 @@ struct MarketInvestPage: View {
 
 struct MarketSellPick: View {
     @Environment(GameStore.self) var store
+    @Environment(\.popupClose) private var leave
     @State private var chosen: MarketOrderKind?
 
     var body: some View {
-        if let kind = chosen {
-            MarketOrderTicket(kind: kind)
-        } else if let e = store.engine, let s = store.summary("market.invest", { InvestSummary.make($0) }) {
+        holdings
+            .navigationDestination(item: $chosen) { (kind: MarketOrderKind) in
+                MBTaskPage(title: kind.title) { MarketOrderTicket(kind: kind) }
+                    .environment(\.popupClose, leave)
+                    .environment(store)
+                    .mbPhoneStyle(PhoneApp.market.look)
+            }
+    }
+
+    @ViewBuilder private var holdings: some View {
+        if let e = store.engine, let s = store.summary("market.invest", { InvestSummary.make($0) }) {
             MBRowStack {
                 ForEach(s.sellable) { (p: MarketUI.Position) in
                     Button {
