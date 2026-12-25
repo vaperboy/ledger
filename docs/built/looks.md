@@ -83,3 +83,4 @@ The other faults in that file are Store, pass and money-pack faults and belong t
 - `SupplierProfileTests.testCheaperThanGovernmentFactNeedsALowerPrice` failed before the last join on "20 %" against "20%" (number style, not this part).
 - Parse check of the changed app files, design guard, import check, keep guard, file map.
 - Where it says "shared More line": the company look uses `MBMoreLine` and `MBFeedbackRow` like the other rebuilt pages.
+- After that round claude/next-build batch 39 was joined without conflicts. Keep guard, design guard, import check and a parse of the look, founding and cosmetics files passed; engine tests were not run again.
