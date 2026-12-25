@@ -70,4 +70,24 @@ final class MacShotFaultTests: XCTestCase {
         XCTAssertGreaterThan(first.page.unitCost, 0)
         XCTAssertNil(ItemPriceFirstLook.make(e, companyID: id, itemID: "no-such-item"))
     }
+
+    func testAHintAtTheBottomGivesTheTopBackAndDoesNotJump() {
+        let low = CGRect(x: 0, y: 760, width: 360, height: 50)
+        XCTAssertTrue(MBSpotlight.sitsLow(hole: low, room: 0, height: 840))
+        XCTAssertTrue(MBSpotlight.sitsLow(hole: low, room: 64, height: 840))
+        let middle = CGRect(x: 0, y: 580, width: 360, height: 50)
+        XCTAssertFalse(MBSpotlight.sitsLow(hole: middle, room: 0, height: 840))
+        XCTAssertFalse(MBSpotlight.sitsLow(hole: middle.offsetBy(dx: 0, dy: 64), room: 64, height: 840))
+        XCTAssertFalse(MBSpotlight.sitsLow(hole: nil, room: 0, height: 840))
+    }
+
+    func testAHintWhoseTargetLeftTheScreenHasNoImpossiblePosition() throws {
+        let screen = CGRect(x: 4, y: 4, width: 380, height: 800)
+        XCTAssertNil(MBSpotlight.clipped(CGRect(x: 16, y: 900, width: 360, height: 50), grow: 6, to: screen))
+        XCTAssertNil(MBSpotlight.clipped(CGRect.null, grow: 6, to: screen))
+        XCTAssertNil(MBSpotlight.clipped(CGRect(x: 0, y: CGFloat.nan, width: 10, height: 10), grow: 6, to: screen))
+        let part: CGRect = try XCTUnwrap(MBSpotlight.clipped(CGRect(x: 16, y: 780, width: 360, height: 50), grow: 6, to: screen))
+        XCTAssertEqual(part.maxY, screen.maxY)
+        XCTAssertTrue(MBSpotlight.bubbleTop(hole: nil, atBottom: false, bubble: 45, top: 8, height: 840, gap: 16).isFinite)
+    }
 }
