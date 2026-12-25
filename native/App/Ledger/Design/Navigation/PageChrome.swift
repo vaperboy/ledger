@@ -5,10 +5,10 @@ enum PageChrome {
         path.compactMap { (r: NavRoute) -> MBAppLook? in r.look }.last
     }
 
-    static func darkStatusText(tab: AppTab, path: [NavRoute]) -> Bool {
+    static func darkStatusText(tab: AppTab, path: [NavRoute], mapShown: Bool = false) -> Bool {
         if path.last?.coloursOf != nil { return false }
         if let look = look(path) { return look.id != MBAppLook.contractPaper.id && look.isLight }
-        return tab == .build
+        return tab == .build && !(mapShown && path.isEmpty)
     }
 
     static func floor(path: [NavRoute], offSheet: Bool = false) -> Color? {

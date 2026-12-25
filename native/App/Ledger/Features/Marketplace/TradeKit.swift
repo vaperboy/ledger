@@ -156,9 +156,9 @@ struct AveragePriceLine: View {
 
     var body: some View {
         if let read {
-            Text("Average price now \(money(read.price))" + (read.estimated ? ". Estimated" : "")).mbText(.caption, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("average-price-now")
+            MarketStrip(read: MarketStripRead(price: read.price, phrase: "average now",
+                                              source: read.estimated ? "Estimated, there are few recent sales." : "The shared market price, moved by what players buy and sell."),
+                        money: money)
         }
     }
 }

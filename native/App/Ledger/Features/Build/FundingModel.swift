@@ -139,7 +139,7 @@ struct FundingFriend: Identifiable, Equatable {
         defer { busy = false }
         do {
             try await service.fundingTell(ref: ref, friend: friend.id)
-            MBHaptics.play(.success)
+            MBHaptics.play(.outcomeGood)
         } catch {
             store.show(FundingWords.refusal(error), tone: "warn")
         }
@@ -190,7 +190,7 @@ struct FundingFriend: Identifiable, Equatable {
             await load()
             return false
         }
-        MBHaptics.play(.success)
+        MBHaptics.play(.outcomeGood)
         await online?.syncMarketMoney(store: store)
         await load()
         return true

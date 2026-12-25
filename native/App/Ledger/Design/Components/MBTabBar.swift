@@ -74,6 +74,7 @@ struct TabBarShape: View {
             Capsule().strokeBorder((light ? Color.black : Color.white).opacity(light ? 0.08 : 0.14), lineWidth: MB.Stroke.hair)
         }
         .frame(width: wide, height: MBTabBarMetrics.barHeight)
+        .opacity(1 - 0.12 * shades.open)
         .position(x: width / 2, y: MBTabBarMetrics.midline)
     }
 }
@@ -137,6 +138,7 @@ struct MBTabBar: View {
         let ground: Color = shades.floor.color
         return LinearGradient(stops: [.init(color: ground.opacity(0), location: 0), .init(color: ground.opacity(0.85), location: 0.62), .init(color: ground, location: 1)],
                               startPoint: .top, endPoint: .bottom)
+            .opacity(1 - shades.open)
             .ignoresSafeArea(edges: .bottom)
             .allowsHitTesting(false)
     }

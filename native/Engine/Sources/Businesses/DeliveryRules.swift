@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import PlayerMarket
 
 public enum DeliverySpeed: String, CaseIterable, Sendable, Identifiable {
     case cheap, normal, fast

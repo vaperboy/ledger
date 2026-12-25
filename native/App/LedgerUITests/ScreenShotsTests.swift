@@ -743,12 +743,13 @@ extension ScreenShotsTests {
         clearPopups(4)
         guard goTab("Map") else { return false }
         toRoot()
-        return has("build-buy-plot", wait: 6) || has("build-filter-All", wait: 2)
+        return has("build-overview-open", wait: 6) || has("build-buy-plot", wait: 2) || has("build-filter-All", wait: 2)
     }
 
     private func buildMap() -> Bool {
         guard openBuild() else { return false }
         if has("build-show-map", wait: 1) { _ = tapID("build-show-map") }
+        if has("build-overview-open", wait: 3) { _ = tapID("build-overview-open") }
         return has("build-buy-plot", wait: 6)
     }
 

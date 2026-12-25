@@ -213,6 +213,7 @@ struct TabDock: View {
         if let look = store.path(for: tab).compactMap({ (r: NavRoute) -> MBAppLook? in r.look }).last { return TabPalette(look: look) }
         switch tab {
         case .build:
+            if store.mapShown && store.path(for: tab).isEmpty { return .map }
             var map: TabPalette = TabPalette(look: .land)
             map.floor = MBAppLook.land.raised
             return map

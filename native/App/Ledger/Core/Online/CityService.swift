@@ -7,6 +7,7 @@ struct CityBrowseRead: Decodable, Equatable, Sendable {
         var area: Int
         var openBlocks: Int
         var taxPercent: Int?
+        var demandMille: Int?
     }
 
     struct Holder: Decodable, Equatable, Sendable {
@@ -33,6 +34,10 @@ struct CityBrowseRead: Decodable, Equatable, Sendable {
 
     var openBlocks: [CityArea: Int] {
         Dictionary(areas.compactMap { a in CityArea(rawValue: a.area).map { ($0, a.openBlocks) } }, uniquingKeysWith: { first, _ in first })
+    }
+
+    var demandMille: [CityArea: Int] {
+        Dictionary(areas.compactMap { a in CityArea(rawValue: a.area).map { ($0, a.demandMille ?? 1000) } }, uniquingKeysWith: { first, _ in first })
     }
 
     var taxPercent: [CityArea: Int] {

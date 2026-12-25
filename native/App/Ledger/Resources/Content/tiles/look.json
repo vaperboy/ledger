@@ -11,6 +11,17 @@
     27
    ]
   },
+  "look.board": {
+   "anchor": [
+    6,
+    13
+   ],
+   "file": "look.board.webp",
+   "size": [
+    12,
+    16
+   ]
+  },
   "look.light.lamp": {
    "anchor": [
     7,

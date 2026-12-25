@@ -47,7 +47,7 @@ final class BuildingLookPageTests: XCTestCase {
     func testEveryTileInTheCatalogueIsInTheApp() throws {
         let tiles = try XCTUnwrap(LookTiles.bundled)
         let composer = PremisesArt.composer(try XCTUnwrap(BuildingComposer.bundled))
-        for item in PremisesLooks.items where item.slot != .wall {
+        for item in PremisesLooks.items where item.slot != .wall && item.slot != .lawn {
             let art = try XCTUnwrap(item.art, item.id)
             XCTAssertNotNil(composer.set.roofs[art] ?? composer.set.nature[art], item.id)
         }
@@ -74,5 +74,16 @@ final class BuildingLookPageTests: XCTestCase {
         XCTAssertEqual(BuildingLookText.styleLine(owned: false, gold: 120), "120 gold")
         XCTAssertEqual(BuildingLookText.styleLine(owned: false, gold: nil), "From boxes")
         XCTAssertEqual(BuildingLookText.styleLine(owned: true, gold: 60), "Yours")
+    }
+
+    func testAPlotTileSaysWhatItCostsOrThatThereIsNoRoom() throws {
+        let item = try XCTUnwrap(PremisesLooks.item("trees.linden"))
+        var choice = PremisesLookChoice(item: item, price: 100, owned: false, chosen: false, seats: 0, weeksLeft: 0)
+        let currency = try GameEngine.showcase(wealthy: true).currency(for: XCTUnwrap(try GameEngine.showcase(wealthy: true).state.liveCompanies.first))
+        XCTAssertEqual(PlotLookText.line(choice, fits: true, currency: currency), currency.compact(100))
+        choice.owned = true
+        XCTAssertEqual(PlotLookText.line(choice, fits: true, currency: currency), "Yours")
+        choice.chosen = true
+        XCTAssertEqual(PlotLookText.line(choice, fits: false, currency: currency), "No room")
     }
 }

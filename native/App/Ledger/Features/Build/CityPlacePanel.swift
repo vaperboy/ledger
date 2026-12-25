@@ -149,6 +149,7 @@ struct CityPlaceScreen: View {
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var sending = false
     @State private var letting = false
+    @State private var dressing: PlotToDress?
     @State private var renovating: String?
 
     private var key: CityKey { CityKey(countryCode: countryCode, cityID: cityID) }
@@ -167,6 +168,7 @@ struct CityPlaceScreen: View {
                         if place.status == .taken { CityPlaceStory(read: read, place: place, currency: held.currency) }
                         renovation(read, key: key)
                         CityReasonList(reasons: store.cityWhy(read, placeID: placeID))
+                        marketStrips(place)
                         if place.place.residents() > 0 {
                             Button("Who lives here") { store.push(.cityResidents(placeID: place.id)) }
                                 .buttonStyle(BuildButtonStyle(kind: .outline))
@@ -186,6 +188,9 @@ struct CityPlaceScreen: View {
         .buildPage()
         .accessibilityIdentifier("city-place-page")
         .mbSheet(isPresented: $letting, title: "Let out a place", detent: .page) { lettingSheet }
+        .mbSheet(item: $dressing, title: { (_: PlotToDress) -> String in "Dress your plot" }, detent: .full) { (p: PlotToDress) in
+            PlotLookPage(plot: p.plot).environment(store)
+        }
         .task { await CityShared.shared.load(key) }
         .navigationDestination(item: $renovating) { (id: String) in HomeFlipPage(flipID: id, country: countryCode) }
     }
@@ -202,6 +207,18 @@ struct CityPlaceScreen: View {
     @ViewBuilder private var lettingSheet: some View {
         if let ref = store.engine?.state.cityRecord(placeID: placeID)?.ref {
             TradeListingEditor(target: .place(ref), listed: { letting = false })
+        }
+    }
+
+    @ViewBuilder private func marketStrips(_ place: CityPlaceRead) -> some View {
+        let land: Bool = place.place.floorM2 == 0
+        if place.status != .mine {
+            let price: Double = place.holder?.askPrice.map { Double($0) } ?? Double(place.price)
+            PlaceMarketStrip(placeID: place.id, countryCode: countryCode, rent: false, land: land, yours: price,
+                             yoursWhat: land ? "This plot" : "This place", sales: true)
+            if place.status == .free && !land {
+                PlaceMarketStrip(placeID: place.id, countryCode: countryCode, rent: true, land: false, yours: Double(place.monthlyRent), yoursWhat: "This rent")
+            }
         }
     }
 
@@ -287,6 +304,11 @@ struct CityPlaceScreen: View {
             }
                 .buttonStyle(BuildButtonStyle(kind: .outline))
                 .accessibilityIdentifier("city-open-property")
+            if store.engine?.plotLookRead(plot: ref) != nil {
+                Button("Dress plot") { dressing = PlotToDress(plot: ref) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("city-dress-plot")
+            }
             if canLet(ref) {
                 Button("Let it out in AirStay") { letting = true }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
@@ -311,7 +333,7 @@ struct CityPlaceScreen: View {
             e.cityProfile(cityID: cityID, countryCode: countryCode).map { e.cityCompanies(for: place.place, in: $0) }
         } ?? []
         if place.place.floorM2 == 0 || place.place.kind == .house {
-            Button("Buy for \(held.currency.amount(Double(place.price)))") { openPurchase(place, shared: held.shared) }
+            Button(place.place.floorM2 == 0 ? "See price" : "Buy for \(held.currency.amount(Double(place.price)))") { openPurchase(place, shared: held.shared) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("city-buy")
         }

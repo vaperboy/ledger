@@ -180,7 +180,7 @@
     "0350_together_app_reads.sql",
     "0351_together_bargain_age.sql",
     "0352_together_social_pushes.sql",
-    "0340_funding_pages.sql"
+    "0395_funding_pages.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -448,7 +448,8 @@
     "desk_personas.sql",
     "business_sales_marketplace.sql",
     "wallet_game_money.sql",
-    "market_item_prices.sql"
+    "market_item_prices.sql",
+    "market_averages.sql"
    ],
    "tours": [
     "FeatureToursMarket.swift"
@@ -635,10 +636,14 @@
    ],
    "migrations": [
     "0155_store_catalog.sql",
-    "0183_auctions_real_players.sql"
+    "0183_auctions_real_players.sql",
+    "0365_guest_plans.sql"
    ],
    "tours": [
     "FeatureToursStore.swift"
+   ],
+   "sqltests": [
+    "guest_plans.sql"
    ]
   },
   "Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying": {
