@@ -1,0 +1,9 @@
+# Overnight run
+
+Started 2026-12-25 23:44  on the Mac. Version: claude/mac-fixes 6db7e6e54 (3c541a4f8, the stand-in style fix, the price row identifier fix).
+Local only: stand-in server, my picture tests, a walker fallback that taps Continue by position.
+
+Steps: 1 house style; 2 tutorial Map step and page areas company, managed, store, pass, mylook, rest, map, money, apps, phonebank, world, daily, home, identity; 3 films; 4 app unit tests; 5 UI tours; 6 page areas on iPhone SE (3rd generation), then with the largest text.
+This runs as a tracked background task of the Mac session and stops after 2 hours at most: auto mode blocked a detached start.
+Films and result bundles stay on the Mac in ~/ledger-live/night-1798238679.
+
