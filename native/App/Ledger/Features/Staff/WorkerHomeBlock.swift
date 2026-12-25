@@ -28,8 +28,8 @@ struct WorkerHomeSummary: ScreenSummary {
             let parts: [String] = work.split(separator: ".").map(String.init)
             if parts.count > 2, let read = e.cityMap(cityID: parts[1], countryCode: parts[0]) {
                 let map: CityNeighbourhood = read.neighbourhood()
-                out.metres = map.distance(row.home.placeID, work) ?? 0
-                if let flat = out.flats.first, let distance = map.distance(flat.placeID, work) { out.flatMinutes = CityStaffHomes.minutes(distance: distance) }
+                out.metres = map.metres(row.home.placeID, work) ?? 0
+                if let flat = out.flats.first, let distance = map.metres(flat.placeID, work) { out.flatMinutes = CityStaffHomes.minutes(distance: distance) }
             }
         }
         return out
