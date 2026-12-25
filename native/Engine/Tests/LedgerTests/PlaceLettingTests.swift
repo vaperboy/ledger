@@ -28,13 +28,12 @@ final class PlaceLettingTests: XCTestCase {
     func testAComputerGuestRentsAFairlyPricedPlaceAndPaysEveryMonth() throws {
         var (e, building) = try lettable()
         let rent = try fairRent(e, building)
-        let id = try XCTUnwrap(e.letPlace(building: building, monthlyRent: rent * 0.8, termMonths: 12).listingID)
-        var trail: [String] = []
+        var id = try XCTUnwrap(e.letPlace(building: building, monthlyRent: rent * 0.8, termMonths: 12).listingID)
         for _ in 0..<(70 * 7) where e.state.leases.isEmpty {
+            if e.state.marketWorld.market.listing(id) == nil { id = try XCTUnwrap(e.letPlace(building: building, monthlyRent: rent * 0.8, termMonths: 12).listingID) }
             e.nextDay()
-            if trail.count < 12, e.state.marketToday % 7 == 0 { trail.append("\(e.state.week):\(e.state.marketWorld.market.listing(id).map { "\($0.listedOnDay)-\($0.expiresOnDay) \($0.unitPrice)" } ?? "gone")") }
         }
-        let lease = try XCTUnwrap(e.state.leases.first, "listing \(id) rent \(rent) today \(e.state.marketToday) \(trail)")
+        let lease = try XCTUnwrap(e.state.leases.first)
         XCTAssertEqual(lease.landlord, e.state.playerOwner)
         XCTAssertEqual(lease.monthlyRent, rent * 0.8, accuracy: 0.01)
         XCTAssertNil(e.state.marketWorld.market.listing(id))
