@@ -52,7 +52,7 @@ enum LandmarkWords {
     static func gives(_ kind: String) -> String {
         switch kind {
         case "stadium": return "More customers for every business in the city in weeks with a hosted event."
-        case "bridge": return "A crossing over the river for the whole city."
+        case "bridge": return "Shorter deliveries across the river, and more customers near the crossing."
         case "airport": return "Brings visitors: more customers for every business in the city."
         default: return ""
         }
