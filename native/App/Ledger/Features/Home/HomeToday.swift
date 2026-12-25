@@ -319,7 +319,7 @@ struct HomeTodayCard: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                 }
-                (Text(summary.mood + " ") + Text(mark).foregroundColor(summary.change > 0 ? look.gain : look.loss) + Text(trade.detail))
+                (Text(summary.mood + " ") + Text(mark).foregroundStyle(summary.change > 0 ? look.gain : look.loss) + Text(trade.detail))
                     .mbText(.body, color: look.ink)
                     .lineLimit(type.isAccessibilitySize ? 5 : 2)
                     .fixedSize(horizontal: false, vertical: true)

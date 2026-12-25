@@ -27,7 +27,7 @@ struct HomeScreen: View {
     var body: some View {
         let look: PlayerLook = PlayerLook.forBackground(id: backgroundID)
         VStack(spacing: 0) {
-            HomeTopBar(header: summary.header, waiting: summary.bell, openBell: openBell)
+            HomeTopBar(header: summary.header, waiting: summary.bell, openBell: { openBell() })
                 .background(alignment: .top) {
                     headerFade(look)
                         .padding(.bottom, -MB.Space.xl)

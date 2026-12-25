@@ -2,6 +2,12 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: approved Home mockups (D115), package Home
+On claude/w-m-home (app not compiled, not run on a Mac, in no build). Details and what differs: docs/built/home.md.
+- Home, More, Results, the day report, The whole day, the choice and the offer page rebuilt as drawn.
+- Home and the day report count the day before in one way (test HomeWordsTests).
+- The home-goals fault list is worked through; not done and why are listed in docs/built/home.md.
+
 ## 25 Dec: ways back, second round
 On claude/w-o-nav2 (app not compiled, tests not run on a Mac, in no build).
 - Item 1, tab tapped again on Map: every Map local page closes (head start, landmarks, garage, renovation, road). Test NavSecondRoundTests.

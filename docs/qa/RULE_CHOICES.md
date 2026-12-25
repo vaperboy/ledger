@@ -58,3 +58,9 @@
 - "Behind every screen" was also in one box event item and two season items. They are changed too, because the sentence was just as untrue there.
 - Branches that only share the plan documents with this one were not merged: it would have pulled other teams' unfinished work into this package.
 - Commit messages carry the model that wrote them, not the line quoted in the brief.
+
+## 25 Dec: Home (package w-m-home)
+- "The day before" is only the calendar day before; if that day was not reported, no comparison is shown.
+- The week headline names the company that lost or earned most in the last 7 days.
+- A loss sentence keeps the joined wording of w-r-day-report-lines (money out, money in, biggest cost); the shorter "biggest bill" sentence of w-o-day-report is not used.
+- The season uses one word, "step", everywhere. The names "Battle Pass" (page) and "Season Pass" (product) are unchanged until the owner picks one.

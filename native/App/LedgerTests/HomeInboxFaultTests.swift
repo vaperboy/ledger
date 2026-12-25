@@ -130,6 +130,20 @@ final class HomeInboxFaultTests: XCTestCase {
         XCTAssertTrue(StorePassShelf.stepWords(1, premium: false).contains("Free"))
     }
 
+    func testGoldRewardsSayTheWordGold() throws {
+        for file in ["Features/Home/HomeFirstSteps.swift", "Features/Goals/GoalsRows.swift"] {
+            XCTAssertFalse(try source(file).contains("text: \"+\\(line.gold)\""), file)
+            XCTAssertTrue(try source(file).contains(" gold\", size: 22"), file)
+        }
+    }
+
+    func testTheRowsAndRingsKeepTheirPlace() throws {
+        XCTAssertTrue(try source("Features/Home/HomeFirstSteps.swift").contains(".frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)"))
+        XCTAssertTrue(try source("Features/Goals/MissionsPage.swift").contains("centre: \"\\(info.level)\""))
+        XCTAssertTrue(try source("Design/Components/MBRow.swift").contains("minWidth: MBRowMetrics.slot"))
+        XCTAssertTrue(try source("Design/Look/WorthCard.swift").contains("type.isAccessibilitySize"))
+    }
+
     func testTheBestFigureNeverReadsAsAnOldFigureAgo() {
         for range in HomeProfitRange.allCases {
             let unit = HomeResultsSummary.unit(range, daily: true)
