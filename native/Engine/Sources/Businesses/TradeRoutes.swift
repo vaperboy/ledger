@@ -64,6 +64,58 @@ public struct ExportLine: Equatable, Sendable {
     }
 }
 
+public struct ExportShipment: Equatable, Sendable {
+    public struct Maker: Equatable, Sendable {
+        public var id: Int
+        public var units: Double
+        public var cost: Double
+
+        public init(id: Int, units: Double, cost: Double) {
+            self.id = id
+            self.units = units
+            self.cost = cost
+        }
+    }
+
+    public var ref: String
+    public var good: GoodID
+    public var from: String
+    public var to: String
+    public var units: Double
+    public var cost: Double
+    public var expected: Double
+    public var days: Int
+    public var arrivesAt: Double
+    public var makers: [Maker]
+    public var automatic: Bool
+
+    public init(ref: String, good: GoodID, from: String, to: String, units: Double, cost: Double, expected: Double, days: Int, arrivesAt: Double, makers: [Maker], automatic: Bool) {
+        self.ref = ref
+        self.good = good
+        self.from = from
+        self.to = to
+        self.units = units
+        self.cost = cost
+        self.expected = expected
+        self.days = days
+        self.arrivesAt = arrivesAt
+        self.makers = makers
+        self.automatic = automatic
+    }
+
+    var json: JSONValue {
+        .object(["ref": .string(ref), "good": .string(good.rawValue), "from": .string(from), "to": .string(to), "units": .number(units), "cost": .number(cost),
+                 "expected": .number(expected), "days": .number(Double(days)), "at": .number(arrivesAt), "auto": .bool(automatic),
+                 "makers": .array(makers.map { .object(["id": .number(Double($0.id)), "units": .number($0.units), "cost": .number($0.cost)]) })])
+    }
+
+    init(json j: JSONValue) {
+        self.init(ref: j["ref"].string, good: GoodID(rawValue: j["good"].string), from: j["from"].string, to: j["to"].string, units: j["units"].double, cost: j["cost"].double,
+                  expected: j["expected"].double, days: j["days"].int, arrivesAt: j["at"].double,
+                  makers: j["makers"].array.map { Maker(id: $0["id"].int, units: $0["units"].double, cost: $0["cost"].double) }, automatic: j["auto"].bool)
+    }
+}
+
 public struct ExportRequest: Equatable, Sendable {
     public var id: String
     public var lines: [ExportLine]
@@ -81,6 +133,18 @@ public enum TradeRoutes {
     static let homeOnlyKey = "aho"
     static let soldKey = "exs"
     static let pendingKey = "exp"
+    static let shipmentKey = "exw"
+    public static let secondsPerDay = 86_400.0
+
+    public static func shipments(_ s: GameState) -> [ExportShipment] { (s.rest[shipmentKey]?.array ?? []).map { ExportShipment(json: $0) } }
+
+    public static func setShipments(_ s: inout GameState, _ list: [ExportShipment]) {
+        s.rest[shipmentKey] = list.isEmpty ? nil : .array(list.map(\.json))
+    }
+
+    public static func costAtSea(_ s: GameState) -> Double { shipments(s).reduce(0) { $0 + $1.cost } }
+
+    public static func daysLeft(arrivesAt: Double, now: Double) -> Int { max(0, Int(((arrivesAt - now) / secondsPerDay).rounded(.up))) }
 
     public static var table: GoodsTariff {
         GoodsTariff(goods: [:], freightPerCubicMetre: rules.freightPerCubicMetre, handling: rules.handling, duty: rules.duty, nearDutyFactor: rules.nearDutyFactor, days: rules.days)

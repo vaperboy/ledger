@@ -63,7 +63,17 @@ begin
   perform pg_temp.stock(a, 'grain', room::int + 500, 1);
   r := pg_temp.sell(a, first, 'NO', 'DE', 'grain', 1000000000);
   if (r #>> '{lines,0,units}')::numeric <> room then raise exception 'one account is capped at %: %', room, r; end if;
+  if private.money_balance(a) <> cash then raise exception 'money was paid before the goods arrived: % % %', cash, private.money_balance(a), r; end if;
+  if (r #>> '{lines,0,days}')::int <> (select q.days from private.trade_quote('NO', 'DE', 'grain') q)
+     or (r #>> '{lines,0,arrivesAt}')::bigint <> extract(epoch from now() + make_interval(days => (r #>> '{lines,0,days}')::int))::bigint then raise exception 'no arrival time: %', r; end if;
+  if private.trade_arrivals() <> 0 or private.money_balance(a) <> cash then raise exception 'paid while at sea'; end if;
+  update private.trade_shipments set arrives_at = now() - interval '1 second' where user_id = a;
+  if private.trade_arrivals() <> 1 then raise exception 'the due shipment was not paid'; end if;
   if private.money_balance(a) <> cash + (r ->> 'amount')::numeric then raise exception 'the wallet does not hold the answer: % % %', cash, private.money_balance(a), r; end if;
+  if private.trade_arrivals() <> 0 or private.money_balance(a) <> cash + (r ->> 'amount')::numeric then raise exception 'a shipment was paid twice'; end if;
+  if (select count(*) from public.settlements s where s.recipient_id = a and s.kind = 'export_sale' and s.applied and s.meta ->> 'shipment' = r #>> '{lines,0,shipment}' and s.amount = (r ->> 'amount')::numeric) <> 1 then
+    raise exception 'the game is not told what arrived';
+  end if;
   if (r ->> 'amount')::numeric <> round(room * ((r #>> '{lines,0,price}')::numeric - (r #>> '{lines,0,freight}')::numeric - (r #>> '{lines,0,duty}')::numeric), 2) then raise exception 'the server price is not what was paid: %', r; end if;
   if pg_temp.held(a, 'grain') <> 500 then raise exception 'the sold goods stayed: %', pg_temp.held(a, 'grain'); end if;
   cash := private.money_balance(a);
