@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Rule choices made without the owner (owner may overrule)
 
 ## 25 Dec: manager behind target
@@ -46,7 +45,6 @@
 - With no premises of your own, distance in your town is measured from the city centre.
 - "Would cost less" appears only for a seller that covers as much of the need and saves at least 1 a week.
 - While the server lacks warehouse renting, the renting part is hidden without a message: there is nothing the player can do.
-=======
 # Rule choices
 
 ## 25 Dec: what-to-build (claude/w-p-what-to-build)
@@ -58,4 +56,3 @@
 - The town name comes from the bundled country list, so every funding page gets it, also those without the game store.
 - A failed price request gets an 'Ask again' button (funding-quote-retry). Reason: a lost connection would otherwise leave Start off until the choice changes.
 - Not changed: the server refuses a round below its smallest sum only when 'Start collecting' is pressed; the quote does not carry that sum.
->>>>>>> origin/claude/w-p-what-to-build

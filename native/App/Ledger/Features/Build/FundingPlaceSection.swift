@@ -135,19 +135,8 @@ struct FundingStartScreen: View {
     @State private var friendsOnly = true
     @State private var sending = false
     @State private var started: String?
-<<<<<<< HEAD
-    @State private var quoteFailure: String?
-    @State private var quote: CityVentureQuote?
-
-    private static let kinds: [(String, String)] = [
-        ("house", "House"), ("apartments", "Flats"), ("mansion", "Mansion"), ("shop", "Shopping centre"), ("restaurant", "Restaurant"),
-        ("office", "Offices"), ("hotel", "Hotel"), ("casino", "Casino"), ("factory", "Factory"), ("warehouse", "Warehouse"),
-        ("farm", "Farm"), ("parking", "Parking"), ("dataCentre", "Data centre")
-    ]
-=======
     @State private var answer: (key: String, state: FundingQuoteState)?
     @State private var attempt = 0
->>>>>>> origin/claude/w-p-what-to-build
 
     private var look: PlayerLook { FundingLook.current }
 
@@ -244,39 +233,15 @@ struct FundingStartScreen: View {
             case .quoted(let quote):
                 FundingRow(title: "The city\u{2019}s price", detail: "Building work", value: store.amount(Double(quote.cost))) { FundingIcon(icon: .tag) }
                 FundingRow(title: "To be raised", detail: "From the people who lend", value: store.amount(Double(quote.loan)), ruled: false) { FundingIcon(icon: .team) }
-<<<<<<< HEAD
-            } else if let quoteFailure {
-                MBEmptyState.error(title: quoteFailure, retry: { Task { await price() } })
-            } else {
-                BuildNote(text: "Asking the city for its price.")
-=======
             case .asking:
                 BuildNote(text: "Asking the city for its price.", color: look.soft)
             case .refused(let why):
                 BuildNote(text: why, color: look.ink)
                 FundingButton(label: "Ask again", filled: false, id: "funding-quote-retry") { attempt += 1 }
->>>>>>> origin/claude/w-p-what-to-build
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("funding-quote")
-<<<<<<< HEAD
-        .task(id: "\(kind).\(floors)") { await price() }
-        FundingButton(label: "Start collecting", id: "funding-start") { start() }
-            .disabled(sending)
-        BuildNote(text: "No money moves until someone lends. You can cancel before it is full, and everyone is paid back.")
-    }
-
-    private func price() async {
-        quote = nil
-        quoteFailure = nil
-        do { quote = try await OnlineBackend.shared.ventureQuote(place: placeID, kind: kind, floors: floors, builder: false) } catch {
-            if !Task.isCancelled { quoteFailure = FundingWords.refusal(error) }
-        }
-    }
-
-    private func start() {
-=======
         .task(id: asked) { await price(kind: kind, floors: floors, asked: asked) }
         FundingButton(label: "Start collecting", id: "funding-start") { start(kind: kind, floors: floors) }
             .disabled(sending || !state.canStart)
@@ -300,7 +265,6 @@ struct FundingStartScreen: View {
     }
 
     private func start(kind: BuildingKind, floors: Int) {
->>>>>>> origin/claude/w-p-what-to-build
         guard !sending else { return }
         sending = true
         Task { @MainActor in
