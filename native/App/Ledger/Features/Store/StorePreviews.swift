@@ -54,7 +54,7 @@ struct StoreNameTag: View {
     var body: some View {
         HStack(spacing: MB.Space.xs) {
             if let flair { FlairMark(reward: flair, size: 20, glows: false) }
-            Text(StorePlayer.name).storeText(.note).lineLimit(1)
+            Text(StorePlayer.name).storeText(.note).lineLimit(1).minimumScaleFactor(0.7)
         }
         .padding(.horizontal, MB.Space.m)
         .frame(minHeight: 30)

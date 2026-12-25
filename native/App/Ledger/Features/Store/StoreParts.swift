@@ -70,7 +70,7 @@ struct BoxOddsTable: View {
                             .mbGlow(tone.vivid.opacity(tone.glowOpacity), radius: tone.glowRadius)
                         Text(rarities[i].rarity.title).mbText(.name)
                         Spacer(minLength: MB.Space.s)
-                        Text(Figures.percentPoints(rarities[i].percent, decimals: 2)).mbText(.rowFigure).monospacedDigit().fixedSize()
+                        Text(Figures.percentPoints(rarities[i].percent, decimals: 2)).mbText(.rowFigure).monospacedDigit().mbFixedUnlessLarge()
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -85,7 +85,7 @@ struct BoxOddsTable: View {
                         HStack {
                             Text(lines[i].title).mbText(.caption).fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: MB.Space.s)
-                            Text(Figures.percentPoints(lines[i].percent, decimals: 2)).mbText(.caption).monospacedDigit().fixedSize()
+                            Text(Figures.percentPoints(lines[i].percent, decimals: 2)).mbText(.caption).monospacedDigit().mbFixedUnlessLarge()
                         }
                         .accessibilityElement(children: .combine)
                     }
