@@ -13,7 +13,7 @@ final class ClockScanTests: XCTestCase {
         "Features/JointVentures/JointVentureMeetings.swift": ["closes(m)"],
         "Features/JointVentures/JointVenturePartners.swift": ["inv.expires"],
         "Features/Reports/DayReportNext.swift": ["bidding closes on"],
-        "Features/Admin/AdminSeasonSection.swift": ["days left change"],
+        "Features/Admin/AdminSeasonSection.swift": ["days left change", "the days left change"],
         "Features/AirStay/AirStayLettings.swift": ["30 real days"],
         "Features/Build/BuildingFloorPage.swift": ["real days"],
                 "Features/Build/CityPlacePanel.swift": ["30 real days"],
@@ -54,12 +54,6 @@ final class ClockScanTests: XCTestCase {
         "Features/Suppliers/SupplierListModel.swift": ["Closest", "Contract ends in"],
         "Features/World/CivicModels.swift": ["Voting closes in"],
         "Features/World/ElectionScreen.swift": ["voting closes"],
-        "Features/Admin/AdminSeasonSection.swift": ["the days left change"],
-        "Features/AirStay/AirStayLettings.swift": ["30 real days"],
-        "Features/Build/BuildingFloorPage.swift": ["real days"],
-        "Features/Build/CityPlacePanel.swift": ["30 real days"],
-        "Features/Build/NewPlayerHeadStart.swift": ["real days after you joined"],
-        "Features/Suppliers/WarehouseScreen.swift": ["30 real days"],
         "Features/World/ShadowScreen.swift": ["closes the company"],
     ]
 
