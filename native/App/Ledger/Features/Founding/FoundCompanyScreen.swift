@@ -52,6 +52,7 @@ struct FoundCompanyScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .mbScreen(title: firstPage ? "Your first company" : "Found a company", subtitle: firstPage ? firstDay : "Step \(max(1, step.rawValue)) of 5", showsBack: step == .trade)
+        .swipeBackEnabled(canStep: { step != .trade }, step: { back() })
         .mbPageLook(firstPage ? MBAppLook.city : nil)
         .mbSheet(isPresented: $showCities, title: "City", detent: .page) { cityList }
         .mbSheet(isPresented: $showDetails, title: "Price details", detent: .page) {

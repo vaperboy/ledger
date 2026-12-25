@@ -35,7 +35,7 @@ struct ManagerPage: View {
     enum Page: Equatable { case main, talk, did, free, pay, staffing, meeting, report, candidate(Int), hireTalk(Int) }
 
     var body: some View {
-        Group {
+        ZStack {
             switch page {
             case .pay: payPage.padding(.horizontal, MB.Space.page).mbScreen(title: "", showsBack: false)
             case .hireTalk(let id): hireTalkPage(id).padding(.horizontal, MB.Space.page).mbScreen(title: "", showsBack: false)
@@ -47,6 +47,7 @@ struct ManagerPage: View {
                 .mbBack(page == .main ? nil : { page = .main })
             }
         }
+        .swipeBackEnabled(canStep: { page != .main }, step: { page = .main })
         .modifier(CompanyColours(companyID: companyID))
         .environment(\.openHire, { (r: HireRequest) -> Void in
             talkRequest = r

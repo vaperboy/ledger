@@ -121,6 +121,7 @@ struct CityMapView: View {
             if let image { lastView = (wanted, image) }
         }
         .navigationDestination(item: $roadPage) { (page: RoadPage) in RoadPageView(page: page, key: key) }
+        .onChange(of: store.topTap(.build)) { _, _ in roadPage = nil }
         .task(id: "roads." + key.text) { await RoadStore.shared.load(key, store: store) }
         .task(id: "centres." + key.text) {
             centres = []
