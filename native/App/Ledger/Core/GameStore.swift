@@ -1251,6 +1251,7 @@ final class GameStore {
         case .openInvest: openMarket(tab: .invest)
         case .openTax: openBank(tab: .tax)
         case .newCompany: push(.newCompany)
+        case .openGoal(let link): if !openLadderLink(link) { openGoals(tab: .missions) }
         }
     }
 
