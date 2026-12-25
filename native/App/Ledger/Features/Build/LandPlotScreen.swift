@@ -33,8 +33,9 @@ struct LandPlotSummary: ScreenSummary {
         case .success(let quote):
             s.price = quote.cashPrice
             s.seller = quote.sellerName
-            s.costs = quote.lines.map { (line: ContractCostLine) -> LandUseLine in
-                LandUseLine(title: ContractWords.lineTitle(line), value: BuildText.money(line.amount, cur))
+            let shown: [Double] = cur.shownParts(quote.lines.map(\.amount), total: quote.cashPrice)
+            s.costs = zip(quote.lines, shown).map { (line: ContractCostLine, amount: Double) -> LandUseLine in
+                LandUseLine(title: ContractWords.lineTitle(line), value: BuildText.money(amount, cur))
             }
         }
         if let trial = PlotTrial.make(e, city: city, district: district, kind: kind) {

@@ -624,12 +624,17 @@ class FeatureTourCase: XCTestCase {
         let opener: String
         switch id {
         case "company-tab-team", "company-tab-sales": opener = "company-tab-manage"
-        case "plot-build", "plot-rent", "plot-sell": opener = "plot-ways"
+        case "plot-rent", "plot-sell", "plot-dress": opener = "plot-ways"
         default: return
         }
         guard find(wait: 0.5, { (h: Hit) -> Bool in h.id == id }) == nil else { return }
         _ = tapWhere(wait: 3, search: true) { $0.id == opener }
     }
+    func tapThroughBuildSteps() -> Bool {
+        tapID("build-kind-house", wait: 6, search: true) && tapID("build-next", search: true) && tapID("build-next", wait: 6, search: true)
+            && tapID("build-company", wait: 6, search: true)
+    }
+
     @discardableResult func tapText(_ text: String, wait: TimeInterval = 3) -> Bool {
         tapWhere(wait: wait) { ($0.type == .button || $0.type == .cell) && $0.label.localizedCaseInsensitiveContains(text) }
     }

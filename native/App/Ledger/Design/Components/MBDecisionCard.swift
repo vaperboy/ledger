@@ -79,6 +79,11 @@ struct MBDecisionCard: View {
         .accessibilityAddTraits(.isHeader)
     }
 
+    static func sideMark(_ lead: MBEventLead?) -> MBEventLead? {
+        if case .glyph(let icon)? = lead, icon == MBEventFamily.decision.glyph { return nil }
+        return lead
+    }
+
     @ViewBuilder private var factsLine: some View {
         if !summary.facts.isEmpty {
             Text(summary.facts).mbText(.caption, color: MB.inkSoft).lineLimit(answersFirst ? nil : 3).fixedSize(horizontal: false, vertical: true)

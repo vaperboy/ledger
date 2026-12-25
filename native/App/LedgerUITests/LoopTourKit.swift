@@ -279,6 +279,8 @@ class LoopTourCase: XCTestCase {
         }
         answeredMove = answer.label.components(separatedBy: ",")[0].trimmingCharacters(in: .whitespaces)
         tapWithFeedback("\(label): answer tap", tap: { answer.tap() }, feedback: { !answer.isHittable || !answer.exists })
+        if app.buttons["home-decision-confirm"].waitForExistence(timeout: 2) { app.buttons["home-decision-confirm"].tap() }
+        if app.buttons["decision-next"].waitForExistence(timeout: 2) { app.buttons["decision-next"].tap() }
         let taken: Bool = waitFor("\(label): the card takes the answer", within: LoopBudget.result, { element("next-day").exists && !element("home-decision-option-0").exists }) != nil
         let leftover: String = ["event-toast", "decision-result"].first { (id: String) -> Bool in element(id).exists } ?? ""
         record(leftover.isEmpty, "\(label): nothing shows after the answer", leftover.isEmpty ? "clean" : leftover)

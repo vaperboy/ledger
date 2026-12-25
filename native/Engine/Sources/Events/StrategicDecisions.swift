@@ -518,7 +518,7 @@ public enum StrategicDecisions {
                body: { _, _, _ in "The lease is up for renewal." },
                opts: [Opt(label: "Negotiate", detail: "You may get 8%.") { s, x in cost(&s, x, s.random.chance(0.6) ? 1.02 : 1.05, 260) },
                       Opt(label: "Move somewhere cheaper", detail: "A month of disruption, and some regulars lose track of you.") { s, x in cap(&s, x, 0.75, 3); dem(&s, x, 0.95, 26) },
-                      Opt(label: "Accept", detail: "The location is worth it.") { s, x in cost(&s, x, 1.05, 260) }])
+                      Opt(label: "Accept", detail: "The location is worth it.") { s, x in cost(&s, x, 1.05, 260) }], from: "Your landlord")
         choice("US_fed", def: 2, cond: { s, co, data in (data.catalog[co.type]?.businessShare ?? 0) > 0.2 && s.staff(of: co).count >= 5 }, title: { co, _, _ in "A federal contract that fits \(co.name)" },
                body: { _, _, _ in "Steady work for years, with heavy compliance requirements." },
                opts: [Opt(label: "Bid", detail: "") { s, x in

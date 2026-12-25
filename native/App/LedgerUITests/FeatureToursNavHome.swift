@@ -8,10 +8,9 @@ extension FeatureToursTests {
             pause(1.5)
             attachSettledScreen("home companies visible")
             let w: CGRect = win()
-            guard let card = hit("home-profit", wait: 3) else { return .fail("no profit card on Home") }
-            if card.frame.height > 150 { return .fail("the profit card is \(Int(card.frame.height)) pt tall") }
+            guard has("home-results", wait: 3) else { return .fail("no way to the results on Home") }
             guard let row = find(wait: 3, { $0.id.hasPrefix("home-company-") }) else { return .skip("no company on Home") }
-            return row.frame.maxY <= w.maxY - 90 ? .pass("card \(Int(card.frame.height)) pt, first company ends at \(Int(row.frame.maxY)) of \(Int(w.maxY))") : .fail("the first company is below the fold: ends at \(Int(row.frame.maxY)) of \(Int(w.maxY))")
+            return row.frame.maxY <= w.maxY - 90 ? .pass("first company ends at \(Int(row.frame.maxY)) of \(Int(w.maxY))") : .fail("the first company is below the fold: ends at \(Int(row.frame.maxY)) of \(Int(w.maxY))")
         }
         step("home: the last card scrolls up above the tab bar") {
             guard goTab("Home") else { return .fail("no Home") }
@@ -120,7 +119,7 @@ extension FeatureToursTests {
             return has("home-profile", wait: 2) ? .pass() : .fail("the header is gone when scrolled")
         }
         step("home: the profit figure changes cleanly") {
-            guard goTab("Home"), has("home-profit", wait: 3) else { return .skip("no profit card") }
+            guard goTab("Home"), tapID("home-results", wait: 3), has("home-profit", wait: 3) else { return .skip("no results page") }
             var seen: Set<String> = []
             for chip in ["profit-range-week", "profit-range-year", "profit-range-month"] {
                 guard tapID(chip, wait: 2) else { continue }
