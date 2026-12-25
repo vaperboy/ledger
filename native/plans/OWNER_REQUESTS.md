@@ -887,5 +887,9 @@ Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and nex
 - Owner request: check every animation and transition on video, cut into frames. Films a to c (the reported bugs) are checked on an iOS 27 simulator; films d to j are not checked yet. Simulator frames say nothing about frame rate on a phone.
 - Next day: no endless loop seen in three days in a row. Fixed: the old and new date printed over each other; the day report followed a blank page; company cards slid across each other after a decision.
 - Tabs: all five and dragging slide. Fixed: the first Map open was black; every slide cut the page off behind the status bar and bottom bar and popped it back on landing.
+- Sub-tabs: Phone apps, Marketplace, Auctions and Profile bars stay in place. Fixed: on a company page the gold pill flew out of its bar when switching sections.
+- Open (owner to decide): on a company page only Overview has the big picture, so the bar jumps up or down when switching sections and text fades over text for about 0.2 s.
+- Open: jumping two or more sub-tabs in Marketplace shows a blank page for about 0.2 s; Rankings sections fade instead of sliding; the Profile/Records labels dim during their slide; Home shows £0 and Level 1 for a moment after launch.
+- Not checked: opening an auction (the test game has none).
 - Open: the first Map open is plain green for about 2 s, then the city appears in tiles.
 - Open: closing the confirm box and the alarm card together prints both over each other for about 0.3 s.
