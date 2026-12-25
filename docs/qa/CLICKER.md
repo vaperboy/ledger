@@ -196,3 +196,90 @@ Logs: `~/Library/Logs/DiagnosticReports/Ledger-2026-12-25-172242.ips` and `-1747
 Pages seen before it: start, terms, face, name, country.
 
 The 11 old faults: not re-checked. They will be checked on batch 41.
+
+### Batch 41 (b5dbcb16b): new player with one café
+
+**The loading-screen crash from batch 39 is gone** (created a player, closed and reopened: Home appears).
+
+Done so far: founding, order goods, post a job ad, company tiles and More, Places, Map list and filters, first day, Store boxes and cards, change look. Buying, renting a second place, dressing a plot and opening a box need money or gold, so they are done with the several-companies player.
+
+**Faults, worst first**
+
+1. **A swipe to scroll signs the contract**  
+   Pictures: [m15](clicker/b41-m15.jpg), [m16](clicker/b41-m16.jpg)  
+   Steps: Founding step 4 "Ready to open": swipe up from the lower half to read on. The swipe lands on the signature box.  
+   Saw: The swipe draws a line and the paper is SIGNED.  
+   Expected: Page scrolls; signing needs a deliberate drawing.  
+   Code: `native/App/Ledger/Features/Founding/`
+
+2. **Price details says "You have £61,211 now" to a player with £7,000**  
+   Pictures: [m17](clicker/b41-m17.jpg)  
+   Steps: Founding step 4 > price details > To open.  
+   Saw: "Paid from your savings £4,348. You have £61,211 now".  
+   Expected: £7,000.  
+   Code: `native/App/Ledger/Features/Founding/`
+
+3. **Back button on Customers does nothing**  
+   Pictures: [o10-cust](clicker/b41-o10-cust.jpg), [o11-back](clicker/b41-o11-back.jpg)  
+   Steps: Café > Manage > Customers > tap the back arrow (tried by id and by position, twice). Edge swipe works.  
+   Saw: Page stays.  
+   Expected: Back to Manage.  
+   Code: `native/App/Ledger/Features/Company/` Customers page
+
+4. **The monthly cost at signing still leaves out wages, and the team is never there**  
+   Pictures: [m15](clicker/b41-m15.jpg), [m20](clicker/b41-m20.jpg), [m25](clicker/b41-m25.jpg)  
+   Steps: Found a Standard café: "2 people work with you". After opening, open Team.  
+   Saw: "About £1,816 each month" is rent, running, bookkeeping and loan only; Team says "No staff yet".  
+   Expected: Wages in the total and two people in Team, or no mention of them.  
+   Code: `native/App/Ledger/Features/Founding/` and engine
+
+5. **Day one says nine supplies run out tomorrow; the Supplies page says in 7 days**  
+   Pictures: [m23](clicker/b41-m23.jpg), [n02-order](clicker/b41-n02-order.jpg)  
+   Steps: Open the new café > Today, then tap Order.  
+   Saw: "9 supplies run out tomorrow" against "9 run out in 7 days", although founding listed opening goods £2,100.  
+   Expected: One true date, and stock on day one.  
+   Code: `native/App/Ledger/Features/Company/` and engine stock
+
+6. **Home says "£711 more than yesterday" after the first day**  
+   Pictures: [q05](clicker/b41-q05.jpg)  
+   Steps: Press Next day once.  
+   Saw: Net worth went £7,678 to £7,711, but the line says £711 (compares with £7,000).  
+   Expected: £33.  
+   Code: `native/App/Ledger/Features/Home/`
+
+7. **Customers says "Open the Map tab to place this business" although it is placed**  
+   Pictures: [o06-back](clicker/b41-o06-back.jpg)  
+   Steps: Café > Manage > Customers, after founding in a rented unit.  
+   Saw: The line under Regulars.  
+   Expected: Regulars, or no such line.  
+   Code: `native/App/Ledger/Features/Company/` Customers page
+
+8. **Signed stamp lies over the text, and the signature box covers part of the paper**  
+   Pictures: [m16](clicker/b41-m16.jpg), [m15](clicker/b41-m15.jpg)  
+   Steps: Founding step 4.  
+   Saw: "SIGNED" over "Rent: Small" and "Signed today"; "3 free papers" hidden behind the box.  
+   Expected: Nothing overlapping.  
+   Code: `native/App/Ledger/Features/Founding/`
+
+9. **Two ways in for one thing**  
+   Pictures: [o12-more](clicker/b41-o12-more.jpg), [m09-place](clicker/b41-m09-place.jpg), [r05-look](clicker/b41-r05-look.jpg)  
+   Steps: See the pages named.  
+   Saw: Licences (More > Grow) and Papers and licences (More > Settings) both show "0 of 2 held"; "Find a manager" on Manage and Manager in Settings; the founding map has both "List" and "See them in a list"; backdrops are changed from the Home pencil and from Store > Looks; a place is "Rent this place" then again "Take this place".  
+   Expected: One way in each.  
+   Code: `native/App/Ledger/Features/Company/,` Founding/, Store/
+
+10. **Job ad gives no answer where you press**  
+   Pictures: [n07-ad](clicker/b41-n07-ad.jpg), [n08-adlist](clicker/b41-n08-adlist.jpg)  
+   Steps: Team > a job > Post the ad.  
+   Saw: The button stays "Post the ad · £58"; the new ad is two screens further down.  
+   Expected: The button changes or the page shows the ad.  
+   Code: `native/App/Ledger/Features/Company/` hire page
+
+11. **Small: sign choices cut to "Cor fo...", "1 are yours", "Low cost" badge on a £28,148 trade while £983 ones exist, lock drawing over "More locations" text, marketing still suggests £4,500 with £2,652 in the bank**  
+   Pictures: [m13](clicker/b41-m13.jpg), [m07-back](clicker/b41-m07-back.jpg), [o13-places](clicker/b41-o13-places.jpg), [o03-mkt](clicker/b41-o03-mkt.jpg)  
+   Steps: Founding sign step; trade list; Places; Marketing.  
+   Saw: As named.  
+   Expected: Whole words, matching badges, no overlap.  
+   Code: `native/App/Ledger/Features/Founding/,` Company/
+
+**The 11 old faults on batch 41:** 1 team never hired: still there. 2 wages missing: still there. 3 unaffordable reserved shop: not seen (no reserved offer in the list; not judged). 4 price slider swipe: not yet checked. 5 wrong hint: not seen. 6 black map at founding: gone. 7 Home text under the top bar: gone. 8 same empty-room picture: gone. 9 Jobs and offers empty page: not yet checked. 10 American court on licences: not yet checked. 11 licence counts disagree: gone (both say 0 of 2). "Cash changed today −£4,173" on the day report: gone (line removed).
