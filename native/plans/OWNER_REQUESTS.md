@@ -980,3 +980,4 @@ Branch claude/w-o-nav-store (parse check and guards only; app not compiled, test
 - "Show me" on a reward card in a box opening closes the card and the box, then opens the place.
 - An ad that does not load or finish now says so, and one that did not load no longer counts as a decline.
 - The wardrobe keeps the chosen business and sub-tabs while you look at another part.
+- 25 Dec 2026, coordinator: the 10-gold race stake stays. On claude/w-g-apps2: the server pays or hands back a finished pot by itself (0513), a tie or no score hands it back, the host leaving keeps the others' stakes, money bought with gold no longer counts in the race score, the rule is one sentence above the button, and docs/appstore/risks.md lists the stake. The score is still the phone's figure.

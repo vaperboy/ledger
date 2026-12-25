@@ -44,6 +44,8 @@ public enum MoneyPacks {
 
     public static func local(_ pack: MoneyPack, currency: Currency) -> Double { gameMoney(pack) / currency.rate }
 
+    public static func bought(_ s: GameState) -> Double { s.rest["mpkb"]?.double ?? 0 }
+
     @discardableResult
     public static func claim(_ s: inout GameState, pack: MoneyPack, claimID: String) -> Double? {
         guard !claimID.isEmpty else { return nil }
@@ -54,6 +56,7 @@ public enum MoneyPacks {
         seen.append(.string(claimID))
         s.rest["mpk"] = .array(seen)
         Ledger.move(&s, cash, why: pack.isFree ? freeLabel : label)
+        if !pack.isFree { s.rest["mpkb"] = .number(bought(s) + cash) }
         return cash
     }
 }

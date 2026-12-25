@@ -100,6 +100,10 @@ public struct RaceStake: Codable, Equatable, Sendable {
 
     public var title: String { "\(stake) gold from each, winner takes all" }
 
+    public var rule: String {
+        "You stake \(stake) gold, and whoever in the pot grows most per game week this week, not counting money bought with gold, wins it all; with no single winner every stake comes back."
+    }
+
     public var standing: String {
         if joined { return entrants < 2 ? "You are in. Your gold comes back if nobody joins." : "You are in. \(gold) gold from \(entrants) players." }
         if !open { return "Stakes open Sunday to Tuesday." }
@@ -122,9 +126,9 @@ public enum FriendRace {
 
     public static func perWeek(_ total: Double, weeks: Int) -> Double { total / Double(max(1, weeks)) }
 
-    public static func growth(base: Double, now: Double) -> Double {
-        guard base > 0, now.isFinite else { return 0 }
-        return ((now - base) / base * 10_000).rounded() / 10_000
+    public static func growth(base: Double, now: Double, bought: Double = 0) -> Double {
+        guard base > 0, now.isFinite, bought.isFinite else { return 0 }
+        return ((now - max(0, bought) - base) / base * 10_000).rounded() / 10_000
     }
 
     public static func standings(_ entries: [RaceEntry]) -> [RaceEntry] {
