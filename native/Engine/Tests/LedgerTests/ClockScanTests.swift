@@ -32,7 +32,7 @@ final class ClockScanTests: XCTestCase {
         "Features/Build/RentPlotScreen.swift": ["Ends in"],
         "Features/Build/SharedBuildData.swift": ["centre closes"],
         "Features/Build/SharedPlacePanel.swift": ["It closes now"],
-        "Features/Company/CompanyOfferedItems.swift": ["99+ days left"],
+        "Features/Company/CompanySales.swift": ["99+ days left"],
         "Features/Company/ProjectsTabs.swift": ["Stage ends in"],
         "Features/Contracts/ContractAgreement.swift": ["Days left"],
         "Features/Gallery/GalleryCatalog.swift": ["failure warning"],
