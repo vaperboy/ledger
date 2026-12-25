@@ -33,22 +33,19 @@ struct CompanySettingsSummary: ScreenSummary {
 
     static func make(_ e: GameEngine, companyID: Int) -> CompanySettingsSummary? {
         guard let co = e.state.company(companyID) else { return nil }
-        var all: Set<String> = []
-        var held: Set<String> = []
-        for line in e.financeOverview(companyID: companyID).licences {
-            let id: String = String(line.id.drop(while: { $0 != "-" }).dropFirst())
-            all.insert(id)
-            if line.label.hasSuffix(" ✓") { held.insert(id) }
-        }
-        for line in e.licences(companyID: companyID) {
-            all.insert(line.id)
-            if line.form.status == "ok" { held.insert(line.id) }
+        let licences: LicenceCount = e.licenceCount(companyID: companyID)
+        var papersHeld: Int = licences.held
+        var papersTotal: Int = licences.total
+        if papersTotal == 0 {
+            let documents: [FinanceLine] = e.financeOverview(companyID: companyID).licences
+            papersTotal = documents.count
+            papersHeld = documents.filter { (l: FinanceLine) -> Bool in l.label.hasSuffix(" \u{2713}") }.count
         }
         var manager: Manager?
         if CompanyManagement.showsRoster(co) {
             manager = Manager(name: co.managerID.flatMap { (id: Int) -> String? in e.state.people[id]?.name }, authority: e.managerDesk(companyID: companyID)?.authority)
         }
-        return CompanySettingsSummary(name: co.name, papersHeld: held.count, papersTotal: all.count, ownership: co.ownership, manager: manager,
+        return CompanySettingsSummary(name: co.name, papersHeld: papersHeld, papersTotal: papersTotal, ownership: co.ownership, manager: manager,
                                       isOpen: co.status == .open, isClosed: co.status == .closed, isLive: co.status.isLive,
                                       closedWeeksLeft: co.int("closeW"), saleValue: SaleSummary.make(e, companyID: companyID)?.value)
     }
