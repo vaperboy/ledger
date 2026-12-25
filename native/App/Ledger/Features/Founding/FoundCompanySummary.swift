@@ -34,6 +34,8 @@ extension NewCompanyPlan {
 struct CityChoice: Equatable, Identifiable, Sendable {
     var id: String
     var name: String
+    var detail: String = ""
+    var choosable = true
 }
 
 struct TradeChoice: Equatable, Identifiable, Sendable {
@@ -75,11 +77,13 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
             && a.sectors == b.sectors && a.plan == b.plan && a.monthly == b.monthly && a.costs == b.costs && a.brands == b.brands && a.taxNote == b.taxNote && a.placeRefusal == b.placeRefusal && a.placeBlocks == b.placeBlocks && a.crowding == b.crowding
     }
 
-    static func make(_ e: GameEngine, draft: NewCompanyDraft, estimates: [String: StartEstimate]) -> FoundCompanySummary {
+    static func make(_ e: GameEngine, draft: NewCompanyDraft, estimates: [String: StartEstimate], reads: [String: CityCountryRead] = [:]) -> FoundCompanySummary {
         let cash: Double = Payments.liquid(e.state)
         let currency: Currency = e.homeCurrency
         let country = e.homeCountry
-        let cities: [CityChoice] = country.cities.map { CityChoice(id: $0.id, name: $0.name) }
+        let cities: [CityChoice] = CityTownRow.rows(e.cityTownFacts(), reads: reads).forFounding(home: e.state.homeCountryCode).map { (town: CityTownRow) -> CityChoice in
+            CityChoice(id: town.id, name: town.name, detail: CityTownText.detail(town, date: BuildCityChoice.date), choosable: town.canSettle)
+        }
         let rows: [TradePickerRow] = e.tradePickerRows(cityID: draft.cityID)
         let tiers: StartCostTiers = e.startCostTiers(cityID: draft.cityID)
         var trades: [TradeChoice] = []

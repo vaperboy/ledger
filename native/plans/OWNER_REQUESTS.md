@@ -2,6 +2,15 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: the owner's newest screenshots, package cities
+On claude/w-p-cities (engine and SQL tests run on Linux; app not compiled, app tests not run, migration 0570 not applied to the live server, in no build).
+- 1, every town could be chosen: the three pickers (map, buy land, founding) offer open towns and towns where you already hold or run something; the others cannot be chosen and say 'Opens when <town> is full' or the date; city_register no longer opens towns (0570). Tests CityOpenTownsTests, LandScreensTests, supabase/tests/city_register_open.sql.
+- 2, a closed town drew a full empty map: it is no longer offered, and your own closed town opens a plain page of what you have there instead of a map. Test CityOpenTownsTests (the page itself needs a Mac picture).
+- 3, the open town feels empty: not changed; the decided sizes stay. Open: run the city fill on the live server and count the holders in each capital (coordinator).
+- 4, '0 properties' rows: rows say Your home, Capital, businesses, properties, else 'You have nothing here yet'. Test CityOpenTownsTests.
+- 5, full page for three rows: the city list is a small sheet in all three pickers; crew and rentals keep the page. Needs a Mac picture.
+- 6, towns looked switched off: open towns use the card surface with an edge, only towns not open are faded. Needs a Mac picture.
+
 ## 25 Dec: ways back, second round
 On claude/w-o-nav2 (app not compiled, tests not run on a Mac, in no build).
 - Item 1, tab tapped again on Map: every Map local page closes (head start, landmarks, garage, renovation, road). Test NavSecondRoundTests.
