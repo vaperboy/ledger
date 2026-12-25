@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 79 (tabs 6, phone apps 11, systems 59, screens 3).
 - Features with no files: 2.
-- Files read: app 982, engine 1027, tours 78, migrations 250, server functions 12, SQL tests 161.
+- Files read: app 982, engine 1027, tours 78, migrations 252, server functions 12, SQL tests 162.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
-- Orphans (match no feature and no shared group): 0.
+- Orphans (match no feature and no shared group): 1.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -70,7 +70,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Private offers | system | 2 | 1 | 2 | 0 |
 | Market research | system | 0 | 1 | 0 | 0 |
 | Weekly plan | system | 0 | 1 | 0 | 0 |
-| House, garage, rooms, wine, collections, renovations | system | 12 | 11 | 9 | 0 |
+| House, garage, rooms, wine, collections, renovations | system | 12 | 11 | 11 | 0 |
 | Football club | system | 1 | 1 | 0 | 0 |
 | Expand abroad | system | 1 | 2 | 2 | 1 |
 | Goals, missions, level ladder, streak | system | 16 | 1 | 4 | 0 |
@@ -573,7 +573,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Homes/`: HomeDesigns, HomeFlipPages, HomeGaragePage, HomePages, HomePictures, HomeSalePage, HomeScenePages, HomeVisits, HouseScreen, PlaceSalePages
 - Engine rules:
   - `E:Simulation/`: HomeArt, HomeCatalog, HomeGarage, HomeMarket, HomeOnline, HomeParking, HomeRooms, HomeTenancy, HomeWeek, Homes, PlaceSales
-- Server migrations: 0250_homes, 0253_home_flips, 0254_home_loose_ends, 0255_property_sales, 0256_place_sales, 0257_forced_and_sealed_sales, 0409_city_sold_once, 0410_city_auctions_hold_up, 0411_city_sealed_and_twins
+- Server migrations: 0250_homes, 0253_home_flips, 0254_home_loose_ends, 0255_property_sales, 0256_place_sales, 0257_forced_and_sealed_sales, 0409_city_sold_once, 0410_city_auctions_hold_up, 0411_city_sealed_and_twins, 0455_home_flip_prices, 0456_home_places
 - Server SQL tests: homes, homes_flip, homes_forced_sealed, homes_place_sales, homes_rent, homes_sales, homes_sales_race
 
 ### Football club (system)
@@ -803,7 +803,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-- None.
+
+**Server SQL tests (1)**
+- `supabase/tests/./`: homes_place_and_flip_prices.sql
 
 ## Duplicates and dead code
 
