@@ -17,6 +17,12 @@ extension EnvironmentValues {
     }
 }
 
+enum MBEdge {
+    static let width: CGFloat = 32
+
+    static func belongsToBack(startX: CGFloat) -> Bool { startX < width }
+}
+
 private struct MBHorizontalDragModifier: ViewModifier {
     let onMove: (CGFloat) -> Void
     let onEnd: () -> Void
@@ -24,11 +30,15 @@ private struct MBHorizontalDragModifier: ViewModifier {
     @Environment(\.mbPagerGate) private var gate
     @State private var origin: CGPoint?
     @State private var horizontal: Bool?
+    @State private var left: CGFloat = 0
 
     func body(content: Content) -> some View {
-        content.simultaneousGesture(
+        content
+            .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.frame(in: .global).minX } action: { (x: CGFloat) in left = x }
+            .simultaneousGesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { (drag: DragGesture.Value) in
+                    if MBEdge.belongsToBack(startX: left + drag.startLocation.x) { return }
                     if origin != drag.startLocation {
                         origin = drag.startLocation
                         horizontal = nil
@@ -43,6 +53,7 @@ private struct MBHorizontalDragModifier: ViewModifier {
                     if horizontal == true { onMove(drag.location.x) }
                 }
                 .onEnded { (drag: DragGesture.Value) in
+                    if MBEdge.belongsToBack(startX: left + drag.startLocation.x) { return }
                     let tapped: Bool = horizontal == nil
                     let claimed: Bool = horizontal != false
                     origin = nil

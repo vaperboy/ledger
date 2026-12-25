@@ -163,7 +163,7 @@ enum NavRoute: Hashable {
 
     var coloursOf: Int? {
         switch self {
-        case .ops(let id, _), .hire(let id): return id
+        case .ops(let id, _), .hire(let id), .cityServices(.company(let id)): return id
         default: return companyID
         }
     }
