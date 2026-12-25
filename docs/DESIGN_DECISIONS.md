@@ -19,6 +19,8 @@ One line each. The number points to the dated entry below. Entries marked **[...
 - No decision card on Home; events come after the day report, one at a time (D016, D003)
 - Goals stay on Home, not on the phone; Missions and Battle Pass are two rich pages inside it (D028, D029, D104)
 - Day report: one headline that says why, a short stamp when your own choice paid off (D107)
+- Day report ends with up to two marked lines: "Next day: ..." and "In 5 hours: ..." (D109)
+- A "Today" goal takes one game week at most; a second location opens at level 6 (D110)
 - A second store shows a countdown to payback on its page and on Home (D107)
 
 ### Store (the shop tab)
@@ -107,6 +109,22 @@ One line each. The number points to the dated entry below. Entries marked **[...
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see". **[Probably overtaken: the company pages were redrawn and approved on 24 Dec. Please confirm and close.]**
 
 ## Decided
+- **D110** 25 Dec 2026, owner, from the ten player-eyed reviewers (docs/qa/FUN_AUDIT_2026-12-25.md):
+  - A "Today" goal takes one game week at most (seven presses of Next day), and the page shows the time left before goals change.
+  - A second location of the same business opens at level 6 (was 17).
+  - The Inbox question "What do you want to build? Pick an ambition" is removed; the page for answering it was taken out in November. Long aims stay with trophies and the group's year goals.
+  - The first paid offer is open: "lets review the plan purchases each with their own stages and multiple  choices with prices and what they give".
+- **D109** 25 Dec 2026, owner, the two clocks (docs/qa/TWO_CLOCKS_2026-12-25.md; 37 clashes found):
+  - Every real-time wait gets a small clock and is written as real days, hours or a real weekday and time ("4 real days", "Fri 21:40"). A small calendar marks game days only on pages where both clocks appear.
+  - Rent to the city and rent between players follows the payer's own game months, like wages: pressing fast cannot dodge it and being away costs nothing. A place left unused for 30 real days still goes back to the city (D-rule "use it or lose it"). A landlord is paid when the tenant plays.
+  - The day report ends with up to two short lines, each marked with its clock ("Next day: payday, about 42,000 kr", "In 5 hours: bidding closes on the corner shop"), shown only when there is something true to say.
+  - The main ranking board (best profit per game week) counts only what your companies earn in your own game, so a parked account cannot climb.
+  - Coordinator decision, owner may overrule: rebuilding a building in the shared city follows the builder's own game weeks, like other building work (today it finishes on whichever clock comes first).
+- **D108** 25 Dec 2026, owner, characters ("the faces and customization looks very cheaply made"):
+  - Look: stylised-realistic 3D, the same look as the map buildings. Framing: half body, as today. Four moods from real results (calm, a smile on a record day, proud at a big milestone, worried in money trouble).
+  - One head shape for every face, so every hair, hat, mask, pair of glasses and collar fits every combination. 36 faces (was 24). Face details as separate pieces: beards and moustaches, eye colour and eyebrows, make-up and freckles, scars and tattoos. Masks and hats are wanted.
+  - Quality bar, after the owner saw whole pictures drawn in one go and a paste-up of a new head on the old photo outfits: "the test ones are shit the ones pregenerated are amazing, if you can get them to look like these ones then do whatever you want and i can give you almost as many credits as you want. if you will make more of the test bullshit you can just forget it". So every part (faces, hair, outfits, hats) is redrawn in the new look, old photo parts are not reused, and no assembled character is shown to the owner until it cannot be told from a whole picture.
+  - OpenArt: the owner added 5,000 credits after the balance reached 4 ("5k added"); told beforehand that 4,724 had been spent, more than the 2,500 first agreed. The 69 pictures that copy real brands, banknotes, emblems or products are redrawn first (Apple rule 5.2).
 - **D107** 25 Dec 2026, owner, payoff (chosen from four prompted questions):
   - After each day the day report opens with ONE headline that names the cause, built from the real numbers ("Best day this month: +2,340, because the new barista cut the queue"), with a button to the page that caused it.
   - When a choice the player made in the last week really moved the result, the day report shows a short stamp ("Your price change paid off: +410 a day"). No full celebration card for this; it must never become noise.
