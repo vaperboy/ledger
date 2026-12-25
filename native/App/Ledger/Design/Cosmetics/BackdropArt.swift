@@ -64,7 +64,7 @@ struct BackdropPicture: View {
                 .clipped()
                 .allowsHitTesting(false)
                 .transition(.opacity)
-            case .loading, .missing: EmptyView()
+            case .loading, .missing: Color.clear.allowsHitTesting(false).accessibilityHidden(true)
             }
         }
         #endif
@@ -73,7 +73,7 @@ struct BackdropPicture: View {
     #if canImport(UIKit)
     private var source: ArtSource? {
         if tall, let t = CosmeticArt.tallSource(reward) { return t }
-        return CosmeticArt.source(reward)
+        return CosmeticArt.source(reward) ?? CosmeticArt.tallSource(reward)
     }
     #endif
 }
