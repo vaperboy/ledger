@@ -35,7 +35,7 @@
 | GoldenSaveGeneratorTests | testTheCurrentFormatGoldenSaveIsWhatTheGeneratorWrites | saved golden file differs from the generator | golden save, last |
 | LateGameBalanceTests | testNewPlayerRulesNeverCostAndStopAfterSixtyDays | 60,300 < 62,847: the old test, already corrected in `17db01ebb` | done |
 
-Cut off at 900 s with three classes at a time (not known red or green, rerunning one at a time with an hour each): BalanceGuardCityTradesTests, BalanceGuardTests, CityInsightTests, PlaytestTests, StartChoicesTests. PriceCeilingTests too; CI leaves it out, so it is not rerun. BalanceProbe not run.
+The five classes cut off at 900 s were rerun one at a time and are all green: BalanceGuardCityTradesTests (1 test), BalanceGuardTests (5), CityInsightTests (3), PlaytestTests (3), StartChoicesTests (13). PriceCeilingTests was not rerun (CI leaves it out) and BalanceProbe not run. Red on `1269ab0b0` is therefore the 7 in the table.
 
 ## App unit tests: 1,049 run, 6 tests red (87 failed assertions), no crash, 24 min
 
@@ -89,3 +89,44 @@ iPhone 18 Pro, stand-in server. Added area by area.
 - Customers rating: "3,1 of 5" on Today, "3.1" on the look page (UK game).
 - Logo choices (21): the label "Bakery and pas.." is cut off.
 - Worker page (26): the photo is black and white, the same person in the team list is in colour.
+
+## Backdrop fix `a8258de7b` (`claude/w-a-backdrops`)
+
+- `PictureLoadTests`: 4 of 4 pass. With the old `EmptyView()` line, `testABackdropStartsLoadingWithNothingCached` fails 3 times (gold.backdrop.brickloft, screen.brickloft, screen.skylinewindows).
+- Sheets: `claude/mac-shots`, `backdrops/after/`. Nothing looks stretched.
+
+| Picture | Painted picture shows | Text easy to read | Sharp |
+|---|---|---|---|
+| Home, default | yes, very faint | yes | yes |
+| Setup, face step | yes (city skyline) | yes | yes |
+| Group, default | yes, very faint | yes | yes |
+| Store row "Your Home could be here" | yes, all three | yes | yes |
+| Preview Skyline windows | yes, dark; grey mock bars over it | yes | yes |
+| Preview Brick loft | yes | yes | yes |
+| Home with Skyline windows | only the strip behind the header; the sheet covers the rest | yes | yes |
+| Home with a second bought background (city street) | only behind the header | yes | yes |
+| Group with that background | yes, behind the total | yes | yes |
+| Banner tab | "None" and Brick loft yes; "Blue rotunda" is a flat dark rectangle | yes | yes |
+| Profile | no: plain navy although a background for "every screen" is equipped | yes | - |
+
+- Brick loft could not be equipped: its preview says "Reach level 8" to a level 30 player and has no button, while the Banner tab lists Brick loft as "Yours". So there are two bought backgrounds plus the default, not three bought.
+
+## The two questions
+
+- (a) Locked Store tab: the test did tap it. In the code (`RootView.tap`, `GameStore.selectTab`) a locked tab other than Group stays on the current page and posts "Store is locked"; only Group opens a page while locked. So firstrun-29 is expected. The notice itself was not captured.
+- (b) Results: the tab works (checked: from Manage > Sales it opens Results). company-15 and 16 were the test: after Marketing the page is scrolled and the Today / Manage / Results strip has scrolled off the top, so there is nothing to tap. The strip does not stay pinned.
+
+## Screens at `a8258de7b` (backdrop fix in), `screens/a8258de7b/`
+
+### home, money, apps
+- Home, Group and People: same findings as at `9a1ac1e0a`; painted backdrops now show, faint but readable.
+- Bank, statements and list: several rows of "£0" ("Sales at the till", "Marketplace purchase").
+- Invest, Luxury, Marketplace, AirStay, Auctions (empty state), Reviews: nothing wrong seen.
+
+### manager (a company run by a manager)
+- Team: "1 person · £7.1k a month" above a list of two people (manager £3.2k, barista £2,621).
+- The barista has initials "TB" instead of a photo.
+- "How free George is": new hires and purchases reads 30,881 a week, but the line under it says "£2,280 left". Profit target 880 a week there, £65 on "What George did".
+- Pay talk: "Pay now £43,342" while his pay is £3,200 a month; the line "Every change is agreed here" is cut in half by the offer panel.
+- Manager quote: "Covers is below where it should be."
+- The tour did not reach the manager talk, worker, hire, suppliers, equipment, sales, price or campaign pages of this company (C44, C48 to C60); they are listed in the sheets' README.
