@@ -95,20 +95,6 @@ struct CompanyWhichPage: View {
                         .accessibilityIdentifier("company-which-\(c.id)")
                     }
                 }
-                Text("Looking for something else?").mbText(.name, color: MB.ink).accessibilityAddTraits(.isHeader)
-                VStack(spacing: 0) {
-                    Button { MBHaptics.play(.tick); store.push(.customise, here: true) } label: {
-                        MBRow(title: "My look", subtitle: "Clothes, name, bank card, background", chevron: true)
-                    }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityIdentifier("company-which-mylook")
-                    MBHairline()
-                    Button { MBHaptics.play(.tick); store.openApp(.settings, above: true) } label: {
-                        MBRow(title: "Settings", subtitle: "Sound and vibration", chevron: true)
-                    }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityIdentifier("company-which-settings")
-                }
             }
         }
         .mbScreen(title: "Which company?")

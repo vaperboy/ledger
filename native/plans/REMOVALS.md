@@ -408,6 +408,17 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `screen Company look > More`: owner, 25 Dec 2026 (D121, D122). The 24 Dec menu is the first page of Company look; Walls, Roof, Season, Styles, Where seen, Share and Send feedback moved onto it.
 - `screen Company look > Lettering`: owner, 25 Dec 2026 (D121, D122). Lettering moved onto Name and sign, the one page for the sign.
 - `test testARowWhereEverythingIsOwnedSaysOnlyWhatIsInUse`: owner, 25 Dec 2026 (D115, My look built as drawn: a tick marks what is used, only unowned things carry a price). Now testTheRowSaysOnlyWhatCostsGold.
-||||||| d96230f4c
 - `native/App/Ledger/Design/Events/MBMomentObject.swift`: owner, 25 Dec 2026 (D118, sheet "home-day-turn" approved as drawn: big moments are full pages; D114 "old unused code needs to be deleted"). The flying object of the old moment card has no place on the full page (Design/Events/MBMoment.swift).
 - 25 Dec 2026, owner (D111): the product "Magnate Pro, yearly" (com.ledger.pro.yearly, 39.99) is removed; Pro once becomes Plus for life. The full-screen Pro offer after the first profitable month is replaced by the starter pack offer. The lock on the three Stats charts is removed (they are free).
+- `native/App/Ledger/Features/Profile/YourCardView.swift`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). "Where players see it", the badges and Share are on My look, Name, card and more (Features/Wardrobe/MyLookPages.swift).
+- `native/App/Ledger/Features/Profile/ProfileAccountCard.swift`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). Every sign-in choice and what an account gives are in Settings, Account (Features/Account/AccountSettingsGroup.swift).
+- `screen Profile > Your card`, and Share in the Profile header: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: Profile, My look, Name, card and more.
+- `screen Profile > rename by tapping the name`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: Profile, My look, Name and emblem; the "username is taken" warning opens that page.
+- `screen Profile > group name row`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: the name on Group. The row stays on the Profile until Group opens at level 7.
+- `screen Profile > Settings row`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: Phone, Settings.
+- `screen Profile > level map pop-up` (`levelLadderPopup`): owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: Goals, Missions, level ladder. The level bar opens nothing.
+- `screen year trophy tiles as buttons`, on Profile and Group: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). Trophies shows how many years and the first date.
+- `screen Which company? > My look and Settings`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New homes: Profile, My look; Phone, Settings.
+- `screen My look > Company logos and pictures`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: the brush on the company's page, also while the company is being set up.
+- `screen Growth > Company look`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). New home: the brush on the company's page.
+- `screen Place > Improve this place, own building look page with part tabs`: owner, 25 Dec 2026 (D122, D123, docs/qa/ONE_WAY_IN.md, looks). The button opens Company look.

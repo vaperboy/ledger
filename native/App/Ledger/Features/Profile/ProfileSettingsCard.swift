@@ -13,7 +13,6 @@ struct ProfileSettingsCard: View {
                 planRow
                 groupsRow
                 if online.isSignedIn, online.profile != nil { privacyRow }
-                settingsRow
             }
         }
     }
@@ -30,15 +29,6 @@ struct ProfileSettingsCard: View {
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("profile-player-groups")
-    }
-
-    private var settingsRow: some View {
-        Button { MBHaptics.play(.tick); store.openApp(.settings) } label: {
-            MBRow(title: "Settings", subtitle: "Account, security, sound and alerts", chevron: true,
-                  leading: { MBIconWell(icon: .settings) }, trailing: { EmptyView() })
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("profile-settings")
     }
 
     private var privacyRow: some View {

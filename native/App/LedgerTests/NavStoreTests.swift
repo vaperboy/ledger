@@ -114,16 +114,15 @@ final class NavStoreTests: XCTestCase {
     }
 
     func testTheWardrobeAsksForThePageThatHoldsTheThing() {
-        XCTAssertEqual(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: .card, companyID: 3).route, .stage(.card, nil))
-        XCTAssertEqual(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: .background, companyID: 3).route, .stage(.home, nil))
-        XCTAssertEqual(MyLookAsk.make(part: .businesses, youTab: nil, lookTab: nil, companyID: 3).route, .company(3))
-        XCTAssertNil(MyLookAsk.make(part: .businesses, youTab: nil, lookTab: nil, companyID: nil).route)
-        XCTAssertEqual(MyLookAsk.make(part: .you, youTab: .backdrop, lookTab: nil, companyID: nil).route, .stage(.profile, nil))
-        XCTAssertEqual(MyLookAsk.make(part: .you, youTab: .flair, lookTab: nil, companyID: nil).route, .name(nil))
-        XCTAssertEqual(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: .card, companyID: nil, pickedID: "card.x").route, .stage(.card, "card.x"))
-        XCTAssertEqual(MyLookAsk.make(part: .you, youTab: .flair, lookTab: nil, companyID: nil, pickedID: "flair.x").route, .name("flair.x"))
-        XCTAssertNil(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: nil, companyID: nil).route)
-        let hair = MyLookAsk.make(part: .you, youTab: .hair, lookTab: nil, companyID: nil)
+        XCTAssertEqual(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: .card).route, .stage(.card, nil))
+        XCTAssertEqual(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: .background).route, .stage(.home, nil))
+        XCTAssertNil(MyLookAsk.make(part: .businesses, youTab: nil, lookTab: nil).route)
+        XCTAssertEqual(MyLookAsk.make(part: .you, youTab: .backdrop, lookTab: nil).route, .stage(.profile, nil))
+        XCTAssertEqual(MyLookAsk.make(part: .you, youTab: .flair, lookTab: nil).route, .name(nil))
+        XCTAssertEqual(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: .card, pickedID: "card.x").route, .stage(.card, "card.x"))
+        XCTAssertEqual(MyLookAsk.make(part: .you, youTab: .flair, lookTab: nil, pickedID: "flair.x").route, .name("flair.x"))
+        XCTAssertNil(MyLookAsk.make(part: .appLook, youTab: nil, lookTab: nil).route)
+        let hair = MyLookAsk.make(part: .you, youTab: .hair, lookTab: nil)
         XCTAssertEqual(hair.tab, .hair)
         XCTAssertNil(hair.route)
     }

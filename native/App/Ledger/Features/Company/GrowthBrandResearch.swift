@@ -184,8 +184,6 @@ struct GrowthPage: View {
             stronger(.star, "Marketing", "More people hear of you", "growth-marketing") { store.openCompany(companyID, section: .marketing) }
             MBHairline()
             stronger(.team, "Customers", "What they think of you", "growth-customers") { openCustomers() }
-            MBHairline()
-            stronger(.edit, "Company look", "Logo, banner and name", "growth-look") { store.push(.wardrobeBusiness(companyID)) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

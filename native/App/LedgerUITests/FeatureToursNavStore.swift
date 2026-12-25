@@ -3,8 +3,7 @@ import XCTest
 extension FeatureToursTests {
 
     private func openLookForBusinesses() -> Bool {
-        guard openPhoneApp("Profile"), tapID("profile-customise", wait: 4, search: true) else { return false }
-        guard tapID("wardrobe-more", wait: 4, search: true), tapID("wardrobe-companies", wait: 4, search: true) else { return false }
+        guard openCompany("Caf"), tapID("company-customise", wait: 4) else { return false }
         return bringIn({ (h: Hit) -> Bool in h.id == "company-look-logo" }, wait: 4, search: true) != nil
     }
 

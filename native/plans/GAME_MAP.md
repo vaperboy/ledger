@@ -56,7 +56,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | AirStay | Shops | Rent out rooms and homes to guests. Level 1. The one place to rent and let, homes included (players and the game's own tenants). |
 | Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (your companies as rows with a verdict, and what customers say about the one you pick). Level 9. |
 | Inbox | Daily | Tabs: Inbox (overview of what waits, filters Needs you (opens first), People, Money, All, Handled, kind chips) and News (World, Players, Government, Weather). News > World links to your country's economy (the country page; entry `countryPageEntry`, the map header chip will call the same). |
-| Profile | You | Tabs Profile and Records. Cards: face, name and level; account figures, level and plan; trophy shelf; Collection (owned Luxury items, also shown to other players through the profile look code); Friends and Player groups; Wardrobe, who can see my profile, Settings. |
+| Profile | You | Tabs Profile and Records. Cards: face, name and level; account figures, level and plan; trophy shelf; Collection (owned Luxury items, also shown to other players through the profile look code); Friends and Player groups; one button, My look; who can see my profile. Sign-in and Settings are in Settings. The group name row shows only while Group is locked. |
 | Settings | You | Spending confirmations, reminders and alerts, sound and motion, tutorial replay, What's new (every update and its features), account and sign out, terms and privacy, acknowledgements. |
 | Admin | You | Hidden unless the account is an admin. Overview also shows daily and weekly players, retention, where new players stop, economy, gold and purchases by item (`admin_health`, 0421), activity in the newer systems (`admin_activity`, 0422). Reports also has one row listing accounts whose growth reached the limit on 3 or more of the last 7 days (`admin_growth_ceiling`, 0419). Tabs: Overview, Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log, City, Town, Map, Tax, Reports. |
 
@@ -64,8 +64,8 @@ Tabs inside apps are `PhoneTab`: Buy (Marketplace Browse, Deals, Sell, My listin
 
 ### Where the shared screens live
 - Profile: avatar on Home, or Phone > You > Profile.
-- My look: Profile > Wardrobe (`A:Features/Wardrobe/Wardrobe*`, `A:Features/Wardrobe/MyLookPages`). The Store only sells and links there. Sounds and haptics are in Settings only.
-- Company look: the brush on a company page, Growth > Company look, or Wardrobe: a menu (Logo, Banner, Name, Walls, Roof, Season, Styles, Where seen, share); lettering sits on Name and sign (`A:Features/Wardrobe/CompanyLookModel`, `CompanyLookPage`, `CompanyLookPages`). No Colour part: the colours come from the banner (D114).
+- My look: Profile > My look, the only entrance (`A:Features/Wardrobe/Wardrobe*`, `A:Features/Wardrobe/MyLookPages`): try-on, clothes, hair, face, then Name, card and more: name and emblem, card picture, where players see your card, bank card, backdrop, My things. "Use it now" after a win or a purchase also lands there. Sounds and haptics are in Settings only.
+- Company look: the brush on a company page (also while it is being set up), the only entrance; "Improve this place" and an architect style on the Map point at it: a menu (Logo, Banner, Name, Walls, Roof, Season, Styles, Where seen, share); lettering sits on Name and sign (`A:Features/Wardrobe/CompanyLookModel`, `CompanyLookPage`, `CompanyLookPages`). No Colour part: the colours come from the banner (D114).
 - Settings: Phone > You > Settings.
 - Inbox: bell on Home, or Phone > Daily.
 - Bank: Home button, or Phone > Money.
@@ -131,7 +131,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Battle Pass (seasons 1 to 3) | Goals > Battle Pass; Store > Plans row | `E:Simulation/Resources/Content/season` | pass_owners, pass_claims, pass_season_xp | 1 (Store 2) |
 | Boxes, packs, gold, cosmetics, deals | Store tab | `E:Simulation/Resources/Content/boxes`, `pricing`, `cosmetics`, `GoldDeals` | store_* (private), gold_wallets, gold_ledger, store_buy | 2 |
 | What's new | Once after an update over Home; older updates in Settings > What's new; `A:Features/WhatsNew` (content: `Resources/Content/whats-new.json`, one entry per build that players get, `fromBuild` = first build with it) | - | - | 1 |
-| Wardrobe, avatar, backgrounds, bank card | Profile > Wardrobe | `E:Simulation/SeasonRewards`, `A:Features/Cosmetics` | cosmetic_grants | 1 |
+| Wardrobe, avatar, backgrounds, bank card | Profile > My look | `E:Simulation/SeasonRewards`, `A:Features/Cosmetics` | cosmetic_grants | 1 |
 | Trophies, collections, artifacts | Profile trophy shelf | `E:Events/Trophies*`, `E:Simulation/Artifacts` | artifact_*, store_collections_done | 1 |
 | Friends, player groups | Profile > Friends (invite link and QR, weekly race, challenges, shared goal), friend profile (Compare, Gift, Race, Invite friends), Player groups; `A:Features/Account` `A:Features/Admin` `A:Features/Friends` `A:Features/Marketplace/DealChatHost.swift` `A:Features/Online` | `E:OnlineLogic` | friendships, friend_gifts, association_* | 1 |
 | Selling a company | Company page (value and its parts) > Marketplace; bids on the listing in My listings (`CompanyBidsView`), answered on `CompanyDealScreen` (signature, three price rounds, team stays 90 days); buyers bid on the listing page. Server decides value (50 to 150%), holds bid money and moves the whole company once | `E:Simulation/CompanyPackage`, `E:Simulation/PlayerCompanyDeals` | company_listings, company_offers (0240) | - |

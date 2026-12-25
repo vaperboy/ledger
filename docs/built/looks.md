@@ -13,28 +13,56 @@ Branch `claude/w-m-looks`. The app is not compiled and no app or UI test has run
 | my-look/5 Your look in the Store | Built by the store builder |
 | my-look/6 Name, card and more | Built, with pictures on the rows |
 | my-look/7a, 7b My things, Clothes | Built. Emblems and Card pictures are two rows |
-| company-customize 1 (24 Dec) menu | Built, without the Colour tile (D121, D114): CompanyLookPage |
+| company-customize 1 (24 Dec) menu | Built, without the Colour tile (D121, D114): CompanyLookPage. The company name always stands under the title |
 | company-customize 3, 4 Logo, Banner | Built: card, Company page and Block in Group, tabs, row; "Use it" top right |
-| company-customize 5 Name and sign | Built: sign, name row, Sign, Lettering, Save the sign |
-| company-customize 6 to 9 Walls, Roof, Season, Styles | Today's building page, opened on the chosen part without the part switcher |
+| company-customize 5 Name and sign | Built: the inside of the shop with the sign over its lower edge, name row, Sign, Lettering, Save the sign, "Use it" top right once something changed |
+| company-customize 6 to 9 Walls, Roof, Season, Styles | Built: one page per part, big building, tiles, Undo and Paint/Build/Get, "Use it" top right when what you picked is yours |
 | company-customize 10 Where it shows | Built: building, "One look, everywhere", five rows |
 | company-look (25 Dec) all logos, all banners, logo locked, banner buy, name wait, new name, switch | Built, for the states 24 Dec did not draw |
 | company-look/start, start-shop, home-card, map | Other builders |
 
 Second stage: no sheets for this part.
 
+## One way in (docs/qa/ONE_WAY_IN.md, looks, with D123)
+
+| Row | State |
+|---|---|
+| StatsPanel and the Records tab | Not done, on purpose: the owner's answer to Q2 is that Results and Records stay as they are |
+| "My look" on Profile | Kept and now the only button there (Q3): full width under the companies. It holds try-on, clothes, hair and face, and behind "Name, card and more" name and emblem, card picture, bank card, backdrop and My things |
+| YourCardView and Share in the header | Done. "Where players see it", badges and Share are on Name, card and more |
+| Rename by tapping the name | Done. The "username is taken" warning has a button to Name and emblem |
+| Group name row | Done, with one condition: it stays on the Profile until Group opens at level 7, because the name on Group is not reachable before that |
+| Sign-in buttons on Profile | Done. Settings, Account offers every choice and names the friend code and the online world. A guest's Friends row opens Friends, which shows the sign-in there |
+| Settings row on Profile | Done. Settings is on Phone, which is open from the start |
+| Level bar opens nothing | Done. The level ladder is in Goals, Missions |
+| Year trophy tiles open nothing | Done on Profile and Group. Trophies shows "Won N years" and the first date (the game keeps only the first) |
+| "My look" and "Settings" on "Which company?" | Done |
+| "Company logos and pictures" in My look | Done. The brush also stands on the page of a company being set up, where it was missing. "For your companies" in My things only counts, and says where the brush is |
+| MyClothesPage and My things | Kept (Q9). "Sell it" goes to the item's own sale page; now also for bank cards, backdrops, card pictures and emblems that may be traded. What you wear says how to free it first. My things shows a picture per row |
+| Prices in My look open StoreLookPage | Not done: Q9 keeps selling and buying on both sides, as drawn in my-look/2 |
+
+Also removed, because they were second ways in: the Company look row on Growth, and the building look opened straight from "Improve this place" (it now opens Company look). "Use it now" on something for a company opens that company's look.
+
+Left to other parts, with what the test needs:
+- "Change look" on Home: already gone on claude/w-m-home.
+- The link "Clothes and hair are in My look" in the Store becomes words, and the StoreBeyond row goes: store part.
+- `OneWayLookTests.testMyLookOpensFromTheProfileOnly` stays red until those are joined.
+- The Profile row in Settings: phone part.
+- Company Settings: claude/w-m-company has rows "Look" and "Name" there, drawn in company-pages-2 picture 21; D123 allows only the brush. The "Look" row must go at the join; `testCompanyLookOpensFromTheBrushOnly` fails until it does. "Name" is still there on this branch too.
+
 ## What differs from the pictures
-- The sign is not painted on the building; it is shown under the building picture.
+- The Logo, Banner and Name tabs are three, not four: no Colour (D121).
+- The name is a row that opens New name, not a text field: a new name costs money and has a wait, so it is asked on its own page.
 - The player card is the existing upright card, not the drawn wide one with company logos and badge.
 - No "You paid N gold" line: the game does not keep what was paid.
 - The Badges row has no destination: no page lists pass badges.
 - "See the box" for a logo opens the Store front: no box gives logos yet (nothing calls `grantLogo`).
 - The nine flat logos are not painted again (no picture tools in this task).
-- Walls, Roof, Season and Styles keep "Use it" on the bottom button, not top right.
+- "Use it" top right on Walls, Roof and Styles shows only for something you own; what costs money keeps its price on the bottom button.
 
 ## Older mockups (docs/qa/OLDER_MOCKUPS.md, looks)
 - The pages where the 24 Dec picture counts are listed in the table above.
-- The one gap (a company for sale and an offer you sent as examples of where your card shows) is not built: those rows exist only while such a sale or offer does.
+- The one gap is built: "Where players see it" lists each company you have for sale with its price, and each offer you sent that still runs. Without a sale or an offer those rows are not there. The offer row shows the amount, not how long ago it was sent: the server does not give that time.
 
 ## D114
 - Logos: every company wears a drawn logo. An old save with a symbol mark or nothing gets a fitting free drawn logo by kind of business (`LogoCatalogue.fitting`). The old fields are kept in the save.
@@ -70,7 +98,7 @@ The other faults in that file are Store, pass and money-pack faults and belong t
 - 247 soft building pictures: a picture is shown at most 1.5 times its own size. Sharper tiles are listed in `docs/qa/ART_NEEDED.md`.
 
 ## Second reader round
-Fixed: a bought card, backdrop, card picture or emblem is picked when "Use it now" opens its page; a bank card tried on Home stays on Home; the brush on Home opens My look; a locked hair or face tried on is never worn with a later choice; the skip button names the price and the gold; the Card picture row reads painted cards too; logos keep their names and carry a tick; "No banner" says "Your own rooms"; building tiles say what is chosen; the rating says "of 5".
+Fixed: a bought card, backdrop, card picture or emblem is picked when "Use it now" opens its page; a bank card tried on Home stays on Home; a locked hair or face tried on is never worn with a later choice; the skip button names the price and the gold; the Card picture row reads painted cards too; logos keep their names and carry a tick; "No banner" says "Your own rooms"; building tiles say what is chosen; the rating says "of 5".
 
 ## Likely places for compile errors
 - `Features/Wardrobe/CompanyLookPage.swift`, `CompanyLookModel.swift`, `MyLookPages.swift`, `WardrobeView.swift`.
@@ -81,9 +109,11 @@ Fixed: a bought card, backdrop, card picture or emblem is picked when "Use it no
 - `Features/Founding/FoundCompanySteps.swift`: the colour block is removed; the start builder rewrites the same step.
 
 ## Not checked
+- The one-way-in changes and the reworked Name and sign and building pages: nothing compiled, no app test run.
 - Anything that needs a picture: layout on iPhone 17e and 18 Pro Max, large text, the look of every page.
 
 ## Checks run
+- One-way-in round: parse check (979 files), import check, design guard (0 findings), file map, keep guard. No compile, no app or UI test, no engine test (the engine is not changed).
 - Engine tests on the joined tree (with claude/next-build batch 38): ItemModels, CosmeticCatalog, SupplierProfile, AuctionRules, CardCatalog, BankCardSkin, FoundingFacts, Golden, SaveVersion: 142 tests, 0 failures. The full engine suite was not run.
 - `SupplierProfileTests.testTheProfileCarriesTheBackdropAndLogoTheOwnerPicked` failed because it looked for a company backdrop among the running season's rewards only; it now also looks among the gold ones.
 - `SupplierProfileTests.testCheaperThanGovernmentFactNeedsALowerPrice` failed before the last join on "20 %" against "20%" (number style, not this part).

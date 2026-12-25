@@ -61,7 +61,7 @@ struct CompanyLookPage: View {
                 MBFeedbackRow(place: "Company look")
             }
         }
-        .mbScreen(title: "Company look", subtitle: several ? "" : co.name, pinned: {
+        .mbScreen(title: "Company look", subtitle: co.name, pinned: {
             if several {
                 Button { MBHaptics.play(.tick); route = .which } label: {
                     HStack(spacing: MB.Space.xxs) {
@@ -108,7 +108,7 @@ struct CompanyLookPage: View {
         case .edit(let part):
             CompanyLookEditPage(companyID: companyID, part: part)
         case .building(let part):
-            CompanyBuildingLookPage(companyID: companyID, part: part, switcher: false)
+            CompanyBuildingLookPage(companyID: companyID, part: part)
         case .allLogos, .allBanners, .newName:
             EmptyView()
         }
@@ -164,6 +164,7 @@ struct CompanyLookEditPage: View {
         let head = CompanyLookWords.head(now: now, shown: shown, tab: tab, logo: logo, banner: banner, renameWait: wait)
         let ownsShown: Bool = tab == .logo ? shown.logo != now.logo && logo?.unlocked == true
             : tab == .banner && shown.banner != now.banner && banner?.owned == true
+        let ownsSign: Bool = tab == .name && shown != now
         return MBScroll(lazy: false) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 if head.title != CompanyLookWords.seen && head.title != CompanyLookWords.sign {
@@ -193,10 +194,10 @@ struct CompanyLookEditPage: View {
             .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.width } action: { (w: CGFloat) in room = w }
         }
         .mbScreen(title: tab == .name ? "Name and sign" : tab.title, subtitle: co.name, trailing: {
-            if ownsShown {
+            if ownsShown || ownsSign {
                 Button("Use it") { commit(co, now, shown) }
                     .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .accessibilityIdentifier("company-look-use")
+                    .accessibilityIdentifier(ownsSign ? "company-sign-use" : "company-look-use")
             } else {
                 MBGoldPill(id: "wardrobe")
             }
@@ -255,8 +256,11 @@ struct CompanyLookEditPage: View {
     }
 
     @ViewBuilder private func namePart(_ e: GameEngine, _ co: Company, _ now: BusinessLook, _ shown: BusinessLook, _ wait: Int) -> some View {
-        CompanyHeroPicture(company: co, look: shown)
-        CompanySign(name: co.name, logoID: shown.logo, tradeID: co.type, hue: shown.banner, mark: "", style: shown.sign, lettering: shown.lettering)
+        VStack(spacing: 0) {
+            CompanyPageHero(engine: e, company: co)
+            CompanySign(name: co.name, logoID: shown.logo, tradeID: co.type, hue: shown.banner, mark: "", style: shown.sign, lettering: shown.lettering)
+                .padding(.top, -MB.Space.xxl)
+        }
         let cost: String = e.currency(for: co).amount(e.renameCost(companyID: co.id))
         Button { MBHaptics.play(.tick); route = .newName(skip: wait > 0) } label: {
             MBRow(title: wait > 0 ? "Skip the wait" : "Change the name",

@@ -148,9 +148,10 @@ final class CompanyLookTests: XCTestCase {
 
     func testMyThingsCountsWhatIsOwned() {
         let rows = MyThings.rows(clothes: ("Blazer", 6), cards: ("Gold", 3), backdrops: ("City night", 3), emblems: ("Crown", 2), pictures: ("Marina", 1),
-                                 forCompanies: ("Wave logo", 2), badges: 2, companyID: 1)
+                                 forCompanies: ("Wave logo", 2), badges: 2)
         XCTAssertEqual(MyThings.heading(rows), "19 things are yours")
         XCTAssertEqual(rows.map(\.title), ["Clothes", "Bank cards", "Backdrops", "Emblems", "Card pictures", "For your companies", "Badges"])
+        XCTAssertNil(rows.first { (t: MyThing) -> Bool in t.id == "companies" }?.route)
     }
 
     func testTheShelfIsNamedForWhatItHolds() {
@@ -172,6 +173,7 @@ final class CompanyLookTests: XCTestCase {
 
     func testTheBuildingLookSaysWhatIsShown() {
         XCTAssertEqual(BuildingLookText.wallsHeadline(trying: "White"), "You are trying white walls.")
+        XCTAssertEqual(BuildingLookText.wallsHeadline(trying: nil), "These are the walls as built.")
         XCTAssertEqual(BuildingLookText.seasonHeadline(.evening, trade: "Cafe"), "This is your cafe in the evening.")
     }
 }

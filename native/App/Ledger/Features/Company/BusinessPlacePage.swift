@@ -106,7 +106,6 @@ struct BusinessPlacePage: View {
     var companyID: Int
     var buildingID: Int? = nil
     @Environment(GameStore.self) private var store
-    @State private var improving = false
     @State private var more = false
 
     var body: some View {
@@ -130,7 +129,6 @@ struct BusinessPlacePage: View {
         .buildPage()
         .modifier(CompanyColours(companyID: companyID))
         .accessibilityIdentifier("business-place-page")
-        .navigationDestination(isPresented: $improving) { CompanyBuildingLookPage(companyID: companyID) }
         .navigationDestination(isPresented: $more) { BusinessPlaceMorePage(companyID: companyID, buildingID: buildingID) }
     }
 
@@ -141,7 +139,7 @@ struct BusinessPlacePage: View {
         PlaceHeadline(title: s.headline, sentence: s.sentence)
         PlaceFacts(facts: facts(s))
         if s.flagship {
-            Button("Improve this place") { improving = true }
+            Button("Improve this place") { store.push(.wardrobeBusiness(companyID)) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("place-improve")
         }

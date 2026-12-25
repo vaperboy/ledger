@@ -118,7 +118,7 @@ struct CompanyDetailView: View {
                         .frame(maxWidth: 560).frame(maxWidth: .infinity)
                 }
                 .scrollIndicators(.hidden)
-                .mbScreen(title: "Getting ready", subtitle: co.name) { MBStatusPill(text: "Setting up", state: .live) }
+                .mbScreen(title: "Getting ready", subtitle: co.name) { lookBrush }
                 .modifier(CompanyColours(companyID: companyID))
             } else if let co = e.state.company(companyID) {
                 page(summary, co, e)
@@ -212,6 +212,11 @@ struct CompanyDetailView: View {
         }
     }
 
+    private var lookBrush: some View {
+        PictureButton(icon: .edit, label: "Change the company look") { store.push(.wardrobeBusiness(companyID)) }
+            .accessibilityIdentifier("company-customise")
+    }
+
     private func topBar(_ co: Company, _ palette: CompanyPalette, current: CompanyTab, pageName: String?) -> some View {
         HStack(spacing: MB.Space.s) {
             if !hidesBack {
@@ -240,8 +245,7 @@ struct CompanyDetailView: View {
                 } else {
                     Spacer(minLength: MB.Space.s)
                 }
-                PictureButton(icon: .edit, label: "Change the company look") { store.push(.wardrobeBusiness(companyID)) }
-                    .accessibilityIdentifier("company-customise")
+                lookBrush
                 if phoneHome != nil { MBAppTools(place: co.name) }
             }
         }
