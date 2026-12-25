@@ -51,6 +51,8 @@ struct CityMapSurface: UIViewRepresentable {
     var marks: [String: CityVanMark] = [:]
     var ring: Double? = nil
     var keeps: CityKey? = nil
+    var mode: CityMapChoice.Mode = .plain
+    var band: CGFloat = 0
     var pick: (String?) -> Void
 
     func makeCoordinator() -> CityMapCoordinator { CityMapCoordinator() }
@@ -67,8 +69,9 @@ struct CityMapSurface: UIViewRepresentable {
         context.coordinator.pick = pick
         view.ring = ring
         view.keeps = keeps
+        view.band = band
         view.show(scene, selection: selection, aim: aim)
-        view.pin(pins)
+        view.pin(pins, mode: mode)
         view.drive(vans, marks: marks)
     }
 }
@@ -94,7 +97,11 @@ struct CityMapSurface: UIViewRepresentable {
             pick("van:" + trip)
             return
         }
-        let near: String? = view.zoomScale >= 0.9 ? scene.walker(at, slack: 12 / view.zoomScale) : nil
+        if let tagged = view.tagged(at) {
+            pick(tagged)
+            return
+        }
+        let near: String? = Double(view.zoomScale) >= CityMapCalm.bundled.closeFrom ? scene.walker(at, slack: 12 / view.zoomScale) : nil
         pick(near ?? scene.hit(at, slack: 22 / max(view.zoomScale, 0.1)))
     }
 }
@@ -110,7 +117,10 @@ final class CityMapScrollView: UIScrollView {
     private let reach = CAShapeLayer()
     var ring: Double?
     private let rim = CAShapeLayer()
+    private let wash = CALayer()
+    private let tags = CityMapTagLayer()
     private let jobPins = CityJobPinLayer()
+    var band: CGFloat = 0
     private let vanLayer = CityVanLayer()
     private(set) var scene: CityMapScene?
     private var selection: String?
@@ -139,9 +149,13 @@ final class CityMapScrollView: UIScrollView {
         sketch.contentsGravity = .resize
         canvas.layer.addSublayer(sketch)
         canvas.layer.addSublayer(tiles)
+        wash.contentsGravity = .resize
+        canvas.layer.addSublayer(wash)
         canvas.layer.addSublayer(reach)
         canvas.layer.addSublayer(rim)
         canvas.layer.addSublayer(marker)
+        tags.isUserInteractionEnabled = false
+        canvas.addSubview(tags)
         jobPins.isUserInteractionEnabled = false
         canvas.addSubview(jobPins)
         vanLayer.isUserInteractionEnabled = false
@@ -228,6 +242,8 @@ final class CityMapScrollView: UIScrollView {
             CATransaction.setDisableActions(true)
             sketch.frame = CGRect(origin: .zero, size: next.size)
             if let overview = next.overview { sketch.contents = overview }
+            wash.frame = CGRect(origin: .zero, size: next.size)
+            wash.contents = next.wash
             CATransaction.commit()
             keepViewSoon()
         }
@@ -240,15 +256,17 @@ final class CityMapScrollView: UIScrollView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let scene, bounds.width > 0, bounds.height > 0 else { return }
-        minimumZoomScale = max(bounds.width / scene.size.width, bounds.height / scene.size.height)
+        minimumZoomScale = CityMapScene.minimumZoom(view: bounds.size, scene: scene.size, built: scene.built)
+        if zoomScale < minimumZoomScale && aimed >= 0 { zoomScale = minimumZoomScale }
+        defer { settleTags() }
         guard let aim = pendingAim else { return }
         pendingAim = nil
         let first: Bool = aimed < 0
         aimed = aim.serial
-        let opening: CGFloat = max(CGFloat(CityMapMetrics.opening) * bounds.width / 390, minimumZoomScale)
+        let opening: CGFloat = max(CGFloat(CityMapCalm.bundled.opening) * bounds.width / 390, minimumZoomScale)
         if first { zoomScale = opening }
         let target: CGPoint = aim.placeID.flatMap { scene.centre($0) } ?? scene.heart
-        if !first && aim.placeID != nil && zoomScale < 1.6 { zoomScale = 1.8 }
+        if !first && aim.placeID != nil && zoomScale < CGFloat(CityMapCalm.bundled.closeFrom) { zoomScale = CGFloat(CityMapCalm.bundled.arrival) }
         let offset = CGPoint(x: target.x * zoomScale - bounds.width / 2, y: target.y * zoomScale - bounds.height * 0.42)
         let limit = CGPoint(x: max(0, contentSize.width - bounds.width), y: max(0, contentSize.height - bounds.height))
         setContentOffset(CGPoint(x: min(max(offset.x, 0), limit.x), y: min(max(offset.y, 0), limit.y)), animated: false)
@@ -269,10 +287,25 @@ final class CityMapScrollView: UIScrollView {
         }
     }
 
-    func pin(_ pins: [CityJobPin]) {
+    func pin(_ pins: [CityJobPin], mode: CityMapChoice.Mode = .plain) {
         guard let scene else { return }
         jobPins.show(pins, scene: scene)
-        jobPins.settle(zoom: zoomScale)
+        tags.show(scene, ask: CityMapAsk(mode: mode, selection: selection), jobs: pins)
+        settleTags()
+    }
+
+    func tagged(_ at: CGPoint) -> String? { tags.placeID(at: at, zoom: zoomScale) }
+
+    func settleTags() {
+        guard scene != nil, bounds.width > 0, zoomScale > 0 else { return }
+        let top: CGFloat = min(max(band - (window == nil ? 0 : superview?.convert(frame.origin, to: nil).y ?? 0), 0), bounds.height)
+        let seen = CGRect(x: bounds.minX / zoomScale, y: (bounds.minY + top) / zoomScale, width: bounds.width / zoomScale, height: (bounds.height - top) / zoomScale)
+        tags.settle(zoom: zoomScale, window: seen)
+        jobPins.settle(zoom: zoomScale, shown: tags.jobs)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        wash.opacity = CityMapWash.strength(CityMapDetail.of(zoom: Double(zoomScale)), selected: selection != nil)
+        CATransaction.commit()
     }
 
     func drive(_ vans: [CityVan], marks: [String: CityVanMark]) {
@@ -284,7 +317,7 @@ final class CityMapScrollView: UIScrollView {
     func van(_ at: CGPoint) -> String? { vanLayer.tripID(at: at, slack: 28 / max(zoomScale, 0.1)) }
 
     func settleMarker() {
-        jobPins.settle(zoom: zoomScale)
+        settleTags()
         vanLayer.settle(zoom: zoomScale)
         if let ring, let around = scene.flatMap({ made in selection.flatMap { made.ring($0, radius: ring) } }) {
             reach.lineWidth = 2 / max(zoomScale, 0.02)

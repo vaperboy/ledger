@@ -101,15 +101,27 @@ struct CityMapSite: Equatable, Sendable {
 enum CityMapDetail: Int, Comparable, Sendable {
     case city, area, street
 
-    static func of(zoom: Double) -> CityMapDetail { zoom < 0.55 ? .city : zoom < 0.9 ? .area : .street }
+    static func of(zoom: Double, calm: CityMapCalm = .bundled) -> CityMapDetail { zoom < calm.middleFrom ? .city : zoom < calm.closeFrom ? .area : .street }
 
-    static func pinRank(zoom: Double) -> Int? { zoom < 0.45 ? nil : zoom < 0.95 ? 0 : zoom < 1.8 ? 1 : 2 }
+    static func pinRank(zoom: Double, calm: CityMapCalm = .bundled) -> Int? { calm.rankFrom.lastIndex { zoom >= $0 } }
 
     static func < (a: CityMapDetail, b: CityMapDetail) -> Bool { a.rawValue < b.rawValue }
 }
 
 enum CityMapPinKind: Equatable, Sendable {
-    case plot, place, home, business
+    case plot, place, home, business, own
+}
+
+enum CityMapOwn: Equatable, Sendable {
+    case home, business(CityVanMark?), site, place
+
+    var kind: CityMapPinKind {
+        switch self {
+        case .home: return .home
+        case .business: return .business
+        case .site, .place: return .own
+        }
+    }
 }
 
 struct CityMapTag: Equatable, Sendable {
@@ -130,6 +142,14 @@ struct CityMapPin: Equatable, Sendable {
     var text: String
     var kind: CityMapPinKind
     var rank: Int
+    var placeID: String = ""
+    var own: CityMapOwn? = nil
+    var cost: Double = 0
+
+    static func first(_ a: CityMapPin, _ b: CityMapPin, money: Double) -> Bool {
+        func order(_ pin: CityMapPin) -> Int { pin.kind == .home ? 0 : pin.own != nil ? 1 : pin.cost <= money ? 2 : 3 }
+        return (order(a), a.cost, a.placeID) < (order(b), b.cost, b.placeID)
+    }
 
     static func ranked(_ found: [CityMapPin]) -> [CityMapPin] {
         let spacing: [CGSize] = [CGSize(width: 300, height: 180), CGSize(width: 170, height: 95), CGSize(width: 110, height: 55)]
@@ -151,7 +171,7 @@ struct CityMapPin: Equatable, Sendable {
         }
         return found.map { pin in
             var next = pin
-            if pin.kind == .home || pin.kind == .business {
+            if pin.own != nil || pin.kind == .home || pin.kind == .business {
                 next.rank = 0
             } else {
                 next.rank = (0..<3).first { free(pin.at, $0) } ?? 3
@@ -165,6 +185,11 @@ struct CityMapPin: Equatable, Sendable {
 struct CityMapHeat: Equatable, Sendable {
     var at: CGPoint
     var value: Double
+
+    static func tints(_ layer: CityLayer, places: [CityPlaceRead]) -> [String: Double] {
+        let values: [String: Double] = CityInsight.heat(layer, places: places)
+        return layer == .free ? values.filter { $0.value >= CityMapCalm.bundled.good } : values
+    }
 
     static func cells(_ found: [(at: CGPoint, value: Double)], wide: CGFloat = 110) -> [CityMapHeat] {
         var sums: [Int: (x: CGFloat, y: CGFloat, value: Double, count: Int)] = [:]
@@ -194,7 +219,6 @@ struct CityMapLight: Equatable, Sendable {
 enum CityMapMetrics {
     static let unit: Double = 22
     static let river: Double = Double(CityPlan.river) / 1000
-    static let opening: Double = 1.0
     static let tall: Double = 2.2
     static let inset: Double = 0.07
     static let margin: Double = 140
@@ -236,17 +260,22 @@ final class CityMapScene: Sendable {
     let serial: Int
     let pins: [CityMapPin]
     let heat: [CityMapHeat]
+    let verdicts: [CityMapVerdict]
+    let dots: [CityMapDot]
+    let searching: Bool
+    let built: CGRect
     let layer: CityLayer?
     var traffic: [CityMapTrafficLine] = []
     var bare = false
     var tags: [CityMapTag] = []
     var overview: CGImage?
+    var wash: CGImage?
 
     init(places: [CityPlaceRead], filtering: Bool, matches: (CityPlaceRead) -> Bool, price: (CityPlaceRead) -> String,
          light: CityMapLight, serial: Int, art: (CityPlaceRead, ArtSlot) -> ArtShape? = { _, _ in nil },
          sign: (CityPlaceRead) -> String? = { _ in nil }, composer: BuildingComposer? = BuildingComposer.bundled, layer: CityLayer? = nil,
          life: CityMapLife? = nil, added: [CityAddition] = [], money: Double = .greatestFiniteMagnitude,
-         dress: (CityPlaceRead) -> CityLotDress? = { _ in nil }) {
+         dress: (CityPlaceRead) -> CityLotDress? = { _ in nil }, searching: Bool = false, owns: [String: CityMapOwn] = [:]) {
         let named: [String] = places.first?.id.split(separator: ".").map(String.init) ?? []
         let plan = CityMapScene.plan(places)
         let country: String = named.first ?? ""
@@ -348,11 +377,16 @@ final class CityMapScene: Sendable {
             }
         }
 
-        var names: [CityMapAreaLabel] = []
-        for hood in plan.neighbourhoods {
-            let at = CityMapScene.project(Double(hood.at.x) / 1000, Double(hood.at.y) / 1000, 1.6)
-            names.append(CityMapAreaLabel(name: hood.name.isEmpty ? hood.area.name() : hood.name, at: CGPoint(x: at.x + shift.x, y: at.y + shift.y)))
+        let core: CityPlanNeighbourhood? = plan.neighbourhoods.first { $0.area == .centre } ?? plan.neighbourhoods.first { $0.area == .oldTown } ?? plan.neighbourhoods.first
+        let middle: CityStreetPoint = core?.at ?? CityStreetPoint(x: plan.bounds.width / 2, y: plan.bounds.depth / 2)
+        let hoods: [(label: CityMapAreaLabel, middle: CGPoint, radius: Double)] = plan.neighbourhoods.map { hood in
+            let x: Double = Double(hood.at.x) / 1000, y: Double = Double(hood.at.y) / 1000
+            let at: CGPoint = CityMapScene.project(x, y, 1.6)
+            return (label: CityMapAreaLabel(name: hood.name.isEmpty ? hood.area.name() : hood.name, at: CGPoint(x: at.x + shift.x, y: at.y + shift.y)),
+                    middle: CGPoint(x: x, y: y), radius: Double(hood.radius) / 1000)
         }
+        let names: [CityMapAreaLabel] = CityMapAreaLabel.chosen(hoods, built: made.filter { !$0.landOnly }.map { CGPoint(x: $0.x + $0.side / 2, y: $0.y + $0.side / 2) },
+                                                                heart: CGPoint(x: Double(middle.x) / 1000, y: Double(middle.y) / 1000))
 
         let fronts: [Int] = made.indices.filter { made[$0].height > 0.3 }
         for plot in made where plot.free && plot.landOnly && plot.lifted {
@@ -383,7 +417,7 @@ final class CityMapScene: Sendable {
         func add(_ art: ArtShape?, _ x: Double, _ y: Double) {
             if let art { furniture.append(CityMapProp(art: art, x: x, y: y)) }
         }
-        for edge in plan.edges {
+        for edge in CityMapScene.streets(plan.edges, items: made) {
             let lane = CityMapRoad(from: world(edge.from), bend: world(edge.bend), to: world(edge.to), main: edge.main, bridge: false)
             lanes.append(lane)
             let mixed: Int = CityMapMetrics.hash(edge.from.x &+ edge.to.y, edge.from.y &+ edge.to.x &* 3)
@@ -514,8 +548,6 @@ final class CityMapScene: Sendable {
         look = CityMapLook(yellowCentre: plan.road.centreLine == "yellow", yellowEdge: plan.road.edgeLine == "yellow", cycleTracks: plan.road.cycleTracks, keepsLeft: keepLeft)
         ground = greens
         terrain = ground3
-        let core: CityPlanNeighbourhood? = plan.neighbourhoods.first { $0.area == .centre } ?? plan.neighbourhoods.first { $0.area == .oldTown } ?? plan.neighbourhoods.first
-        let middle: CityStreetPoint = core?.at ?? CityStreetPoint(x: plan.bounds.width / 2, y: plan.bounds.depth / 2)
         heart = ground3.project(Double(middle.x) / 1000, Double(middle.y) / 1000)
         var tracks: [CityMapPatch] = []
         for line in plan.rails where line.count > 1 {
@@ -526,21 +558,31 @@ final class CityMapScene: Sendable {
         }
         waterways = ground3.waterways() + tracks
         var found: [CityMapPin] = []
-        for item in made where item.lifted && (item.shade == .mine || item.shade == .offer || item.free && (item.landOnly || filtering)) {
+        var free: [CityMapDot] = []
+        for item in made where item.lifted && (item.shade == .mine || item.shade == .offer || item.free) {
+            let own: CityMapOwn? = item.shade == .mine ? owns[item.id] ?? (item.sign == nil ? .place : .business(nil)) : nil
+            let kind: CityMapPinKind = own?.kind ?? (item.landOnly ? .plot : .place)
             let at: CGPoint = ground3.project(item.x + item.side / 2, item.y + item.side / 2)
-            let kind: CityMapPinKind = item.shade == .mine ? (item.sign == nil ? .home : .business) : item.landOnly ? .plot : .place
-            found.append(CityMapPin(at: CGPoint(x: at.x, y: at.y - CGFloat(item.height * CityMapMetrics.unit)), text: item.label, kind: kind, rank: 2))
+            found.append(CityMapPin(at: CGPoint(x: at.x, y: at.y - CGFloat(item.height * CityMapMetrics.unit)), text: item.label, kind: kind, rank: 2,
+                                    placeID: item.id, own: own, cost: reads[item.id].map(CityMapText.cost) ?? 0))
+            if filtering && own == nil && !item.landOnly {
+                free.append(CityMapDot(at: ground3.project(item.x + item.side / 2, item.y + item.side - CityMapMetrics.inset), offer: item.shade == .offer))
+            }
         }
-        func order(_ pin: CityMapPin) -> Int { pin.kind == .home || pin.kind == .business ? 0 : pin.kind == .plot ? 1 : 2 }
-        pins = CityMapPin.ranked(found.sorted { order($0) < order($1) })
-        if let layer {
-            let values: [String: Double] = CityInsight.heat(layer, places: places, money: money)
-            heat = CityMapHeat.cells(made.compactMap { (item: CityMapItem) -> (at: CGPoint, value: Double)? in
-                values[item.id].map { (at: ground3.project(item.x + item.side / 2, item.y + item.side / 2), value: $0) }
-            })
-        } else {
-            heat = []
+        dots = free
+        pins = CityMapPin.ranked(found.sorted { CityMapPin.first($0, $1, money: money) })
+        let calm = CityMapCalm.bundled
+        let tints: [String: Double] = layer.map { CityMapHeat.tints($0, places: places) } ?? [:]
+        heat = CityMapHeat.cells(made.compactMap { (item: CityMapItem) -> (at: CGPoint, value: Double)? in
+            tints[item.id].map { (at: ground3.project(item.x + item.side / 2, item.y + item.side / 2), value: $0) }
+        })
+        let judged: [String: Double] = searching ? layer.map { CityInsight.heat($0, places: places, money: money) } ?? [:] : [:]
+        verdicts = made.compactMap { (item: CityMapItem) -> CityMapVerdict? in
+            guard item.lifted, item.shade != .mine, let value = judged[item.id], value >= calm.good || value < calm.bad else { return nil }
+            return CityMapVerdict(placeID: item.id, at: ground3.project(item.x + item.side / 2, item.y + item.side / 2), good: value >= calm.good)
         }
+        self.searching = searching
+        built = made.reduce(CGRect.null) { $0.union($1.box) }
         self.layer = layer
         labels = names
         sites = sites3
@@ -563,6 +605,21 @@ final class CityMapScene: Sendable {
             let p = spotOf(a), q = spotOf(b)
             return (p.y, p.x, a.id) < (q.y, q.x, b.id)
         }
+    }
+
+    static func streets(_ edges: [CityStreetEdge], items: [CityMapItem], calm: CityMapCalm = .bundled) -> [CityStreetEdge] {
+        func cell(_ x: Double, _ y: Double) -> Int { Int((x / calm.streetReach).rounded(.down)) &+ Int((y / calm.streetReach).rounded(.down)) &* 100_000 }
+        func spot(_ point: CityStreetPoint) -> Int { point.x &+ point.y &* 1_000_003 }
+        var busy: Set<Int> = []
+        for item in items {
+            for column in -1...1 {
+                for row in -1...1 { busy.insert(cell(item.x + item.side / 2 + Double(column) * calm.streetReach, item.y + item.side / 2 + Double(row) * calm.streetReach)) }
+            }
+        }
+        let kept: [Bool] = CityMapStreets.kept(edges.map { (edge: CityStreetEdge) -> (from: Int, to: Int, main: Bool, near: Bool) in
+            (from: spot(edge.from), to: spot(edge.to), main: edge.main, near: busy.contains(cell(Double(edge.bend.x) / 1000, Double(edge.bend.y) / 1000)))
+        })
+        return zip(edges, kept).filter(\.1).map(\.0)
     }
 
     static func arts(_ ordered: [CityPlaceRead], plan: CityPlan, art: (CityPlaceRead, ArtSlot) -> ArtShape?) -> [String: ArtShape] {
