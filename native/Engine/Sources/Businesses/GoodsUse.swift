@@ -22,7 +22,7 @@ public enum GoodsUse {
         }
     }()
 
-    static let catalogue: ProductionCatalogue? = try? ProductionCatalogue.bundled()
+    public static let catalogue: ProductionCatalogue? = try? ProductionCatalogue.bundled()
 
     public static func plan(_ tradeID: String) -> Plan? { table[tradeID] }
 

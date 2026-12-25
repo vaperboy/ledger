@@ -215,7 +215,7 @@ struct CityContestScreen: View {
         Task {
             do {
                 _ = try await online.service.cityContestAnswer(id: c.id, accept: accept)
-                MBHaptics.play(accept ? .success : .tick)
+                MBHaptics.play(accept ? .outcomeGood : .tick)
                 _ = await CityNeighbours.shared.loadContests(service: online.service)
                 chosen = c.id
                 problem = nil

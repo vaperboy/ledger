@@ -71,7 +71,7 @@ public extension GameEngine {
                                owned: item.isSpecial ? styles.contains(item.id) : look.owned.contains(item.id), chosen: look.chosen[item.slot.rawValue] == item.id,
                                seats: PremisesLooks.givesSeats(bd) ? item.seats ?? 0 : 0, weeksLeft: look.weeksLeft(item.id, week: week))
         }
-        return PremisesLookRead(building: record.ref, country: country, rented: premises.isRented, look: look, choices: choices)
+        return PremisesLookRead(building: record.ref, country: country, rented: premises.isRented, placeID: state.cityPlaceID(of: record.ref), look: look, choices: choices)
     }
 
     func premisesLook(of ref: AssetRef) -> PremisesLookShown? {

@@ -60,6 +60,7 @@ public enum PlotLayout {
         let area = squareMetres(polygon)
         var taken: [PlotPoint] = []
         var spots: [PlotSpot] = []
+        var short: [(item: PremisesLookItem, tile: String, draw: Draw, missing: Int)] = []
         for slot in [PremisesLookSlot.sign, .trees, .tables, .lights, .plants, .fence] {
             guard let item = pieces.first(where: { $0.slot == slot }), let tile = item.art else { continue }
             if slot == .fence {
@@ -69,20 +70,28 @@ public enum PlotLayout {
             var draw = Draw(text: seed + "." + slot.rawValue)
             let rule = rule(slot, squareMetres: area)
             var drawn = 0
-            var found: [PlotPoint] = []
-            for _ in 0..<600 where found.count < rule.count {
+            for _ in 0..<600 where drawn < rule.count {
                 let p = PlotPoint(x: draw.between(polygon.map(\.x)), y: draw.between(polygon.map(\.y)))
                 guard contains(polygon, p, margin: rule.margin), taken.allSatisfy({ distance($0, p) >= rule.gap }) else { continue }
-                if drawn < rule.count {
-                    drawn += 1
-                    taken.append(p)
-                    if clear(footprint, p, margin: rule.margin) { found.append(p) }
-                } else if clear(footprint, p, margin: rule.margin) {
-                    taken.append(p)
-                    found.append(p)
-                }
+                drawn += 1
+                taken.append(p)
+                if clear(footprint, p, margin: rule.margin) { spots.append(PlotSpot(item: item.id, tile: tile, x: p.x, y: p.y)) }
             }
-            spots += found.map { PlotSpot(item: item.id, tile: tile, x: $0.x, y: $0.y) }
+            let kept = spots.filter { $0.item == item.id }.count
+            if kept < drawn { short.append((item, tile, draw, drawn - kept)) }
+        }
+        for entry in short {
+            var draw = entry.draw
+            var missing = entry.missing
+            let rule = rule(entry.item.slot, squareMetres: area)
+            for _ in 0..<600 where missing > 0 {
+                let p = PlotPoint(x: draw.between(polygon.map(\.x)), y: draw.between(polygon.map(\.y)))
+                guard contains(polygon, p, margin: rule.margin), taken.allSatisfy({ distance($0, p) >= rule.gap }),
+                      clear(footprint, p, margin: rule.margin) else { continue }
+                missing -= 1
+                taken.append(p)
+                spots.append(PlotSpot(item: entry.item.id, tile: entry.tile, x: p.x, y: p.y))
+            }
         }
         return spots
     }

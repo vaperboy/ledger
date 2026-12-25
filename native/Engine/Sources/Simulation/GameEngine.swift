@@ -394,7 +394,10 @@ public struct GameEngine: Sendable {
         MiscWeekly.monthly(&state, data: data, context: context)
         BuildWeek.monthly(&state, data: data)
         MonthEnd.closeMonth(&state, data: data, context: context)
-        if GameCalendar.isYearEnd(week: state.week, day: state.day) { MonthEnd.closeYear(&state, data: data, context: context) }
+        if GameCalendar.isYearEnd(week: state.week, day: state.day) {
+            closeYearGoals()
+            MonthEnd.closeYear(&state, data: data, context: context)
+        }
         if TaxSettlement.isQuarterEnd(week: state.week, day: state.day) { TaxSettlement.issueBill(&state, context: context) }
         ManagerTargets.weekly(&state, data: data)
     }

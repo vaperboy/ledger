@@ -121,6 +121,10 @@ extension BuildRules {
             let volume = production.good(input.good)?.volume ?? 1
             let room = volume > 0 ? warehouse.freeSpace(production) / volume : missing
             s.drawFromYard(good: input.good, quantity: min(missing, room), into: ref, countryCode: countryCode, business: business)
+            let lacking = input.quantity * batches - s.stock(of: input.good, in: ref)
+            if buys && lacking > 0.000001, let buyer = s.company(business) {
+                GroupChain.pull(&s, buyer: buyer, good: input.good, quantity: min(lacking.rounded(.up), room.rounded(.down)), into: ref.id, asInventory: false)
+            }
             let short = input.quantity * batches - s.stock(of: input.good, in: ref)
             GoodsMarket.unmet(&s, input.good, countryCode, units: short)
             if buys && short > 0.000001 { buyInput(&s, good: input.good, quantity: min(short, room), into: ref, countryCode: countryCode, business: business) }

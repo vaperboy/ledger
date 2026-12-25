@@ -39,8 +39,8 @@ final class Stage6HomeBankReadsTests: XCTestCase {
             s.companies[i].activity = a
         }
         let r = try XCTUnwrap(e.businessResults(companyID: id))
-        XCTAssertEqual(r.week.sales - before.week.sales, 1_000, accuracy: 1e-9)
-        XCTAssertEqual(r.week.estimatedProfit - before.week.estimatedProfit, 700, accuracy: 1e-9)
+        XCTAssertEqual(r.lastSevenDays.sales - before.lastSevenDays.sales, 1_000, accuracy: 1e-9)
+        XCTAssertEqual(r.lastSevenDays.estimatedProfit - before.lastSevenDays.estimatedProfit, 700, accuracy: 1e-9)
         XCTAssertEqual(r.year.sales - before.year.sales, 1_000, accuracy: 1e-9)
         XCTAssertNil(e.businessResults(companyID: 99_999))
     }

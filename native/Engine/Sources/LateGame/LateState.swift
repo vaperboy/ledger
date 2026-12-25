@@ -8,6 +8,13 @@ public extension GameState {
 
     var liveCompanyCount: Int { companies.filter { $0.status.isLive }.count }
 
+    func cityEffects(_ key: String) -> CityEffectInputs {
+        let town = rest[Self.lateKey]?["fx"][key] ?? .null
+        func paid(_ kind: String) -> Bool? { town[kind].isNull ? nil : town[kind].bool }
+        return CityEffectInputs(stadiumUpkeepPaid: paid("stadium"), bridgeUpkeepPaid: paid("bridge"), airportUpkeepPaid: paid("airport"),
+                                eventToday: !town["event"].isNull && town["event"].int == lateDay)
+    }
+
     var newPlayerProtection: Bool {
         NewPlayerRule.isProtected(playerDay: lateDay, level: 0) && rest[Self.lateKey]?["grown"].bool != true
     }
@@ -18,7 +25,7 @@ public extension GameState {
     }
 
     var groupCostRate: Double {
-        GroupCostRule.rate(companies: liveCompanyCount) * groupCostPhase
+        GroupCostRule.rate(companies: liveCompanyCount) * groupCostPhase * (1 - directorGroupCut)
     }
 
     mutating func sweepLateGame(level: Int) {
@@ -32,7 +39,7 @@ public extension GameState {
         }
         rest[Self.lateKey] = value
         if announce {
-            let target = (GroupCostRule.rate(companies: liveCompanyCount) * 1000).rounded() / 10
+            let target = (GroupCostRule.rate(companies: liveCompanyCount) * 100 * 10).rounded() / 10
             addMessage(from: "Your accountant", title: "Running a large group now costs more",
                        body: "Groups with more than \(LateTuning.bundled.group.freeCompanies) companies pay extra running costs. Yours will reach \(target)% of costs over the next \(LateTuning.bundled.group.phaseDays) days.")
         }

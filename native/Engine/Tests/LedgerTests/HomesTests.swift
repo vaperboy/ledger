@@ -651,7 +651,7 @@ final class HomesTests: XCTestCase {
         var e = try game()
         let size = HomeCatalog.design(countryCode: e.homeCountry.code, .terraced).plot
         let first = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: .house, sizeM2: size).get()
-        let second = try e.buyPlot(cityID: e.homeBuildCityID, district: "Centre", intendedKind: .house, sizeM2: size).get()
+        let second = try e.buyPlot(cityID: e.homeBuildCityID, district: "Old Town", intendedKind: .house, sizeM2: size).get()
         let a = try e.quoteHomeBuild(plot: first, classID: .terraced).get()
         let b = try e.quoteHomeBuild(plot: second, classID: .terraced).get()
         XCTAssertEqual(a.cashPrice, b.cashPrice)

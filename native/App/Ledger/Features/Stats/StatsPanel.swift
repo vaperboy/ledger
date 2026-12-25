@@ -41,7 +41,7 @@ struct StatsPanel: View {
     private func topTiles(_ s: StatsSummary) -> some View {
         VStack(spacing: MB.Space.gutter) {
             if let c = best(s) {
-                ProfileTile(tone: .amber, value: c.name, label: "Best company, " + profitText(c) + " this week")
+                ProfileTile(tone: .amber, value: c.name, label: "Best company, " + profitText(c) + " in the last 7 days")
                     .accessibilityElement(children: .combine)
             }
             HStack(spacing: MB.Space.gutter) {
@@ -173,7 +173,7 @@ private struct StatsCompanyRow: View {
                     Text(profit).mbText(.rowFigure, color: summary.weekProfit < -0.5 ? MB.loss : MB.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Text("this week").mbText(.micro, color: MB.inkSoft)
+                    Text("last 7 days").mbText(.micro, color: MB.inkSoft)
                 }
             }
             .padding(.horizontal, MB.Space.m)
