@@ -42,18 +42,18 @@ On the plot page: contract payments, open the build, see the letting, stop selli
 ## Faults
 | Fault | State |
 |---|---|
-| 205 filters do not add up | fixed, `PropertyFilterTests.testEveryThingIsInExactlyOneFilterBesidesAll` |
+| 205 filters do not add up | fixed by the build builder's change, merged here |
 | 206 no back arrow on Your property | fixed, no test |
 | 207 one-floor house drawn with two floors | fixed for place and design pages with the map's own chooser, `OneFloorHouseTests` |
-| 213 extending draws an extra floor | fixed, `PropertyFilterTests.testAnExtendedHouseDrawsAsManyLevelsAsItHasFloors` |
+| 213 extending draws an extra floor | fixed by the build builder's change, merged here |
 | 217 back arrow lost on the plot's pale map | gone: the plot page has a header on a calm ground |
 | 218 meaningless words on the plot page | gone: the rebuild removed them |
 | 208 to 216, 219 to 227, 266 | not mine (renting out, buying land, design, building site) |
 
 ## Merging
-- `origin/claude/next-build` is merged (its day report compile error is fixed there now).
-- `origin/claude/w-m-build` is merged (commit 598de3be). Conflicts I decided, for its builder to check: `PlotScreen` first page is mine; `BuildingPicture` uses its `homeArea` with the map's house chooser; in `FundingPlaceSection` its collect-money screen replaced next-build's version of the same blocks.
-- Where the calm map and place-pages both changed the map files, the calm map was kept, so place-pages' changes in `CityMapView`, `CityMapScene`, `CityMapPainter`, `CityMapData`, `CityAreaCards` and their tests are not here. The map's builder should check ways back from the list and Buy land, and the grouped list.
+- The newest `origin/claude/next-build` (batch 37b) and `origin/claude/w-m-build` are merged.
+- Conflicts I decided, for their builders to check: the `PlotScreen` first page is mine; `BuildingPicture` uses the build builder's `homeArea` with the map's house chooser; in `FundingPlaceSection` the collect-money screen of `w-m-build` replaced next-build's version of the same blocks; `BuildPropertyData` and `BuildDrawings` take the build builder's fixes (faults 205 and 213 are theirs now).
+- `keep-guard` reports three removals that come from `w-m-build` and have no line in `REMOVALS.md`: `CityWantsHome.swift`, `DesignBuildingScreen.swift` and the test `testAPlotTooSmallForABuildingRefusesIt`. The first two are replaced by the approved pages (D115, D116); the test goes with the rule that a large building is built smaller. I did not add the lines.
 
 ## Where a compile error is most likely
 `CityPlacePanel.swift`, `FundingPlaceSection.swift`, `PlotScreen.swift`, `CityPersonCard.swift`, `BusinessPlacePage.swift`, `CitiesPage.swift`, app tests that name removed functions.
