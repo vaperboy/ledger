@@ -109,7 +109,7 @@ struct CitySceneJob: Sendable {
                             light: CityMapLight.at(hour: hour, month: month), serial: serial,
                             art: { (p: CityPlaceRead, slot: ArtSlot) -> ArtShape? in CityMapPictures.art(p, slot: slot, engine: e, flips: wear) },
                             sign: { (p: CityPlaceRead) -> String? in CityMapPictures.sign(p, engine: e) }, layer: shown,
-                            life: CityMapLife.make(e, places: stamp.read.places, hour: hour, quiet: quiet), added: added)
+                            life: CityMapLife.make(e, places: stamp.read.places, hour: hour, quiet: quiet), added: added, money: e.state.cash)
         let built: [CityLandmarkMark] = marks
         scene.sites = scene.sites.map { (site: CityMapSite) -> CityMapSite in CityLandmarkDressing.dressed(site, built, composer: .bundled) }
         return scene
@@ -171,10 +171,10 @@ enum CityMapText {
 
     static func legend(_ layer: CityLayer) -> String? {
         switch layer {
-        case .customers: return "Red: few pass by. Yellow: some. Green: many."
-        case .prices: return "Red: cheap land. Yellow: middle. Green: dear."
-        case .noise: return "Red: loud neighbours."
-        case .free: return nil
+        case .customers: return "Green: many pass by. Yellow: some. Red: few."
+        case .prices: return "Green: cheap for this city. Yellow: usual. Red: dear or more than you have."
+        case .noise: return "Green: quiet. Yellow: some noise. Red: loud."
+        case .free: return "Green: free and you can afford it. Yellow: free or yours. Red: taken."
         }
     }
 

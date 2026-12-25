@@ -203,7 +203,7 @@ final class CityMapScene: Sendable {
     init(places: [CityPlaceRead], filtering: Bool, matches: (CityPlaceRead) -> Bool, price: (CityPlaceRead) -> String,
          light: CityMapLight, serial: Int, art: (CityPlaceRead, ArtSlot) -> ArtShape? = { _, _ in nil },
          sign: (CityPlaceRead) -> String? = { _ in nil }, composer: BuildingComposer? = BuildingComposer.bundled, layer: CityLayer? = nil,
-         life: CityMapLife? = nil, added: [CityAddition] = []) {
+         life: CityMapLife? = nil, added: [CityAddition] = [], money: Double = .greatestFiniteMagnitude) {
         let named: [String] = places.first?.id.split(separator: ".").map(String.init) ?? []
         let plan = CityMapScene.plan(places)
         let country: String = named.first ?? ""
@@ -470,8 +470,8 @@ final class CityMapScene: Sendable {
             found.append(CityMapPin(at: CGPoint(x: at.x, y: at.y - CGFloat(item.height * CityMapMetrics.unit)), text: item.label, kind: kind, rank: 2))
         }
         pins = CityMapPin.ranked(found.sorted { ($0.kind == .plot ? 0 : 1) < ($1.kind == .plot ? 0 : 1) })
-        if let layer, layer != .free {
-            let values: [String: Double] = CityInsight.heat(layer, places: places)
+        if let layer {
+            let values: [String: Double] = CityInsight.heat(layer, places: places, money: money)
             heat = CityMapHeat.cells(made.compactMap { (item: CityMapItem) -> (at: CGPoint, value: Double)? in
                 values[item.id].map { (at: ground3.project(item.x + item.side / 2, item.y + item.side / 2), value: $0) }
             })

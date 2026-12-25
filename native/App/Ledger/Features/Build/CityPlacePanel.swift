@@ -11,8 +11,8 @@ struct CityWhy: ScreenSummary {
 
 extension GameStore {
     func cityWhy(_ read: CityMapRead, placeID: String) -> [CityReason] {
-        let held: CityWhy? = summary("city.why.\(read.countryCode).\(read.cityID).\(placeID).\(CityShared.shared.revision)") { (_: GameEngine) -> CityWhy in
-            CityWhy(reasons: CityInsight.reasons(for: placeID, in: read))
+        let held: CityWhy? = summary("city.why.\(read.countryCode).\(read.cityID).\(placeID).\(CityShared.shared.revision)") { (e: GameEngine) -> CityWhy in
+            CityWhy(reasons: e.cityReasons(for: placeID, in: read))
         }
         return held?.reasons ?? []
     }

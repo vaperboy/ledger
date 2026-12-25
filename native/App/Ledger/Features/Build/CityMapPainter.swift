@@ -454,13 +454,13 @@ struct CityMapPainter {
     }
 
     private func drawHeat(_ context: CGContext) {
-        guard scene.layer != nil, scene.layer != .free else { return }
+        guard scene.layer != nil else { return }
         context.setFillColor(CityMapTones.colour(CityMapTones.ink, alpha: 0.38))
         context.fill(clip)
         let radius: CGFloat = 130
         let wide: CGRect = clip.insetBy(dx: -radius, dy: -radius)
         for cell in scene.heat where wide.contains(cell.at) {
-            let hex: UInt32 = scene.layer == .noise || cell.value < 0.34 ? CityMapTones.stop : cell.value < 0.67 ? CityMapTones.lineYellow : CityMapTones.go
+            let hex: UInt32 = cell.value < 0.34 ? CityMapTones.stop : cell.value < 0.67 ? CityMapTones.lineYellow : CityMapTones.go
             blot(cell.at, radius: radius, CityMapTones.colour(hex, alpha: 0.55), context)
         }
     }

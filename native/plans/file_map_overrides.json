@@ -23,7 +23,9 @@
    "app": [
     "Core/Online/Account*",
     "Core/Online/SupabaseAuth.swift",
-    "Core/Online/UsernameChecker.swift"
+    "Core/Online/UsernameChecker.swift",
+    "Core/GameName.swift",
+    "Core/HomeCurrency.swift"
    ],
    "functions": [
     "apple-revoke/*"
@@ -38,7 +40,8 @@
    "sqltests": [
     "account_delete.sql",
     "username_own.sql",
-    "player_account_sync.sql"
+    "player_account_sync.sql",
+    "guest_upgrade.sql"
    ]
   },
   "Admin": {
@@ -165,7 +168,8 @@
     "0316_museum_visits.sql",
     "0360_late_game_pushes.sql",
     "0320_city_services.sql",
-    "0361_late_game_app_reads.sql"
+    "0361_late_game_app_reads.sql",
+    "0340_city_street_votes.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -179,7 +183,8 @@
     "LateGame"
    ],
    "app": [
-    "Features/Luxury/MuseumPages.swift"
+    "Features/Luxury/MuseumPages.swift",
+    "Features/Settings/CityHelp.swift"
    ]
   },
   "Cloud backups, the one saved game": {
