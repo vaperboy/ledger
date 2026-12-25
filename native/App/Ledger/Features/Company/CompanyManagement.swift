@@ -272,9 +272,9 @@ struct AssistantPage: View {
         MBPageHead(title: boss == nil ? "\(co.name) has no assistant" : "Your manager \(bossName) has no assistant",
                    line: "An assistant manager takes up to two jobs off \(boss == nil ? "you" : Voice.of(boss, country: co.countryCode).object). They advise, you decide.")
         MBFactRow(facts: [
-            MBFact(value: MBFullMoney.text(wage, cur), label: managerWage > wage ? "a month, less than \(bossName) gets" : "a month"),
-            MBFact(value: "2 jobs", label: "at most, you pick them"),
-            MBFact(value: "Full time", label: "every week"),
+            MBPageFact(value: MBFullMoney.text(wage, cur), label: managerWage > wage ? "a month, less than \(bossName) gets" : "a month"),
+            MBPageFact(value: "2 jobs", label: "at most, you pick them"),
+            MBPageFact(value: "Full time", label: "every week"),
         ])
         primary(people(e).isEmpty ? "Find an assistant \u{00B7} \(MBFullMoney.text(fee, cur))" : "See the applicants", "assistant-find") {
             step = people(e).isEmpty ? .ad : .applicants
@@ -418,12 +418,12 @@ struct AssistantPage: View {
         }
     }
 
-    private func facts(_ e: GameEngine, _ p: Person, _ wage: Double, _ cur: Currency, _ managed: Bool, _ voice: Voice) -> [MBFact] {
-        var out: [MBFact] = [MBFact(value: MBFullMoney.text(wage, cur), label: managed ? "a month" : "\(voice.subject) asks a month")]
+    private func facts(_ e: GameEngine, _ p: Person, _ wage: Double, _ cur: Currency, _ managed: Bool, _ voice: Voice) -> [MBPageFact] {
+        var out: [MBPageFact] = [MBPageFact(value: MBFullMoney.text(wage, cur), label: managed ? "a month" : "\(voice.subject) asks a month")]
         if let years = e.claimedExperienceYears(personID: p.id), years > 0 {
-            out.append(MBFact(value: String(format: "%g", years) + (years == 1 ? " year" : " years"), label: "of work, by the CV"))
+            out.append(MBPageFact(value: String(format: "%g", years) + (years == 1 ? " year" : " years"), label: "of work, by the CV"))
         }
-        out.append(MBFact(value: Words.level(p.claimedSkill, scale: .quality), label: "at the work"))
+        out.append(MBPageFact(value: Words.level(p.claimedSkill, scale: .quality), label: "at the work"))
         return out
     }
 

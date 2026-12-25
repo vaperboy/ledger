@@ -28,7 +28,7 @@ struct MBPageHead: View {
     }
 }
 
-struct MBFact: Identifiable {
+struct MBPageFact: Identifiable {
     var id: String { label + value }
     var value: String
     var label: String
@@ -37,14 +37,14 @@ struct MBFact: Identifiable {
 }
 
 struct MBFactRow: View {
-    var facts: [MBFact]
+    var facts: [MBPageFact]
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.m))
             : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.m))
         layout {
-            ForEach(facts) { (f: MBFact) in
+            ForEach(facts) { (f: MBPageFact) in
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(f.value).mbText(.cardTitle, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
                     Text(f.label).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
