@@ -71,7 +71,7 @@ struct PlotScreen: View {
         .mbDayNightLook()
         .accessibilityIdentifier("plot-page")
         .task(id: spot?.placeID ?? "") { if let spot { await CityShared.shared.load(spot.key) } }
-        .mbSheet(isPresented: $selling, title: "Sell the plot", detent: .page) {
+        .mbSheet(isPresented: $selling, title: "Sell it", detent: .page) {
             TradeListingEditor(target: .property(ref), listed: {}).environment(store)
         }
         .mbSheet(isPresented: $dressing, title: "Dress your plot", detent: .page) {
@@ -312,7 +312,7 @@ struct PlotMoreScreen: View {
             }
         }
         .buildPage()
-        .mbSheet(isPresented: $selling, title: "Sell the plot", detent: .page) {
+        .mbSheet(isPresented: $selling, title: "Sell it", detent: .page) {
             TradeListingEditor(target: .property(ref), listed: {}).environment(store)
         }
         .mbSheet(isPresented: $dressing, title: "Dress your plot", detent: .page) {

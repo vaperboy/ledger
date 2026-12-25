@@ -49,7 +49,7 @@ struct ProfileHeader: View {
     }
 }
 
-private struct ProfilePill: View {
+struct ProfilePill: View {
     let title: String
     let isOn: Bool
     @Environment(\.mbPalette) private var palette
@@ -59,6 +59,7 @@ private struct ProfilePill: View {
             .mbText(.buttonS, color: isOn ? MB.brassInk : MB.ink)
             .fixedSize()
             .padding(.horizontal, MB.Space.l)
+            .padding(.vertical, MB.Space.xxs)
             .frame(minHeight: 30)
             .background {
                 if isOn {

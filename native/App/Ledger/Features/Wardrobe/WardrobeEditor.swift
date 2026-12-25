@@ -7,147 +7,6 @@ extension View {
 
 enum LookEditorMetrics {
     static let tabTextCap: DynamicTypeSize = .xxxLarge
-
-    static func previewHeight(room: CGFloat) -> CGFloat { min(232, max(104, room * 0.4)) }
-
-    static let roomForFixedRows: CGFloat = 340
-
-    static func scrollsEverything(room: CGFloat, largeText: Bool) -> Bool { largeText || room < roomForFixedRows }
-
-    static func previewScale(natural: CGFloat, height: CGFloat) -> CGFloat { natural > height && natural > 0 ? height / natural : 1 }
-}
-
-struct LookFit<Content: View>: View {
-    var height: CGFloat
-    @ViewBuilder var content: Content
-    @State private var natural: CGFloat = 0
-
-    var body: some View {
-        content
-            .fixedSize()
-            .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.height } action: { (h: CGFloat) in natural = h }
-            .scaleEffect(LookEditorMetrics.previewScale(natural: natural, height: height))
-            .frame(height: height)
-    }
-}
-
-struct LookEditor<Preview: View, Tabs: View, Choices: View>: View {
-    var item: WardrobeItem?
-    var heading: String = ""
-    var note: String = ""
-    var changed: Bool = false
-    var canTakeOff: Bool = false
-    var trying: Bool = false
-    var onUse: () -> Void = {}
-    var onBuy: () -> Void = {}
-    var onTakeOff: () -> Void = {}
-    var onStopTrying: () -> Void = {}
-    @ViewBuilder var preview: Preview
-    @ViewBuilder var tabs: Tabs
-    @ViewBuilder var choices: Choices
-
-    @Environment(\.dynamicTypeSize) private var type
-    @ScaledMetric(relativeTo: .body) private var barHeight: CGFloat = 46
-
-    var body: some View {
-        GeometryReader { (g: GeometryProxy) in
-            layout(room: g.size.height)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
-        }
-        .clipped()
-        .ignoresSafeArea(.keyboard, edges: .bottom)
-    }
-
-    @ViewBuilder private func layout(room: CGFloat) -> some View {
-        if LookEditorMetrics.scrollsEverything(room: room, largeText: type.isAccessibilitySize) {
-            largeText
-        } else {
-            regular(room: room)
-        }
-    }
-
-    private var largeText: some View {
-        VStack(spacing: MB.Space.xs) {
-            pinnedTabs
-            MBScroll(lazy: false) {
-                preview.frame(maxWidth: .infinity)
-                nameBar
-                choices
-            }
-            .clipped()
-        }
-    }
-
-    private func regular(room: CGFloat) -> some View {
-        VStack(spacing: MB.Space.xs) {
-            LookFit(height: LookEditorMetrics.previewHeight(room: room)) { preview }
-                .frame(maxWidth: .infinity)
-                .padding(.top, MB.Space.xs)
-            nameBar
-                .frame(height: barHeight)
-                .padding(.horizontal, MB.Space.page)
-            pinnedTabs
-            MBScroll(lazy: false) { choices }
-        }
-    }
-
-    private var pinnedTabs: some View {
-        tabs
-            .editorTabSize()
-            .padding(.horizontal, MB.Space.page)
-    }
-
-    private var nameBar: some View {
-        let large: Bool = type.isAccessibilitySize
-        let layout: AnyLayout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
-        return layout {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(item?.title ?? heading).mbText(.momentTitle, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
-                if !subline.isEmpty {
-                    Text(subline).mbText(.caption, color: note.isEmpty ? MB.inkSoft : MB.brass).lineLimit(2).minimumScaleFactor(0.9)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            if trying {
-                Button("Stop trying") { MBHaptics.play(.tick); onStopTrying() }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .accessibilityIdentifier("customise-stop-trying")
-            }
-            if let item { action(item) }
-        }
-    }
-
-    private var subline: String {
-        if !note.isEmpty { return note }
-        guard let item else { return "" }
-        if item.worn && !changed { return "In use" }
-        if item.owned { return "Yours" }
-        if let price = item.price { return "Costs " + StoreText.gold(price) }
-        return item.how
-    }
-
-    @ViewBuilder private func action(_ item: WardrobeItem) -> some View {
-        if item.owned && (!item.worn || changed) {
-            Button("Use it") { onUse() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .mbFixedUnlessLarge()
-                .accessibilityIdentifier("wardrobe-use")
-        } else if item.owned {
-            if canTakeOff {
-                Button("Take off") { onTakeOff() }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
-                    .fixedSize()
-                    .accessibilityIdentifier("wardrobe-take-off")
-            }
-        } else if let price = item.price {
-            Button("Buy \u{00B7} " + StoreText.gold(price)) { onBuy() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .fixedSize()
-                .accessibilityIdentifier("wardrobe-buy")
-        }
-    }
 }
 
 struct LookChoiceRow: View {
@@ -289,9 +148,6 @@ struct WardrobeItemArt: View {
         case .flair(let r): FlairMark(reward: r, size: 48)
         case .swatch(let hex): Circle().fill(MB.swatch(UInt32(truncatingIfNeeded: hex))).frame(width: 46, height: 46)
         case .skin(let s): skin(s)
-        case .emblem(let spec): EmblemView(spec: spec, size: 52)
-        case .logo(let id): LogoBadge(logoID: id, size: 52)
-        case .painting(let banner, let trade, let hue): LookPaintingArt(banner: banner, trade: trade, hue: hue)
         }
     }
 
@@ -302,26 +158,6 @@ struct WardrobeItemArt: View {
             MBArt(art)
         } else {
             Rectangle().fill(MB.ground)
-        }
-    }
-}
-
-struct LookPaintingArt: View {
-    var banner: String
-    var trade: String
-    var hue: String?
-
-    var body: some View {
-        if let hue {
-            let p: CompanyPalette = CompanyPalette.of(hue: hue, tradeID: trade)
-            ZStack {
-                MB.swatch(p.bottom)
-                CompanyBackdrop(backdropID: banner, tradeID: trade)
-                LinearGradient(stops: [.init(color: MB.swatch(p.bottom), location: 0.14), .init(color: MB.swatch(p.top).opacity(0.69), location: 0.52),
-                                       .init(color: MB.swatch(p.top).opacity(0), location: 0.9)], startPoint: .leading, endPoint: .trailing)
-            }
-        } else {
-            CompanyBackdrop(backdropID: banner, tradeID: trade)
         }
     }
 }

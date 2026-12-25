@@ -11,9 +11,10 @@ struct NewCompanyDraft: Equatable {
     var name: String
     var pick: NewCompanyPlan.Pick?
     var choices = SetupChoices()
+    var sizeOverride: Double? = nil
 
     func size(_ e: GameEngine) -> Double? {
-        e.openingSize(tradeID: tradeID, cityID: cityID)
+        sizeOverride ?? e.openingSize(tradeID: tradeID, cityID: cityID)
     }
     func plan(_ e: GameEngine) -> NewCompanyPlan? {
         guard let s = size(e) else { return nil }
@@ -36,6 +37,18 @@ struct CityChoice: Equatable, Identifiable, Sendable {
     var name: String
     var detail: String = ""
     var choosable = true
+    var rentWord = ""
+    var rentLevel = 0
+
+    static func rent(_ rent: Double, lowest: Double, highest: Double) -> (word: String, level: Int) {
+        if rent >= highest { return ("Highest rent", 1) }
+        if rent <= lowest { return ("Lowest rent", -1) }
+        if rent >= highest * 0.8 { return ("High rent", 1) }
+        if rent >= highest * 0.7 { return ("Usual rent", 0) }
+        return ("Low rent", -1)
+    }
+
+    var rentTone: Color { rentLevel > 0 ? MB.caution : rentLevel < 0 ? MB.gain : MB.ink }
 }
 
 struct TradeChoice: Equatable, Identifiable, Sendable {
@@ -68,21 +81,28 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
     var costs: StartUpCostBreakdown?
     var brands: Int
     var taxNote: String
+    var papers: [SignedPaper] = []
     var placeRefusal: String? = nil
     var placeBlocks = false
     var crowding: TradeCrowding? = nil
 
     static func == (a: FoundCompanySummary, b: FoundCompanySummary) -> Bool {
         a.cash == b.cash && a.cities == b.cities && a.cityName == b.cityName && a.trades == b.trades && a.suggested == b.suggested
-            && a.sectors == b.sectors && a.plan == b.plan && a.monthly == b.monthly && a.costs == b.costs && a.brands == b.brands && a.taxNote == b.taxNote && a.placeRefusal == b.placeRefusal && a.placeBlocks == b.placeBlocks && a.crowding == b.crowding
+            && a.sectors == b.sectors && a.plan == b.plan && a.monthly == b.monthly && a.costs == b.costs && a.brands == b.brands && a.taxNote == b.taxNote && a.papers == b.papers && a.placeRefusal == b.placeRefusal && a.placeBlocks == b.placeBlocks && a.crowding == b.crowding
     }
 
     static func make(_ e: GameEngine, draft: NewCompanyDraft, estimates: [String: StartEstimate], reads: [String: CityCountryRead] = [:]) -> FoundCompanySummary {
         let cash: Double = Payments.liquid(e.state)
         let currency: Currency = e.homeCurrency
         let country = e.homeCountry
+        let rents: [Double] = country.cities.map(\.rent)
+        let lowest: Double = rents.min() ?? 0
+        let highest: Double = rents.max() ?? 1
         let cities: [CityChoice] = CityTownRow.rows(e.cityTownFacts(), reads: reads).forFounding(home: e.state.homeCountryCode).map { (town: CityTownRow) -> CityChoice in
-            CityChoice(id: town.id, name: town.name, detail: CityTownText.detail(town, date: BuildCityChoice.date), choosable: town.canSettle)
+            let city = country.city(town.id)
+            let word = CityChoice.rent(city?.rent ?? highest, lowest: lowest, highest: highest)
+            let people: String = city.map { "\(NumberStyle.home.number($0.population * 1000, decimals: 0)) people" } ?? CityTownText.detail(town, date: BuildCityChoice.date)
+            return CityChoice(id: town.id, name: town.name, detail: people, choosable: town.canSettle, rentWord: word.word, rentLevel: word.level)
         }
         let rows: [TradePickerRow] = e.tradePickerRows(cityID: draft.cityID)
         let tiers: StartCostTiers = e.startCostTiers(cityID: draft.cityID)
@@ -112,12 +132,15 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
         if let pick = plan?.pick ?? draft.pick, draft.pick != nil, let size = draft.size(e) {
             placeRefusal = e.premisesChoiceRefusal(FoundingOrder(tradeID: draft.tradeID, cityID: draft.cityID, size: size, name: nil, pick: pick, choices: draft.choices))
         }
+        var papers: [SignedPaper] = []
+        if let size = draft.size(e), !draft.tradeID.isEmpty { papers = e.signedPapers(tradeID: draft.tradeID, cityID: draft.cityID, size: size) }
         var made = FoundCompanySummary(
             cash: cash, currency: currency, cities: cities,
             cityName: cities.first { $0.id == draft.cityID }?.name ?? "Home city",
             trades: trades, suggested: suggested, sectors: sectors, plan: plan, monthly: plan?.firstRun?.monthly ?? draft.monthly(e), costs: costs,
             brands: e.franchiseBrands().filter { $0.tradeID == draft.tradeID }.count,
             taxNote: "All your profit is taxed once, at your home country's rate." + capital)
+        made.papers = papers
         if !draft.tradeID.isEmpty {
             made.crowding = e.tradeCrowding(tradeID: draft.tradeID, day: StartChoices.day(Date()))
         }
@@ -131,7 +154,7 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
         guard let c = price else { return "Cannot be priced here." }
         if !r.isFunded {
             let short: Double = max(0, (r.minimumCost ?? c) - cash)
-            return "Needs \(currency.amount(short)) more than you have to start"
+            return "Needs \(currency.amount(short)) more"
         }
         if cash < c { return "Recommended \(currency.amount(c)); you can start with less" }
         return nil

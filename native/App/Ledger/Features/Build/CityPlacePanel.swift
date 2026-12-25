@@ -342,7 +342,7 @@ struct CityPlaceScreen: View {
         .mbBack(showsMore ? { showsMore = false } : nil)
         .swipeBackEnabled(canStep: { showsMore }, step: { showsMore = false })
         .accessibilityIdentifier("city-place-page")
-        .mbSheet(isPresented: $letting, title: "Let out a place", detent: .page) { lettingSheet }
+        .mbSheet(isPresented: $letting, title: "Let it out", detent: .page) { lettingSheet }
         .mbSheet(item: $dressing, title: { (_: PlotToDress) -> String in "Dress your plot" }, detent: .page) { (p: PlotToDress) in
             PlotLookPage(plot: p.plot).environment(store)
         }

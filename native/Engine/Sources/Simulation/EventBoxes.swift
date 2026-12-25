@@ -94,6 +94,15 @@ public enum EventBoxes {
 
     public static func firstTier(of itemID: String) -> EventTier? { home(of: itemID)?.boxes.first { $0.items.contains(itemID) }?.tier }
 
+    public static func odds(of itemID: String, in kind: BoxKind, day: Int? = nil) -> (rarity: BoxRarity, percent: Double, among: Int)? {
+        guard let b = box(kind, day: day), b.items.contains(itemID), let item = GoldCosmetics.cosmetic(itemID) else { return nil }
+        let rarity: BoxRarity = item.rarity
+        let weight: Int = BoxOdds.rows(kind).filter { (r: BoxRow) -> Bool in r.rarity == rarity && r.prize == .cosmetic }.reduce(0) { $0 + $1.weight }
+        let among: Int = pool(kind, rarity, owned: [], day: day).count
+        guard weight > 0, among > 0 else { return nil }
+        return (rarity, Double(weight) * 100 / Double(BoxOdds.totalWeight), among)
+    }
+
     public static func pool(_ kind: BoxKind, _ rarity: BoxRarity, owned: Set<String>, day: Int? = nil) -> [GoldCosmetic] {
         guard let b = box(kind, day: day) else { return [] }
         return cosmetics.filter { (c: GoldCosmetic) -> Bool in b.items.contains(c.id) && c.rarity == rarity && !owned.contains(c.id) }

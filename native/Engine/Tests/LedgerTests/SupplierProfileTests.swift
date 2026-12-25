@@ -142,7 +142,7 @@ final class SupplierProfileTests: XCTestCase {
     func testTheProfileCarriesTheBackdropAndLogoTheOwnerPicked() throws {
         var (e, ids) = try game(["mktg", "cafe"])
         XCTAssertEqual(e.supplierProfile(sellerID: "co:\(ids[0])")?.backdropID, e.companyBackdrop(companyID: ids[0]))
-        let backdrop = SeasonRewards.all.first { $0.kind == .backdrop && $0.fitsCompany }?.id ?? ""
+        let backdrop = (SeasonRewards.all + GoldCosmetics.all.map(\.item)).first { $0.kind == .backdrop && $0.fitsCompany }?.id ?? ""
         XCTAssertFalse(backdrop.isEmpty)
         XCTAssertFalse(e.setCompanyBackdrop(companyID: ids[0], id: backdrop).isRefused)
         let profile = try XCTUnwrap(e.supplierProfile(sellerID: "co:\(ids[0])"))

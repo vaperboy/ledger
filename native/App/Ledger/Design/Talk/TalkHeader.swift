@@ -6,14 +6,16 @@ struct TalkHeader: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var statusText: String {
-        switch model.status {
-        case .needsAnswer: return model.kind.isTrade ? "Your move" : "Needs decision"
-        case .waiting: return "Waiting"
+    static func statusWords(_ status: MBTalkStatus, kind: MBTalkKind) -> String {
+        switch status {
+        case .needsAnswer: return kind.isTrade ? "Your move" : "Needs decision"
+        case .waiting: return kind == .pay ? "Your move" : "Waiting"
         case .resolved: return "Resolved"
         case .closed: return "Closed"
         }
     }
+
+    private var statusText: String { Self.statusWords(model.status, kind: model.kind) }
 
     private var statusColour: Color {
         switch model.status {
@@ -48,6 +50,9 @@ struct TalkHeader: View {
         let party: MBTalkParty = model.party
         if let face = party.face {
             MBPortrait(face: face, name: party.name, mood: party.mood, size: .s, label: party.name, ring: .none)
+        } else if let player = party.player {
+            PlayerFace(identity: PlayerIdentity(id: player.seed, name: player.seed, isYou: false,
+                                                face: .seeded(colour: player.colour, seed: player.seed, look: player.look), lookCode: player.look), size: 32)
         } else if let crest = party.crest {
             CompanyCrest(art: crest, size: .s44, label: party.name)
         } else {

@@ -54,6 +54,7 @@ public struct SupplyOrderResult: Equatable, Sendable {
 
 enum SupplyOrders {
     static let ruleKey = "mso"
+    static let weeksNeeded = 2.0
 
     static func byHand(_ co: Company) -> Bool { !Delegation.hasManager(co) }
 
@@ -96,14 +97,14 @@ enum SupplyOrders {
             let inTime = coming.filter { $0.arrivesOnDay <= today + next }.reduce(0) { $0 + $1.quantity }
             let perWeek = max(1, Int(use.quantity.rounded(.up)))
             let onHand = Int(held.rounded(.down))
-            let covered = Int((held + Double(inTime)) / use.quantity + 0.000001)
+            let weeks = Int((held + Double(inTime)) / use.quantity + 0.000001)
             let good = catalog.production.good(use.good)
             return SupplyLine(good: use.good, name: good?.name ?? use.good.rawValue, unitName: good?.unit.marketName ?? "",
                               sellerID: contract?.sellerID, sellerName: contract?.sellerName, perWeek: perWeek, onHand: onHand, onTheWay: onTheWay,
-                              arrivesInDays: coming.map { max(0, $0.arrivesOnDay - today) }.min(), runsOutInDays: next + 7 * covered,
+                              arrivesInDays: coming.map { max(0, $0.arrivesOnDay - today) }.min(), runsOutInDays: weeks == 0 ? 0 : next + 7 * (weeks - 1),
                               leadDays: leadDays(s, sellerID: contract?.sellerID, good: use.good),
-                              isShort: byHand(co) && held + Double(onTheWay) + 0.000001 < use.quantity,
-                              orderUnits: max(1, Int((use.quantity * cover).rounded(.up))))
+                              isShort: byHand(co) && held + Double(onTheWay) + 0.000001 < use.quantity * weeksNeeded,
+                              orderUnits: max(1, Int((use.quantity * (1 + cover) - held).rounded(.up)) - onTheWay))
         }
         var result = empty
         result.lines = lines.sorted { ($0.runsOutInDays, $0.name) < ($1.runsOutInDays, $1.name) }
@@ -169,7 +170,7 @@ enum SupplyOrders {
         }
         if missing > 0, GoodsMarket.priceClass(of: good) != nil, contracts.contains(where: { !$0.isOwn && $0.sellerID.map(s.supplierIsFiller) != true }),
            let listing = s.importListing(of: good, countryCode: co.countryCode, world: world).map(s.supplierStandingOrder) {
-            let lead = leadDays(s, sellerID: listing.seller.computerID, good: good)
+            let lead = line.leadDays
             let price = s.supplierPrice(listed: listing.unitPrice, companyID: co.id, good: good)
             let units = min(missing, Int(s.cash / max(0.01, price)))
             if units > 0, case .success(let got) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: co.id, buyerCountryCode: co.countryCode,
@@ -217,7 +218,7 @@ enum SupplyOrders {
         SupplierRestock.warnAboutMissingSuppliers(&s, companyIndex: i, contracts: contracts, data: data)
         let world = s.marketWorld
         for contract in contracts where ServiceHelp.isService(contract.good) { SupplierRestock.agreeHelp(&s, company: co, contract: contract, world: world, data: data) }
-        let covered = outlook(s, co, data: data).lines.filter { !$0.isShort && $0.sellerName != nil }.map(\.good.rawValue)
+        let covered = outlook(s, co, data: data).lines.filter { $0.onHand + $0.onTheWay >= $0.perWeek && $0.sellerName != nil }.map(\.good.rawValue)
         s.companies[i].set(GoodsFlow.coveredKey, covered.isEmpty ? .null : .array(covered.map { .string($0) }))
         refreshOrdered(&s, companyID: co.id)
     }

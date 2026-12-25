@@ -63,7 +63,12 @@ public extension GameEngine {
         return world.market.listings
             .filter { $0.kind == kind && $0.isLive(on: today) && (countryCode == nil || $0.countryCode == countryCode) }
             .compactMap { state.marketRow($0, world: world, catalog: catalog, logistics: logistics) }
-            .sorted { ($0.sellerKind == .government ? 1 : 0, $0.unitPrice, $0.id) < ($1.sellerKind == .government ? 1 : 0, $1.unitPrice, $1.id) }
+            .sorted { (sellerRank($0, world), $0.unitPrice, $0.id) < (sellerRank($1, world), $1.unitPrice, $1.id) }
+    }
+
+    private func sellerRank(_ row: MarketListingRow, _ world: MarketWorld) -> Int {
+        if row.sellerKind == .government { return 2 }
+        return world.market.listing(row.id).map { ComputerLandlords.isComputerPlayer($0.seller) } == true ? 1 : 0
     }
 
     func myMarketListings() -> [MarketListingRow] {

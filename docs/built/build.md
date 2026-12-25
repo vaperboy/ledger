@@ -49,7 +49,32 @@ The server's venture quote does not know about smaller buildings: Collect money 
 
 "none" means view-only and no test was written; no fix in the app half was seen to fail first.
 
+## D116 and the clickers' five "build" items
+Merged claude/w-m-places (it owns the plot's first page and `.mbDayNightLook()`); this branch keeps one plot page and one More page.
+| Item | State | Test |
+|---|---|---|
+| one set of plot and building pages | done: What, How big, Pay use the day and night look; so does Collect money | PlotPageReadsTests (fixed hours) |
+| warn when daily payments empty the account | done: counts every running payment, the plot's too | PayOutlookTests |
+| Build with two friends as a way to pay | done: a row on Pay, opens today's chooser | none |
+| building it yourself | done: "Who builds it?" on Pay; "You" shows due today, materials, builders and Start building | tour steps updated, not run |
+| land tax before signing | done for plots bought from the city. Not on a district plot: its place, and so its tax, is known only after buying | none |
+
 ## For the join
-- claude/w-m-places also rebuilt the empty plot and its More page (PlotScreen, PlotMorePage), the property filters, the back arrow and the extended house. This branch has its own versions. Plot-to-building wins for the empty plot.
-- next-build was merged here; the map files took claude/w-m-places' way of joining place pages with the calm map.
-- Likely compile errors: BuildHereScreen.swift, CityFreeCard.swift, PlotScreen.swift, FundingPlaceSection.swift (FundingStartScreen), CityPlacePanel.swift, and the joined map files.
+- Likely compile errors: BuildHereScreen.swift, CityFreeCard.swift, PlotScreen.swift, FundingPlaceSection.swift (FundingStartScreen), WhoBuildsScreen.swift, ContractPurchase.swift.
+
+## Second stage: map-property-homes-market
+App not compiled, no screenshots, no UI tour. `SaleStageTests` (app, not run) covers which state a sale is in.
+| Mockup | State | Where / differs |
+|---|---|---|
+| 1, 2, 7a, 7b, 7i browse | built | MarketHomesSection. Ready built keeps its list and city chips. Tabs are chips. Buildings from players use one plain picture; plots from players have no picture. State land rows have no picture |
+| 3 country | not rebuilt | the existing country sheet |
+| 4, 4b to 4e, 4k, 4l, 7c, 7g, 7m, 7q | built | SaleListingPage, one page for homes, plots and buildings. No "usual price" line on the page (it is under the seller row), no seller level, no "7 real days" |
+| 4f contract | not rebuilt | SalePaperPage as before |
+| 4g rooms | built as a list | HomeListingRooms, not the two-column grid |
+| 4h price and seller | built | market strip, how it is sold, report or block |
+| 4i, 4j, 4n, 4o, 7d, 7e, 7h, 7n, 7p | built | same page. Your own home's page in the house now has a "Your sale" row that opens it |
+| 5, 5b, 7f rent and lease | built | HomeRentalPage, signature on the lease paper |
+| 6, 6b, 6c, 6d plots and buildings | built | SaleListingPage. No district, area or month change (the server sends none) |
+
+Likely compile errors: HomeSalePage.swift, HomeVisits.swift, HouseScreen.swift, PlaceSalePages.swift.
+

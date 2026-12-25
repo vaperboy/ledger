@@ -36,6 +36,12 @@ enum MBTalkKind: String, Codable, CaseIterable {
     }
 }
 
+struct MBTalkPlayer: Equatable, Codable {
+    var colour: Int
+    var seed: String
+    var look: String? = nil
+}
+
 struct MBTalkParty: Equatable, Codable {
     var name: String
     var role: String
@@ -43,10 +49,11 @@ struct MBTalkParty: Equatable, Codable {
     var crest: MBArtKey? = nil
     var icon: MBIcon? = nil
     var mood: Double? = nil
+    var player: MBTalkPlayer? = nil
 
     var initial: String { name.first.map { String($0).uppercased() } ?? "" }
 
-    enum CodingKeys: String, CodingKey { case name, role, face, crest, icon, mood }
+    enum CodingKeys: String, CodingKey { case name, role, face, crest, icon, mood, player }
 }
 
 enum MBTalkStatus: String, Codable { case needsAnswer, waiting, resolved, closed }

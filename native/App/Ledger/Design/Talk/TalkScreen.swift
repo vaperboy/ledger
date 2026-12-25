@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import OnlineLogic
 
 struct TalkScreen: View {
     let branch: TalkBranch
@@ -45,7 +46,7 @@ struct TalkScreen: View {
             ScrollView {
                 VStack(spacing: 0) {
                     TalkHeader(model: model)
-                    TalkReply(model: model, scrolls: false)
+                    TalkReply(model: model, scrolls: false, onRetry: branch.retry)
                     Spacer(minLength: 0)
                     tray(cap: nil)
                 }
@@ -56,7 +57,7 @@ struct TalkScreen: View {
         } else {
             VStack(spacing: 0) {
                 TalkHeader(model: model)
-                TalkReply(model: model)
+                TalkReply(model: model, onRetry: branch.retry)
                 tray(cap: areaHeight > 0 ? TalkTray.cap(forScreen: areaHeight) : nil)
             }
         }
@@ -109,8 +110,9 @@ struct TalkScreen: View {
     }
 
     private func sendText(_ line: String) {
-        model.say(line)
-        branch.sendText?(line)
+        let id: String = RequestKey.make()
+        model.say(line, id: id, delivery: .sending)
+        branch.sendText?(line, id)
     }
 }
 

@@ -29,6 +29,10 @@ enum BuildPayWay: Equatable {
     case daily, once, lend
 }
 
+enum BuildRunner: Equatable {
+    case company, you
+}
+
 enum BuildGroup: String, CaseIterable, Identifiable {
     case homes, shops, work, cars, leisure, land
 
@@ -142,8 +146,8 @@ struct BuildPaySummary: ScreenSummary {
     var daily: ContractQuote?
     var once: ContractQuote?
     var why: String?
-    var saving: Double = 0
-    var seller: String = ""
+    var who = WhoBuildsSummary()
+    var outlook: PayOutlook?
     var cash: Double = 0
 
     static func make(_ e: GameEngine, plot: Int, kind: BuildingKind, floors: Int, luxury: Int) -> BuildPaySummary {
@@ -155,9 +159,10 @@ struct BuildPaySummary: ScreenSummary {
         case .failure(let why): s.why = why.message
         }
         if case .success(let q) = e.quoteConstructionContract(plot: ref, kind: kind, floors: floors, luxury: luxury, atOnce: true) { s.once = q }
-        let who: WhoBuildsSummary = WhoBuildsSummary.make(e, purchase: .construction(plot: plot, kind: kind, floors: floors, luxury: luxury))
-        s.saving = who.saving
-        s.seller = who.seller
+        s.who = WhoBuildsSummary.make(e, purchase: .construction(plot: plot, kind: kind, floors: floors, luxury: luxury))
+        if let q = s.daily {
+            s.outlook = e.payOutlook(dueNow: q.dueAtSigning, newDaily: q.minimumDaily, newOwed: q.contractPrice - q.deposit, days: q.buildDays ?? 0)
+        }
         return s
     }
 }
@@ -187,6 +192,8 @@ struct BuildHereScreen: View {
     @State private var floors = 1
     @State private var luxury = 1
     @State private var pay: BuildPayWay = .daily
+    @State private var runner: BuildRunner = .company
+    @State private var starting = false
     @State private var opened: BuildGroup?
     @State private var whyShown = false
     @State private var styling = false
@@ -207,6 +214,7 @@ struct BuildHereScreen: View {
             }
         }
         .buildPage()
+        .mbDayNightLook()
         .mbBack(stepBack)
         .swipeBackEnabled(canStep: { step != .what }, step: { back() })
         .mbSheet(isPresented: $styling, title: "Style", detent: .page) {
@@ -442,10 +450,66 @@ struct BuildHereScreen: View {
                 .frame(minHeight: MB.Space.touch)
                 .accessibilityIdentifier("build-change")
         }
+        runners
+        if runner == .you {
+            ownSite(money.who, days: s.days, target: .construction(plot: plot, kind: chosen, floors: count, luxury: finish))
+        } else {
+            companyPays(money, way: way, lend: lend, days: s.days, chosen: chosen, count: count, finish: finish)
+        }
+        if let spot {
+            row(title: "Build with two friends", detail: "You give the land, a friend builds and a friend lends", identifier: "build-friends") {
+                store.push(.sharedBuild(.ventureStart(countryCode: spot.key.countryCode, cityID: spot.key.cityID, placeID: spot.placeID)))
+            }
+        }
+    }
+
+    private var runners: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Who builds it?").mbFace(15, 800, MB.brass).accessibilityAddTraits(.isHeader)
+            HStack(spacing: MB.Space.s) {
+                BuildChip(title: "A building company", selected: runner == .company, identifier: "build-runner-company") { runner = .company }
+                BuildChip(title: "You", selected: runner == .you, identifier: "build-runner-you") { runner = .you }
+            }
+        }
+    }
+
+    @ViewBuilder private func ownSite(_ who: WhoBuildsSummary, days: Int, target: ContractPurchase) -> some View {
+        if who.ownTotal != nil {
+            VStack(spacing: 0) {
+                BuildLine(label: "Due today", value: store.buildMoney(who.ownUpfront))
+                BuildLine(label: "Materials you buy", value: store.buildMoney(who.ownMaterials))
+                BuildLine(label: "Your own builders, \(who.ownCrew)", value: store.buildMoney(who.ownCrewCost))
+                BuildLine(label: "Ready in", value: BuildHereWords.ready(days: who.ownDays), ruled: false)
+            }
+            if who.saving > 0 { BuildNote(text: "Saves \(store.buildMoney(who.saving)) on a building company. Work stops when something is missing.") }
+        }
+        if let why = who.ownWhy { BuildNote(text: why, color: MB.caution) }
+        Button("Start building") {
+            guard !starting else { return }
+            starting = true
+            Task { @MainActor in
+                defer { starting = false }
+                await store.startOwnSite(target)
+            }
+        }
+        .buttonStyle(BuildButtonStyle())
+        .disabled(starting || who.ownWhy != nil || who.ownTotal == nil)
+        .accessibilityIdentifier("build-continue")
+    }
+
+    @ViewBuilder private func companyPays(_ money: BuildPaySummary, way: BuildPayWay, lend: Bool, days: Int, chosen: BuildingKind, count: Int, finish: Int) -> some View {
+        let plot: Int = plotID
         if let q = money.daily {
             option(.daily, chosen: way, title: "Pay a bit each day",
                    lines: ["\(store.buildMoney(q.dueAtSigning)) today", "then \(store.buildMoney(q.minimumDaily)) a day for \(ContractWords.term(days: q.termDays))"],
                    warning: q.signBlock?.message)
+        }
+        if way == .daily, let outlook = money.outlook {
+            if let lasting = outlook.daysLasting {
+                BuildNote(text: "\(store.buildMoney(outlook.daily)) a day in all. If nothing else comes in, your money lasts \(ContractWords.term(days: lasting)). The building is ready in \(BuildHereWords.ready(days: days)).", color: MB.caution)
+            } else {
+                BuildNote(text: "\(store.buildMoney(outlook.daily)) a day in all your payments.")
+            }
         }
         if let q = money.once {
             option(.once, chosen: way, title: "Pay it all now",
@@ -457,11 +521,6 @@ struct BuildHereScreen: View {
                    lines: ["Friends or anyone in the city", "up to \(RealTimeWords.days(FundingPlan.collectDays)), from \(store.amount(FundingPlan.smallestLoanBuild))"], warning: nil)
         }
         if let why = money.why { BuildNote(text: why, color: MB.caution) }
-        row(title: "A building company builds it",
-            detail: money.saving > 0 ? "Run it yourself and save \(store.buildMoney(money.saving))" : "Or run the site yourself",
-            identifier: "build-company") {
-            store.push(.whoBuilds(.construction(plot: plot, kind: chosen, floors: count, luxury: finish)))
-        }
         let quote: ContractQuote? = way == .once ? money.once : money.daily
         if way == .lend, let spot {
             NavigationLink {
