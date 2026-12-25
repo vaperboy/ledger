@@ -1258,6 +1258,41 @@ Branch claude/w-o-phone-apps (parse check, guards and the board server test; app
 - 274: the Hall of Fame line names your title and what gets you in.
 - 276: a top tab leaves the Helpers board.
 - 25 Dec 2026, on claude/w-a-backdrops2 (app not compiled, in no build): the 14 screen backgrounds that were stretched from small pictures have tall pictures of their own, used full screen and, top part, in small previews; veil, button tints and picture readings recomputed. Contrast of backdrops and buttons passes in tools/ci/background-contrast.py. Test: PictureLoadTests.testEveryScreenBackgroundHasATallPictureOfItsOwn. Still wide only: Velvet strongroom and Aurora sky.
+## 25 Dec: the owner's newest screenshots, package place-pages
+In code on claude/w-p-place-pages; not yet compiled on a Mac or in a build.
+- 63: Own plot with a build: headed 'Building here', percent built, 'Open the build' first.
+- 64: No 'Collect money to build here' while a build runs.
+- 65: Own plot opens on the approved dark plot block, old facts below.
+- 66: Filled 'Build here' on an own plot.
+- 67: 'Sell or build' and 'Protect against damage' on bare land.
+- 68: No 'customers fit' or 'building about' on bare land.
+- 69: 'Can build N kinds here' row opens the list.
+- 70: Land tax rule behind 'How land tax works'.
+- 71: Figure on bare land says 'land tax at the start'.
+- 72: Bad points use a cross, not the first-aid kit.
+- 73: Own plot shows its own dressed plot picture.
+- 75: Address once on an own plot; passers-by grouped.
+- 221: '<Kind> to rent' and 'Empty. Rent it from the city'.
+- 224: Free house: 'See this house', no company offer.
+- 225: Free house: says the city sells it and 'Price'.
+- 226: 'Who lives here' kept; words say the city owns the house and people rent there (owner to confirm the rule).
+- 232: Homes say 'No car park nearby'; scoring unchanged.
+- 243: No two people of one home share a face.
+- 244: 'The city owns it. N people rent here.'.
+- 245: 'N homes, N people'; over two households is a block of flats.
+- 246: Resident rows say job and whether they shop with you or work nearby.
+- 247: 'Age 37'.
+- 248: Residents grouped by household.
+- 250: Row arrow turns up and down; the opened card does not repeat face and name.
+- 252: One neutral button 'See the plot'; choosing rows waits for an owner picture.
+- 253: Button promises only the plot; real choice of building waits for an owner picture.
+- 254: 'Who would live here', 'Out of every 100 who would move in'.
+- 255: Notes say which way each thing pushes.
+- 256: Own icon per group, one colour.
+- 257: Headline is the top of the card.
+- 258: Headline in panel size, tighter rows.
+- 259: Size, price and reserved line under the headline.
+- 260: 'minute' or 'minutes' by the count.
 
 
 ## 25 Dec: the owner's screenshots of build 75, package founding
@@ -1581,3 +1616,16 @@ Branch claude/w-o-map (engine suites CityInsightTests and AreaLifeTests pass; ap
 - 33: each layer's legend and header line use its own words.
 - 37: your business pin shows the trade picture.
 - Owner's later remarks: ready-made buildings stand on a plot of their own shape; "Who lives here" is grouped by household with jobs; the plot panel says "See the plot" and no longer names what to build.
+- 68 The bar under the founding steps has the page's colour.
+- 69 The picture uses the empty height of "Make it yours".
+- 72 One title on each step, with "3 of 5".
+- 75 Every founding step has the same look as the first.
+- 76 No black slab under the buttons.
+- 77 Ready to open starts with a picture of the premises.
+- 78 The line under the money is calm unless money is short.
+- 80 The opening goods line follows the choice.
+- 81 One title and one card on Ready to open.
+- 86 The bottom bar of the sign step has the page's colour.
+- 90 No second amount that contradicts "You pay now".
+- 91 The monthly figure reads "You pay each month".
+- 92 Monthly wages follow Core team or Full team.
