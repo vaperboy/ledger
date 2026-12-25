@@ -10,6 +10,7 @@ struct HomeScreen: View {
     @Environment(Entitlements.self) private var ent
     @Environment(\.mbAmbient) private var ambient
     @Environment(\.mbMotion) private var motion
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var streak = StreakModel.shared
     @ObservedObject private var season = SeasonModel.shared
     @State private var summary = HomeSummary.placeholder
@@ -52,8 +53,8 @@ struct HomeScreen: View {
         .task(id: tabActive ? store.revision : -1) { if tabActive || !summary.isReady { refresh() } }
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
         .onChange(of: store.dayTurn.gate) { _, _ in post() }
-        .task(id: ready) {
-            guard ready, !streak.openedToday else { return }
+        .task(id: ready && scenePhase == .active) {
+            guard ready, scenePhase == .active, !streak.openedToday else { return }
             await MBMotion.sleep(0.8)
             guard !Task.isCancelled else { return }
             let reward: LoginReward? = await streak.openToday()

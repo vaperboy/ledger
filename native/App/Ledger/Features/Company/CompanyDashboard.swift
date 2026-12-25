@@ -125,6 +125,7 @@ struct CompanyDashboardSummary: ScreenSummary {
     var chart: Chart? = nil
     var hours: CustomerHours? = nil
     var places: StaffingPlan.Places? = nil
+    var growth: StoreGrowth? = nil
 
     var today: Double? { dayProfits.last }
     var yesterday: Double? { dayProfits.count >= 2 ? dayProfits[dayProfits.count - 2] : nil }
@@ -177,7 +178,8 @@ struct CompanyDashboardSummary: ScreenSummary {
             reason: reason(co, h, ops),
             chart: chart(e, co, ops),
             hours: e.customerHours(companyID: co.id),
-            places: e.staffPlaces(companyID: co.id))
+            places: e.staffPlaces(companyID: co.id),
+            growth: e.readyToGrow(companyID: co.id))
     }
 
     private static let weekdays: [String] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -298,6 +300,7 @@ struct CompanyDashboard: View {
                 }
                 strip(s, cur)
                 urgent(s)
+                if let growth = s.growth { grow(growth) }
                 facts(s)
                 needs(s)
                 if s.status == .open { CompanyComplaints(engine: engine, company: co) }
@@ -360,6 +363,17 @@ struct CompanyDashboard: View {
                     .accessibilityIdentifier("company-needs-" + issue.id)
             }
         }
+    }
+
+    private func grow(_ growth: StoreGrowth) -> some View {
+        Button { MBHaptics.play(.tick); run(.ops(.premises)) } label: {
+            MBRow(title: "Ready to grow", subtitle: "\(growth.turnedAwayPerDay) people a day are turned away. You can pay for a second place.", chevron: true, leading: {
+                CompanySlot { MBIconView(.check, size: MB.Icon.s, color: MB.gain) }
+            }, trailing: { EmptyView() })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .mbCard()
+        .accessibilityIdentifier("company-ready-to-grow")
     }
 
     private func chartCard(_ chart: CompanyDashboardSummary.Chart, _ cur: Currency) -> some View {

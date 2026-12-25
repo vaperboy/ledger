@@ -212,4 +212,41 @@ final class DayPayoffTests: XCTestCase {
         XCTAssertGreaterThan(kept?["d"].array.count ?? 0, 0)
         XCTAssertEqual(p.earned, kept?["d"].array.reduce(0) { $0 + $1.double } ?? .nan, accuracy: 0.01)
     }
+
+    func testAClosedStoreLeavesTheCountdown() throws {
+        var (e, id) = try cafe()
+        for _ in 0..<3 { _ = e.nextDay() }
+        e.update { s, _, _ in StorePayback.open(&s, companyID: id, building: 987_654, cost: 1_000) }
+        _ = e.nextDay()
+        XCTAssertNil(e.storePayback(companyID: id, building: 987_654))
+        XCTAssertFalse(e.companyStorePaybacks(companyID: id).isEmpty)
+    }
+
+    func testTheFirstSaleDayIsHeadlinedAsTheFirstSale() throws {
+        var (e, _) = try cafe()
+        var headlines: [String] = []
+        for _ in 0..<10 {
+            let before = e
+            let out = e.nextDay()
+            let report = e.dayReportKept(from: before, fresh: out.newMessages)
+            if !FirstSale.happened(before.state) && FirstSale.happened(e.state) { headlines.append(report.why?.text ?? "") }
+        }
+        XCTAssertEqual(headlines, ["Your first sale."])
+    }
+
+    func testTheDaysOwnResultIsShownOnTheReport() throws {
+        var (e, id) = try cafe()
+        e.update { s, _, _ in
+            let visit = DayVisit(kind: .press, companyID: id, company: "Bean Bar", customers: 3, money: 20, line: "Press visit: +3 customers")
+            DayLoop.save(&s, DayLoopResult(week: s.week, day: s.day, played: true, customers: 3, revenue: 20, profit: 0,
+                                           effects: [DayEffect(companyID: id, company: "Bean Bar", move: "Flyers", by: "", customers: 2, money: -5, soldOutAvoided: false, line: "Flyers: +2 customers")],
+                                           quality: 0.5, xp: 20, drops: [.customer(visit), .gold(5, jackpot: false)]))
+        }
+        let lines = e.dayOwnLines()
+        XCTAssertEqual(lines.map(\.id), ["move\(id)", "visit\(id)", "gold", "xp"])
+        XCTAssertEqual(lines.first?.good, false)
+        XCTAssertTrue(lines.last?.text.hasPrefix("+20 XP.") ?? false)
+        e.update { s, _, _ in s.day += 1 }
+        XCTAssertTrue(e.dayOwnLines().isEmpty)
+    }
 }

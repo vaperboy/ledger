@@ -43,7 +43,7 @@ enum CityServiceReads {
 
     static func reminders(_ inbox: CityServiceInbox, engine: GameEngine, now: Date = Date()) -> [CityServiceReminder] {
         inbox.jobs.map { (job: CityServiceJob) -> CityServiceReminder in
-            let fee = CityServiceJobs.advertFee(market: engine.cityServiceMoney(nok: Double(job.market)))
+            let fee = job.freeToPost ? 0 : CityServiceJobs.advertFee(market: engine.cityServiceMoney(nok: Double(job.market)))
             return CityServiceReminder(job: job, name: jobName(job.kind), trades: job.trades.map { engine.cityServiceTradeName($0) },
                                        hoursLeft: hoursLeft(job.expiresAt, now: now), advertFee: fee)
         }

@@ -396,6 +396,7 @@ public struct GameEngine: Sendable {
         defer { state.transient.simulatingWeek = false }
         MiscWeekly.monthly(&state, data: data, context: context)
         BuildWeek.monthly(&state, data: data)
+        SharedRent.monthEnd(&state)
         MonthEnd.closeMonth(&state, data: data, context: context)
         if GameCalendar.isYearEnd(week: state.week, day: state.day) {
             closeYearGoals()

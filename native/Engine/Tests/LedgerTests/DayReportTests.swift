@@ -194,4 +194,20 @@ final class DayReportTests: XCTestCase {
         guard case .openMessage = step.action else { return XCTFail("the step opens a message") }
         XCTAssertEqual(step.buttonTitle, "Open Inbox")
     }
+
+    func testWithNothingElseWaitingTheNextStepIsTheCurrentGoal() throws {
+        var e = try ScenarioTests.engine()
+        _ = ScenarioTests.start(&e, "cafe")
+        e.update { s, _, _ in
+            if s.rest["ldr"] == nil { PlayerGoals.startLadder(&s) }
+            s.messages.removeAll()
+            for i in s.companies.indices where s.companies[i].status == .setup { s.companies[i].status = .open }
+        }
+        XCTAssertTrue(e.suggestions(limit: 8).allSatisfy { $0.tone == .neutral }, "nothing else is waiting: \(e.suggestions(limit: 8).map(\.title))")
+        let goal = try XCTUnwrap(PlayerGoals.currentLadderGoal(e.state))
+        let step = try XCTUnwrap(e.dayNextStep())
+        XCTAssertEqual(step.title, goal.title)
+        XCTAssertEqual(step.action, .openGoal(goal.link))
+        XCTAssertFalse(step.buttonTitle.isEmpty)
+    }
 }

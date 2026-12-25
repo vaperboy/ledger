@@ -464,6 +464,7 @@ struct BoxStage: View {
         .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .page) {
             ShortOfGoldCard(needed: model.again.cost, onPacks: { showShort = false; leave { store.openStoreGold() } })
         }
+        .mbPopupHost()
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in
             leave {
                 switch place {
@@ -473,7 +474,6 @@ struct BoxStage: View {
                 }
             }
         })
-        .mbPopupHost()
     }
 
     private func leave(_ then: @escaping () -> Void) {

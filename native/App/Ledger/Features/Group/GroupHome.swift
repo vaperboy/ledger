@@ -4,11 +4,9 @@ import Businesses
 import Simulation
 import Countries
 
-enum GroupPage: Hashable, Identifiable {
+enum GroupPage: String, Hashable, CaseIterable {
     case people, work, brand, structure, results, partners, giving
-    case companies, chain, office, goals
-
-    var id: Self { self }
+    case companies, chain, office, goals, add
 }
 
 struct GroupHomeSummary: ScreenSummary {

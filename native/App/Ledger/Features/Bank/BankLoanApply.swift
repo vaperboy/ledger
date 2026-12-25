@@ -1,12 +1,14 @@
 import SwiftUI
 import GameCore
 import Countries
+import Finance
 import Businesses
 import Simulation
 
 struct LoanApplyState {
     var assessment: LoanAssessment
     var currency: Currency
+    var creditWord: String = ""
 }
 
 extension MBTalkRouter {
@@ -38,10 +40,9 @@ extension MBTalkRouter {
         ]
         if !example.isEmpty { details.append(MBChatOffer.Detail(label: "Monthly at the maximum", value: example)) }
         details.append(MBChatOffer.Detail(label: "Arrangement fee", value: Figures.percent(a.feeRate, decimals: 2)))
-        details.append(MBChatOffer.Detail(label: "Your credit band", value: a.creditBand))
+        details.append(MBChatOffer.Detail(label: "Your credit", value: s.creditWord))
         messages.append(MBChatMessage(id: "loan.a\(messages.count)", kind: .offer,
                                       offer: MBChatOffer(kindLine: "Maximum approved amount", amount: a.maximum / cur.rate, symbol: symbol, details: details)))
-        for c in a.conditions { their(c) }
         return MBTalk(id: "loan.application", kind: .advisor, party: lender, title: "Loan application", status: .needsAnswer, messages: messages,
                       options: [MBChatOption(id: "choose", title: "Choose an amount", role: .positive)])
     }
@@ -50,7 +51,7 @@ extension MBTalkRouter {
         MBChatOffer(kindLine: "Loan agreement", amount: q.amount / cur.rate, symbol: cur.country.currencySymbol, details: [
             MBChatOffer.Detail(label: "Term", value: "\(q.termMonths) months"),
             MBChatOffer.Detail(label: "Arrangement fee", value: cur.amount(q.fee)),
-            MBChatOffer.Detail(label: "Monthly instalment", value: cur.amount(q.monthlyPayment))
+            MBChatOffer.Detail(label: "Monthly payment", value: cur.amount(q.monthlyPayment))
         ])
     }
 }
@@ -96,7 +97,7 @@ struct BankLoanApplyFlow: View {
         let a: LoanAssessment = e.loanAssessment(kind: kind)
         assessment = a
         name = e.state.player.name
-        var t: MBTalk = MBTalkRouter.loanApplication(LoanApplyState(assessment: a, currency: e.homeCurrency))
+        var t: MBTalk = MBTalkRouter.loanApplication(LoanApplyState(assessment: a, currency: e.homeCurrency, creditWord: Banking.creditWord(e.state.credit)))
         if let want = prefill, a.approved {
             startChoosing(a)
             amount = min(a.maximum, max(a.minimum, want))
@@ -275,7 +276,7 @@ struct BankLoanApplyFlow: View {
         case .name:
             return [MBChatOption(id: "name", title: "Use \(name)", role: .positive)]
         case .proof:
-            return LoanDocuments.IncomeProof.allCases.map { (p: LoanDocuments.IncomeProof) -> MBChatOption in
+            return LoanDocuments.IncomeProof.allCases.filter { $0 != .none }.map { (p: LoanDocuments.IncomeProof) -> MBChatOption in
                 MBChatOption(id: "proof.\(p.rawValue)", title: Self.label(p))
             }
         case .final:

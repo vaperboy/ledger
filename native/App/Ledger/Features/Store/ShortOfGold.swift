@@ -42,6 +42,7 @@ struct ShortOfGoldCard: View {
         .mbSheetFooter {
             Button("See all packs") { onPacks() }
                 .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("short-see-packs")
             Button("Not now") { close() }
                 .buttonStyle(MBQuietButtonStyle())
         }
@@ -55,11 +56,8 @@ struct ShortOfGoldCard: View {
             GoldPackPicture(pack: p, size: 40)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(p.name).mbText(.name)
-                if best {
-                    MBStatusPill(text: "Best value", state: .live)
-                } else {
-                    Text("+\(total.formatted()) gold" + (covers ? ", covers it" : "")).mbText(.caption, color: covers ? MB.gain : MB.inkSoft)
-                }
+                Text("+\(total.formatted()) gold" + (covers ? ", covers it" : "")).mbText(.caption, color: covers ? MB.gain : MB.inkSoft)
+                if best { MBStatusPill(text: "Best value", state: .live) }
             }
             Spacer(minLength: MB.Space.s)
             StoreAppStoreButton(item: .goldPack(p.id), identifier: "short-pack-" + p.id, style: .pill)

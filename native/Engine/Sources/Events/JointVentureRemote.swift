@@ -21,9 +21,10 @@ public extension JointVenture {
         save(&s, i, st)
     }
 
-    static func linkInvite(_ s: inout GameState, companyID: Int, inviteID: Int, remoteID: String) {
+    static func linkInvite(_ s: inout GameState, companyID: Int, inviteID: Int, remoteID: String, endsAt: Double? = nil) {
         guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), let k = st.invites.firstIndex(where: { $0.id == inviteID }) else { return }
         st.invites[k].remoteID = remoteID
+        if let endsAt { st.invites[k].endsAt = endsAt }
         save(&s, i, st)
     }
 
@@ -166,6 +167,30 @@ public extension JointVenture {
         return answerBuyBack(&s, companyID: companyID, offerID: offerID, accept: true, settled: true, data: data, context: fc)
     }
 
+    static func nextDividendBatch(_ s: inout GameState, companyID: Int, cap: Double) -> DividendBatch? {
+        guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), isRemote(st) else { return nil }
+        if let batch = st.sendingDividend { return batch }
+        let total = olderUnsent(s.companies[i], st)
+        let amount = min(total, cap).rounded(.down)
+        guard amount > 0 else { return nil }
+        let week = s.companies[i].value("dq27")["w"].int
+        let count = (st.dividendSends ?? 0) + 1
+        let batch = DividendBatch(amount: amount, ref: "q\(week)-\(count)")
+        st.dividendSends = count
+        st.sendingDividend = batch
+        st.unsentDividends = total - amount
+        st.remotePaidWeek = max(week, st.remotePaidWeek ?? 0)
+        save(&s, i, st)
+        return batch
+    }
+
+    static func closeDividendBatch(_ s: inout GameState, companyID: Int, ref: String, sent: Bool) {
+        guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), let batch = st.sendingDividend, batch.ref == ref else { return }
+        if !sent { st.unsentDividends = (st.unsentDividends ?? 0) + batch.amount }
+        st.sendingDividend = nil
+        save(&s, i, st)
+    }
+
     static func markDividendSent(_ s: inout GameState, companyID: Int, week: Int) {
         guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), st.remotePaidWeek != week else { return }
         st.remotePaidWeek = week
@@ -255,7 +280,7 @@ public enum JointVentureSettlements {
                 s.tax.dividends += money
             }
             change(&s, ventureID: venture, name: name) { (h: inout Holding) -> Void in h.received += money }
-            tell(&s, title: "Dividend from \(name)", body: "Your part of the dividend from \(name) is in your account.", tone: "good")
+            tell(&s, title: "Dividend from \(name)", body: "Your part of the dividend from \(name) is in your account. " + JointVenture.partnerPayRule, tone: "good")
         case "venture_exit", "venture_dissolved":
             let held: Holding? = holdings(s).first { $0.id == venture }
             if money > 0 { Payments.playerReceives(&s, money, label: item.label.isEmpty ? "Sold partner shares" : item.label) }

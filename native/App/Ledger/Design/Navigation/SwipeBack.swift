@@ -65,7 +65,8 @@ private final class SwipeBackHookController: UIViewController {
     }
     func register() {
         guard viewIfLoaded?.window != nil else { return }
-        SwipeBackSteps.shared.set(token, canStep: canStep, step: step)
+        let asked: () -> Bool = canStep
+        SwipeBackSteps.shared.set(token, canStep: { [weak self] in self?.viewIfLoaded?.window != nil && asked() }, step: step)
     }
 }
 
@@ -74,13 +75,18 @@ private struct SwipeBackHook: UIViewControllerRepresentable {
     var step: () -> Void
     func makeUIViewController(context: Context) -> UIViewController {
         let c = SwipeBackHookController()
-        c.canStep = canStep; c.step = step
+        c.canStep = gated(context); c.step = step
         return c
     }
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {
         guard let c = uiViewController as? SwipeBackHookController else { return }
-        c.canStep = canStep; c.step = step
+        c.canStep = gated(context); c.step = step
         c.register()
+    }
+    private func gated(_ context: Context) -> () -> Bool {
+        let shown: Bool = context.environment.mbTabActive
+        let asks: () -> Bool = canStep
+        return { shown && asks() }
     }
 }
 

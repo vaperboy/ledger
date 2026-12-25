@@ -121,6 +121,7 @@ struct CityMapView: View {
             if let image { lastView = (wanted, image) }
         }
         .navigationDestination(item: $roadPage) { (page: RoadPage) in RoadPageView(page: page, key: key) }
+        .onChange(of: store.topTap(.build)) { _, _ in roadPage = nil }
         .task(id: "roads." + key.text) { await RoadStore.shared.load(key, store: store) }
         .task(id: "centres." + key.text) {
             centres = []
@@ -236,7 +237,7 @@ struct CityMapView: View {
             }
             if more || !listed && (layer == .traffic || showsVans || jobsOnly) { moreRow }
             if !listed {
-                if let taking = RoadStore.shared.openTaking(key) {
+                if choose == nil, let taking = RoadStore.shared.openTaking(key) {
                     BuildChip(title: "The city needs your place", selected: true, identifier: "road-taking-chip") { roadPage = .taking(taking.id) }
                         .padding(.horizontal, MB.Space.page)
                 }
@@ -289,13 +290,13 @@ struct CityMapView: View {
     @ViewBuilder private func bottom(_ held: CityMapSummary) -> some View {
         if let trip = vanTrip {
             DeliveryVanCard(tripID: trip, countryCode: key.countryCode, cityID: key.cityID,
-                            onClose: { vanTrip = nil }, onOpenCompany: { (id: Int) in store.openCompany(id) })
+                            onClose: { vanTrip = nil }, onOpenCompany: choose == nil ? { (id: Int) in store.openCompany(id) } : nil)
                 .padding(.horizontal, MB.Space.s)
                 .padding(.bottom, MB.Space.s)
         } else if layer == .traffic && selection == nil && !opened && choose == nil {
             RoadMapPanel(key: key, open: { roadPage = $0 }, close: { layer = nil })
         } else if selection != nil || opened {
-            CityBottomPanel(summary: held, selection: $selection, opened: $opened, header: panelHeader, choose: choose)
+            CityBottomPanel(summary: held, selection: $selection, opened: $opened, header: panelHeader, choose: choose, show: { (id: String) in show(id) })
                 .padding(.horizontal, MB.Space.s)
                 .padding(.bottom, MB.Space.s)
         } else if choose == nil {
@@ -590,6 +591,7 @@ struct CityBottomPanel: View {
     @Binding var opened: Bool
     var header: AnyView?
     var choose: ((CityPlaceChoice) -> Void)?
+    var show: ((String) -> Void)? = nil
     @State private var tall = false
     @State private var natural: CGFloat = 0
     private static let peek: CGFloat = 220
@@ -640,12 +642,12 @@ struct CityBottomPanel: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if let id = selection, id.hasPrefix("walker|") {
-                CityWalkerCard(selection: id) { selection = nil }
+                CityWalkerCard(selection: id, canOpen: choose == nil, close: { selection = nil })
             } else if let read = summary.read, let id = selection, choose == nil,
                let job = CityServicesModel.shared.job(at: id, in: CityKey(countryCode: read.countryCode, cityID: read.cityID)) {
                 CityJobMapCard(job: job, map: read.neighbourhood()) { selection = nil }
             } else if let read = summary.read, let id = selection, let place = read.place(id) {
-                CityPlacePanel(summary: summary, place: place, choose: choose) { selection = nil }
+                CityPlacePanel(summary: summary, place: place, choose: choose, show: show, close: { selection = nil })
             } else {
                 overview
             }

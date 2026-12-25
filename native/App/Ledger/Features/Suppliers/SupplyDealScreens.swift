@@ -5,6 +5,16 @@ import Countries
 import Simulation
 
 enum SupplyDealWords {
+    static let deliveryRealDays = 7
+    static var every: String { "Every \(deliveryRealDays) real days" }
+    static var unitsEvery: String { "Units every \(deliveryRealDays) real days" }
+    static func row(_ quantity: Int, _ good: String, to buyer: String) -> String { "\(quantity) \(good) every \(deliveryRealDays) real days, to \(buyer)" }
+
+    static func next(_ seconds: Double?, now: Date = Date()) -> String {
+        guard let seconds else { return "" }
+        return "Next in \(RoadText.wait(until: seconds, now: now)), \(RealTimeWords.when(Date(timeIntervalSince1970: seconds)))"
+    }
+
     static func goodName(_ good: String, _ e: GameEngine) -> String {
         e.goodTitle(GoodID(rawValue: good))
     }
@@ -28,7 +38,7 @@ struct SupplyDealsScreen: View {
                     group("You supply", box.selling, e)
                     group("Waiting for an answer", box.sent, e)
                     if box.toAnswer.isEmpty && box.buying.isEmpty && box.selling.isEmpty && box.sent.isEmpty {
-                        MBEmptyState.nothingYet(title: "No weekly supply deals yet.")
+                        MBEmptyState.nothingYet(title: "No supply deals yet.")
                     }
                     NavigationLink { SupplyOfferScreen() } label: { Text("Offer to supply a business").frame(maxWidth: .infinity) }
                         .buttonStyle(MBSecondaryButtonStyle(size: .large))
@@ -55,9 +65,10 @@ struct SupplyDealsScreen: View {
             MBRowStack {
                 ForEach(list) { (d: GoodsDealWire) in
                     NavigationLink { SupplyDealScreen(dealID: d.id) } label: {
-                        MBRow(title: d.sellerName ?? d.sellerPlayer ?? "", subtitle: "\(d.quantity) \(SupplyDealWords.goodName(d.good, e).lowercased()) every week, to \(d.buyerName ?? "")", chevron: true, leading: {
+                        MBRow(title: d.sellerName ?? d.sellerPlayer ?? "", subtitle: SupplyDealWords.row(d.quantity, SupplyDealWords.goodName(d.good, e).lowercased(), to: d.buyerName ?? ""), chevron: true, leading: {
                             SupplierGoodPicture(good: GoodID(rawValue: d.good), name: SupplyDealWords.goodName(d.good, e))
                         })
+                        .subtitleClock(.real)
                     }
                     .buttonStyle(MBPressStyle())
                     .accessibilityIdentifier("supply-deal-\(d.id)")
@@ -101,7 +112,7 @@ struct SupplyDealScreen: View {
                         SupplierGoodPicture(good: good, name: name, size: 84)
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text("\(d.quantity) \(name.lowercased())").mbText(.cardTitle)
-                            Text("Every week").mbText(.body, color: MB.ink)
+                            RealTimeLabel(SupplyDealWords.every, role: .body, color: MB.ink)
                             Text(DeliveryMoney.server(d.unitPrice, code: d.currency, e) + " each, at most").mbText(.caption, color: MB.inkSoft)
                         }
                     }
@@ -148,7 +159,8 @@ struct SupplyDealScreen: View {
         return MBRowStack {
             MBRow(title: offered, subtitle: d.answeredAt == nil ? nil : "On \(SupplyDealWords.date(d.answeredAt))", leading: { MBIconView(.check, size: 18, color: MB.brass) })
             if d.status == "live" {
-                MBRow(title: record, subtitle: "Next: \(SupplyDealWords.date(d.nextDue))", leading: { MBIconView(.truck, size: 18, color: MB.brass) })
+                MBRow(title: record, subtitle: SupplyDealWords.next(d.nextDue), leading: { MBIconView(.truck, size: 18, color: MB.brass) })
+                    .subtitleClock(.real)
             }
             MBRow(title: d.ending ? "Ends after the next delivery" : "Runs until one of you ends it", subtitle: d.ending ? nil : "The next delivery still comes",
                   leading: { MBIconView(.document, size: 18, color: MB.brass) })
@@ -239,8 +251,8 @@ struct SupplyOfferScreen: View {
             ForEach(e.state.companies.filter { (c: Company) -> Bool in c.status == .open }, id: \.id) { (c: Company) in
                 MBChoiceRow(title: c.name, selected: c.id == company) { company = c.id }
             }
-            Text("Every week").mbText(.cardTitle)
-            MBStepper(value: $quantity, range: 1 ... Double(max(1, l.quantity)), label: "Units every week")
+            RealTimeLabel(SupplyDealWords.every, role: .cardTitle, color: MB.ink)
+            MBStepper(value: $quantity, range: 1 ... Double(max(1, l.quantity)), label: SupplyDealWords.unitsEvery)
             MBConfirmButton(title: "Send offer", doneTitle: "Sent", identifier: "supply-offer-send") { send(l) }
                 .direct()
                 .disabled(prospect == nil || company == nil)

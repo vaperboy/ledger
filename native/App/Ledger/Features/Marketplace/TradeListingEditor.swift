@@ -283,8 +283,17 @@ struct TradeListingEditor: View {
             }
             if tax > 0 { TradeFigure(label: "Capital gains tax", value: "\u{2212}" + store.unitPrice(tax)) }
             TradeFigure(label: spec.paidTo != nil ? "The company gets each month" : (spec.isRent ? "You get each month" : "You get"), value: store.unitPrice(total - fee - tax), tint: MB.gain)
-            Text("The listing stays up for \(store.engine?.marketListingDays ?? 28) days. " + (spec.isRent ? "Change or withdraw it \(store.appOpen(.airStay) ? "in AirStay" : "from the Map")." : "Renew it or withdraw it from My listings.")).mbText(.caption, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
+            listingLength(spec)
+        }
+    }
+
+    @ViewBuilder private func listingLength(_ spec: TradeEditorSpec) -> some View {
+        let days: Int = store.engine?.marketListingDays ?? 28
+        let after: String = spec.isRent ? "Change or withdraw it \(store.appOpen(.airStay) ? "in AirStay" : "from the Map")." : "Renew it or withdraw it from My listings."
+        if case .machine = target {
+            GameDaysLabel("The listing stays up for \(GameDaysWords.count(days)). " + after)
+        } else {
+            RealTimeLabel("The listing stays up for \(RealTimeWords.days(days)). " + after)
         }
     }
 

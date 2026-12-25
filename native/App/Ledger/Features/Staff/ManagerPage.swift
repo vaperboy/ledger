@@ -30,12 +30,13 @@ struct ManagerPage: View {
     @State private var page: Page = .main
 
     @State private var talkRequest: HireRequest?
+    @State private var talkFrom: Page = .main
     @State private var explained: Int?
 
     enum Page: Equatable { case main, talk, did, free, pay, staffing, meeting, report, candidate(Int), hireTalk(Int) }
 
     var body: some View {
-        Group {
+        ZStack {
             switch page {
             case .pay: payPage.padding(.horizontal, MB.Space.page).mbScreen(title: "", showsBack: false)
             case .hireTalk(let id): hireTalkPage(id).padding(.horizontal, MB.Space.page).mbScreen(title: "", showsBack: false)
@@ -44,16 +45,25 @@ struct ManagerPage: View {
                     scrolled.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, MB.Space.xl)
                 }
                 .mbScreen(title: title, subtitle: summary?.companyName ?? "")
-                .mbBack(page == .main ? nil : { page = .main })
+                .mbBack(page == .main ? nil : { stepBack() })
             }
         }
         .modifier(CompanyColours(companyID: companyID))
         .environment(\.openHire, { (r: HireRequest) -> Void in
             talkRequest = r
+            talkFrom = page
             page = .hireTalk(r.personID)
         })
         .animation(MBMotion.fade, value: page)
+        .swipeBackEnabled(canStep: { page != .main }, step: { stepBack() })
     }
+
+    static func back(from page: Page, talkFrom: Page) -> Page {
+        if case .hireTalk = page, case .candidate = talkFrom { return talkFrom }
+        return .main
+    }
+
+    private func stepBack() { page = Self.back(from: page, talkFrom: talkFrom) }
 
     @ViewBuilder private var scrolled: some View {
         switch page {
@@ -132,7 +142,7 @@ struct ManagerPage: View {
 
     private func subpage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Button { page = .main } label: { Text("\u{2039} Manager") }
+            Button { stepBack() } label: { Text("\u{2039} Manager") }
                 .buttonStyle(MBQuietButtonStyle())
                 .accessibilityLabel("Back to the manager")
             content().environment(\.mbHidesBack, true)
@@ -580,6 +590,10 @@ struct ManagerPage: View {
         }
         .frame(maxWidth: .infinity)
         Text("Runs \(s.companyName) day to day: hires, prices and stock. You set direction and budget. Check in on them or they slip.").mbText(.caption)
+        if let warning = e.managerWarning(companyID: cid) {
+            Text(warning).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("manager-warning")
+        }
         Button(candidates.isEmpty ? "Search \u{00B7} \(fee)" : "Search again \u{00B7} \(fee)") {
             if let list = store.act({ $0.searchManagers(companyID: cid) }) ?? nil {
                 candidates = list.map { $0.id }

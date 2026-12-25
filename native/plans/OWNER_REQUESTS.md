@@ -4,6 +4,7 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 
 ## Builds on TestFlight (contents checked)
 - 25 Dec 2026, owner decision D111 (every paid product reviewed), on claude/w-v-plans (not on main, app not compiled, migrations 0560-0562 not applied to the live server, in no build): Plus 4.99/39.99 with 60 gold a month; free Stats charts; 0.99 Starter Pack as the first offer; Pro is now Plus for life (500 gold); Pro yearly removed; Founder 2,500 gold and the Founders' wall; 2 gold per ad for supporters; 300 premium gold a season; 90-day seasons from 1 January 2027 (the owner can change it in Admin); sixth gold pack and double gold on the first of each size; bought money left out of the friends' race; weekly double without an ad for plan holders. Owner steps in docs/appstore/purchases.md, pictures in docs/qa/ART_NEEDED.md. Still open: no screen lets a player wear the Plus or gilded profile icon.
+- 25 Dec 2026, owner: "no exploits no bugs no cheating". Server audit on claude/w-f-exploits (not on main, in no build, no server file applied live): migrations 0400 to 0419, tests supabase/tests/cheat_*. Closed: marketplace deals that paid the seller without charging the buyer, weekly money compounding, venture payouts creating money, city jobs and warehouse rent multiplied by currency, sold homes sold again, unbacked auction bids and many smaller ones. Server and app must ship together: an older build pays venture dividends twice once 0403 is applied. What an edited app can still do and its limits: docs/qa/SERVER_RESIDUAL_RISKS.md.
 - 25 Dec 2026, on claude/w-h-world (app not compiled, 0505 and 0506 not applied to the live server): signed papers are kept and reopen from Bank, the property, home and building pages; buy-abroad deals; event dates, progress, affected companies and actions; country page "What it means for you" and labelled charts; material chart values; factory "Offer a contract" (weekly deliveries to a computer buyer, signed).
 - 25 Dec 2026, on claude/w-h-world (app not compiled): buying a home or place from another player, offers, bids, accepting a price, buying a city property and buying out a building are signed on a full contract page with signature and stamp; World event cards open the event; the late contract page shows the day boxes; app tests WorldPagesTests.
 - 25 Dec 2026, company pages second pass on claude/w-f-company-a (engine tests run, app not compiled): 'last 7 days' and a real rolling 'last 30 days', manager 'Good call' / 'Ask me next time', suppliers Most reliable/Cheapest/Closest, premises picture on the whole menu, nearby rivals on the price slider, 'Run by you' row and warning dot on Manage.
@@ -907,3 +908,76 @@ Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and nex
 - 25 Dec 2026, trade between countries on claude/w-x-lint (engine not run by the join, app not compiled, server files 0500 and 0501 not applied): export money arrives when the goods do (server-held arrival, goods on the way count in net worth); a wholesale import pays the freight and duty table instead of the import markup; local goods show the extra weekly sales they bring. Numbers changed with it, to confirm with the owner's balance: the local goods markup is 1.2, was 1.8; the low import markup of 1.25 is gone.
 - 25 Dec 2026, phone apps third pass on claude/w-g-apps2 (parses; engine and SQL tests run on Linux; app not compiled, not seen, in no build; migrations 0510 to 0512 not applied): card auctions have an automatic highest bid and a server bidder count; Rankings shows friends not counted yet, moves this month on the helpful board, weeks grown and an opt-in race stake of 10 gold; Admin has a town picture, what a shop pays and the city gets, and the Magnate dashboard title; the Profile editor scrolls whole on a short page. Not built: "10% down" on card auctions (a bid already holds the whole amount). For the owner: the race stake wagers gold that can be bought, decided by a score the phone reports.
 - 25 Dec 2026, trade between countries finished (branch claude/w-x-lint, not on main, app not compiled yet, server files 0500 to 0502 not applied, in no build): export money arrives with the goods after the quoted days (real days, rule trade.seconds_per_day) and is paid by a server job; government imports pay the freight and duty table instead of the 25 to 50% import markup, so most goods are now about 6 to 20% over the home price (heavy sand and clay far more), which replaces the 14 Dec "15 to 25% more" decision for imports; local goods cost 20% over an import; deliveries from abroad show country and exchange rate; local goods page shows the extra weekly sales; warehouse floor area limits storage and renting out (250 m2 a place, at most 3).
+## 25 Dec: why the day went that way, your win, payback countdown (branch claude/w-u-payoff, app not compiled on a Mac, in no build)
+- Owner decisions: one headline with the cause on the day report and a button to the page that caused it; a short stamp when a choice from the last week paid off; a countdown to payback on the store's page and on Home.
+- Built in the engine with tests (DayPayoffTests); the screens are written but not compiled and not seen.
+- Not covered: opening hours (the game has none), stores and first places opened before this version (no opening cost was kept), stores opened by an event choice.
+- 25 Dec 2026, owner: a second location of the same business opens at level 6 (was 17). Done on claude/w-v-growing (migration 0550 not applied to the live server, app not compiled, in no build). Same branch, from the 25 Dec audit: ready-to-grow hint on the company page; the new-store Money tick counts the full price of opening; the day report shows the current goal when nothing else waits; a manager who asks first leaves the daily move card; quiet countries online have normal demand; city workers per job follow the city's people (migration 0551, not applied); manager money warning before the search fee; plain words for a stuck shop; no bad events in the first week.
+==
+## 25 Dec: the rivals in the report are the companies in the city (branch claude/w-v-rivals, app not compiled, server files 0555 to 0557 not applied, in no build)
+- Fun audit change 11, from the owner's 22 Dec decision (one computer player system; rivals open where profits are high and close where they lose money). Rivals are the real players and computer-run companies of the same trade and city, real players first, with their price level; a cheaper one takes customers. Invented rivals are for offline play only.
+- The day report shows "Rivals near you", the same list as Competing players; a rival with a place opens on the map.
+- At most one computer-run company a day in each city closes when it loses money and its lot reopens as another trade; never one with an open offer or deal.
+- A service job nobody has offered for within a day gets an offer from a computer-run company at the going price; it earns no standing from it. Town hall jobs stay for players.
+- 25 Dec 2026, coordinator: "Checks on every change" (engine tests and SQL tests on GitHub's Linux machines) now runs only on pushes to main and claude/next-build, and by hand. It ran on every helper branch and on pull requests, about ten runs at a time with the engine job up to two hours, and the server go-live waited behind them. Helper branches are checked at the join instead (parse, import, design, token, keep and file map guards, SQL on a scratch database). Every job and step of the workflow is unchanged.
+## 25 Dec: no way back and wrong Back, area shell (branch claude/w-o-nav-shell; parses, app not compiled, tests not run, in no build)
+- Company > Team or Sales: Back and swipe return to the segment they were opened from (Today or Manage), not to Home.
+- Software row: Software opens on top of the company, so Back returns to the company.
+- Inbox message and grouped-message buttons close the sheet first, then open their page.
+- Group lists (Companies, Who owns what, Results and the other Group pages) stay under the company opened from them.
+- Assistant manager Hire closes its sheet and opens the hiring talk.
+- New company: swipe-back on a later step goes back one step.
+- Manager page: swipe-back on a sub-page returns to its front page.
+- A link to a section of the company already open switches to that section on the same page.
+- Tapping the Group or Map tab again returns to its front page.
+- Switching company keeps the section you were on.
+- VoiceOver escape on a pushed page goes back one page instead of switching tab.
+## 25 Dec: no way back and wrong Back, area company
+Reported by the owner; fixed on branch `claude/w-o-nav-company`, not compiled or run on a Mac, not in a build.
+- Back and swipe on Team, Sales, Customers or Work went to Home: now one step back to the page that opened them, with its scroll position (NavCompanyBackTests).
+- Back on the Software page went to Home: the page now sits on top of the company (testSoftwareIsAPageOnTopOfTheCompany).
+- Renting on the map from Add a location asked behind the map: the map cover now hosts its own confirm and toast (testACoverThatAsksToConfirmHostsItsOwnPopups).
+- Customers fix buttons and Growth > Customers replaced the company page: now one step deeper with a way back (testAFixButtonIsOneStepDeeperAndBackLeavesOneLevelAtATime).
+- Worker profile: header Back and swipe on a step skipped the profile: they now return to it (testPagesWithStepsGiveTheHeaderAndTheSwipeTheSameStepBack).
+- Manager sub-pages: swipe closed the whole manager: it now steps like the Back button (testHireTalkGoesBackToThePageItWasOpenedFrom).
+- Item price: Back on parts or All prices closed the item: it now returns to the price (testPagesWithStepsGiveTheHeaderAndTheSwipeTheSameStepBack).
+- Marketing: Back on agency offers left Marketing: it now returns to the request (same test).
+- Closing a company for good left the player on its Settings: it now returns to the tab's first page (testClosingACompanyForGoodLeavesAllOfItsPages).
+## 25 Dec: no way back and wrong Back, area group-home
+Not in a build. Not compiled or run yet.
+- Back from a company opened in Companies, Who owns what or Results went to the Group home: the Group pages are now on the Group path, so Back returns to the list with its sort and scroll.
+- Edge swipe on founding steps 2 to 5 closed founding: it now goes back one step.
+- Back from "see all" trades left founding: it now returns to the four first choices.
+- The Terms page (and the sign-in page after it) on the start menu had no way back: both have Back.
+- Tapping the Group tab again did not leave a Group page: it now does.
+- After signing a franchise, Back led into the franchise pages: it now ends like any founding, on the celebration.
+- Founding from Group or Map could end on an old company page: Continue now opens Home at its first page.
+- "Sell master rights" removed the Franchising page: the owners page now opens on top of it.
+## 25 Dec: no way back and wrong Back, area map (branch claude/w-o-nav-map, app not compiled on a Mac, tests not run, in no build)
+- Store map picker (Open another store, Choose on the city map): buttons that opened pages hidden behind the picker are gone there (Who lives here, filter, open business); places near homes now move the picker's map.
+- A listing opened from the map, a rent list or a place page is one page; Back returns to where it was opened.
+- After building, contracting or buying, Back no longer walks into the design, builder or sale forms already used.
+- Homes: the offer and design pages stay behind the contract and land pages; they are cleared once bought.
+- Production plan: the button says "Back to the building" when the building is the page behind.
+- Contest result: "Show the map" now says "See the place" (or "Back to the place").
+- Homes for sale: the country list opens over the page; the chosen tab stays and closing it closes only the list.
+- Map overlays: the traffic panel and the delivery card have Close while loading, offline or when the delivery has ended.
+## 25 Dec: no way back and wrong Back, area phone
+- Inbox: a button in a message (Pay in Bank, Open ..., See the contest) now closes the message and opens the page at once. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- Bank: Back and swipe on Loans, Tax and Statements return to the account; a sub-page reached by a link still returns to where the link was. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- Money trouble: Your loans opens a Loans page on top, so Back returns to Money. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- Pitch a venture: Back on the form returns to the list of trades and the typed name is kept. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- AirStay: a contract opens on top of the listing, so Back returns to the listing; the listing closes after signing. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- Homes: a contract opens on top of the home offer; Find land stacks on the home designs (from My home and Marketplace). Not covered: designs opened from My home inside a home page, or from Homes for sale while Marketplace is locked. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- Sell an investment: Back on the order ticket returns to What to sell. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- Inbox News: Back returns to the messages; News opened by a weather or event card still returns there. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+- Homes for sale: Back on the country list closes the list, not the page. (branch claude/w-o-nav-phone, app not compiled, tests not run, in no build)
+## 25 Dec: no way back and wrong Back, area store
+Branch claude/w-o-nav-store (parse check and guards only; app not compiled, tests not run, in no build).
+- "Where it shows" is now a page of its own, so Back from Rankings, Profile or the Marketplace returns to it.
+- "Other ways in the Store" on the Season Pass opens the Store front, not the last Store page.
+- "See all packs" opens a gold packs page over the box or wardrobe; Back returns to it.
+- "Use now" after a purchase opens the wardrobe on the thing bought.
+- "Show me" on a reward card in a box opening closes the card and the box, then opens the place.
+- An ad that does not load or finish now says so, and one that did not load no longer counts as a decline.
+- The wardrobe keeps the chosen business and sub-tabs while you look at another part.

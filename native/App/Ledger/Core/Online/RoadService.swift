@@ -236,11 +236,13 @@ enum RoadText {
         return words.trimmingCharacters(in: .whitespaces)
     }
 
-    static func weeks(until: Double, now: Date = Date()) -> Int {
+    static func days(until: Double, now: Date = Date()) -> Int {
         max(0, Int(((until - now.timeIntervalSince1970) / 86_400).rounded(.up)))
     }
 
-    static func weekCount(_ n: Int) -> String { n == 1 ? "1 week" : "\(n) weeks" }
+    static func realDays(_ n: Int) -> String { RealTimeWords.days(n) }
+
+    static func wait(until: Double, now: Date = Date()) -> String { realDays(max(1, days(until: until, now: now))) }
 
     static func lose(more: Int, moved: Int) -> Int { max(0, 100 - more - moved) }
 

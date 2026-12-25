@@ -2,7 +2,10 @@ import SwiftUI
 import GameCore
 
 @Observable final class PhoneTabSelection {
-    var tab: PhoneTab
+    var tab: PhoneTab {
+        didSet { if tab != linked { linked = nil } }
+    }
+    private(set) var linked: PhoneTab?
     var marketMode: MarketMode = .browse
     var boardScope: LeaderboardScope = .global
     var boardFriends = false
@@ -14,7 +17,10 @@ import GameCore
         self.init(tab ?? memory[key + ".tab"].flatMap { PhoneTab(rawValue: $0) } ?? app.tabs[0])
         marketMode = memory[key + ".mode"].flatMap { MarketMode(rawValue: $0) } ?? marketMode
         boardScope = memory[key + ".scope"].flatMap { LeaderboardScope(rawValue: $0) } ?? boardScope
+        linked = tab
     }
+
+    var stepsBackToInbox: Bool { tab == .news && linked != .news }
 
     func memory(_ app: PhoneApp) -> [String: String] {
         let key: String = "phone." + app.rawValue

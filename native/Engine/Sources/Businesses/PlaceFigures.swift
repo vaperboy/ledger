@@ -1,10 +1,6 @@
 import Foundation
 import GameCore
 
-public enum DayAccrualDays {
-    public static let perMonth = 30.0
-}
-
 public struct PlaceFigures: Equatable, Sendable {
     public var profit: Double?
     public var seats: Int?
@@ -12,6 +8,7 @@ public struct PlaceFigures: Equatable, Sendable {
     public var steps: Int
 
     public static let seatingFloorShare = 0.5
+    public static let daysPerMonth = 30.0
 
     public static func seats(squareMetres: Double, extra: Int, _ bd: Trade) -> Int? {
         let spaceEach = PremisesLooks.catalogue.seatSpaceM2
@@ -39,7 +36,7 @@ public struct PlaceFigures: Equatable, Sendable {
     public static func day(_ s: GameState, companyID: Int, made: Double, data: GameData) -> [(building: Int, profit: Double)] {
         let lines = BusinessLocations.lines(s, businessID: companyID, data: data)
         guard !lines.isEmpty else { return [] }
-        let places = weights(s, companyID: companyID, lines: lines).map { (weight: $0.weight, rent: $0.rent / DayAccrualDays.perMonth) }
+        let places = weights(s, companyID: companyID, lines: lines).map { (weight: $0.weight, rent: $0.rent / daysPerMonth) }
         return zip(lines, split(profit: made, places: places)).map { (building: $0.id, profit: $1) }
     }
 

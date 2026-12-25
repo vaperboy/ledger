@@ -217,13 +217,15 @@ final class JointVentureCoordinator {
                 guard let row = sent.first(where: { (r: VentureInviteRow) -> Bool in r.id == remote }) else { continue }
                 if row.status == "declined" {
                     store.act { (g: inout GameEngine) -> String? in g.jvRespond(companyID: id, inviteID: inv.id, accept: false) }
-                } else if row.status == "expired" {
+                } else if row.status == "expired" || (row.status == "pending" && row.expiresAt.map { $0 < Date() } == true) {
                     store.act { (g: inout GameEngine) -> Bool in g.jvDropInvite(companyID: id, inviteID: inv.id, status: "expired") }
+                } else if let ends = row.expiresAt?.timeIntervalSince1970, inv.endsAt != ends {
+                    store.act { (g: inout GameEngine) -> Void in g.jvLinkInvite(companyID: id, inviteID: inv.id, remoteID: remote, endsAt: ends) }
                 }
                 continue
             }
             if let waiting = sent.first(where: { (r: VentureInviteRow) -> Bool in r.inviteeID == inv.playerID && r.status == "pending" }) {
-                store.act { (g: inout GameEngine) -> Void in g.jvLinkInvite(companyID: id, inviteID: inv.id, remoteID: waiting.id) }
+                store.act { (g: inout GameEngine) -> Void in g.jvLinkInvite(companyID: id, inviteID: inv.id, remoteID: waiting.id, endsAt: waiting.expiresAt?.timeIntervalSince1970) }
                 continue
             }
             do {
@@ -375,16 +377,22 @@ final class JointVentureCoordinator {
 
     private func policyDividend(_ store: GameStore, _ api: any VentureBoardService, _ id: Int, _ venture: VentureInfo) async {
         guard let e = store.engine, let st = e.jointVenture(companyID: id), JointVenture.isRemote(st) else { return }
-        let last = e.lastDividendDecision(companyID: id)
-        guard let sentWeek = st.remotePaidWeek else {
-            let week: Int = last?.week ?? 0
+        if st.remotePaidWeek == nil {
+            let week: Int = e.lastDividendDecision(companyID: id)?.week ?? 0
             store.act { (g: inout GameEngine) -> Void in g.jvMarkDividendSent(companyID: id, week: week) }
-            return
         }
-        guard let last, last.week > sentWeek, last.paid > 0 else { return }
-        let week: Int = last.week
-        guard (try? await api.payVentureDividend(ventureID: venture.id, amount: e.jvServerAmount(last.paid, companyID: id), ref: "q\(week)")) != nil else { return }
-        store.act { (g: inout GameEngine) -> Void in g.jvMarkDividendSent(companyID: id, week: week) }
+        let limit: Double = (venture.value * 20).rounded(.down) / 100
+        let cap: Double = e.jvGameAmount(limit, companyID: id)
+        let next: JointVenture.DividendBatch?? = store.act { (g: inout GameEngine) -> JointVenture.DividendBatch? in g.jvNextDividendBatch(companyID: id, cap: cap) }
+        guard let found = next, let batch = found else { return }
+        do {
+            try await api.payVentureDividend(ventureID: venture.id, amount: min(limit, e.jvServerAmount(batch.amount, companyID: id)), ref: batch.ref)
+            store.act { (g: inout GameEngine) -> Void in g.jvCloseDividendBatch(companyID: id, ref: batch.ref, sent: true) }
+        } catch {
+            if refusal(error) != nil {
+                store.act { (g: inout GameEngine) -> Void in g.jvCloseDividendBatch(companyID: id, ref: batch.ref, sent: false) }
+            }
+        }
     }
 
     private func settle(_ store: GameStore) {

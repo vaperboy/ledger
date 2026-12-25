@@ -140,7 +140,7 @@ enum MBMoneyInEvents {
         var e = base
         let code = MBEventKit.code(currency)
         e.title = "First sale"
-        e.text = "\(from) paid \(currency.amount(amount))."
+        e.text = "Your first customers paid. Taken today: \(currency.amount(amount))."
         e.amount = amount
         e.currencyCode = code
         e.goldEdge = true
@@ -149,11 +149,11 @@ enum MBMoneyInEvents {
         m.headline = "First sale"
         m.leftName = from
         m.leftRole = "Customer"
-        m.figureLabel = "Sale price"
+        m.figureLabel = "Taken today"
         m.figure = .money(amount, currencyCode: code)
         m.wellLeft = "Paid by"
         m.wellRight = from
-        m.copy = "Your first customer paid. The money is in your account. Reward: \(FirstSale.xp) XP."
+        m.copy = "Your first customers paid. The money is in your account. Reward: \(FirstSale.xp) XP."
         m.landFeel = .sealThud
         m.landSounds = [.till, .stamp]
         e.moment = m

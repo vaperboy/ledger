@@ -27,6 +27,10 @@ public enum StorePlans {
         public var biggerExtraPerDay: Double
         public var biggerCost: Double
         public var biggerWeeks: Int
+        public var openCost: Double?
+        public func canPay(growingThisOne: Bool) -> Bool {
+            growingThisOne ? cash >= biggerCost : (openCost.map { cash >= $0 } ?? (cash > 0))
+        }
     }
 
     public struct Site: Equatable, Sendable, Identifiable {
@@ -99,7 +103,8 @@ public enum StorePlans {
             weeks = Stores.fitOutWeeks(kind: now.kind ?? bd.premisesKind ?? "", squareMetres: bigger.squareMetres)
         }
         return Need(turnedAwayPerDay: turned, cash: s.cash, manager: co.managerID.flatMap { s.people[$0]?.name },
-                    suppliesShare: GoodsFlow.availability(s, co, bd, w), bigger: bigger, biggerExtraPerDay: extra, biggerCost: cost, biggerWeeks: weeks)
+                    suppliesShare: GoodsFlow.availability(s, co, bd, w), bigger: bigger, biggerExtraPerDay: extra, biggerCost: cost, biggerWeeks: weeks,
+                    openCost: openingCost(s, companyID: companyID, data: data))
     }
 
     private static func record(_ s: GameState, _ co: Company, _ bd: Trade, cityID: String, listing: CompanySetup.Listing, data: GameData) -> HoldingRecord? {
@@ -159,6 +164,34 @@ public enum StorePlans {
             Role(role: need.role, name: data.catalog.tables.roles[need.role]?.name ?? need.role, count: need.count,
                  monthlyWage: Wages.market(role: need.role, company: co, state: s, data: data) * factor)
         }
+    }
+
+    static let costProbeCash = 1_000_000_000_000.0
+
+    public static func signingCost(_ s: GameState, companyID: Int, site: Site, choices: Choices, data: GameData) -> Double? {
+        var trial = s
+        Ledger.move(&trial, costProbeCash, why: "Cost check")
+        let before = trial.cash
+        guard open(&trial, companyID: companyID, site: site, choices: choices, data: data) == .ok else { return nil }
+        return ((before - trial.cash) * 100).rounded(.up) / 100
+    }
+
+    public static func openingCost(_ s: GameState, companyID: Int, data: GameData) -> Double? {
+        guard let (co, bd, w) = context(s, companyID, data) else { return nil }
+        var cheapest: (cost: Double, site: Site)?
+        for city in data.countries[co.countryCode]?.cities ?? [] {
+            var probe = co
+            probe.cityID = city.id
+            for listing in CompanySetup.locationListings(for: co, cityID: city.id, bd, w) {
+                guard let terms = CompanySetup.premisesTerms(probe, listing, data: data, world: w),
+                      record(s, co, bd, cityID: city.id, listing: listing, data: data) != nil else { continue }
+                let cost = terms.deposit + terms.fitOut
+                if cost < cheapest?.cost ?? .infinity {
+                    cheapest = (cost, Site(cityID: city.id, cityName: city.name, listing: listing, terms: terms, areaRentPerM2: 0, customersPerDay: 0, sharedShare: 0))
+                }
+            }
+        }
+        return cheapest.flatMap { signingCost(s, companyID: companyID, site: $0.site, choices: Choices(), data: data) }
     }
 
     public static func apply(_ choices: Choices, to s: inout GameState, companyID: Int, building: AssetRef, data: GameData) -> Bool {

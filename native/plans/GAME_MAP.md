@@ -35,7 +35,7 @@ Locked tabs show a lock screen with "Unlocks at level N". There is no Companies 
 - Balance card: net worth; tap opens Profile > Records.
 - Four round buttons: Bank, Invest, Goals (badge when a reward is ready), More (opens the Phone tab). Goals is not a phone app: two pages (Missions: level, today, this week, streak, first steps, level ladder; Battle Pass: season track, next reward, claim, buying the pass) open from this button, the first-steps card and the "season" link.
 - Debt card (only when in debt), business cards (picture, last day's result, customers, one reason, staff faces) with "Start a business" and the all businesses sheet, Today (last day of trading, deliveries on the way, weather, news), profit chart (last 7 days, month, year), next goal, season, store offer. The order is fixed; Home cannot be rearranged.
-- Next day (round button and bar), decisions popup, day report (headline, profit, last seven days, reasons, one next step). There are no weekly, monthly or yearly report popups; the period figures live in Bank statements and Stats.
+- Next day (round button and bar), decisions popup, day report (headline with its proven cause and a button to that page, payoff stamp, profit, last seven days, reasons, one next step). There are no weekly, monthly or yearly report popups; the period figures live in Bank statements and Stats.
 - Opening a business gives its pages: Overview, Work, Team, Results, Manage, Sales, Marketing, Customers, Market, Setup, Growth and trade pages Plant, Fish, Club (`CompanySection`).
 
 After an app update, What's new opens once over Home (up to 5 pages, before other pop-ups).
@@ -100,7 +100,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | Company > Suppliers; Map > your harbour warehouse | `E:Simulation/DeliveryReads`, `E:Businesses/DeliveryRules`, `A:Core/Online/GoodsDealsService` | goods_deals, warehouse_spaces, warehouse_tenants (0350) | - |
 | Traffic, jams, road money, road projects, taking a plot, lawsuits | Map > Traffic layer > jam notice and Road works; Admin > Roads; `A:Features/Roads`, `A:Features/Admin/AdminRoadsSection`, `A:Core/Online/RoadService` | `E:Businesses/TrafficRules`, `E:Simulation/TrafficReads` | road_trips, road_rooms, road_state, road_start (0385, 0386) | - |
 | More businesses | Home > Start a business | `E:Businesses/Gates` | - | 5 |
-| Chains (more locations) | Business > Locations; `BusinessLocationsSection`, `A:Features/Company/OpenStoreFlow.swift` | `E:Businesses/BusinessLocations` `E:Businesses/Stores` `E:Businesses/StorePlans` | - | 17 |
+| Chains (more locations) | Business > Locations; `BusinessLocationsSection`, `A:Features/Company/OpenStoreFlow.swift` | `E:Businesses/BusinessLocations` `E:Businesses/Stores` `E:Businesses/StorePlans` | - | 6 |
 | Group view, boardroom, owners | Group tab | `E:Businesses/CoOwnership`, `CapTable`, `BoardMeetings` | treasuries, venture_meetings | 7 |
 | Group chain (own farm, factory, shops supply each other; gaps and three ways to close them) | Group > Chain | `E:Simulation/GroupChain`, `A:Features/Group/GroupChain` | | 8 |
 | Head office and directors (seats past 10 companies, own or rented office) | Group > Head office, the big-group cost card | `E:Businesses/Headquarters`, `E:Simulation/GroupOffice`, `E:LateGame/Directors`, `A:Features/Group/GroupHeadOffice` | | 8 |

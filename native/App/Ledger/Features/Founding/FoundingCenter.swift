@@ -25,7 +25,7 @@ import SwiftUI
     func leave(store: GameStore) {
         phase = .travelling
         arriving = moment?.companyID
-        store.selectTab(.company)
+        store.selectTab(.company, resetRoot: true)
     }
 
     func arrived() {

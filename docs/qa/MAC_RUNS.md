@@ -1,5 +1,14 @@
 # Mac test runs
 
+## Build 76 candidate 9f51607cf
+
+- Compile: **9f51607cf does not compile as it is.** `native/App/Ledger/Features/Build/SupplyContractPage.swift:80` `cannot find 'Figures' in scope`. One line added: `import Countries` at the top of that file. With it the app and both test targets build. Everything below is 9f51607cf plus that line (commit "Candidate 9f51607cf: import for SupplyContractPage").
+- Start, five tabs, Next day x3 (upgraded game): **pass**. Home date turned after every day (8, 9, 10 Oct). Group is locked below level 7. No crash.
+- Upgrade from a build 74 save (main b19506a26): **pass**. Same player, company and money (net worth £7,596, bank £2,238), then three days.
+- Upgrade from a build 75 save (1269ab0b0): being redone, the first attempt's save had no company (script used the old founding steps).
+- Fresh install as a guest, founding a first company: **pass**. Bakery, loan £40,216, grant £1,883, £3,714 from savings, £3,286 left; three days, date 6, 7, 8 Oct.
+  - Smaller flaw: the first-company page says the bakery costs £94,250, the signing page totals £45,813 for the default choices.
+
 ## Status, 25 Dec, about 11:00 (Mac clock)
 
 - Engine suite on `1269ab0b0`: running, one process per test class, three at a time (both "one process per test" and "one process for all" were too slow: tests slow down on state left by earlier ones). Group (b) follows.

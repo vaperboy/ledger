@@ -46,6 +46,7 @@ enum OwnBuildingWords {
         case _ where why.contains("not_owned"): return "The city does not list you as the owner of this place."
         case _ where why.contains("too_tall"): return "The city does not allow a building that tall here."
         case _ where why.contains("works_under_way"): return "Building work is already under way."
+        case _ where why.contains("stale_week"): return "Your game is still saving. Try again soon."
         case _ where why.contains("joined_building"): return "Separate the two places first."
         case _ where why.contains("not_next_door"): return "Only a place next door that you own can be joined."
         default: return "The city did not accept this."
@@ -67,6 +68,16 @@ extension GameStore {
             }
         }
         return read
+    }
+
+    func followSharedRebuilds() async {
+        guard let service = buildingService, let waiting = try? await service.buildingRebuildWaiting() else { return }
+        for works in waiting {
+            let built: Bool = act { (e: inout GameEngine) -> Bool in
+                e.followSharedRebuild(placeID: works.placeID, floors: works.floors, readyWeek: works.startWeek + works.needWeeks, cost: works.cost)
+            } ?? false
+            if built { _ = try? await service.buildingRebuildDone(place: works.placeID) }
+        }
     }
 
     func floorAction(_ body: (inout GameEngine) -> Result<Void, FloorRefusal>) -> Bool {
@@ -102,6 +113,7 @@ struct OwnBuildingRow: View {
     var value: String = ""
     var tint: Color = MB.ink
     var icon: MBIcon? = nil
+    var valueMark: ClockMark? = nil
 
     var body: some View {
         HStack(alignment: icon == nil ? .firstTextBaseline : .center, spacing: MB.Space.s) {
@@ -111,6 +123,7 @@ struct OwnBuildingRow: View {
                 if !detail.isEmpty { Text(detail).mbFace(12, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: MB.Space.s)
+            if let valueMark { ClockMarkView(mark: valueMark) }
             if !value.isEmpty { Text(value).mbFace(14, 800, tint, .figure).lineLimit(1).minimumScaleFactor(0.7) }
         }
         .frame(minHeight: MB.Space.touch)

@@ -160,6 +160,10 @@ public enum DayMoves {
 
     static func ownerRun(_ s: GameState, _ co: Company, data: GameData) -> Bool { Delegation.topRank(s, co, data: data) == .owner }
 
+    static func ownerDecides(_ s: GameState, _ co: Company, data: GameData) -> Bool {
+        ownerRun(s, co, data: data) || (co.managerID != nil && ManagerModel.authority(of: co) == .asksFirst)
+    }
+
     static func eligible(_ s: GameState, data: GameData) -> [(company: Company, trade: Trade, outlook: DayOutlook)] {
         var out: [(company: Company, trade: Trade, outlook: DayOutlook)] = []
         for co in s.companies where co.status == .open {
@@ -260,11 +264,12 @@ public enum DayMoves {
         let last: Int? = s.rest[cadenceKey]?.int
         if let last, today - last < minGap { return }
         let mine = eligible(s, data: data).filter { (e: (company: Company, trade: Trade, outlook: DayOutlook)) -> Bool in
-            ownerRun(s, e.company, data: data) && worthAsking(e.outlook, cash: s.cash)
+            ownerDecides(s, e.company, data: data) && worthAsking(e.outlook, cash: s.cash)
         }
         guard !mine.isEmpty else { return }
         let pick = mine[today % mine.count]
         let co: Company = pick.company
+        let managed: Bool = !ownerRun(s, co, data: data)
         let o: DayOutlook = pick.outlook
         let situation: DaySituation = DaySituation.of(o)
         var h = HashedRandom("\(s.seed):dmove:\(s.week):\(s.day)")
@@ -303,6 +308,7 @@ public enum DayMoves {
         s.postEvent(kind: "ask", from: co.name, title: title, body: body, companyID: co.id, tone: "n", status: "open", options: options,
                      action: action, data: data, expiresWeek: nil)
         s.rest[cadenceKey] = .number(Double(today))
+        if managed { DayLoop.clearPending(&s, companyID: co.id, keepPress: true) }
         DayLoop.edit(&s) { (v: inout JSONValue) -> Void in v["pair"] = .array(chosen.map { (m: DayMove) -> JSONValue in .string(m.rawValue) }) }
     }
 

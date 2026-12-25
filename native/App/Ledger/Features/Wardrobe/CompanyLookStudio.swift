@@ -320,9 +320,9 @@ enum CompanyShowPlace: String, CaseIterable, Identifiable {
             } else {
                 store.selectTab(.build, resetRoot: true)
             }
-        case .profile: store.openApp(.profile)
-        case .rankings: store.openApp(.rankings, tab: .board)
-        case .marketplace: store.openApp(.marketplace)
+        case .profile: store.openApp(.profile, above: true)
+        case .rankings: store.openApp(.rankings, tab: .board, above: true)
+        case .marketplace: store.openApp(.marketplace, above: true)
         case .group: store.selectTab(.group, resetRoot: true)
         }
     }

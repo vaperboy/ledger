@@ -12,6 +12,7 @@ final class AdCoordinator {
     private static let ledgerKey = "ledger.adLedger"
     private static let lastInterstitialKey = "ledger.ads.lastInterstitialShown"
     private static let interstitialInterval: TimeInterval = 7 * 24 * 3600
+    static let missedLine = "The ad did not load or finish. Nothing was given."
 
     private var weeklyInterstitialDue: Bool {
         guard let last = UserDefaults.standard.object(forKey: Self.lastInterstitialKey) as? Date else { return true }
@@ -51,9 +52,9 @@ final class AdCoordinator {
         isShowing = true
         defer { isShowing = false }
         await ensureReady()
-        let earned: Bool = await provider.showRewarded(verification: verification)
-        if !earned { ledger.noteDeclined(now: Date()); store() }
-        return earned
+        let result: AdResult = await provider.showRewarded(verification: verification)
+        if result == .closedEarly { ledger.noteDeclined(now: Date()); store() }
+        return result == .earned
     }
 
     @discardableResult

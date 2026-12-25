@@ -79,7 +79,11 @@ struct PaywallView: View {
     @ViewBuilder private var passLink: some View {
         if ads.canOfferPass {
             Button("No ads for a day: watch an ad") {
-                Task { if await ads.watchForPass() { ent.paywall = nil } }
+                purchases.notice = nil
+                Task {
+                    if await ads.watchForPass() { ent.paywall = nil }
+                    else { purchases.notice = PurchaseNotice(kind: .info, title: "No ad", lines: [AdCoordinator.missedLine]) }
+                }
             }
             .buttonStyle(MBQuietButtonStyle())
             .frame(maxWidth: .infinity)
