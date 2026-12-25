@@ -32,8 +32,8 @@ Decided by the owner: a high ceiling per real day.
 - `city_build`, `land_claim` and `land_confirm` trust the app to charge; land is bounded by `land.claim_day` 40 and `land.max_m2`, not by money.
 - `road_vehicle_tax` adds what the app reports, up to 50,000 a period, without charging anyone.
 - Race and goal scores would need the server to compute them.
-- A supplier can end deals through "stop listing" without the two-week fee.
-- Pledged pitch money is stuck if the founder deletes the account. The app does not call pitches today.
+- An Apple identity moved from one account to another does not link the two while the Apple gate is off.
+- Partners of a deleted account can still take back up to what they paid into a venture without the departed chair being charged.
 - `sale_repossess` on your own listed home turns a binding auction into a forced sale.
 - A seller can block an auction winner during the payment window and unblock before it ends; the winner loses the down payment.
 - Leasing an eligible place before anyone has bid skips sealed bidding.
