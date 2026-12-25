@@ -38,7 +38,7 @@ public enum GroupChain {
     static func freightClass(_ maker: Company, _ buyer: Company) -> String { maker.cityID == buyer.cityID ? "town" : "home" }
 
     static func freight(good: GoodID, quantity: Double, unitCost: Double, distance: String) -> Double {
-        CentRounding.cents(quantity * TradeRoutes.freight(volume: GoodsMarket.good(good)?.volume ?? 0, price: unitCost, distance: distance))
+        CentRounding.cents(quantity * TradeRoutes.table.freight(volume: GoodsMarket.good(good)?.volume ?? 0, price: unitCost, distance: distance))
     }
 
     @discardableResult
