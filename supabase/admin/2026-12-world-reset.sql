@@ -183,6 +183,7 @@ insert into reset_wiped select t from unnest(array['public.agencies', 'public.ag
 insert into reset_kept select t from unnest(array['private.late_rules', 'private.landmark_goods']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.late_requests', 'public.museum_visits', 'public.museum_loans', 'public.sponsorships', 'public.help_points', 'public.event_visits', 'public.event_stands', 'public.hosted_events', 'public.landmark_supplies', 'public.landmarks', 'private.delivered_out']) t where to_regclass(t) is not null;
 
+insert into reset_wiped select t from unnest(array['private.town_ledger']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.city_deals', 'private.listing_worths', 'private.company_deals']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.auction_holds']) t where to_regclass(t) is not null;
 insert into reset_wiped select t from unnest(array['private.growth_ceiling_days']) t where to_regclass(t) is not null;
@@ -197,6 +198,8 @@ insert into reset_wiped select t from reset_together;
 insert into reset_wiped select t from unnest(array['public.city_additions', 'public.city_staff_posts', 'public.city_shop_tax', 'public.city_street_votes', 'private.building_layouts', 'private.building_floors', 'private.building_works']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['private.sanctions']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['public.apple_revocations']) t where to_regclass(t) is not null;
+insert into reset_kept select t from unnest(array['private.auction_limits', 'public.race_stakes', 'public.race_pots']) t where to_regclass(t) is not null;
+insert into reset_wiped select t from unnest(array['private.city_centre_rents', 'public.city_shop_tax_paid', 'public.city_surveys', 'private.trade_shipments']) t where to_regclass(t) is not null;
 insert into reset_kept select t from unnest(array['public.storefront_rules', 'private.player_storefronts']) t where to_regclass(t) is not null;
 
 do $$
@@ -378,7 +381,8 @@ end $$;
 
 -- Computer players: 46 with the same names every time, fresh stock, machines and buildings, then their first week of offers.
 select private.cp_seed_world();
-select private.cp_seed_holdings(user_id) from private.computer_players order by cp_key;
+select private.cp_seed_holdings(user_id) from private.computer_players where not resident order by cp_key;
+update private.computer_players set cash = 0 where resident;
 select private.cp_run_all(true);
 update public.job_runs set last_run = now() where name = 'computer_players';
 delete from public.live_feed;
@@ -417,7 +421,7 @@ begin
   if (select count(*) from public.admins) <> b.admins then raise exception 'check failed: administrators changed'; end if;
   if (select count(*) from public.username_reservations r join public.profiles p on p.id = r.owner_id where not p.is_bot and p.id not in (select user_id from private.computer_players)) <> b.names then raise exception 'check failed: user names changed'; end if;
   if exists (select 1 from public.profiles where not is_bot and id not in (select user_id from private.computer_players) and (level <> 1 or game_week <> 0 or trades_completed <> 0)) then raise exception 'check failed: progress was not reset'; end if;
-  if (select count(*) from private.computer_players) <> 46 then raise exception 'check failed: expected 46 computer players'; end if;
+  if (select count(*) from private.computer_players where not resident) <> 46 then raise exception 'check failed: expected 46 computer players'; end if;
   if exists (select 1 from private.cp_missing_offers()) then raise exception 'check failed: an essential good has no offer'; end if;
   if (select count(*) from public.player_market_listings where status = 'live') < 46 * 30 then raise exception 'check failed: too few offers in the new world'; end if;
   if exists (select 1 from public.land_countries where taken_m2 <> 0) then raise exception 'check failed: land is still counted as taken'; end if;

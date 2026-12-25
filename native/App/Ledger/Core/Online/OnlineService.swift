@@ -56,6 +56,8 @@ struct PlayerProfile: Codable, Hashable, Identifiable, Sendable {
     var avatarIcon: String? = nil
     var lastSeen: Double? = nil
     var avatarLook: String? = nil
+    var placesHeld: Int? = nil
+    var about: String? = nil
 
     static let avatarColourCount = 8
     var initials: String {
