@@ -377,3 +377,10 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/App/Ledger/Resources/Content/tiles/in.glass.security.upper.R.webp`: owner, 25 Dec 2026, "clean up the code and file sizes". Identical to in.glass.arcade.upper.R.webp, which tiles.json now names.
 - `native/App/Ledger/Resources/Content/tiles/in.glass.tech.upper.L.webp`: owner, 25 Dec 2026, "clean up the code and file sizes". Identical to in.glass.arcade.upper.L.webp, which tiles.json now names.
 - `native/App/Ledger/Resources/Content/tiles/in.glass.tech.upper.R.webp`: owner, 25 Dec 2026, "clean up the code and file sizes". Identical to in.glass.arcade.upper.R.webp, which tiles.json now names.
+- `native/App/Ledger/Resources/art/cells/cars/*`: coordinating session, 25 Dec 2026, under the owner's "clean up the code and file sizes": pictures with real makers' marks that the game never shows; the owner's rule is no real brand marks. Every car shows its own Content/art/luxury picture.
+- `native/Engine/Sources/Businesses/Resources/luxury.json:/categories#cars/*`: same request. Only the dead `art` pointers into the removed cars sheet.
+- `native/App/Ledger/Resources/art/cells/luxury/watches-3.jpg`: same request, same reason; w5 and w8 show their own picture.
+- `native/App/Ledger/Resources/art/cells/luxury/watches-4.jpg`: same request, same reason; w4 shows its own picture.
+- `native/App/Ledger/Resources/art/cells/luxury/watches-5.jpg`: same request, same reason; w6 shows its own picture.
+- `native/App/Ledger/Resources/art/cells/luxury/watches-6.jpg`: same request, same reason; w7 shows its own picture.
+- `native/App/Ledger/Resources/art/cells/luxury/manifest.json:/cells/watches-*`: same request. The entries of the four removed pictures.
