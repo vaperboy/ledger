@@ -724,3 +724,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 25 Dec 2026, owner: traffic jams with notices, road tax (tolls + per vehicle), road projects that take land with notice, sell or sue.
 - 25 Dec 2026, owner approved plot decoration; it must also work around buildings; what fits stays when you build.
 - 25 Dec 2026, owner approved the traffic sheet; jam strength as drawn; night deliveries or switch supplier; lawsuit odds shown.
+- 25 Dec 2026, owner: keep Magnate and accept the trademark risk; icon options to be drawn; new web address to come; second Mac "Maybe"; new ideas keep being built at once.
