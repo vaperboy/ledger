@@ -1,6 +1,10 @@
 import Foundation
 import GameCore
 
+public enum DayAccrualDays {
+    public static let perMonth = 30.0
+}
+
 public struct PlaceFigures: Equatable, Sendable {
     public var profit: Double?
     public var seats: Int?
@@ -24,15 +28,26 @@ public struct PlaceFigures: Equatable, Sendable {
         return places.map { pool * max(0, $0.weight) / total - $0.rent }
     }
 
-    public static func all(_ s: GameState, companyID: Int, data: GameData) -> [Int: PlaceFigures] {
-        guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return [:] }
-        let lines = BusinessLocations.lines(s, businessID: companyID, data: data)
+    static func weights(_ s: GameState, companyID: Int, lines: [BusinessLocations.Line]) -> [(weight: Double, rent: Double)] {
         let settling = Stores.settling(s, businessID: companyID)
-        let ready = Stores.readiness(s, businessID: companyID, data: data)
-        let weights: [(weight: Double, rent: Double)] = lines.map { line in
+        return lines.map { line in
             let known: Double = settling.first { $0.building == line.building }?.known ?? 1
             return (weight: line.status == .trading ? line.squareMetres * known : 0, rent: line.monthlyRent)
         }
+    }
+
+    public static func day(_ s: GameState, companyID: Int, made: Double, data: GameData) -> [(building: Int, profit: Double)] {
+        let lines = BusinessLocations.lines(s, businessID: companyID, data: data)
+        guard !lines.isEmpty else { return [] }
+        let places = weights(s, companyID: companyID, lines: lines).map { (weight: $0.weight, rent: $0.rent / DayAccrualDays.perMonth) }
+        return zip(lines, split(profit: made, places: places)).map { (building: $0.id, profit: $1) }
+    }
+
+    public static func all(_ s: GameState, companyID: Int, data: GameData) -> [Int: PlaceFigures] {
+        guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return [:] }
+        let lines = BusinessLocations.lines(s, businessID: companyID, data: data)
+        let ready = Stores.readiness(s, businessID: companyID, data: data)
+        let weights = weights(s, companyID: companyID, lines: lines)
         let profits: [Double]? = co.activityHistory.last.map { split(profit: $0.profit, places: weights) }
         let extra: Int = PremisesLooks.built(s, businessID: companyID).reduce(0) { $0 + ($1.seats ?? 0) }
         var out: [Int: PlaceFigures] = [:]
