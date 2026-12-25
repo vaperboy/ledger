@@ -26,7 +26,7 @@ enum EventWords {
         return ahead == 0 ? "Today" : "Over"
     }
 
-    static func cityName(_ key: CityKey, store: GameStore) -> String {
+    @MainActor static func cityName(_ key: CityKey, store: GameStore) -> String {
         store.engine?.homeCities(countryCode: key.countryCode).first { $0.id == key.cityID }?.name ?? key.cityID.capitalized
     }
 }
@@ -298,7 +298,7 @@ struct EventPage: View {
 
     private func take(_ event: CityEventRow, company chosen: String, fee: Double) {
         pending = PendingAction(title: "Take a stand?", message: fee == 0 ? "It is free for you." : "You pay " + store.compact(fee) + " now.",
-                                button: "Take it", amount: fee, currency: store.engine?.homeCurrency, alwaysAsk: fee > 0) {
+                                button: "Take it", alwaysAsk: fee > 0, amount: fee, currency: store.engine?.homeCurrency) {
             working = true
             Task {
                 switch await EventActions.takeStand(event: event.id, companyKey: chosen, key: requestKey, store: store, online: online) {
