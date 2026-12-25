@@ -328,6 +328,7 @@ final class CityMapScene: Sendable {
     let built: CGRect
     let layer: CityLayer?
     var traffic: [CityMapTrafficLine] = []
+    var planned: [CityMapTrafficLine] = []
     var bare = false
     var tags: [CityMapTag] = []
     var overview: CGImage?

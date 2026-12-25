@@ -19,6 +19,7 @@ struct BuildingFloorsPage: View {
                         Text("Building \(works.floors) floors. \(read.weeksLeft) weeks left.").mbFace(13, 700, MB.ink)
                             .accessibilityIdentifier("building-works")
                     }
+                    BuildingJobRow(placeID: placeID)
                     footer(read)
                 }
                 .padding(.horizontal, MB.Space.page)
