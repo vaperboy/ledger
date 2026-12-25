@@ -163,11 +163,6 @@ public struct CityStaffingRead: Equatable, Sendable {
     public var hard: Bool { askPercent > 0 }
 }
 
-public struct CityFlatPreview: Equatable, Sendable {
-    public var home: PeopleStaffHome
-    public var rentGivenUp: Double
-}
-
 public extension GameEngine {
     func cityStaffing(placeID: String) -> CityStaffingRead? {
         guard let view = cityView(ofPlace: placeID), let place = view.place(placeID), place.floorM2 > 0 else { return nil }
@@ -182,18 +177,6 @@ public extension GameEngine {
         let typical = perMetre.isEmpty ? 0 : perMetre[perMetre.count / 2]
         return CityStaffingRead(minutes: middle.minutes, askPercent: middle.askPercent, hasStop: !stops.isEmpty,
                                 rentLow: Double(place.baseRent) / Double(place.floorM2) < typical)
-    }
-
-    func cityStaffFlatPreview(companyID: Int, staffID: Int, placeID flatID: String) -> CityFlatPreview? {
-        guard let i = state.companyIndex(companyID), let member = state.staff(of: state.companies[i]).first(where: { $0.id == staffID }),
-              let record = state.premisesRecord(ofBusiness: companyID), let work = state.cityPlaceID(of: record.ref),
-              let view = cityView(ofPlace: work), let flat = view.place(flatID), let distance = view.map.distance(flatID, work),
-              var lived = view.homes([(place: flat, distance: distance)]).first else { return nil }
-        let rent = lived.rentPerPerson
-        lived.rentPerPerson = 0
-        return CityStaffHomes.home(staffKey: "\(companyID).\(staffID)", monthlyWage: member.monthlyWage, homes: [lived], staffFlat: lived,
-                                   tramStop: state.hasTramStop(near: work, view: view))
-            .map { CityFlatPreview(home: $0, rentGivenUp: rent) }
     }
 
     func cityReach(placeID: String) -> CityReachRead? {

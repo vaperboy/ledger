@@ -134,8 +134,8 @@ extension AdminApp.Section {
         case .town: return "One town at a time."
         case .map: return "Tram stops, parks and roads."
         case .tax: return "One rate for small shops in a town."
-        case .reports: return "What players reported."
         case .usage: return "Who comes back and what is used."
+        case .reports: return "Player reports. Answer within 24 hours."
         case .launch: return "Maintenance, lowest build and crashes."
         case .prices: return "Gold prices in the store."
         case .limits: return "How often an offer can be bought."
@@ -159,8 +159,8 @@ extension AdminApp.Section {
         case .town: return .plus
         case .map: return .pin
         case .tax: return .tag
-        case .reports: return .warning
         case .usage: return .chartUp
+        case .reports: return .warning
         case .launch: return .rocket
         case .prices: return .tag
         case .limits: return .sort

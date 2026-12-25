@@ -19,6 +19,8 @@ struct MBAlarmStage: View {
                 MBAlarmCard(event: e)
                     .mbPopupDressed()
                     .padding(.horizontal, MB.Space.l)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .mbPopupHost()
                     .transition(.mbCard)
             }
         }

@@ -133,7 +133,7 @@ struct SponsorPage: View {
     private func confirm() {
         let value: Double = amount
         pending = PendingAction(title: "Sponsor \(company.name)?", message: store.compact(value) + " leaves your cash. It does not come back.",
-                                button: "Sponsor", amount: value, currency: store.engine?.homeCurrency, alwaysAsk: true) {
+                                button: "Sponsor", alwaysAsk: true, amount: value, currency: store.engine?.homeCurrency) {
             working = true
             done = false
             Task {

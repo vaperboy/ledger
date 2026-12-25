@@ -54,4 +54,5 @@ public enum BuildingDetail {
     public static let movingIn = "mvin"
     public static let homeTeam = "hmtm"
     public static let look = "blk"
+    public static let centre = "ctr"
 }

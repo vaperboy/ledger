@@ -3,7 +3,7 @@ import Simulation
 
 struct AdminApp: View {
     enum Section: String, CaseIterable, Identifiable {
-        case overview = "Overview", usage = "Usage", launch = "Launch", prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", feedback = "Feedback", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", computers = "Computers", world = "World", log = "Log", city = "City", town = "Town", map = "Map", tax = "Tax", reports = "Reports"
+        case overview = "Overview", usage = "Usage", reports = "Reports", launch = "Launch", prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", feedback = "Feedback", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", computers = "Computers", world = "World", log = "Log", city = "City", town = "Town", map = "Map", tax = "Tax"
         var id: String { rawValue }
 
         var heading: String {
@@ -109,10 +109,10 @@ struct AdminApp: View {
     }
 
     private var badges: [Section: Int] {
-        var out: [Section: Int] = [:]
-        if !model.confirmations.isEmpty { out[.queue] = model.confirmations.count }
-        if !cityModel.reports.isEmpty { out[.reports] = cityModel.reports.count }
-        return out
+        var found: [Section: Int] = [:]
+        if !model.confirmations.isEmpty { found[.queue] = model.confirmations.count }
+        if let open = model.reports?.open, open > 0 { found[.reports] = open }
+        return found
     }
 
     private var header: some View {
@@ -186,7 +186,7 @@ struct AdminApp: View {
         case .town: AdminTownSection(model: cityModel, pending: $pending)
         case .map: AdminCityMapSection(model: cityModel, pending: $pending)
         case .tax: AdminShopTaxSection(model: cityModel, pending: $pending)
-        case .reports: AdminReportsSection(model: cityModel, pending: $pending)
+        case .reports: AdminReportsSection(model: model, pending: $pending)
         }
     }
 }

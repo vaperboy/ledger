@@ -1,0 +1,244 @@
+import SwiftUI
+import GameCore
+import Businesses
+import Property
+import Simulation
+
+struct CityJobsNearbyPage: View {
+    var companyID: Int
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @State private var rows: [CityServiceCustomerRow] = []
+    @State private var open: String?
+
+    private var model: CityServicesModel { CityServicesModel.shared }
+
+    var body: some View {
+        let company: Company? = store.engine?.state.company(companyID)
+        CityServiceScreen(title: "Jobs near you", subtitle: company?.name ?? "", identifier: "service-nearby-page") {
+            if let company, let engine = store.engine {
+                page(company, engine)
+            } else {
+                CityServiceNote(text: "This company no longer exists.")
+            }
+        }
+        .modifier(CompanyColours(companyID: companyID))
+        .task(id: companyID) { await load() }
+    }
+
+    private func load() async {
+        guard let company = store.engine?.state.company(companyID), let online else { return }
+        await model.loadMap(CityKey(countryCode: company.countryCode, cityID: company.cityID), online: online)
+        rows = await model.read(online) {
+            try await $0.cityServiceStreets(company: CityServiceReads.key(company.id), country: company.countryCode, city: company.cityID)
+        } ?? []
+    }
+
+    @ViewBuilder private func page(_ company: Company, _ engine: GameEngine) -> some View {
+        let key = CityKey(countryCode: company.countryCode, cityID: company.cityID)
+        let serves: Bool = CityServicesTuning.bundled.jobs.kinds.contains { kind in kind.trades.contains { $0.trade == company.type } }
+        if serves {
+            let jobs: [CityServiceJob] = Array(CityServiceReads.nearby(model.jobs[key] ?? [], trade: company.type, inbox: model.inbox).prefix(12))
+            let streets: [CityServiceStreetRead] = CityServiceReads.streets(companyID: company.id, trade: company.type, rows: rows)
+            if !jobs.isEmpty { CityJobSketch(jobs: jobs) }
+            areas(company, streets)
+            CityServiceHeading(title: "Jobs near you", trailing: "\(jobs.count) open")
+            if jobs.isEmpty { CityServiceNote(text: "No open jobs for you right now. New ones appear as buildings need service.") }
+            VStack(spacing: 0) {
+                ForEach(Array(jobs.enumerated()), id: \.element.id) { (index: Int, job: CityServiceJob) in
+                    row(index + 1, job, streets: streets, engine: engine)
+                    if open == job.id { CityJobBid(job: job, onSent: { open = nil }) }
+                    MBHairline()
+                }
+            }
+            if CityServicesTuning.bundled.areas.trades.contains(company.type) {
+                HStack(spacing: MB.Space.m) {
+                    CityServiceIcon(icon: .worldMap)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Win another street").mbText(.bodyStrong, color: MB.ink)
+                        Text("\(CityServicesTuning.bundled.areas.minCustomers) customers there and more than half of its \(engine.cityServiceTradeName(company.type).lowercased())")
+                            .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(MB.Space.l)
+                .mbCard(lift: .flat)
+            }
+        }
+        link("Send an offer", "To a business that could use what you sell", icon: .tag, id: "service-new-offer", route: .offer(company.id))
+        link("Deals and manager", "Weekly deals and what your manager accepts", icon: .handshake, id: "service-deals", route: .deals(company.id))
+    }
+
+    @ViewBuilder private func areas(_ company: Company, _ streets: [CityServiceStreetRead]) -> some View {
+        let mine: [CityServiceStreetRead] = streets.filter(\.mine)
+        if !mine.isEmpty {
+            let percent: Int = CityServiceReads.travelPercent(companyID: company.id, trade: company.type, rows: rows)
+            CityServiceHeading(title: mine.count == 1 ? "1 street is yours" : "\(mine.count) streets are yours",
+                               trailing: percent < 100 ? "Trips there cost \((Double(100 - percent) / 100).formatted(.percent.precision(.fractionLength(0)))) less" : "")
+            CityServiceNote(text: mine.map(\.street).joined(separator: ", "))
+        }
+    }
+
+    private func row(_ number: Int, _ job: CityServiceJob, streets: [CityServiceStreetRead], engine: GameEngine) -> some View {
+        let yours: Bool = streets.contains { $0.mine && $0.street == CityServiceText.street(job.address) }
+        let area: String = CityArea(rawValue: job.area)?.name() ?? ""
+        return Button {
+            MBHaptics.play(.tick)
+            open = open == job.id ? nil : job.id
+        } label: {
+            HStack(spacing: MB.Space.m) {
+                Text("\(number)").mbText(.smallFigure, color: MB.brass).frame(width: 26, height: 26).background(Circle().fill(MB.well))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(job.address).mbText(.name, color: MB.ink).lineLimit(2)
+                    Text(job.government ? "Town hall, first offer wins" : yours ? "Your street" : area).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                }
+                Spacer(minLength: MB.Space.s)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(CityServiceText.money(job.market, engine)).mbText(.rowFigure, color: job.government ? MB.gain : MB.ink)
+                    Text(job.government ? "at most" : CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())) + " left")
+                        .mbText(.micro, color: MB.inkSoft)
+                }
+            }
+            .frame(minHeight: MB.Space.touch)
+            .padding(.vertical, MB.Space.s)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("service-nearby-job")
+    }
+
+    private func link(_ title: String, _ detail: String, icon: MBIcon, id: String, route: CityServicesRoute) -> some View {
+        Button { store.push(.cityServices(route)) } label: {
+            HStack(spacing: MB.Space.m) {
+                CityServiceIcon(icon: icon)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).mbText(.bodyStrong, color: MB.ink)
+                    Text(detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: MB.Space.s)
+                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
+            }
+            .padding(MB.Space.l)
+            .mbCard(lift: .flat)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier(id)
+    }
+}
+
+struct CityJobSketch: View {
+    var jobs: [CityServiceJob]
+
+    var body: some View {
+        GeometryReader { (g: GeometryProxy) in
+            let left: Int = jobs.map(\.x).min() ?? 0
+            let top: Int = jobs.map(\.y).min() ?? 0
+            let width = Double(max((jobs.map(\.x).max() ?? 0) - left, 1))
+            let height = Double(max((jobs.map(\.y).max() ?? 0) - top, 1))
+            ForEach(Array(jobs.enumerated()), id: \.element.id) { (index: Int, job: CityServiceJob) in
+                Text("\(index + 1)").mbText(.smallFigure, color: MB.ground)
+                    .frame(width: 24, height: 24)
+                    .background(Circle().fill(MB.brass))
+                    .position(x: 20 + Double(job.x - left) / width * Double(max(g.size.width - 40, 1)),
+                              y: 20 + Double(job.y - top) / height * Double(max(g.size.height - 40, 1)))
+            }
+        }
+        .frame(height: 140)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+        .accessibilityHidden(true)
+    }
+}
+
+struct CityJobBid: View {
+    var job: CityServiceJob
+    var onSent: () -> Void = {}
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @State private var price: Int?
+
+    private var model: CityServicesModel { CityServicesModel.shared }
+
+    var body: some View {
+        if let engine = store.engine {
+            let able: Company? = engine.state.companies.first { $0.status == .open && job.trades.contains($0.type) }
+            let top: Int = CityServiceText.highest(job.market, percent: job.government ? 100 : 115)
+            let range: ClosedRange<Int> = CityServiceText.lowest(job.market)...top
+            let asked: Int = price ?? min(job.market, top)
+            let sent: Bool = model.inbox?.sent.contains { $0.jobID == job.id && $0.status == "open" } ?? false
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                if sent {
+                    CityServiceNote(text: "Your offer is waiting for an answer.")
+                } else if let able {
+                    HStack(spacing: MB.Space.s) {
+                        MBIconView(.check, size: MB.Icon.s, color: MB.gain)
+                        Text("\(able.name) can do it").mbText(.caption, color: MB.ink)
+                    }
+                    CityServicePriceStepper(price: Binding(get: { asked }, set: { price = $0 }), range: range,
+                                            text: CityServiceText.money(asked, engine), caption: "your price")
+                    CityServiceNote(text: job.government
+                        ? "Town job. The first offer at or under \(CityServiceText.money(top, engine)) wins."
+                        : "You may ask \(CityServiceText.money(range.lowerBound, engine)) to \(CityServiceText.money(top, engine)). The owner picks one offer.")
+                    Button("Send offer") { send(able, asked) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                        .disabled(model.sending)
+                        .accessibilityIdentifier("service-bid-send")
+                } else {
+                    CityServiceNote(text: "None of your businesses can do this job.")
+                }
+            }
+            .padding(.vertical, MB.Space.s)
+        }
+    }
+
+    private func send(_ company: Company, _ asked: Int) {
+        guard let online else { return }
+        Task {
+            if await model.send(.bid(job: job.id, company: CityServiceReads.key(company.id), price: asked), done: "Offer sent.", online: online, store: store) {
+                onSent()
+            }
+        }
+    }
+}
+
+struct CityJobMapCard: View {
+    var job: CityServiceJob
+    var close: () -> Void
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        let mine: Bool = CityServicesModel.shared.inbox?.jobs.contains { $0.id == job.id } ?? false
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                CityServiceIcon(icon: .wrench)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(CityServiceReads.jobName(job.kind)), \(job.address)").mbText(.cardTitle, color: MB.ink).lineLimit(2)
+                    Text(job.government ? "Town job" : mine ? "Your building" : "Posted by the owner").mbText(.caption, color: MB.inkSoft)
+                }
+                Spacer(minLength: MB.Space.s)
+                Button(action: close) {
+                    MBIconView(.close, size: MB.Icon.m, color: MB.ink)
+                        .frame(width: MB.Space.touch, height: MB.Space.touch)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(MBPressStyle())
+                .accessibilityLabel("Close")
+                .accessibilityIdentifier("city-job-close")
+            }
+            if let engine = store.engine {
+                HStack(alignment: .top, spacing: MB.Space.m) {
+                    CityServiceFigure(value: CityServiceText.money(job.market, engine), label: "price offered")
+                    CityServiceFigure(value: CityServiceText.left(CityServiceReads.hoursLeft(job.expiresAt, now: Date())), label: "left of 3 days")
+                }
+            }
+            if mine {
+                Button("Choose what to do") { store.push(.cityServices(.job(job.id))) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("city-job-choose")
+            } else {
+                CityJobBid(job: job)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("city-job-card")
+    }
+}

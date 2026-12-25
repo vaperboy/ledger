@@ -52,6 +52,18 @@ final class AnalyticsTests: XCTestCase {
         XCTAssertEqual(server, Set(AnalyticsName.allCases.map(\.rawValue)))
     }
 
+    func testSwitchingSharingOffDropsAndStopsEvents() {
+        let analytics = client(sent: SentBatches())
+        analytics.track(.storeView)
+        analytics.sharing = false
+        XCTAssertTrue(analytics.queue.events.isEmpty)
+        analytics.track(.storeView)
+        XCTAssertTrue(analytics.queue.events.isEmpty)
+        analytics.sharing = true
+        analytics.track(.storeView)
+        XCTAssertEqual(analytics.queue.events.count, 1)
+    }
+
     func testQueueSendsInBatchesAndKeepsTheNewest() async {
         var queue = AnalyticsQueue()
         for i in 0..<(AnalyticsQueue.capacity + 10) {

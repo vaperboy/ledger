@@ -41,7 +41,12 @@ struct TalkScreen: View {
             if abs(h - areaHeight) > 0.5 { areaHeight = h }
         }
         .modifier(TalkSheet(look: sheet))
-        .mbScreen(title: model.party.name, subtitle: model.party.role)
+        .mbScreen(title: model.party.name, subtitle: model.party.role, trailing: {
+            if let report = branch.report {
+                MBRoundButton(icon: .warning, label: "Report or block", size: 44) { report() }
+                    .accessibilityIdentifier("talk-report")
+            }
+        })
         .mbBack(branch.onBack)
         .accessibilityElement(children: .contain)
         .onChange(of: live) { _, next in if let next { model.absorb(next) } }

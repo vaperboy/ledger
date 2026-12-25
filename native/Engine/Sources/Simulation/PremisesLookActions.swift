@@ -11,6 +11,15 @@ public struct PremisesLookChoice: Equatable, Sendable, Identifiable {
     public var seats: Int
     public var weeksLeft: Int
     public var id: String { item.id }
+
+    public init(item: PremisesLookItem, price: Double, owned: Bool, chosen: Bool, seats: Int, weeksLeft: Int) {
+        self.item = item
+        self.price = price
+        self.owned = owned
+        self.chosen = chosen
+        self.seats = seats
+        self.weeksLeft = weeksLeft
+    }
 }
 
 public struct PremisesLookRead: Equatable, Sendable {
@@ -57,7 +66,7 @@ public extension GameEngine {
         let look = PremisesLooks.look(record)
         let currency = currency(for: co)
         let week = state.week
-        let choices = PremisesLooks.items.filter { $0.fits(country: country) }.map { item in
+        let choices = PremisesLooks.items.filter { !$0.slot.isPlotOnly && $0.fits(country: country) }.map { item in
             PremisesLookChoice(item: item, price: PremisesLooks.price(item, squareMetres: premises.squareMetres, currency: currency, inflation: state.economy.inflationIndex),
                                owned: item.isSpecial ? styles.contains(item.id) : look.owned.contains(item.id), chosen: look.chosen[item.slot.rawValue] == item.id,
                                seats: PremisesLooks.givesSeats(bd) ? item.seats ?? 0 : 0, weeksLeft: look.weeksLeft(item.id, week: week))

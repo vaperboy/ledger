@@ -7,6 +7,22 @@ import Simulation
 struct RegularsSummary: ScreenSummary {
     var footTraffic = false
     var read: PeopleRegularsRead?
+    var jobs: [String: String] = [:]
+
+    static func make(_ e: GameEngine, company: Company) -> RegularsSummary {
+        let kind: String = e.data.catalog[company.type]?.premisesKind ?? ""
+        var out = RegularsSummary(footTraffic: Competition.isFootTraffic(kind))
+        guard out.footTraffic, let read = e.cityShopRegulars(companyID: company.id) else { return out }
+        out.read = read
+        let shown: [CityPerson] = read.shown.filter(\.broughtFriend).prefix(3).map(\.person) + read.shownLost.prefix(3).map(\.person)
+        for person in shown { out.jobs[person.id] = e.cityPersonCard(personID: person.id)?.job.lowercased() }
+        return out
+    }
+
+    var reasons: [CityPersonReason] {
+        let lost: [CityPersonReason: Int] = read?.lost ?? [:]
+        return lost.keys.filter { (lost[$0] ?? 0) > 0 }.sorted { (lost[$0] ?? 0, $1.rawValue) > (lost[$1] ?? 0, $0.rawValue) }
+    }
 }
 
 struct CustomersRegulars: View {
@@ -18,15 +34,14 @@ struct CustomersRegulars: View {
 
     var body: some View {
         let held: RegularsSummary? = store.summary("regulars.\(company.id)") { (e: GameEngine) -> RegularsSummary in
-            let kind: String = e.data.catalog[company.type]?.premisesKind ?? ""
-            return RegularsSummary(footTraffic: Competition.isFootTraffic(kind), read: e.cityShopRegulars(companyID: company.id))
+            RegularsSummary.make(e, company: company)
         }
         if let held, held.footTraffic {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                Text("Regulars").mbText(.name).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: MB.Space.l) {
                 if let read = held.read {
-                    list(read)
+                    content(read, held: held)
                 } else {
+                    Text("Regulars").mbText(.pageTitle).accessibilityAddTraits(.isHeader)
                     Text("Open the map in the Build tab to place this business and see who comes here.").mbText(.body, color: MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -38,37 +53,93 @@ struct CustomersRegulars: View {
         }
     }
 
-    @ViewBuilder private func list(_ read: PeopleRegularsRead) -> some View {
-        Text(headline(read)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-        MBRowStack {
-            ForEach(read.shown.prefix(5)) { (regular: PeopleRegular) in
-                entry(regular.person, note: regular.broughtFriend ? "Brought a friend" : regular.happy ? "Happy" : "Comes often",
-                      tint: regular.happy ? MB.gain : MB.inkSoft)
+    @ViewBuilder private func content(_ read: PeopleRegularsRead, held: RegularsSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(read.count.countText("regular")).mbText(.dashFigure).accessibilityAddTraits(.isHeader)
+            Text(subtitle(read)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityIdentifier("regulars-headline")
+        let friendly: [PeopleRegular] = Array(read.shown.filter(\.broughtFriend).prefix(3))
+        if !friendly.isEmpty {
+            section("Told friends", trailing: read.friends.countText("new face"))
+            MBRowStack {
+                ForEach(friendly) { (regular: PeopleRegular) in
+                    entry(regular.person, job: held.jobs[regular.person.id], note: "Brought a friend", trailing: "+1", tint: MB.ink)
+                }
             }
-            ForEach(read.shownLost.prefix(4)) { (lost: PeopleLostRegular) in
-                entry(lost.person, note: "Stopped: " + PeopleTuning.bundled.text(lost.reason).lowercased(), tint: MB.loss)
+        }
+        if read.lostCount > 0 {
+            section("Stopped coming", trailing: read.lostCount.countText("person", plural: "people"))
+            MBRowStack {
+                ForEach(read.shownLost.prefix(3)) { (lost: PeopleLostRegular) in
+                    entry(lost.person, job: held.jobs[lost.person.id], note: PeopleTuning.bundled.text(lost.reason), trailing: "", tint: MB.loss)
+                }
             }
+            ForEach(held.reasons, id: \.self) { (reason: CityPersonReason) in
+                bar(PeopleTuning.bundled.text(reason), count: read.lost[reason] ?? 0, of: read.lostCount)
+            }
+            fix(held.reasons.first)
+        }
+        if read.count == 0 && read.lostCount == 0 {
+            Text("Nobody lives near enough to be a regular yet.").mbText(.body, color: MB.inkSoft)
         }
     }
 
-    private func headline(_ read: PeopleRegularsRead) -> String {
-        if read.count == 0 && read.lostCount == 0 { return "Nobody lives near enough to be a regular yet." }
-        var parts: [String] = [read.count.countText("regular")]
-        if read.friends > 0 { parts.append("\(read.friends) told a friend") }
-        if read.lostCount > 0 { parts.append("\(read.lostCount) stopped coming") }
-        return parts.joined(separator: ", ") + "."
+    private func subtitle(_ read: PeopleRegularsRead) -> String {
+        let happy: String = "\(read.happy) " + (read.happy == 1 ? "is happy." : "are happy.")
+        return read.friends > 0 ? happy + " \(read.friends) of them brought a friend." : happy
     }
 
-    private func entry(_ person: CityPerson, note: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
+    private func section(_ title: String, trailing: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).mbText(.name).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: MB.Space.s)
+            Text(trailing).mbText(.caption, color: MB.inkSoft)
+        }
+    }
+
+    private func entry(_ person: CityPerson, job: String?, note: String, trailing: String, tint: Color) -> some View {
+        let title: String = "\(person.name), \(person.age)" + (job.map { ", " + $0 } ?? "")
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             Button { MBHaptics.play(.tick); shown = shown == person.id ? nil : person.id } label: {
-                MBRow(title: person.name, subtitle: "\(person.age)", chevron: true,
-                      leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) },
-                      trailing: { Text(note).mbText(.caption, color: tint).multilineTextAlignment(.trailing) })
+                MBRow(title: title, subtitle: note,
+                      leading: { CityFace(art: CityFaces.art(person), name: person.name) },
+                      trailing: { Text(trailing).mbText(.rowFigure, color: tint) })
             }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("regular-\(person.id)")
             if shown == person.id { CityPersonCard(personID: person.id) }
         }
+    }
+
+    private func bar(_ title: String, count: Int, of total: Int) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).mbText(.body, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                Text("\(count)").mbText(.rowFigure, color: MB.ink)
+            }
+            Capsule().fill(MB.hair).frame(height: 8).overlay(alignment: .leading) {
+                GeometryReader { (geo: GeometryProxy) in
+                    Capsule().fill(MB.loss).frame(width: geo.size.width * CGFloat(count) / CGFloat(max(1, total)))
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func fix(_ reason: CityPersonReason?) -> some View {
+        switch reason {
+        case .queue: action("Add staff for the queue", .staff)
+        case .price: action("Look at your prices", .salesMarket)
+        case .closed: action("See your opening hours", .operations)
+        default: EmptyView()
+        }
+    }
+
+    private func action(_ title: String, _ section: CompanySection) -> some View {
+        Button(title) { store.openCompany(company.id, section: section) }
+            .buttonStyle(MBPrimaryButtonStyle())
+            .accessibilityIdentifier("regulars-fix")
     }
 }

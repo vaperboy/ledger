@@ -5,7 +5,6 @@ import Observation
 final class AdminCityModel {
     private(set) var country = ""
     private(set) var state: AdminCityState?
-    private(set) var reports: [AdminPlayerReport] = []
     private(set) var busy = false
     var city = ""
     var failure: String?
@@ -22,7 +21,6 @@ final class AdminCityModel {
         case .city: return town.map { $0.name + ", live" }
         case .town: return state == nil ? nil : countryName
         case .map, .tax: return town?.name
-        case .reports: return "\(reports.count) waiting"
         case .log: return "Kept for good"
         default: return nil
         }
@@ -33,7 +31,6 @@ final class AdminCityModel {
         country = code
         do {
             state = try await server.adminCityState(country: code)
-            reports = try await server.adminPlayerReports()
             failure = nil
         } catch {
             failure = text(error)
@@ -67,12 +64,6 @@ final class AdminCityModel {
     func remove(_ added: AdminCityState.Added) {
         change("Removed.") { (s: SupabaseOnlineService, _: String) in
             try await s.adminCityRemove(id: added.id)
-        }
-    }
-
-    func act(_ report: AdminPlayerReport, _ act: String) {
-        change("Done. It is in the log.") { (s: SupabaseOnlineService, _: String) in
-            try await s.adminReportAct(id: report.id, act: act)
         }
     }
 

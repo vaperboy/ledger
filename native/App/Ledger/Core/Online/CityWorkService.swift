@@ -77,20 +77,6 @@ struct AdminCityState: Decodable, Equatable, Sendable {
     var next: Next?
 }
 
-struct AdminPlayerReport: Decodable, Equatable, Sendable, Identifiable {
-    var id: String
-    var reason: String
-    var note: String
-    var name: String?
-    var players: Int
-    var at: Double
-    var hideable: Bool
-}
-
-struct AdminPlayerReportsRead: Decodable, Equatable, Sendable {
-    var reports: [AdminPlayerReport]
-}
-
 protocol CityWorkService: Sendable {
     func cityJobMarket(country: String, city: String) async throws -> CityJobMarketRead
     func cityStaffReport(_ heads: [CityStaffHeads]) async throws
@@ -98,8 +84,6 @@ protocol CityWorkService: Sendable {
     func adminCityState(country: String) async throws -> AdminCityState
     func adminCityNextTown(country: String, early: Bool) async throws
     func adminCityShopTax(country: String, city: String, permille: Int) async throws
-    func adminPlayerReports() async throws -> [AdminPlayerReport]
-    func adminReportAct(id: String, act: String) async throws
     func adminCityStreet(country: String, city: String, area: Int) async throws
     func adminCityAdd(place: String, kind: String) async throws
     func adminCityRemove(id: Int) async throws
@@ -113,8 +97,6 @@ extension CityWorkService {
     func adminCityState(country: String) async throws -> AdminCityState { throw OnlineError.offline }
     func adminCityNextTown(country: String, early: Bool) async throws { throw OnlineError.offline }
     func adminCityShopTax(country: String, city: String, permille: Int) async throws { throw OnlineError.offline }
-    func adminPlayerReports() async throws -> [AdminPlayerReport] { throw OnlineError.offline }
-    func adminReportAct(id: String, act: String) async throws { throw OnlineError.offline }
     func adminCityStreet(country: String, city: String, area: Int) async throws { throw OnlineError.offline }
     func adminCityAdd(place: String, kind: String) async throws { throw OnlineError.offline }
     func adminCityRemove(id: Int) async throws { throw OnlineError.offline }
@@ -145,14 +127,6 @@ extension SupabaseOnlineService {
 
     func adminCityShopTax(country: String, city: String, permille: Int) async throws {
         _ = try await rpcData("city_admin_shop_tax", ["p_country": country, "p_city": city, "p_permille": permille])
-    }
-
-    func adminPlayerReports() async throws -> [AdminPlayerReport] {
-        try decode(AdminPlayerReportsRead.self, try await rpcData("admin_reports", read: true)).reports
-    }
-
-    func adminReportAct(id: String, act: String) async throws {
-        _ = try await rpcData("admin_report_act", ["p_id": id, "p_act": act])
     }
 
     func adminCityStreet(country: String, city: String, area: Int) async throws {
