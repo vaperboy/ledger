@@ -220,7 +220,7 @@ struct CityPlaceScreen: View {
         .mbPageLook(cityLandShown ? MBAppLook.city : nil)
         .accessibilityIdentifier("city-place-page")
         .mbSheet(isPresented: $letting, title: "Let out a place", detent: .page) { lettingSheet }
-        .mbSheet(item: $dressing, title: { (_: PlotToDress) -> String in "Dress your plot" }, detent: .full) { (p: PlotToDress) in
+        .mbSheet(item: $dressing, title: { (_: PlotToDress) -> String in "Dress your plot" }, detent: .page) { (p: PlotToDress) in
             PlotLookPage(plot: p.plot).environment(store)
         }
         .task { await CityShared.shared.load(key) }

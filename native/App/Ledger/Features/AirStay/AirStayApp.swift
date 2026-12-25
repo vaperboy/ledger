@@ -430,7 +430,11 @@ struct AirStayApp: View {
                 .environment(\.popupClose, { letting = nil })
                 .mbPhoneStyle(PhoneApp.airStay.look)
             }
-            .mbSheet(item: $acting, detent: .page, onDismiss: { runAfterSheet() }) { (a: StayPick) in actionsSheet(a.id) }
+            .navigationDestination(item: $acting) { (a: StayPick) in
+                MBTaskPage(title: "This rent", subtitle: "AirStay") { actionsSheet(a.id) }
+                    .environment(store)
+                    .mbPhoneStyle(PhoneApp.airStay.look)
+            }
             .onAppear { take() }
             .task { await store.loadPlayerTowns() }
             .onChange(of: store.appRequest) { _, _ in take() }
@@ -951,6 +955,7 @@ struct AirStayApp: View {
         Button {
             afterSheet = run
             acting = nil
+            after(0.4) { runAfterSheet() }
         } label: {
             MBRow(title: title, chevron: true)
         }

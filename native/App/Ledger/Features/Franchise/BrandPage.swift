@@ -58,9 +58,14 @@ struct BrandPage: View {
                 MBEmptyState.nothingFound(title: "This brand no longer takes people on")
             }
         }
-        .mbSheet(isPresented: $signing) {
+        .navigationDestination(isPresented: $signing) {
             if let b = store.engine?.franchiseBrand(brandID) {
-                FranchiseApplySheet(draft: FranchiseApplyDraft(id: b.id, name: b.name)) { signing = false }
+                ContractDesk(title: "Franchise application") {
+                    PaperTitle(title: "Application to \(b.name)", line: "Franchise application")
+                    FranchiseApplySheet(draft: FranchiseApplyDraft(id: b.id, name: b.name)) { signing = false }
+                }
+                .environment(store)
+                .mbPhoneStyle(MBAppLook.contractPaper)
             }
         }
         .mbScreen(title: store.engine?.franchiseBrand(brandID)?.name ?? "Brand", showsBack: true)
