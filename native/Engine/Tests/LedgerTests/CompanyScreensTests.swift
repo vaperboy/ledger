@@ -75,20 +75,6 @@ final class CompanyScreensTests: XCTestCase {
         XCTAssertNil(e.coverageOverview(companyID: id)!.insurer)
     }
 
-    private func twoCompaniesAwaitingPayrollApproval() throws -> (GameEngine, [Int], Message) {
-        var e = try game()
-        var ids: [Int] = []
-        for _ in 0..<2 {
-            guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
-            ids.append(id)
-        }
-        var days = 0
-        while !e.openDecisions.contains(where: { $0.actionID == "pay29all" }), days < 200 * 7 { e.nextDay(); days += 1 }
-        let msg = try XCTUnwrap(e.openDecisions.first { $0.actionID == "pay29all" }, "an approval message")
-        XCTAssertTrue(ids.allSatisfy { id in msg.value("data")["ids"].array.contains { $0.int == id } }, "one message for both companies")
-        return (e, ids, msg)
-    }
-
     func testMovingAHomeCompanyIntoAPlaceAndBack() throws {
         var e = try game()
         guard case .success(let id) = e.startCompany(tradeID: "cons", cityID: e.state.player.cityID) else { return XCTFail() }

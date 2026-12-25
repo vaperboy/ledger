@@ -7,8 +7,6 @@ import Finance
 @testable import Simulation
 
 final class MoneyLoopCompanySaleRound2Tests: XCTestCase {
-    private let strangePrices: [Double] = [-1, 0, .nan, .infinity, -.infinity]
-
     private func shop(seed: Int = 21) throws -> (GameEngine, Int) {
         var e = try MoneyLoop.rich(seed: seed, country: "UK")
         let id = ScenarioTests.start(&e, "cafe")

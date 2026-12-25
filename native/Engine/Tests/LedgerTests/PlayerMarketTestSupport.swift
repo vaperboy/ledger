@@ -33,10 +33,6 @@ extension GameEngine {
 
     func stock(_ good: GoodID, country: String = "NO") -> Int { state.marketStock(of: state.playerOwner, good: good, countryCode: country) }
 
-    func cheapestGoodsListing(_ good: GoodID, country: String = "NO") -> MarketListingRow? {
-        marketListings(kind: .goods, countryCode: country).first { $0.title == good.rawValue || $0.title.lowercased() == good.rawValue }
-    }
-
     func firstListing(of good: GoodID, country: String) -> Listing? {
         state.marketWorld.market.listings.filter { $0.kind == .goods && $0.good == good && $0.countryCode == country && $0.seller != state.playerOwner }.sorted { $0.unitPrice < $1.unitPrice }.first
     }

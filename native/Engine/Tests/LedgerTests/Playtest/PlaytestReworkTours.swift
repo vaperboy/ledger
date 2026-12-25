@@ -252,8 +252,6 @@ final class PlaytestReworkTours: XCTestCase {
         ex(passed, "co-owners agree to replace the CEO of a company that loses money", sev: 3)
     }
 
-    func netBook(_ e: GameEngine, _ id: Int) -> Double { e.state.cash }
-
     func soldClean(_ e: GameEngine, _ id: Int, _ what: String) {
         ex(e.state.company(id)?.status == .sold, "\(what): company is marked sold (\(e.state.company(id)?.status.rawValue ?? "nil"))")
         ex(!e.isListedInMarketplace(companyID: id), "\(what): listing is gone after the sale")

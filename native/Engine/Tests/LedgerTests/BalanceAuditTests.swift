@@ -81,17 +81,6 @@ final class BalanceAuditTests: XCTestCase {
         for price in [10, 100, 1_000, 25_000] { XCTAssertGreaterThanOrEqual(AuctionRules.fee(forSale: price), 1); XCTAssertLessThan(AuctionRules.proceeds(forSale: price), price) }
     }
 
-    private func supplyGame() throws -> (GameEngine, Int) {
-        var e = try ScenarioTests.engine("UK", seed: 777)
-        let id = ScenarioTests.start(&e, "grocery")
-        e.update { s, _, _ in
-            guard let i = s.companyIndex(id) else { return }
-            s.companies[i].status = .open
-            s.companies[i].set("lastW", .object(["cogs": .number(4000), "units": .number(100), "cap": .number(200)]))
-        }
-        return (e, id)
-    }
-
 
     func testAShopLeftOnItsDefaultsGetsTheFullFirstYearDemand() throws {
         let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "C")

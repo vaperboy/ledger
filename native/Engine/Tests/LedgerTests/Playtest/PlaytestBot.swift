@@ -49,7 +49,6 @@ final class PlayBot {
     var lastNW = 0.0
     var weekMsgs = 0, weekBad = 0, weekWarn = 0
     var weekTitles: [String: Int] = [:]
-    var weekOf = 0
     var absDay: Int { e.state.week * 7 + e.state.day }
     var answered = 0
     var noteLog: [String] = []
@@ -66,7 +65,6 @@ final class PlayBot {
         cur = e.homeCurrency
     }
 
-    var ctxLine: String { "\(job.name) wk\(e.state.week)" }
     func find(_ sev: Int, _ key: String, _ title: String, _ file: String, _ detail: String = "") {
         F.add(sev, key, title, repro: "\(job.repro) [\(job.name) week \(e.state.week) \(detail)]", file: file, detail: detail)
     }

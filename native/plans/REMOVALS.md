@@ -305,3 +305,10 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/Engine/Sources/Simulation/TaxSettlement.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (lastTaxAssessment).
 - `native/Engine/Sources/Simulation/VentureActions.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (founderRecord).
 - `native/Engine/Sources/Simulation/WorldAndGivingActions.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (tirednessWord, touristEvents, publicImage, legacyHistory, ambitionPaths).
+- `native/Engine/Tests/LedgerTests/BalanceAuditTests.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (supplyGame).
+- `native/Engine/Tests/LedgerTests/CompanyScreensTests.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (twoCompaniesAwaitingPayrollApproval).
+- `native/Engine/Tests/LedgerTests/MoneyLoopCompanySaleRound2Tests.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (strangePrices).
+- `native/Engine/Tests/LedgerTests/PlayerMarketTestSupport.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (cheapestGoodsListing).
+- `native/Engine/Tests/LedgerTests/Playtest/PlaytestBot.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (ctxLine, weekOf).
+- `native/Engine/Tests/LedgerTests/Playtest/PlaytestReworkTours.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (netBook).
+- `native/Engine/Tests/LedgerTests/ProductSwitching.swift#unused`: owner, 25 Dec 2026, "Remove the old code not in use". unused: no references (switchEveryProductOn).
