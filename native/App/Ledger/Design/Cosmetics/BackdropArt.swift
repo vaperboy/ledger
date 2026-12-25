@@ -64,7 +64,7 @@ struct BackdropPicture: View {
                 .clipped()
                 .allowsHitTesting(false)
                 .transition(.opacity)
-            case .loading, .missing: EmptyView()
+            case .loading, .missing: Color.clear
             }
         }
         #endif
@@ -124,8 +124,18 @@ private struct BackdropGleam: View {
 struct BackdropFallback: View {
     var reward: SeasonReward
 
-    private var tint: UInt32 { reward.colors.first ?? 0xD6B889 }
-    private var deep: UInt32 { reward.colors.count > 1 ? reward.colors[1] : EmblemCatalog.mix(tint, 0x000000, 0.7) }
+    private var tone: LookTone? { reward.kind == .screenBackground ? LookTone.of(reward.id) : nil }
+    var tint: UInt32 { reward.colors.first ?? tone.map { (t: LookTone) -> UInt32 in Self.hex(t.accent) } ?? 0xD6B889 }
+    var deep: UInt32 {
+        if reward.colors.count > 1 { return reward.colors[1] }
+        return tone.map { (t: LookTone) -> UInt32 in Self.hex(t.panelBase) } ?? EmblemCatalog.mix(tint, 0x000000, 0.7)
+    }
+
+    private static func hex(_ c: LookRGB) -> UInt32 {
+        func byte(_ v: Double) -> UInt32 { UInt32((min(max(v, 0), 1) * 255).rounded()) }
+        return byte(c.r) << 16 | byte(c.g) << 8 | byte(c.b)
+    }
+
     private var starry: Bool { MBRarity(reward.rarity ?? .common) >= .epic }
 
     var body: some View {
