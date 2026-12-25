@@ -249,7 +249,7 @@ struct BuildHeader: View {
                 if !subtitle.isEmpty { Text(subtitle).mbFace(12, 500, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8) }
             }
             Spacer(minLength: MB.Space.s)
-            if !trailing.isEmpty { Text(trailing).mbFace(13, 500, MB.inkSoft).lineLimit(1) }
+            if !trailing.isEmpty { Text(trailing).mbFace(13, 500, MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7) }
             MBAppTools(place: place)
         }
         .mbHeaderRow(inset: MB.Space.s)

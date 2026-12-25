@@ -40,7 +40,7 @@ struct RentPlacesScreen: View {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text("\(BuildText.money(card.amount, card.currency)) a month").mbFace(17, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
                     Spacer(minLength: MB.Space.s)
-                    if let fits = card.fits { Text(fits).mbFace(11, 700, MB.gain).lineLimit(1) }
+                    if let fits = card.fits { Text(fits).mbFace(11, 700, MB.gain).lineLimit(1).minimumScaleFactor(0.7) }
                 }
                 if let reason = card.reason {
                     Text(reason).mbFace(13, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
