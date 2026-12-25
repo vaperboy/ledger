@@ -58,6 +58,7 @@ struct CityMapView: View {
     @State private var aim = CityMapAim()
     @State private var entry = CityMapEntry()
     @State private var drawn: CityMapScene?
+    @State private var drawnKey: CityKey?
     @State private var jobsOnly = false
     @State private var centres: [CityCentreRow] = []
     @State private var showsVans = false
@@ -67,13 +68,13 @@ struct CityMapView: View {
     var body: some View {
         let hour: Int = Calendar.current.component(.hour, from: Date())
         let held: CityMapSummary? = store.cityMapShown(key, live: tabActive)
-        let prepares: Bool = tabActive || (drawn == nil && CitySceneKeep.scene(key) == nil)
+        let prepares: Bool = tabActive || (drawnKey != key && CitySceneKeep.scene(key) == nil)
         let job: CitySceneJob? = prepares ? held.flatMap { store.citySceneJob(key, summary: $0, filter: filter, need: need, hour: hour, layer: layer) } : nil
         let vans: [CityVan] = showsVans && !listed ? onTheRoad(hour: hour) : []
         ZStack(alignment: .top) {
             CityMapGlass.ground.ignoresSafeArea()
-            if let held, let scene = drawn ?? CitySceneKeep.scene(key) {
-                if listed {
+            if let scene = drawn ?? CitySceneKeep.scene(key) {
+                if listed, let held {
                     CityPlaceList(summary: held, filter: filter, need: need, top: headerHeight) { (id: String) in show(id) }
                 } else {
                     CityMapSurface(scene: scene, selection: selection, aim: aim, pins: pins(scene), vans: vans, marks: vans.isEmpty ? [:] : vanMarks) { (id: String?) in pick(id) }
@@ -87,7 +88,7 @@ struct CityMapView: View {
             }
             header(vans: vans.count)
                 .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.height } action: { (now: CGFloat) in headerHeight = now }
-            if let held, drawn != nil || CitySceneKeep.scene(key) != nil {
+            if let held {
                 if !listed {
                     bottom(held)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -100,11 +101,10 @@ struct CityMapView: View {
         .mbLive(topics: [.city(key.text)], screen: .other) { await CityShared.shared.load(key) }
         .task(id: job?.stamp) {
             guard let job else { return }
-            if drawn == nil && CitySceneKeep.scene(key) == nil, let early = await CitySceneKeep.early(key, job: job), !Task.isCancelled, drawn == nil { drawn = early }
+            if drawnKey != key && CitySceneKeep.scene(key) == nil, let early = await CitySceneKeep.early(key, job: job), !Task.isCancelled, drawnKey != key { present(early) }
             guard let made = await CitySceneKeep.refresh(key, job: job) else { return }
-            drawn = made
+            present(made)
         }
-        .onChange(of: key) { drawn = nil }
         .navigationDestination(item: $roadPage) { (page: RoadPage) in RoadPageView(page: page, key: key) }
         .task(id: "roads." + key.text) { await RoadStore.shared.load(key, store: store) }
         .task(id: "centres." + key.text) {
@@ -137,6 +137,13 @@ struct CityMapView: View {
         .onChange(of: focus) { _, new in
             if let new { show(new) }
         }
+    }
+
+    private func present(_ scene: CityMapScene) {
+        let moved: Bool = drawnKey != nil && drawnKey != key
+        drawn = scene
+        drawnKey = key
+        if moved { aim = CityMapAim(placeID: focus ?? firstOwn(), serial: aim.serial + 1) }
     }
 
     private var fetchStamp: String {
