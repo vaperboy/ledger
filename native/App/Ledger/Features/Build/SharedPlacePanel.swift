@@ -85,6 +85,7 @@ struct SharedPlacePanel<Standard: View>: View {
             .accessibilityLabel("Close")
             .accessibilityIdentifier("city-place-close")
         }
+        if !row.mine { AuthorSafetyButton(author: ContentAuthor(kind: .centre, ref: place.id, name: row.owner ?? "this player")) }
         if let anchor = centre?.units.first(where: { $0.anchor && !$0.free }) {
             SharedRow(title: anchor.company ?? "A company", detail: "Anchor shop, brings people in", trade: anchor.trade) { EmptyView() }
         }
@@ -233,6 +234,7 @@ struct PopupPage: View {
                 MBArt(.file(PopupWords.art(popup.kind)), contentMode: .fit).frame(height: 120).frame(maxWidth: .infinity).accessibilityHidden(true)
                 Text(PopupWords.name(popup.kind)).mbFace(20, 800, MB.ink, .title)
                 BuildNote(text: "\(popup.mine ? "Yours" : popup.owner ?? "A player"). \(PopupWords.left(popup)).")
+                if !popup.mine { AuthorSafetyButton(author: ContentAuthor(kind: .popup, ref: popup.id, name: popup.owner ?? "this player")) }
                 if popup.mine {
                     Button("Close it") { askClose(popup) }
                         .buttonStyle(BuildButtonStyle(kind: .outline))

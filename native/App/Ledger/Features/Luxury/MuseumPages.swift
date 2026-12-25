@@ -158,6 +158,13 @@ struct MuseumPage: View {
                             MuseumItem(id: l.id, title: l.title, source: MuseumArt.thing(kind: l.kind, artItemID: l.artItemID), framed: l.kind == "art")
                         })
                     }
+                    ForEach(loans?.received ?? []) { (l: MuseumLoan) in
+                        HStack(spacing: MB.Space.s) {
+                            Text(l.title + (l.name.map { ", lent by " + $0 } ?? "")).mbText(.caption, color: MB.inkSoft)
+                            Spacer(minLength: 0)
+                            AuthorSafetyButton(author: ContentAuthor(kind: .loan, ref: l.id, name: l.name ?? "this player"), compact: true)
+                        }
+                    }
                 case .garage:
                     if read.cars.isEmpty {
                         MBEmptyState.nothingYet(title: "No cars parked at this home")
@@ -441,6 +448,7 @@ struct MuseumVisitPage: View {
         }
         ForEach(m.loans ?? []) { (l: MuseumLoan) in
             MuseumLoanCard(title: l.title, line: "On loan from \(l.name ?? "a player") until \(MuseumLoanWords.day(l.until))")
+            AuthorSafetyButton(author: ContentAuthor(kind: .loan, ref: l.id, name: l.name ?? "this player"))
         }
     }
 

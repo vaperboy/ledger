@@ -118,6 +118,7 @@ struct CityPlacePanel: View {
             }
             if place.place.residents() > 0 { residents }
             if place.status == .taken && choose == nil { FriendHomeDoor(placeID: place.id) }
+            holderSafety(place)
             if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "") }
             if choose != nil {
                 chooser
@@ -128,6 +129,12 @@ struct CityPlacePanel: View {
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("city-see")
             }
+        }
+    }
+
+    @ViewBuilder private func holderSafety(_ place: CityPlaceRead) -> some View {
+        if let holder = place.holder, !holder.mine {
+            AuthorSafetyButton(author: ContentAuthor(kind: .place, ref: place.id, name: holder.name))
         }
     }
 
@@ -306,6 +313,7 @@ struct CityPlaceScreen: View {
                 BuildNote(text: "City fee for holding much of this area: \(currency.amount(Double(place.hoardingFee))), included in the price.")
             }
             if place.place.floorM2 == 0 { BuildNote(text: CityPlaceWords.taxRules()) }
+            if let holder = place.holder, !holder.mine { AuthorSafetyButton(author: ContentAuthor(kind: .place, ref: place.id, name: holder.name)) }
         }
     }
 

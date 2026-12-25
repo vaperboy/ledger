@@ -83,6 +83,7 @@ struct OtherCompanyCard: View {
                     .mbText(.caption, color: MB.inkSoft).lineLimit(2)
             }
             if let badge { FunderCompanyBlock(badge: badge) }
+            AuthorSafetyButton(author: .player(card.ownerID, card.owner ?? "this player", about: card.name))
             HStack(alignment: .top, spacing: MB.Space.m) {
                 if let rating = card.rating, let count = card.ratings, count > 0 {
                     CityServiceFigure(value: "\(rating.formatted(.number.precision(.fractionLength(1)))) of 5", label: count == 1 ? "1 review" : "\(count) reviews")
