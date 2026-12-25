@@ -17,7 +17,12 @@ extension Message {
         let name: String = from.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? ""
         guard !name.isEmpty else { return nil }
         if let co = engine.state.company(companyID), let mid = co.managerID, let m = engine.state.people[mid], m.name == name { return m.faceKey }
-        return engine.state.people.filter { $0.value.name == name }.min { $0.key < $1.key }?.value.faceKey
+        if let known = engine.state.people.filter({ $0.value.name == name }).min(by: { $0.key < $1.key })?.value.faceKey { return known }
+        guard actionID == DailyOrders.action else { return nil }
+        let seed: Int = name.unicodeScalars.reduce(0) { (total: Int, scalar: Unicode.Scalar) -> Int in (total &* 31 &+ Int(scalar.value)) % 1_000_003 }
+        let country: String = engine.state.company(companyID)?.countryCode ?? "GB"
+        let traits: FaceTraits = FaceTraits.of(id: seed, name: name, age: 34, countryCode: country)
+        return FaceCatalog.pick(traits, style: .casual, isTaken: { (_: FaceKey) -> Bool in false })?.string
     }
 
     func senderCrest(_ engine: GameEngine?) -> MBArtKey? {

@@ -96,7 +96,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         if ["staffx", "mgrraise", "mgrpoach"].contains(m.actionID) || team.contains(where: { words.contains($0) }) { return .team }
         if ["prop", "mprop"].contains(m.actionID) || home.contains(where: { words.contains($0) }) { return .home }
         if market.contains(where: { words.contains($0) }) { return .chartUp }
-        if m.actionID == "ctv" || m.actionID == "pvo" || m.actionID == "acct" || people.contains(where: { words.contains($0) }) { return .person }
+        if m.actionID == "ctv" || m.actionID == "pvo" || m.actionID == "acct" || m.actionID == DailyOrders.action || people.contains(where: { words.contains($0) }) { return .person }
         return .newspaper
     }
 

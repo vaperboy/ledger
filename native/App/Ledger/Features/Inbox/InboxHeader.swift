@@ -51,6 +51,7 @@ struct InboxChip: View {
                 .mbText(.buttonS, color: isOn ? MB.brassInk : MB.ink)
                 .fixedSize()
                 .padding(.horizontal, MB.Space.l)
+                .padding(.vertical, MB.Space.snug + MB.Space.xs)
                 .frame(minHeight: MB.Space.touch)
                 .background { InboxChipFill(isOn: isOn).padding(.vertical, MB.Space.xs) }
                 .contentShape(Capsule())
