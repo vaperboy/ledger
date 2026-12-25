@@ -17,6 +17,9 @@ public extension GameEngine {
         if let s = suggestions(limit: 8).first(where: { $0.tone != .neutral }) {
             return DayNextStep(title: s.title, detail: s.detail, buttonTitle: s.actionLabel, action: s.action)
         }
+        if let g = PlayerGoals.currentLadderGoal(state) {
+            return DayNextStep(title: g.title, detail: g.body, buttonTitle: g.button.isEmpty ? "See goals" : g.button, action: .openGoal(g.link))
+        }
         return nil
     }
 

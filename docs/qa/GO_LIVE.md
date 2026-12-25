@@ -1,7 +1,7 @@
 # Server go-live list
 
 This list belongs to the commit it is in: it is written from the files of that commit before every push.
-Live today: every migration up to 0185, plus 0189, 0190 and 0191 (146 files). To apply at go-live, in this order: 155 files.
+Live today: every migration up to 0185, plus 0189, 0190 and 0191 (146 files). To apply at go-live, in this order: 156 files.
 
 ## Order of the go-live
 1. The Mac proves this commit: compile, start, old save, fresh start, five tabs, Next day.
@@ -20,7 +20,7 @@ Live today: every migration up to 0185, plus 0189, 0190 and 0191 (146 files). To
 - 0201_city_data.sql, 0296_store_catalog.sql and 0297_store_catalog.sql are generated files that empty and refill their tables; 0297 replaces 0296.
 - Files changed after they were first written, never live, so they apply as they are: 0355_city_work.sql, 0403_one_dividend_per_window.sql, 0461_agents_let_homes_and_sender_rating.sql.
 - Edge functions that differ from the live game's code: _shared, admob-ssv, apple-revoke, send-push, store-notify, store-purchase; shared code: admob_ssv.ts, apple_jws.ts, apple_jws_test.ts.
-- Numbers not used from 0400 on: 0423 to 0429, 0436, 0443 to 0449, 0452 to 0454, 0458 to 0459, 0463 to 0464, 0467 to 0474, 0481 to 0484, 0486 to 0489, 0493 to 0494, 0496, 0498 to 0499, 0503 to 0504, 0507 to 0509, 0513 to 0514, 0517 to 0539, 0543 to 0549, 0552 to 0559.
+- Numbers not used from 0400 on: 0423 to 0429, 0436, 0443 to 0449, 0452 to 0454, 0458 to 0459, 0463 to 0464, 0467 to 0474, 0481 to 0484, 0486 to 0489, 0493 to 0494, 0496, 0498 to 0499, 0503 to 0504, 0507 to 0509, 0513 to 0514, 0517 to 0539, 0544 to 0549, 0552 to 0559.
 
 ## Migrations in order
   1. 0192_private_offers.sql
@@ -175,6 +175,7 @@ Live today: every migration up to 0185, plus 0189, 0190 and 0191 (146 files). To
 150. 0540_rebuild_game_weeks.sql
 151. 0541_road_notice_real_days.sql
 152. 0542_landmark_paid_until.sql
-153. 0550_second_location_feature_level.sql
-154. 0551_city_job_supply.sql
-155. 0560_city_service_posting.sql
+153. 0543_supply_real_days.sql
+154. 0550_second_location_feature_level.sql
+155. 0551_city_job_supply.sql
+156. 0560_city_service_posting.sql

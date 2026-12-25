@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 997, engine 1044, tours 80, migrations 301, server functions 12, SQL tests 209.
+- Files read: app 997, engine 1044, tours 80, migrations 302, server functions 12, SQL tests 209.
 - Shared infrastructure files (design system, core, test kits; not a feature): 351.
 - Orphans (match no feature and no shared group): 0.
 
@@ -49,7 +49,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
 | Building together: shopping centre with anchor, joint build (land, builder, lender), old landmarks, pop-up places | system | 1 | 6 | 0 | 0 |
 | Factories, farms, production chains, stock, warehouse | system | 2 | 18 | 0 | 0 |
-| Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | system | 1 | 2 | 3 | 0 |
+| Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | system | 1 | 2 | 4 | 0 |
 | Traffic, jams, road money, road projects, taking a plot, lawsuits | system | 5 | 2 | 5 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
 | Chains (more locations) | system | 2 | 3 | 1 | 0 |
@@ -427,7 +427,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: DeliveryRules
   - `E:Simulation/`: DeliveryReads
-- Server migrations: 0353_standing_deals, 0412_social_money, 0502_warehouse_floor_area
+- Server migrations: 0353_standing_deals, 0412_social_money, 0502_warehouse_floor_area, 0543_supply_real_days
 - Server SQL tests: goods_deals
 
 ### Traffic, jams, road money, road projects, taking a plot, lawsuits (system)
