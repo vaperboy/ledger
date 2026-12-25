@@ -390,7 +390,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Property/`: BuildingFloors
   - `E:Simulation/`: BuildingFloorActions
 - Server migrations: 0345_building_floors, 0346_building_actions, 0411_city_sealed_and_twins, 0485_place_looks, 0540_rebuild_game_weeks
-- Server SQL tests: building_floors, place_looks
+- Server SQL tests: building_floors, place_looks, rebuild_game_weeks
 
 ### Map: plots, construction, buildings, letting empty land (system)
 - Engine rules:

@@ -832,7 +832,8 @@
     "0485_place_looks.sql"
    ],
    "sqltests": [
-    "place_looks.sql"
+    "place_looks.sql",
+    "rebuild_game_weeks.sql"
    ]
   },
   "Trade between countries": {

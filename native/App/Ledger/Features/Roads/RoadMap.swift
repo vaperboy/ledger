@@ -93,6 +93,7 @@ struct RoadRow: View {
     var tint: Color = MB.ink
     var icon: MBIcon? = nil
     var iconTint: Color = MB.brass
+    var detailMark: ClockMark? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -100,7 +101,12 @@ struct RoadRow: View {
                 if let icon { MBIconView(icon, size: MB.Icon.m, color: iconTint).frame(width: MB.Icon.l) }
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(title).mbText(.bodyStrong).fixedSize(horizontal: false, vertical: true)
-                    if !detail.isEmpty { Text(detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                    if !detail.isEmpty {
+                        HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
+                            if let detailMark { ClockMarkView(mark: detailMark) }
+                            Text(detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                 }
                 Spacer(minLength: MB.Space.s)
                 Text(value).mbText(.rowFigure, color: tint).lineLimit(1)
