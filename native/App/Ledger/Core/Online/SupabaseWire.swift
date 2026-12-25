@@ -218,6 +218,7 @@ enum SupabaseWire {
         case "rent_owed": return .rejected("You still owe rent on an earlier lease.")
         case "already_leased": return .rejected("Someone already rents this home.")
         case "listing_expired": return .rejected("This home is no longer to let.")
+        case "implausible_rent_month": return .rejected(key)
         case "eviction_not_allowed": return .rejected("A tenant can only be removed after missed rent.")
         case "insufficient_funds": return .rejected("You do not have the first month\u{2019}s rent.")
         case "not_ready": return .rejected("The work is not finished yet.")

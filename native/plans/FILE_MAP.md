@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 996, engine 1041, tours 80, migrations 292, server functions 12, SQL tests 206.
-- Shared infrastructure files (design system, core, test kits; not a feature): 349.
+- Files read: app 998, engine 1042, tours 80, migrations 292, server functions 12, SQL tests 206.
+- Shared infrastructure files (design system, core, test kits; not a feature): 352.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -777,7 +777,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/`: GameStore, ScreenSummary, TabStack
   - `A:Core/Coach/`: CoachDirector, CoachScript
   - `A:Core/Diagnostics/`: EventProbe, MainThreadWatchdog, NavMeter
-  - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, AveragesOnlineService, BuildingOnlineService, CityNeighboursService, CityService, CityStreetService, FundingService, HomesOnlineService, KeptGame, LateGameActions, LateGameService, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseSocialTrade, SupabaseStorefront, SupabaseWire
+  - `A:Core/Online/`: ActivePlayerCache, AppAttestClient, AveragesOnlineService, BuildingOnlineService, CityNeighboursService, CityService, CityStreetService, FundingService, HomesOnlineService, KeptGame, LateGameActions, LateGameService, MockOnlineService, OnlineActions, OnlineConfig, OnlineLink, OnlineLive, OnlineService, OnlineSession, OnlineWiring, PlayerBusinessMarketService, RealtimeSocket, ResilientTransport, SharedRentService, SupabaseOnlineService, SupabasePlayerDealsService, SupabaseSocialTrade, SupabaseStorefront, SupabaseWire
 - Server and tours: 0084_server_trust.sql, 0086_online_trust.sql, 0130_money_ledger.sql, 0135_server_derived_trust.sql, 0174_ledger_updates_known.sql, 0182_remove_notebook_feature_level.sql, 0189_wallet_amounts_are_game_money.sql, 0194_fines_fees_boards_game_money.sql
 
 ### Design system
@@ -786,7 +786,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Art/`: ArtLibrary, ArtLoader, ArtTone, BuildingArt, BuildingComposer, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, PlateInsets, ProductPicture, TileSet, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
   - `A:Design/Chat/`: MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatMessage, MBChatOfferCard, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
-  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, CompanyCardFace, CompanyChrome, CompanyLook, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, PersonCutout, PictureFill, PlayerCardFace, PriceCup, ProfileFront, SeasonColor, WrapRow
+  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, ClockLabels, CompanyCardFace, CompanyChrome, CompanyLook, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDecisionCard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBNetworkMap, MBObjectCard, MBOrb, MBOrderTicket, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, PersonCutout, PictureFill, PlayerCardFace, PriceCup, ProfileFront, SeasonColor, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
   - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBMomentObject, MBToast
   - `A:Design/Events/Families/`: MBBoardEvents, MBBreakEvents, MBDealLostEvents, MBDealSignedEvents, MBDebtEvents, MBDecisionEvents, MBEconomyEvents, MBLawEvents, MBMoneyInEvents, MBMoneyOutEvents, MBPeopleJoinEvents, MBPeopleLeaveEvents, MBRewardEvents, MBRivalEvents, MBSeriousDecisionEvents, MBWeatherEvents
@@ -808,7 +808,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine:
   - `E:Countries/`: CityMarket, Country, CountryBook, CountryTraits, Currency, Figures, Taxes, TextTokens, VehicleRules
   - `E:Countries/Resources/`: city_market.json, countries.json, country_traits.json
-  - `E:GameCore/`: BusinessHealth, BusinessHealthWire, Celebrations, DeterministicRandom, EventQueue, Formula, GameCalendar, HashedRandom, JSMath, JSONRecord, JSONValue, JSONValueCoding, NameFilter, Notices, Policy, StoredWorldCache, TradeFacts, WorldRules
+  - `E:GameCore/`: BusinessHealth, BusinessHealthWire, Celebrations, ClockWords, DeterministicRandom, EventQueue, Formula, GameCalendar, HashedRandom, JSMath, JSONRecord, JSONValue, JSONValueCoding, NameFilter, Notices, Policy, StoredWorldCache, TradeFacts, WorldRules
   - `E:GameCore/Assets/`: AssetRef, GoodID, HoldingRecord+Lease, HoldingRecord+Security, HoldingRecord, Holdings+Reads, Holdings+Save, Holdings, HoldingsError, Lease+Save, Lease, LeaseTerms, MarketCalendar
   - `E:GameCore/State/`: ActivityFigures, BusinessPremises, Company, DayTrace, GameState+EquipmentHoldings, GameState+Holdings, GameState+Locations, GameState+MachineRecords, GameState+Premises, GameState+PremisesWrites, GameState+StaffContracts, GameState, LegacyHoldings, NetWorth, PeriodTotals, PlayerBills+Standing, PlayerBills, PlayerBooks, Receivable, Records, Rewards, SaveKeys, SignedDeed, Staff
 

@@ -11,6 +11,8 @@ struct BuildingServerUnit: Decodable, Equatable, Sendable {
     var arrears: Int?
     var missed: Int?
     var noticeAt: Double?
+    var paidAt: Double?
+    var unpaid: Bool?
 }
 
 struct BuildingServerWorks: Decodable, Equatable, Sendable {
