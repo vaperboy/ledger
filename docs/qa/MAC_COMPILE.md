@@ -57,6 +57,13 @@
 - "See all trades" after that, "Working out prices" still showing: Release not seen after the first look (under 1 s); Debug until 12.6 and 12.8 s.
 - Over 1 s: the four first trades in Release, by 0.4 to 1.2 s as measured; Debug only for the full list.
 
+## On `36523c357`: what the pictures showed
+
+- "Rent a place" on the map sheet opens AirStay at once. The tour missed it because it did not find the `stay-explore` identifier.
+- Styles do not change the house: Victorian, Georgian and Tudor draw the same white house, on the style page and on the building page. The stand-in server refuses the save, so a saved change was not tested. From reading `BuildingPicture.swift`, a house picture follows the local `place.style`, not the style sent to the server.
+- The same address is drawn three ways: small white house (building page), tiled roof (Extend, Rebuild), large brick house (My home).
+- Unit tests: run stopped on request after 275 passed and 6 failed: `testEveryLevelGatedPhoneAppShowsLockedWithItsLevelInsteadOfHiding`, `testAListingShowsThePremisesAndOnlyTheSearchPillStaysOnTop`, `testAfterAskingAFarDistrictSaysHowManyMatch`, `testStreetNamesComeFromTheAddressesAndOnlyCloserThanTheWholeCity`, `testTheCardUsesTheWordsOfTheSheet`, `testTheServerReturningLaterConnectsByItself`. Run with the server switched off, which can cause some of them.
+
 ## Crash tries, old TestFlight save, Continue
 
 | Build | Debug | Release |
