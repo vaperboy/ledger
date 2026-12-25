@@ -24,6 +24,7 @@ public extension GameEngine {
         return out
     }
     func successorCandidates(companyID: Int) -> [Person] { ManagerModel.successorCandidates(state, companyID: companyID) }
+    func hasManagerShortlist(companyID: Int) -> Bool { ManagerModel.hasShortlist(state, companyID: companyID) }
 
     mutating func interviewManager(personID: Int, skill: String) -> Double? {
         var out: Double?
