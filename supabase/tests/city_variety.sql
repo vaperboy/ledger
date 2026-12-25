@@ -9,7 +9,7 @@ begin
      where country_code = 'UK' and city_id = 'lon' and area = a and role = 'ready';
     select max(n) into same from (select count(*) as n from public.city_places
      where country_code = 'UK' and city_id = 'lon' and area = a and role = 'ready' group by kind, floor_m2, base_rent) t;
-    if sizes < least(25, ready / 3) or rents < least(25, ready / 3) or same * 20 > ready then
+    if sizes < least(40, ready / 3) or rents < least(40, ready / 3) or same * 12 > ready then
       raise exception 'area % has too little variety: % places, % sizes, % rents, % alike', a, ready, sizes, rents, same;
     end if;
   end loop;

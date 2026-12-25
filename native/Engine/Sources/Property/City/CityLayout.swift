@@ -134,7 +134,7 @@ public enum CityLayout {
 
         let looks = styleChoices(country: city.countryCode, area: area, tuning: tuning)
         let style = looks.isEmpty ? "plain" : looks[draw(5) % looks.count]
-        let size = max(10, entry.m2 * tuning.percentTiers[draw(1) % tuning.percentTiers.count] / 100 * (80 + draw(6) % 41) / 100)
+        let size = max(10, entry.m2 * tuning.percentTiers[draw(1) % tuning.percentTiers.count] / 100)
         var floorM2 = 0, floors = 0, landM2 = size
         if !entry.land {
             let single = entry.kind == .warehouse || entry.kind == .farm
@@ -160,9 +160,8 @@ public enum CityLayout {
             price = floorM2 * rate.price * rules.pricePercent * city.rentMille / 100_000
             rent = floorM2 * rate.rent * rules.pricePercent * city.rentMille / 1_200_000
         }
-        let worth = 85 + draw(7) % 31
-        price = max(1000, price * worth / 100 / 1000 * 1000)
-        rent = max(10, rent * worth / 100 / 10 * 10)
+        price = max(1000, price / 1000 * 1000)
+        rent = max(10, rent / 10 * 10)
 
         let names = tuning.streets[city.countryCode] ?? ["Main Street {n}"]
         let street = names[(block + area.rawValue * names.count / 6) % names.count]
