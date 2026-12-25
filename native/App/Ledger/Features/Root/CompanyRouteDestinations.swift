@@ -109,6 +109,7 @@ struct CompanyRouteDestination: View {
             case .homeOffer(let id): HomesRouteView(route: .offer(id), done: {})
             case .homeDesigns: HomesRouteView(route: .designs, done: {})
             case .companyShows(let id): CompanyShowsPage(companyID: id, open: { (place: CompanyShowPlace) in place.open(in: store, companyID: id) })
+            case .businessPlace(let id, let building): BusinessPlacePage(companyID: id, buildingID: building)
             case .goldPacks: GoldPacksPage().storeGround()
             }
         }

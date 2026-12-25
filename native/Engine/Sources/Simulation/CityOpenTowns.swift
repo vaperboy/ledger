@@ -106,7 +106,25 @@ public extension Array where Element == CityTownRow {
     }
 }
 
+public struct CityTownsPlan: Equatable, Sendable {
+    public var open: [CityTownRow]
+    public var held: [CityTownRow]
+    public var home: [CityTownRow]
+    public var next: CityTownRow?
+    public var later: [CityTownRow]
+
+    public init(_ rows: [CityTownRow]) {
+        open = rows.filter(\.open)
+        held = rows.filter { !$0.open && $0.mine }
+        home = rows.filter { !$0.open && !$0.mine && $0.fact.home }
+        next = rows.first { $0.next && !$0.open && !$0.mine && !$0.fact.home }
+        let shown = next?.id
+        later = rows.filter { !$0.open && !$0.mine && !$0.fact.home && $0.id != shown }
+    }
+}
+
 public enum CityTownText {
+    public static let busyPercent = 85
     public static let nothing = "You have nothing here yet"
     static let separator = " \u{00B7} "
 
@@ -130,6 +148,46 @@ public enum CityTownText {
     public static func detail(_ row: CityTownRow, date: (Double) -> String) -> String {
         let said = parts(row.fact) + [wait(row.opening, date: date)].compactMap { $0 }
         return said.isEmpty ? nothing : said.joined(separator: separator)
+    }
+
+    public static func headline(open: [CityTownRow]) -> String {
+        if open.count == 1 { return "Only \(open[0].name) is open now" }
+        let words = [2: "Two", 3: "Three", 4: "Four", 5: "Five"]
+        return "\(words[open.count] ?? "\(open.count)") cities are open"
+    }
+
+    public static func card(_ row: CityTownRow) -> String {
+        var said: [String] = []
+        if row.fact.capital { said.append("The capital.") }
+        let held = row.fact.businesses + row.fact.properties
+        if held == 0 {
+            said.append(row.fact.home ? "Your home town." : "Nothing here is yours yet.")
+        } else {
+            if row.fact.businesses > 0 { said.append(row.fact.businesses == 1 ? "1 business of yours." : "\(row.fact.businesses) businesses of yours.") }
+            if row.fact.properties > 0 { said.append(row.fact.properties == 1 ? "1 property of yours." : "\(row.fact.properties) properties of yours.") }
+        }
+        return said.joined(separator: " ")
+    }
+
+    public static func held(_ row: CityTownRow) -> String {
+        let count = row.fact.businesses + row.fact.properties
+        return count == 1 ? "Opens later. Your 1 place there stays yours" : "Opens later. Your \(count) places there stay yours"
+    }
+
+    public static func next(_ row: CityTownRow, reads: [String: CityCountryRead], date: (Double) -> String) -> String {
+        if case .after(let town) = row.opening {
+            let full = reads[row.countryCode]?.cities.filter { $0.open }.compactMap { $0.occupancy }
+            if let now = full?.min() { return "When \(town) is \(busyPercent) of 100 full. The least full open city is at \(now)" }
+            return "When \(town) is \(busyPercent) of 100 full"
+        }
+        return wait(row.opening, date: date) ?? ""
+    }
+
+    public static func later(_ rows: [CityTownRow]) -> String {
+        let names = rows.prefix(2).map(\.name)
+        let rest = rows.count - names.count
+        if rest > 0 { return names.joined(separator: ", ") + " and \(rest) more" }
+        return names.joined(separator: " and ")
     }
 
     public static func closed(_ row: CityTownRow, date: (Double) -> String) -> String? {

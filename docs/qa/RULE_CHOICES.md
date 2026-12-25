@@ -46,6 +46,7 @@
 - "Would cost less" appears only for a seller that covers as much of the need and saves at least 1 a week.
 - While the server lacks warehouse renting, the renting part is hidden without a message: there is nothing the player can do.
 
+## 25 Dec: cities
 # Rule choices, 25 Dec, package cities
 
 - A saved company whose town is closed stays unplaced by city_register, not moved to the capital. A capital place would move the premises the player already has in that town; unplaced changes nothing of theirs. Such a company is not placed later, because registration happens once.

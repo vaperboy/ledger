@@ -50,11 +50,11 @@ extension FeatureToursTests {
             guard tapID("plot-read", wait: 6, search: true) else { return .fail("no Read the contract button: " + signature().text) }
             guard tapID("contract-pay-cash", wait: 6, search: true) else { return .fail("no pay at once choice on the contract: " + signature().text) }
             guard tapID("contract-continue", wait: 3, search: true) else { return .fail("no button to buy at once") }
-            guard find(wait: 8, { (h: Hit) -> Bool in h.id == "plot-ways" }) != nil else { return .fail("the plot page did not open after buying: " + signature().text) }
+            guard find(wait: 8, { (h: Hit) -> Bool in h.id == "plot-more" }) != nil else { return .fail("the plot page did not open after buying: " + signature().text) }
             return health("plot page")
         }
         step("build: running the build yourself starts a project") {
-            guard has("plot-ways", wait: 2) || (openBuildList() && tapWhere(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("build-plot-") }) && has("plot-ways", wait: 4)) else { return .fail("no plot to build on") }
+            guard has("plot-more", wait: 2) || (openBuildList() && tapWhere(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("build-plot-") }) && has("plot-more", wait: 4)) else { return .fail("no plot to build on") }
             guard tapID("plot-build", search: true) else { return .fail("the design screen did not open") }
             guard tapID("build-continue", wait: 6, search: true) else { return .fail("no Choose who builds it button") }
             guard tapID("contract-runner-myself", wait: 6, search: true) else { return .fail("no Run it myself choice: " + signature().text) }
@@ -113,6 +113,15 @@ extension FeatureToursTests {
             guard has("city-place", wait: 5) else { return .fail("the place did not open: " + signature().text) }
             snap("city-place")
             return health("city map", clip: false)
+        }
+        step("map: closing a place opened from the list returns to the list") {
+            guard goTab("Map") else { return .fail("no Map tab") }
+            if has("city-place-close", wait: 1) { _ = tapID("city-place-close") }
+            if has("build-overview-close", wait: 1) { _ = tapID("build-overview-close") }
+            guard tapID("city-list", wait: 4), tapPrefix("city-row-free-", wait: 6) else { return .fail("no free place in the list: " + signature().text) }
+            guard tapID("city-place-close", wait: 6) else { return .fail("the place card did not open: " + signature().text) }
+            guard has("city-filter-all", wait: 5) else { return .fail("closing the card did not return to the list: " + signature().text) }
+            return tapID("city-list", wait: 4) && has("city-layer-customers", wait: 4) ? .pass() : .fail("the Map button did not leave the list: " + signature().text)
         }
         var address = ""
         step("map: renting the place makes it mine") {

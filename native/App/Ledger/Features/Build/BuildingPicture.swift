@@ -21,7 +21,9 @@ extension GameStore {
         let cityPlace: CityPlace? = engine.cityPlace(of: ref)
         let side: Int = cityPlace?.side ?? 2
         if kind == .house || kind == .mansion {
-            return composer.home(country: place.country, floorM2: cityPlace?.floorM2 ?? (kind == .mansion ? 400 : 120), side: side)
+            let picks: [CityHomePictures.Choice] = CityHomePictures.ranked(country: place.country, floorM2: cityPlace?.floorM2 ?? (kind == .mansion ? 400 : 120),
+                                                                           floors: floors, id: spot?.placeID ?? "\(place.country).\(ref.id)")
+            return picks.lazy.compactMap { composer.home(country: $0.country, floorM2: CityHomePictures.sizes[$0.level - 1], side: side) }.first
         }
         let request = BuildingRequest(country: place.country, style: style, floors: floors, floorM2: cityPlace?.floorM2 ?? 0, side: side,
                                       seed: seed, tenants: trade.map { [$0] } ?? [])

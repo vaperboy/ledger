@@ -27,7 +27,7 @@ enum BuildRootSheet: String, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .city: return "Choose a city"
+        case .city: return "Cities"
         case .crew: return "Builder crew"
         }
     }
@@ -79,7 +79,7 @@ struct BuildRootScreen: View {
             if s == .crew {
                 BuilderCrewSheet()
             } else {
-                BuildCityPicker(cities: BuildCityChoice.forMap(summary, rows: rows), chosen: shown) { (id: String) in cityID = id }
+                CitiesPage(chosen: shown, extra: BuildCityChoice.forMap(summary, rows: rows)) { (id: String) in cityID = id }
             }
         }
     }
@@ -346,6 +346,8 @@ struct BuildPropertyList: View {
 
     private var header: some View {
         HStack(spacing: MB.Space.s) {
+            MBAppBack()
+                .environment(\.mbBack, showMap)
             Text("Your property")
                 .mbFace(19, 800, MB.ink, .title)
                 .lineLimit(1)

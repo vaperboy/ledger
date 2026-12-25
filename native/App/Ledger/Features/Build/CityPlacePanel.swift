@@ -31,42 +31,112 @@ enum CityPlaceWords {
         return "Land tax goes up \(Figures.percentPoints(Double(rules.emptyPlotStepPercent), decimals: 0)) for every month a plot stays empty, up to \(rules.emptyPlotCapPercent / 100) times as much. Holding more than \(Figures.percent(rules.hoardFreeShare, decimals: 0)) of an area raises the tax and adds a one-time city fee when you buy."
     }
 
-    static func heading(_ place: CityPlaceRead) -> String {
-        let kind: String = CityMapText.kind(place.place.kind)
-        let free: String = place.place.floorM2 == 0 ? "Free plot" : "Empty " + kind.lowercased()
-        return "\(place.status == .free ? free : kind), \(place.place.address)"
+    static func households(_ residents: Int) -> Int {
+        let each: Int = max(1, PeopleTuning.bundled.residents.household)
+        return (residents + each - 1) / each
     }
 
-    static func offered(_ place: CityPlaceRead) -> String {
-        let word: String
-        switch place.place.kind {
-        case .shopBuilding: word = "Shop"
-        case .office: word = "Office"
-        case .warehouse: word = "Warehouse"
-        case .farm: word = "Farm"
-        case .forest: word = "Forest"
-        case .house: word = "House"
-        case .emptyPlot: word = "Plot"
-        }
-        let plot: Bool = place.place.floorM2 == 0
-        return "\(plot ? "Plot" : word) to \(place.forBuying ? "buy" : "rent"), \(place.place.address)"
+    static func kind(_ kind: CityPlaceKind, residents: Int) -> String {
+        kind == .house && households(residents) > 2 ? "Block of flats" : CityMapText.kind(kind)
     }
 
-    static func offer(_ place: CityPlaceRead) -> String {
-        place.forBuying ? "Free now. The city sells it." : "Empty now. The city rents it out."
+    static func heading(_ kind: CityPlaceKind, floorM2: Int, residents: Int, free: Bool, building: Bool, address: String) -> String {
+        if building { return "Building here, \(address)" }
+        let name: String = Self.kind(kind, residents: residents)
+        guard free else { return "\(name), \(address)" }
+        if floorM2 == 0 { return "\(name), \(address)" }
+        return kind == .house ? "\(name) for sale, \(address)" : "\(name) to rent, \(address)"
+    }
+
+    static func heading(_ place: CityPlaceRead, building: Bool = false) -> String {
+        heading(place.place.kind, floorM2: place.place.floorM2, residents: place.place.residents(), free: place.status == .free, building: building, address: place.place.address)
+    }
+
+    static func lives(_ kind: CityPlaceKind, residents: Int) -> String {
+        let homes: Int = households(residents)
+        return PlaceSentences.lives(residents: residents, homes: homes, flats: kind == .house && homes > 2)
+    }
+
+    static func freeState(_ kind: CityPlaceKind, floorM2: Int, residents: Int) -> String {
+        if floorM2 == 0 { return "Free plot" }
+        let sold: String = PlaceSentences.city(house: kind == .house, free: true, built: true)
+        if kind != .house { return "Empty. " + sold }
+        return lives(kind, residents: residents) + " " + sold
+    }
+
+    static func overline(_ place: CityPlaceRead) -> String {
+        let residents: Int = place.place.residents()
+        return PlaceSentences.overline(kind: kind(place.place.kind, residents: residents), residents: residents, free: place.status == .free)
+    }
+
+    static func cardLine(_ place: CityPlaceRead, currency: Currency) -> String {
+        if place.place.floorM2 == 0 { return size(place, currency: currency) }
+        let floors: String = place.place.floors == 1 ? "1 floor" : "\(place.place.floors) floors"
+        let figure: String = CityMapText.figure(place, currency: currency)
+        return ["\(place.place.floorM2) m\u{00B2}", floors, figure].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    static func state(_ place: CityPlaceRead) -> String {
+        guard place.status == .free else { return CityMapText.state(place) }
+        return freeState(place.place.kind, floorM2: place.place.floorM2, residents: place.place.residents())
+    }
+
+    static func homes(residents: Int) -> String {
+        Figures.counted(households(residents), "home", "homes") + ", " + Figures.counted(residents, "person", "people")
+    }
+
+    static func plotSize(landM2: Int, price: String) -> String {
+        "\(landM2) m\u{00B2}, costs \(price)"
     }
 
     static func size(_ place: CityPlaceRead, currency: Currency) -> String {
+        let free: Bool = place.status == .free && place.offer == nil
+        if place.place.floorM2 == 0 && free { return plotSize(landM2: place.place.landM2, price: currency.compact(Double(place.price))) }
         var parts: [String] = [place.place.floorM2 > 0 ? "\(place.place.floorM2) m\u{00B2}" : "\(place.place.landM2) m\u{00B2} of land"]
         if place.place.floorM2 > 0 { parts.append(place.place.floors == 1 ? "1 floor" : "\(place.place.floors) floors") }
+        let house: Bool = place.place.kind == .house
         let figure: String = CityMapText.figure(place, currency: currency)
-        if !figure.isEmpty { parts.append(figure) }
-        return parts.joined(separator: ", ")
+        if !figure.isEmpty && !(house && free) { parts.append(figure) }
+        var sentences: [String] = [parts.joined(separator: ", ")]
+        if house && place.place.residents() > 0 { sentences.insert(homes(residents: place.place.residents()), at: 0) }
+        if house && free { sentences.append("Price " + figure) }
+        return sentences.joined(separator: ". ")
+    }
+
+    static func cardButton(_ kind: CityPlaceKind, free: Bool) -> String {
+        guard free else { return "Open" }
+        return kind == .house ? "See this house" : "See the place"
+    }
+
+    static func suggestsBusiness(_ kind: CityPlaceKind, floorM2: Int) -> Bool {
+        floorM2 > 0 && kind != .house
+    }
+
+    static func offersFunding(mine: Bool, floorM2: Int, ownLand: Bool, building: Bool) -> Bool {
+        mine && floorM2 == 0 && ownLand && !building
+    }
+
+    static func allowedCount(_ kinds: Int) -> String {
+        "Can build " + Figures.counted(kinds, "kind", "kinds") + " here"
+    }
+
+    static func taxLabel(floorM2: Int) -> String {
+        floorM2 == 0 ? "land tax at the start" : "land tax a game month"
+    }
+
+    static func protect(floorM2: Int) -> String {
+        floorM2 == 0 ? "Protect against damage" : "Protect the place"
+    }
+
+    static func built(_ progress: Double) -> String {
+        Figures.percent(progress, decimals: 0) + " built."
     }
 }
 
 struct CityReasonList: View {
     var reasons: [CityReason]
+
+    static func icon(good: Bool) -> MBIcon { good ? .check : .close }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -75,6 +145,34 @@ struct CityReasonList: View {
             }
         }
         .accessibilityIdentifier("city-reasons")
+    }
+}
+
+struct CityDisclosureRow<Content: View>: View {
+    var title: String
+    var identifier: String
+    @ViewBuilder var content: () -> Content
+    @State private var open = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Button {
+                MBHaptics.play(.tick)
+                open.toggle()
+            } label: {
+                HStack(spacing: MB.Space.s) {
+                    Text(title).mbFace(13, 700, MB.ink)
+                    Spacer(minLength: MB.Space.s)
+                    MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
+                        .rotationEffect(.degrees(open ? -90 : 90))
+                }
+                .frame(minHeight: MB.Space.touch)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier(identifier)
+            if open { content() }
+        }
     }
 }
 
@@ -129,24 +227,10 @@ struct CityPlacePanel: View {
 
     private var standard: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            if !seekersShown { title }
-            if !seekersShown && place.status == .free {
-                MBHairline()
-                stats
-                MBHairline()
-            }
-            if let read = summary.read, place.status == .taken { CityPlaceStory(read: read, place: place, currency: summary.currency) }
-            if let read = summary.read {
-                if let noise = store.memo(held("noise"), { $0.cityNoise(place.id, in: read) }) ?? nil {
-                    CityNoiseRows(note: noise)
-                    if place.status == .mine && choose == nil {
-                        Button("See what a filter costs") { store.push(.cityMeasures(placeID: place.id)) }
-                            .buttonStyle(BuildButtonStyle(kind: .outline))
-                            .accessibilityIdentifier("city-filter")
-                    }
-                } else {
-                    CityReasonList(reasons: Array(store.cityWhy(read, placeID: place.id).prefix(3)))
-                }
+            if !seekersShown {
+                title
+                households
+                surroundings
             }
             if place.status == .taken && choose == nil { FriendHomeDoor(placeID: place.id) }
             holderSafety(place)
@@ -154,19 +238,58 @@ struct CityPlacePanel: View {
                 chooser
                 if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "", select: choose == nil ? nil : show) }
             } else if place.status == .free && place.place.floorM2 == 0 {
-                CityWantsHome(place: place, price: summary.currency.compact(Double(place.price)), close: close, build: open)
-            } else if let request = store.cityListingRequest(place) {
-                listing(request)
-                Button("See the place", action: open)
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-                    .accessibilityIdentifier("city-see")
+                CityWantsHome(place: place, price: summary.currency.compact(Double(place.price)), close: close, build: open) { surroundings }
+            } else if place.place.residents() > 0 {
+                HStack(spacing: MB.Space.s) {
+                    Button("Details", action: open)
+                        .buttonStyle(BuildButtonStyle(kind: .outline))
+                        .accessibilityIdentifier("city-see")
+                    residents
+                }
             } else {
-                Button(place.status == .free ? "See the place" : "Open", action: open)
+                Button(CityPlaceWords.cardButton(place.place.kind, free: place.status == .free), action: open)
                     .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("city-see")
             }
-            if place.place.residents() > 0 && choose == nil && place.status != .free { residents }
+        }
+    }
+
+    @ViewBuilder private var households: some View {
+        if place.place.residents() > 0 {
+            let id: String = place.id
+            let held: CityResidentsSummary? = store.summary("city.residents.\(id)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> CityResidentsSummary in
+                CityResidentsSummary.make(e, placeID: id)
+            }
+            let homes: [CityResidentsSummary.Home] = Array((held?.homes ?? []).prefix(3))
+            if !homes.isEmpty {
+                HStack(alignment: .top, spacing: MB.Space.s) {
+                    ForEach(homes) { (home: CityResidentsSummary.Home) in
+                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                            HouseholdFaces(faces: home.faces, names: home.names)
+                            Text(home.short).mbFace(13, 700, MB.ink).lineLimit(2).minimumScaleFactor(0.8)
+                            if !home.note.isEmpty { Text(home.note).mbFace(12, 500, MB.gain).lineLimit(3) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var surroundings: some View {
+        if let read = summary.read, place.status == .taken { CityPlaceStory(read: read, place: place, currency: summary.currency) }
+        if let read = summary.read {
+            if let noise = store.memo(held("noise"), { $0.cityNoise(place.id, in: read) }) ?? nil {
+                CityNoiseRows(note: noise)
+                if place.status == .mine && choose == nil {
+                    Button("See what a filter costs") { store.push(.cityMeasures(placeID: place.id)) }
+                        .buttonStyle(BuildButtonStyle(kind: .outline))
+                        .accessibilityIdentifier("city-filter")
+                }
+            } else {
+                CityReasonList(reasons: Array(store.cityWhy(read, placeID: place.id).prefix(3)))
+            }
         }
     }
 
@@ -198,44 +321,15 @@ struct CityPlacePanel: View {
             .accessibilityIdentifier("city-residents")
     }
 
-    private var cheapness: (text: String, good: Bool) {
-        let value: Double? = summary.read.flatMap { read in
-            store.memo(held("cheap")) { (e: GameEngine) -> Double? in CityInsight.heat(.prices, places: read.places, money: e.state.cash)[place.id] } ?? nil
-        }
-        return CityListRead.verdict(value, buying: place.forBuying, able: Double(place.asked) <= (store.engine?.state.cash ?? 0))
-    }
-
-    private var stats: some View {
-        let verdict = cheapness
-        let floor: Bool = place.place.floorM2 > 0
-        return HStack(alignment: .top, spacing: MB.Space.s) {
-            stat(summary.currency.compact(Double(place.asked)), place.forBuying ? verdict.text : "a month, " + verdict.text, good: verdict.good)
-            stat(floor ? "\(place.place.floorM2) m\u{00B2}" : "\(place.place.landM2) m\u{00B2}", floor ? "floor space" : "of land")
-            if floor { stat(place.place.floors == 1 ? "1 floor" : "\(place.place.floors) floors", "all yours") }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("city-stats")
-    }
-
-    private func stat(_ value: String, _ words: String, good: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(value).mbFace(17, 800, MB.ink, .figure).lineLimit(1).minimumScaleFactor(0.6)
-            Text(words).mbFace(12, good ? 700 : 500, good ? MB.gain : MB.inkSoft).lineLimit(2)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     private var title: some View {
         HStack(alignment: .top, spacing: MB.Space.s) {
-            if place.status == .free { CityPlaceThumb(place: place) }
             VStack(alignment: .leading, spacing: 0) {
-                if place.status == .free {
-                    Text(CityPlaceWords.offered(place)).mbFace(17, 800, MB.ink, .title).lineLimit(3)
-                    Text(CityPlaceWords.offer(place)).mbFace(12, 500, MB.inkSoft).lineLimit(2)
-                } else {
-                    Text(CityPlaceWords.heading(place)).mbFace(17, 800, MB.ink, .title).lineLimit(2)
-                    Text(CityPlaceWords.size(place, currency: summary.currency)).mbFace(12, 500, MB.inkSoft).lineLimit(2)
-                    Text(CityMapText.state(place)).mbFace(12, 700, place.status == .mine ? MB.gain : MB.ink).lineLimit(2)
+                Text(CityPlaceWords.overline(place).uppercased()).mbFace(12, 700, place.status == .free ? MB.gain : MB.inkSoft)
+                Text(place.place.address).mbFace(20, 800, MB.ink, .title).lineLimit(2).minimumScaleFactor(0.8)
+                Text(CityPlaceWords.cardLine(place, currency: summary.currency)).mbFace(12, 500, MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Text(CityPlaceWords.state(place)).mbFace(14, 500, place.status == .mine ? MB.gain : MB.ink).fixedSize(horizontal: false, vertical: true)
+                if place.status != .free && place.place.residents() > 0 {
+                    Text(CityPlaceWords.lives(place.place.kind, residents: place.place.residents())).mbFace(14, 500, MB.ink).fixedSize(horizontal: false, vertical: true)
                 }
                 if place.place.starter && place.status != .taken {
                     Text(CityPlaceWords.reserved).mbFace(12, 700, MB.brass).lineLimit(2).accessibilityIdentifier("city-reserved")
@@ -287,6 +381,16 @@ struct CityPlaceScreen: View {
 
     var body: some View {
         let held: CityMapSummary? = store.cityMapSummary(key)
+        let plot: BuildPlotRead? = held?.read?.place(placeID).flatMap { ownPlot($0) }
+        if let plot {
+            PlotScreen(plotID: plot.ref.id)
+                .task { await CityShared.shared.load(key) }
+        } else {
+            page(held)
+        }
+    }
+
+    private func page(_ held: CityMapSummary?) -> some View {
         VStack(spacing: 0) {
             BuildHeader(title: held?.read?.place(placeID)?.place.address ?? "Place")
             MBScroll(lazy: false) {
@@ -299,7 +403,7 @@ struct CityPlaceScreen: View {
                                 .frame(height: 180)
                                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
                         }
-                        facts(place, currency: held.currency)
+                        facts(place, currency: held.currency, headed: true)
                         if place.status == .taken { CityPlaceStory(read: read, place: place, currency: held.currency) }
                         renovation(read, key: key)
                         CityReasonList(reasons: store.cityWhy(read, placeID: placeID))
@@ -310,11 +414,11 @@ struct CityPlaceScreen: View {
                                 .buttonStyle(BuildButtonStyle(kind: .outline))
                                 .accessibilityIdentifier("city-page-residents")
                         }
-                        land(place, read: read)
+                        PlaceLandSection(place: place, read: read)
                         if let cityRetry { MBEmptyState.error(title: CityWords.unreachable, retry: cityRetry) }
                         actions(place, held: held)
                         CityNeighbourActions(town: key, place: place)
-                        FundingPlaceSection(countryCode: countryCode, cityID: cityID, placeID: placeID, emptyPlot: place.status == .mine && place.place.floorM2 == 0 && place.holder?.tenure == .own && place.holder?.companyKey == nil, mine: place.status == .mine)
+                        FundingPlaceSection(countryCode: countryCode, cityID: cityID, placeID: placeID, emptyPlot: CityPlaceWords.offersFunding(mine: place.status == .mine, floorM2: place.place.floorM2, ownLand: place.holder?.tenure == .own && place.holder?.companyKey == nil, building: false), mine: place.status == .mine)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, MB.Space.page)
@@ -333,6 +437,11 @@ struct CityPlaceScreen: View {
         .task { await CityShared.shared.load(key) }
         .navigationDestination(item: $renovating) { (id: String) in HomeFlipPage(flipID: id, country: countryCode) }
         .closesOnRetap(of: .build) { renovating = nil }
+    }
+
+    private func ownPlot(_ place: CityPlaceRead) -> BuildPlotRead? {
+        guard place.status == .mine, let ref = store.engine?.state.cityRecord(placeID: place.id)?.ref, ref.kind == .plot else { return nil }
+        return store.buildPlotNow(ref.id)
     }
 
     private func isCityLand(_ place: CityPlaceRead) -> Bool {
@@ -370,26 +479,39 @@ struct CityPlaceScreen: View {
         }
     }
 
-    private func facts(_ place: CityPlaceRead, currency: Currency) -> some View {
+    private func facts(_ place: CityPlaceRead, currency: Currency, headed: Bool) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(CityPlaceWords.heading(place)).mbFace(17, 800, MB.ink, .title)
-            Text("\(place.zoneName.isEmpty ? place.place.area.name() : place.zoneName). \(CityMapText.state(place)).").mbFace(13, 500, MB.inkSoft)
+            if headed {
+                Text(CityPlaceWords.overline(place).uppercased()).mbFace(12, 700, MB.inkSoft)
+                Text(place.place.address).mbFace(20, 800, MB.ink, .title)
+            }
+            Text(place.zoneName.isEmpty ? place.place.area.name() : place.zoneName).mbFace(13, 500, MB.inkSoft)
+            Text(CityPlaceWords.state(place)).mbFace(15, 500, MB.ink).fixedSize(horizontal: false, vertical: true)
+            if place.status != .free && place.place.residents() > 0 {
+                Text(CityPlaceWords.lives(place.place.kind, residents: place.place.residents())).mbFace(13, 700)
+            }
             LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: MB.Space.s) {
                 figure(place.place.floorM2 > 0 ? "\(place.place.floorM2) m\u{00B2}" : "\(place.place.landM2) m\u{00B2}", place.place.floorM2 > 0 ? "floor space" : "land")
-                figure("\(place.customerCapacity)", "customers fit")
-                figure("\(place.place.footfall)", "pass a day")
+                if place.place.floorM2 > 0 { figure("\(place.customerCapacity)", "customers fit") }
+                figure(place.place.footfall.formatted(), "pass a day")
                 figure(currency.compact(Double(place.landValue)), "land about")
-                figure(currency.compact(Double(place.buildingValue)), "building about")
-                figure(currency.compact(Double(place.monthlyLandTax)), "land tax a game month")
+                if place.place.floorM2 > 0 { figure(currency.compact(Double(place.buildingValue)), "building about") }
+                figure(currency.compact(Double(place.monthlyLandTax)), CityPlaceWords.taxLabel(floorM2: place.place.floorM2))
             }
-            if !place.allowed.isEmpty { BuildNote(text: "Allowed here: \(place.allowed.joined(separator: ", ")).") }
+            if !place.allowed.isEmpty {
+                CityDisclosureRow(title: CityPlaceWords.allowedCount(place.allowed.count), identifier: "city-allowed") {
+                    BuildNote(text: "Allowed here: \(place.allowed.joined(separator: ", ")).")
+                }
+            }
             if place.place.starter && place.status != .taken {
                 BuildNote(text: place.status == .mine ? "Starter place for new players. It can be sold \(LateTuning.bundled.newPlayer.starterResaleDays) days after you take it." : CityPlaceWords.reserved + ".")
             }
             if place.status == .free && place.hoardingFee > 0 {
                 BuildNote(text: "City fee for holding much of this area: \(currency.amount(Double(place.hoardingFee))), included in the price.")
             }
-            if place.place.floorM2 == 0 { BuildNote(text: CityPlaceWords.taxRules()) }
+            if place.place.floorM2 == 0 {
+                CityDisclosureRow(title: "How land tax works", identifier: "city-tax-rules") { BuildNote(text: CityPlaceWords.taxRules()) }
+            }
             if let holder = place.holder, !holder.mine { AuthorSafetyButton(author: ContentAuthor(kind: .place, ref: place.id, name: holder.name)) }
         }
     }
@@ -402,33 +524,7 @@ struct CityPlaceScreen: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private func land(_ place: CityPlaceRead, read: CityMapRead) -> some View {
-        let rows: [CityLandRow] = store.memo("panel.land.\(place.id).\(CityShared.shared.revision)") { $0.cityLand(place.id, in: read) } ?? []
-        if !rows.isEmpty { CityLandRows(rows: rows) }
-        if place.status == .mine, let ref = store.engine?.areaRef(placeID: place.id), let status = store.engine?.areaStatus(ref) {
-            if let weeks = status.surveyReadyInWeeks {
-                BuildNote(text: weeks == 1 ? "The survey is out. The result comes next week." : "The survey is out. The result comes in \(weeks) weeks.")
-                    .accessibilityIdentifier("city-survey-wait")
-            }
-            if status.canSurvey {
-                Button("Survey for \(store.engine?.homeCurrency.amount(Double(status.surveyCost)) ?? "")") {
-                    if store.act({ (e: inout GameEngine) in e.surveyLand(ref) }) != true { store.show("Not enough cash for the survey.", tone: "warn") }
-                    else if let service = online?.service, online?.isSignedIn == true {
-                        Task {
-                            do { try await service.citySurvey(place: place.id) } catch { store.show("The survey is paid for, but the city did not record it. " + CityWords.refusal(error), tone: "warn") }
-                        }
-                    }
-                }
-                .buttonStyle(BuildButtonStyle())
-                .accessibilityIdentifier("city-survey")
-            }
-            Button("Protect the place") { store.push(.cityMeasures(placeID: place.id)) }
-                .buttonStyle(BuildButtonStyle(kind: .outline))
-                .accessibilityIdentifier("city-protect")
-        }
-    }
-
-    @ViewBuilder private func actions(_ place: CityPlaceRead, held: CityMapSummary) -> some View {
+    @ViewBuilder private func actions(_ place: CityPlaceRead, held: CityMapSummary, ownPlot: Bool) -> some View {
         if place.status == .taken { FriendHomeDoor(placeID: place.id) }
         if place.status == .mine {
             own(place)
@@ -464,19 +560,21 @@ struct CityPlaceScreen: View {
                     .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("city-open-home")
             }
-            Button("Open the property") {
-                if ref.kind == .building, store.engine?.home(buildingID: ref.id) != nil {
-                    store.openHome(buildingID: ref.id)
-                } else {
-                    store.push(ref.kind == .plot ? .plot(ref.id) : .building(ref.id))
+            if ref.kind != .plot {
+                Button("Open the property") {
+                    if ref.kind == .building, store.engine?.home(buildingID: ref.id) != nil {
+                        store.openHome(buildingID: ref.id)
+                    } else {
+                        store.push(ref.kind == .plot ? .plot(ref.id) : .building(ref.id))
+                    }
                 }
-            }
                 .buttonStyle(BuildButtonStyle(kind: .outline))
                 .accessibilityIdentifier("city-open-property")
-            if store.engine?.plotLookRead(plot: ref) != nil {
-                Button("Dress plot") { dressing = PlotToDress(plot: ref) }
-                    .buttonStyle(BuildButtonStyle(kind: .outline))
-                    .accessibilityIdentifier("city-dress-plot")
+                if store.engine?.plotLookRead(plot: ref) != nil {
+                    Button("Dress plot") { dressing = PlotToDress(plot: ref) }
+                        .buttonStyle(BuildButtonStyle(kind: .outline))
+                        .accessibilityIdentifier("city-dress-plot")
+                }
             }
             if canLet(ref) {
                 Button("Let it out in AirStay") { letting = true }
@@ -515,7 +613,7 @@ struct CityPlaceScreen: View {
                 .accessibilityIdentifier("city-airstay")
         }
         ForEach(companies) { (company: Company) in offer(company, place: place, currency: held.currency).disabled(reserved != nil) }
-        if companies.isEmpty && place.place.floorM2 > 0 {
+        if companies.isEmpty && CityPlaceWords.suggestsBusiness(place.place.kind, floorM2: place.place.floorM2) {
             BuildNote(text: "No business of yours in this city can use this place. It suits: \(place.place.uses.joined(separator: ", ")).")
             Button("Start a business") { store.push(.newCompany) }
                 .buttonStyle(BuildButtonStyle(kind: .outline))

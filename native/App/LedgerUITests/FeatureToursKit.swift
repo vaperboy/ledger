@@ -624,7 +624,6 @@ class FeatureTourCase: XCTestCase {
         let opener: String
         switch id {
         case "company-tab-team", "company-tab-sales": opener = "company-tab-manage"
-        case "plot-build", "plot-rent", "plot-sell": opener = "plot-ways"
         default: return
         }
         guard find(wait: 0.5, { (h: Hit) -> Bool in h.id == id }) == nil else { return }

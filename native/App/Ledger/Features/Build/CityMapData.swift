@@ -425,12 +425,7 @@ enum CityMapText {
     static func state(_ read: CityPlaceRead) -> String {
         switch read.status {
         case .mine: return read.holder?.tenure == .lease ? "Yours, rented" : "Yours"
-        case .free:
-            if read.place.floorM2 == 0 { return "Free plot" }
-            if read.place.kind != .house { return "Empty. Rent it from the city" }
-            let people: Int = read.place.residents()
-            if people == 0 { return "Free, the city sells it" }
-            return "The city owns it. " + (people == 1 ? "1 person rents here" : "\(people) people rent here")
+        case .free: return CityPlaceWords.freeState(read.place.kind, floorM2: read.place.floorM2, residents: read.place.residents())
         case .taken:
             if let offer = read.offer { return (offer.isSale ? "For sale by " : "For rent from ") + offer.landlord }
             let owner: String = read.holder?.name ?? "A player"
