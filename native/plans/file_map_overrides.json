@@ -180,7 +180,7 @@
     "0350_together_app_reads.sql",
     "0351_together_bargain_age.sql",
     "0352_together_social_pushes.sql",
-    "0340_funding_pages.sql"
+    "0395_funding_pages.sql"
    ],
    "sqltests": [
     "city_*.sql",
