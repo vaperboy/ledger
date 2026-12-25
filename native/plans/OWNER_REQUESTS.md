@@ -2,6 +2,25 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 25 Dec: game-rule faults from the owner's screenshots
+On claude/w-r-services-suppliers (engine tests run, app not compiled, in no build). Choices: docs/qa/RULE_CHOICES.md.
+1. Three suppliers all called "Government imports": every trader now has its own company name, place and character; only the port importer is the government.
+2. Hours shown as coming from a harbour 1207 km away: hours have no place and no distance.
+3. "Closest" offered for hours: not offered.
+4. You could not tell which supplier you have: the row and the contract sentence carry the trader's name.
+5. "Only imports right now" while Norwegian sellers were listed: imported means the port importer, local means everyone else.
+6. "2 a week" against "per 10 pcs": small orders are priced per piece, and the contract says what a week costs.
+7. The big header figure: says "Average price now"; the market change is its own line.
+8. No distance for the harbour in your own town: same-town sellers always have a distance.
+9. Empty chart area: no chart until there are two weeks to draw.
+10. "Last 7 days" over a weekly line: the line says it shows the last weeks.
+11. Accounting, legal and marketing hours "running out": hours are bought as they are used, never stocked; one "Outside help" row opens Suppliers. Hours held in old saves are paid back once.
+12. "Service, 0,1 a day": "about 1 a week".
+13. "Sign in" shown to a signed-in player: says sign in only when signed out; renting is hidden while the server lacks it. The server migrations still have to be applied at go-live.
+14. Warehouse promised cheaper accounting hours: only goods count.
+15. Warehouse total too high: service hours are no longer in it.
+16. Decimals on monthly totals: whole money.
+
 ## Builds on TestFlight (contents checked)
 - 25 Dec 2026, owner: "no exploits no bugs no cheating". Server audit on claude/w-f-exploits (not on main, in no build, no server file applied live): migrations 0400 to 0419, tests supabase/tests/cheat_*. Closed: marketplace deals that paid the seller without charging the buyer, weekly money compounding, venture payouts creating money, city jobs and warehouse rent multiplied by currency, sold homes sold again, unbacked auction bids and many smaller ones. Server and app must ship together: an older build pays venture dividends twice once 0403 is applied. What an edited app can still do and its limits: docs/qa/SERVER_RESIDUAL_RISKS.md.
 - 25 Dec 2026, on claude/w-h-world (app not compiled, 0505 and 0506 not applied to the live server): signed papers are kept and reopen from Bank, the property, home and building pages; buy-abroad deals; event dates, progress, affected companies and actions; country page "What it means for you" and labelled charts; material chart values; factory "Offer a contract" (weekly deliveries to a computer buyer, signed).

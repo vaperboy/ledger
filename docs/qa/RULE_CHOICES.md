@@ -1,0 +1,15 @@
+# Rule choices: services and suppliers (25 Dec)
+- Bought hours are paid as they are used and billed with the other running costs: that is how a real firm is invoiced. Your own firm is paid at once, as before.
+- Hours beyond the contract, or with no contract, cost 1.5 times the list price: the rule that already existed.
+- Hours in stock in an old save are paid back at what they cost, to the business that held them: nobody loses money and nothing is charged twice.
+- Power is treated like the other bought services: nobody keeps electricity on a shelf.
+- Traders are named from the country's own word lists (for example "... Supply", "... & Co"): made-up people no longer front a sale of goods.
+- This replaces "Government imports" (14 Dec) for computer goods sellers only, following 19 Dec (computer players appear as players). Machines and land stay the government's.
+- For hours the last-resort seller is "Government help desk": nobody imports an hour of accounting.
+- The Marketplace shows goods sellers under the same names as Suppliers: one seller, one name.
+- A weekly order smaller than a pack is priced per piece, hour, kg or litre; "pcs" is written "pieces".
+- The sales line stays weekly history and is labelled so: seven daily points say less than twelve weeks.
+- Sales under one a day are counted by the week.
+- With no premises of your own, distance in your town is measured from the city centre.
+- "Would cost less" appears only for a seller that covers as much of the need and saves at least 1 a week.
+- While the server lacks warehouse renting, the renting part is hidden without a message: there is nothing the player can do.
