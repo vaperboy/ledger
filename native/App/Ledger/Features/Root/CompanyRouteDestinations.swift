@@ -131,6 +131,7 @@ private struct RouteDestinations: ViewModifier {
         content
             .navigationDestination(for: NavRoute.self) { route in
                 CompanyRouteDestination(route: route)
+                    .modifier(MBZoomPage(source: MBZoomTaps.shared.claimed(route)))
             }
     }
 }
