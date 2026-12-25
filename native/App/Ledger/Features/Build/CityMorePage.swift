@@ -23,15 +23,13 @@ struct CityMoreRead: Equatable {
 }
 
 enum CityMorePart: Equatable {
-    case streets, offers
+    case streets
 }
 
 struct CityMorePage: View {
     var city: String
     var key: CityKey
     var summary: CityMapSummary
-    var property: BuildRootSummary
-    var showList: (() -> Void)?
     var openLate: (LatePage) -> Void
     var fly: (String) -> Void
     @Binding var part: CityMorePart?
@@ -39,8 +37,6 @@ struct CityMorePage: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @State private var feedback: FeedbackModel?
-
-    private var offers: [OfferedPlace] { property.places.filter { $0.rentedByCity && $0.cityID == key.cityID } }
 
     private var isFirstCity: Bool {
         guard let e = store.engine else { return false }
@@ -55,10 +51,6 @@ struct CityMorePage: View {
                     switch part {
                     case .streets?:
                         CityAreaNotices(summary: summary, selection: Binding(get: { nil }, set: { (id: String?) in if let id { fly(id) } }))
-                            .padding(MB.Space.page)
-                            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(CityMapGlass.card))
-                    case .offers?:
-                        CityPlaceRows(places: offers, focus: nil)
                             .padding(MB.Space.page)
                             .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(CityMapGlass.card))
                     case nil: main
@@ -77,7 +69,6 @@ struct CityMorePage: View {
     private var title: String {
         switch part {
         case .streets?: return "Streets"
-        case .offers?: return "City offers"
         case nil: return "More in \(city)"
         }
     }
@@ -105,19 +96,14 @@ struct CityMorePage: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("city-counts")
         rule
-        row("Your property", line: property.things.isEmpty ? "Nothing yet" : "\(property.things.count == 1 ? "1 thing" : "\(property.things.count) things"), worth \(store.compact(property.totalValue))",
-            identifier: "build-show-list") {
-            if let showList { showList() } else { store.push(.findLand(nil)) }
-        }
         LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.m), GridItem(.flexible(), spacing: MB.Space.m)], alignment: .leading, spacing: MB.Space.m) {
             tile("Landmarks", "Help build one", icon: .trophy, art: 0, identifier: "build-landmarks") { openLate(.landmarks) }
             tile("Built together", "Share a building", icon: .team, art: 1, identifier: "build-together") {
                 store.push(.sharedBuild(.city(countryCode: key.countryCode, cityID: key.cityID)))
             }
             tile("Streets", "Weather, votes, winners", icon: .flag, art: 2, identifier: "city-streets") { part = .streets }
-            tile("City offers", offers.count == 1 ? "1 place to rent" : "\(offers.count) homes and shops to rent", icon: .storefront, art: 3, identifier: "build-city-rentals") { part = .offers }
-            tile("Events", "Host a fair or a gala", icon: .calendar, art: 4, identifier: "build-events") { openLate(.events) }
-            tile("City records", "Oldest, busiest, fastest", icon: .newspaper, art: 5, identifier: "city-records-open") {
+            tile("Events", "Host a fair or a gala", icon: .calendar, art: 3, identifier: "build-events") { openLate(.events) }
+            tile("City records", "Oldest, busiest, fastest", icon: .newspaper, art: 4, identifier: "city-records-open") {
                 store.push(.cityRecords(countryCode: key.countryCode, cityID: key.cityID))
             }
         }

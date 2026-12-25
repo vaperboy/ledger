@@ -41,7 +41,7 @@ struct CityMapHome {
     var day: String
     var pickCity: () -> Void
     var property: BuildRootSummary
-    var showList: (() -> Void)?
+    var crew: () -> Void = {}
     var focused: [OfferedPlace] = []
     var openLate: (LatePage) -> Void = { _ in }
     var showHeadStart: (String) -> Void = { _ in }
@@ -179,10 +179,7 @@ struct CityMapView: View {
                 foot(held, vans: vans.count)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 if more, let home {
-                    CityMorePage(city: home.city, key: key, summary: held, property: home.property, showList: home.showList == nil ? nil : {
-                                     more = false
-                                     home.showList?()
-                                 },
+                    CityMorePage(city: home.city, key: key, summary: held,
                                  openLate: home.openLate, fly: { (id: String) in more = false; show(id) }, part: $morePart, back: { more = false })
                 }
             }
@@ -383,7 +380,7 @@ struct CityMapView: View {
                 switch open {
                 case .places?:
                     if let home {
-                        CityMyPlacesCard(summary: held, key: key, city: home.city, focused: home.focused, news: news,
+                        CityMyPlacesCard(summary: held, key: key, city: home.city, property: home.property, crew: home.crew, focused: home.focused, news: news,
                                          fly: { (id: String) in show(id) }, openNews: { open = .news },
                                          openMore: { open = nil; morePart = nil; more = true }, close: { open = nil })
                     }

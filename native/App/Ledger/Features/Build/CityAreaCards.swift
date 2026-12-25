@@ -222,7 +222,9 @@ struct CityAreaNotices: View {
                 if found.renovated > 0 { CityAreaRow(icon: .check, tint: MB.gain, title: found.renovated == 1 ? "1 home done up" : "\(found.renovated) homes done up") }
                 if found.parks > 0 { CityAreaRow(icon: .check, tint: MB.gain, title: "A park close by") }
                 CityAreaRow(icon: .info, title: "Not certain. Some streets stop rising.")
-                Button("See homes for sale") { store.openApp(.airStay) }
+                Button("See homes for sale") {
+                    if store.appOpen(.marketplace) { store.openMarketHomes() } else { store.push(.homesForSale, hereWhenLocked: true) }
+                }
                     .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("city-rising-homes")
             }

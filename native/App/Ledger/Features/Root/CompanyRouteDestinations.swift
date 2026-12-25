@@ -135,7 +135,7 @@ private struct LandRoutePage: View {
         case .extendBuilding(let id): ExtendBuildingScreen(buildingID: id)
         case .whoBuilds(let purchase): WhoBuildsScreen(purchase: purchase)
         case .rentBuilding(let id): RentBuildingScreen(buildingID: id)
-        case .rentPlaces: RentPlacesScreen()
+        case .rentPlaces: PhoneAppScreen(app: .airStay)
         case .tenants(let building): TownTenantPage(buildingID: building)
         case .ownBuilding(let placeID, let page): OwnBuildingScreen(placeID: placeID, page: page)
         case .sharedBuild(let shared): SharedBuildScreen(route: shared)
