@@ -783,3 +783,5 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 
 - 25 Dec 2026, owner: all twelve simplified mockups approved as drawn, movement everywhere, Map green and gold, Phone on the chosen backdrop, whole houses from the city only for sale, goods ordered by a hired manager and otherwise by the player a day or two ahead (D115). Not built yet.
 - 25 Dec 2026: all 308 pictures of batch 34 looked at one by one: 283 open faults confirmed in the newest code, written to `docs/qa/screens34/` in twelve packages for the fixers. Not fixed yet.
+- 25 Dec 2026, owner: "Run the clicker people again that check menus player eyes. Through all new tabs." Started: nine player testers on the approved designs, findings to the builders; the rented Mac clicks through the real game and writes docs/qa/CLICKER.md; repeated when the new screens are joined.
+- 25 Dec 2026: first round on the 28 screenshots of build 75 done: 267 faults fixed on helper branches (not on a phone yet), 38 not fully, listed for the builders in docs/qa/OWNER_SHOTS_LEFT.md.
