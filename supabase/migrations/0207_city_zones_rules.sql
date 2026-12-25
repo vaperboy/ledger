@@ -54,17 +54,20 @@ begin
 end $$;
 
 create function private.city_home_near(p public.city_places, p_reach int) returns boolean language plpgsql stable security definer set search_path = '' as $$
-declare seed bigint; lots int := private.city_num('lotsPerBlock')::int; borders int[];
+declare seed bigint; lots int := private.city_num('lotsPerBlock')::int; found record;
 begin
   seed := private.city_hash(p.country_code || ':' || p.city_id || ':' || private.city_num('layoutVersion')::int::text);
-  select array_agg(private.city_border(p.country_code, p.city_id, k.area) order by k.area) into borders from public.city_area_kinds k;
-  return exists (select 1 from public.city_cells c join public.city_area_kinds a on a.area = c.area
+  for found in select c.area::int as area, min(c.block) as block from public.city_cells c join public.city_area_kinds a on a.area = c.area
       cross join generate_series(0, lots - 1) l (lot)
       cross join lateral (select private.city_mix_size(c.area::int) as size) s
       join public.city_mix m on m.area = c.area and m.idx = (((c.block * lots + l.lot) * a.step + private.city_stir(seed, 100 + c.area) % (s.size / lots) * lots) % s.size)::int
      where c.x between (p.x - p_reach) / 2 - 1 and (p.x + p_reach) / 2 + 1 and c.y between (p.y - p_reach) / 2 - 1 and (p.y + p_reach) / 2 + 1
        and abs(c.x * 2 + l.lot % 2 - p.x) <= p_reach and abs(c.y * 2 + l.lot / 2 - p.y) <= p_reach
-       and (c.x * 2 + l.lot % 2, c.y * 2 + l.lot / 2) <> (p.x, p.y) and c.block < borders[c.area + 1] and m.kind = 'house');
+       and (c.x * 2 + l.lot % 2, c.y * 2 + l.lot / 2) <> (p.x, p.y) and m.kind = 'house'
+     group by c.area loop
+    if found.block < private.city_border(p.country_code, p.city_id, found.area) then return true; end if;
+  end loop;
+  return false;
 end $$;
 
 create function private.city_nightlife(p public.city_places) returns boolean language plpgsql stable security definer set search_path = '' as $$
@@ -81,7 +84,7 @@ create function private.city_noise(p public.city_places, p_category text) return
 declare what text; reach int := case p_category when 'factory' then 6 when 'nightclub' then 2 when 'workshop' then 2 end;
 begin
   select c.label into what from public.city_categories c where c.category = p_category and c.noisy;
-  if what is null or reach is null or (p_category = 'nightclub' and private.city_nightlife(p)) or not private.city_home_near(p, reach) then return null; end if;
+  if what is null or reach is null or (p_category = 'nightclub' and private.city_nightlife(p)) or (p_category = 'factory' and p.area = 3) or not private.city_home_near(p, reach) then return null; end if;
   return what || ': needs distance to homes, and a home is ' || case when reach > 2 then 'closer than ' || reach || ' plots' else 'next door' end || '.';
 end $$;
 
@@ -171,7 +174,7 @@ begin
       n := blk * lots + lt;
       select * into e from public.city_mix where area = p_area and idx = ((n * a.step + offs) % mix_size)::int;
       base := private.city_stir(private.city_stir(private.city_stir(seed, p_area), blk), lt);
-      size := greatest(10, e.m2::bigint * percents[1 + (private.city_stir(base, 1) % cardinality(percents))::int] / 100);
+      size := greatest(10, e.m2::bigint * percents[1 + (private.city_stir(base, 1) % cardinality(percents))::int] / 100 * (80 + private.city_stir(base, 6) % 41) / 100);
       fm := 0; fl := 0; lm := size;
       if not e.land then
         fl := case when e.kind in ('warehouse', 'farm') then 1 else least(cap, zone_floors, coalesce((select floors_max from public.city_styles s where s.country_code = cc and s.style_id = looks[1 + (private.city_stir(base, 5) % cardinality(looks))::int]), 1000), (select l.numbers[1 + (private.city_stir(base, 2) % cardinality(l.numbers))::int] from public.city_lists l where l.key = 'floors.' || cc || '.' || p_area)) end;
@@ -190,8 +193,8 @@ begin
         price := fm * rate.price * a.price_percent * c.rent_mille / 100000;
         rent := fm * rate.rent * a.price_percent * c.rent_mille / 1200000;
       end if;
-      price := greatest(1000, price / 1000 * 1000);
-      rent := greatest(10, rent / 10 * 10);
+      price := greatest(1000, price * (85 + private.city_stir(base, 7) % 31) / 100 / 1000 * 1000);
+      rent := greatest(10, rent * (85 + private.city_stir(base, 7) % 31) / 100 / 10 * 10);
       street := streets[1 + (blk + p_area * name_count / 6) % name_count];
       door := blk / name_count * 24 + p_area * 4 + lt + 1;
       is_starter := e.role = 'ready' and fm > 0 and fm <= 150 and p_area in (1, 2, 4) and private.city_stir(base, 4) % 100 < 30;

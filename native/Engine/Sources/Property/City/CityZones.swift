@@ -59,7 +59,7 @@ public enum CityZones {
     }
 
     public static func noise(_ category: String, at place: CityPlace, country: String, city: String, tuning: CityTuning = .bundled) -> String? {
-        guard tuning.noisy.contains(category), !(category == "nightclub" && isNightlife(place, country: country, city: city, tuning: tuning)), let reach = tuning.noiseReach[category],
+        guard tuning.noisy.contains(category), !(category == "nightclub" && isNightlife(place, country: country, city: city, tuning: tuning)), !(category == "factory" && place.area == .harbour), let reach = tuning.noiseReach[category],
               CityHomes.near(place, reach: reach, country: country, city: city, tuning: tuning) else { return nil }
         let how = reach > 2 ? "closer than \(reach) plots" : "next door"
         return "\(label(category, tuning: tuning)): needs distance to homes, and a home is \(how)."
