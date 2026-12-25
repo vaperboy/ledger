@@ -136,6 +136,14 @@ public extension GameEngine {
         update { s, _, _ in TradeRoutes.setPending(&s, nil) }
     }
 
+    mutating func useImportQuotes(_ quotes: JSONValue) {
+        update { s, _, _ in TradeRoutes.applyImports(&s, quotes: quotes) }
+    }
+
+    func importOffers(_ good: GoodID, to: String? = nil) -> [ImportOffer] {
+        TradeRoutes.imports(state, good, to: to ?? state.homeCountryCode)
+    }
+
     mutating func clearExportQuotes() {
         update { s, _, _ in TradeRoutes.clearQuotes(&s) }
     }

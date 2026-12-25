@@ -197,7 +197,7 @@ struct MaterialPage: View {
                 if let change = row.monthChange { Text(MaterialWords.month(change)).marketType(13, 700, change >= 0 ? MB.gain : MB.loss) }
             }
             MBGlowChart(points: page.history, range: .year, labels: page.history.indices.map { (i: Int) -> String in i == page.history.count - 1 ? "Now" : "" },
-                        valueLabels: ["", "", "", ""], emptyText: "The chart starts after a week", title: "Price each week")
+                        valueLabels: priceMarks(page.history), emptyText: "The chart starts after a week", title: "Price each week")
                 .frame(height: MBGlowChart.height)
             Text("Each week").marketType(15, 700)
             demandLine("Wanted", row.wanted, row.unit, fraction: row.wanted / top, tint: MB.caution)
@@ -208,6 +208,15 @@ struct MaterialPage: View {
         .mbCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("material-price")
+    }
+
+    private func priceMarks(_ points: [Double]) -> [String] {
+        let low: Double = points.min() ?? 0
+        let high: Double = points.max() ?? 0
+        let pad: Double = max(high - low, abs(high) * 0.002, 1) * 0.08
+        let top: Double = high + pad
+        let step: Double = (top - (low - pad)) / 3
+        return (0..<4).map { (i: Int) -> String in store.unitPrice(max(0, top - step * Double(i))) }
     }
 
     private func demandLine(_ label: String, _ units: Double, _ unit: GoodUnit, fraction: Double, tint: Color) -> some View {

@@ -96,6 +96,7 @@ struct BankLoansTab: View {
             running(s)
         }
         offers(s)
+        SignedDeedList()
         Button("Apply for a loan") { MBHaptics.play(.tick); applying = LoanApplyRequest(prefill: nil) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .accessibilityIdentifier("bank-apply-loan")
