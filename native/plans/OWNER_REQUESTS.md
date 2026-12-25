@@ -1185,6 +1185,7 @@ Branch claude/w-o-founding (parse check, guards and the founding engine tests on
 On claude/w-r-manager-prices (engine tests run, app not compiled, in no build).
 - [IMG_3904] Manager behind target offered nothing: the page now offers more money, more time and an easier target, each with a real effect, plus Change targets and budget.
 - 25 Dec 2026, owner: "Something's are cheaply made like logos and colors when backdrops exist and properly made logos." CAUSE FOUND for the backdrops: no painted backdrop has loaded since 24 Dec 18:53 (d9abc3ecf, in build 75). The view that waits for the picture became an empty view, and SwiftUI never starts the loading task of an empty view, so Home, every screen, the Store previews and the company banners all kept the stand-in drawing of hills and a moon. Fixed: the waiting view is clear, not empty; a background with only a tall picture uses it in small previews too. Tests: PictureLoadTests.testABackdropStartsLoadingWithNothingCached (fails on the old code), testEveryBackdropHasItsPaintedPicture. Still to draw: 14 screen backgrounds have no tall picture and are stretched from small ones.
+
 ## 25 Dec: the owner's newest screenshots, package map-calm
 Branch claude/w-p-map-calm. The rules behind the map were tested on Linux; the app is not compiled or run on a Mac, in no build. Tests are in CityMapCalmTests and CityMapWordsTests.
 - 1. No crosses on Prices; the red tint now means dear, not 'you cannot afford it' (testTheColoursOfAPriceMapDoNotDependOnYourMoneyAndFreeHasNoRed).
@@ -1287,3 +1288,24 @@ Numbers are IMG_39xx. Includes the merge of claude/w-o-design-shared.
 - 41, first-aid kit for bad things: a plain cross in Block player, group votes, group goals and the factory page. The map's two files belong to map-calm and place-pages.
 - 42, faces cut with a strip of the neighbour: casual faces are cut on the sheet's real column edges.
 - 42, tiny washed-out faces: a face without a ring fills its circle, and the brightening is lighter.
+
+
+## 25 Dec: the owner's newest screenshots, package map-plots
+Branch claude/w-p-map-plots, in no build. The app is not compiled on a Mac; the map code was compiled and drawn on Linux with stand-in graphics.
+- 1, a finished building lost its city address: it keeps it (CityPlotBuildTests).
+- 2, the building site did not match its plot: the plot is drawn first, the site fitted inside it, on the map. The place page is place-pages'.
+- 3, 7, 16, flat grey and green tiles between buildings: grass and trees; car parks and squares only beside buildings.
+- 4, 22, 23, plots and outlines that did not match the building: the lot is the building's ground plus a yard, and the outline follows it, behind the building (CityLotTests, CityMapLotTests).
+- 5, 17, 20, white outlines everywhere: far away a free plot is a quiet lawn; from the middle distance it has a thin white frame without a halo.
+- 6, 13, solid orange and cream diamonds: every empty plot is drawn as a plot, also yours and taken ones.
+- 8, dark veil over the city: parks and forests lie under the street ground with soft edges, and nothing hard is laid inside them.
+- 9, 18, 21, blank white boxes: every built place has a picture, and far away a coloured roof.
+- 10, the sea ended in a straight line: it runs on past the map (CitySeaTests; no plot moved).
+- 11, a slab floating in the sea: an unbuilt site on water has no slab.
+- 12, grey shapes far away: street ground is drawn from zoom 0.3.
+- 14, see-through buildings: buildings stay solid.
+- 15, blue pads and orange rings: one thin outline in the Free view.
+- 19, 25, pale slabs under farms and homes: gone; the picture stands on its own lawn.
+- 24, a farm on a villa's plot: no two lots share ground, in every bundled city (CityLotTests).
+- 26, a one-floor home shown as a tall villa: the picture follows floors and size and varies by place; large or tall homes are blocks of flats.
+- 27, field stripes under houses: fields stop at plots, roads, water and forests.
