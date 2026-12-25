@@ -207,7 +207,9 @@
     "045*_city_service*.sql",
     "0431_goods_deal_fee_game_money.sql",
     "0432_city_link_holding.sql",
-    "0542_landmark_paid_until.sql"
+    "0542_landmark_paid_until.sql",
+    "0560_city_service_posting.sql",
+    "0551_city_job_supply.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -845,6 +847,11 @@
   "Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup)": {
    "migrations": [
     "0502_warehouse_floor_area.sql"
+   ]
+  },
+  "Chains (more locations)": {
+   "migrations": [
+    "0550_second_location_feature_level.sql"
    ]
   }
  },
