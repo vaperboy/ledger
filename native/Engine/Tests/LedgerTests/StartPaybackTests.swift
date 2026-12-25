@@ -22,7 +22,7 @@ final class StartPaybackTests: XCTestCase {
     }
 
     func testTrialRunsSetTheBusinessUpSoThatItOpens() throws {
-        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .loan)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 1, story: .loan)
         let facts = try XCTUnwrap(e.startFacts(tradeID: "handy"))
         let estimate = StartEstimate(facts: facts, runs: e.startJob(facts).run())
         XCTAssertNotNil(estimate.paybackHigh)

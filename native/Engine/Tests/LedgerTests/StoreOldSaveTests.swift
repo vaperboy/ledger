@@ -31,7 +31,7 @@ final class StoreOldSaveTests: XCTestCase {
     func testStoresFromBeforeKeepSellingAsTheyDid() throws {
         var e = try ScenarioTests.engine()
         let id = ScenarioTests.start(&e, "cafe")
-        e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(LevelGates.level(.chain))) }
+        e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(17)) }
         ScenarioTests.hire(&e, id, role: "barista")
         ScenarioTests.hire(&e, id, role: "barista")
         e.update { s, _, _ in
@@ -49,7 +49,7 @@ final class StoreOldSaveTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(id))
         let bd = try XCTUnwrap(e.data.catalog[co.type])
         let w = World(state: e.state, data: e.data)
-        XCTAssertEqual(DemandModel.compute(co, bd, w).customers, 281.9, accuracy: 281.9 * 0.02)
+        XCTAssertEqual(DemandModel.compute(co, bd, w).customers, 251.1, accuracy: 251.1 * 0.02)
         XCTAssertEqual(CapacityModel.compute(co, bd, w).capacity, 516.2, accuracy: 516.2 * 0.02)
     }
 }

@@ -77,6 +77,7 @@ final class MoneyScalingTests: XCTestCase {
 
 final class MoneyLiteralLintTests: XCTestCase {
     static let allowed: [String: [String: String]] = [
+        "StorePlans.swift": ["1_000_000_000_000": "spare cash on a throwaway copy of the books so a signing cost can be measured"],
         "Figures.swift": ["2212": "unicode escape of the minus sign, not money"],
         "ProductArt.swift": ["2019": "unicode escape of a typographic apostrophe, not money"],
         "SeasonPass.swift": ["100_000": "experience points, not money"],
