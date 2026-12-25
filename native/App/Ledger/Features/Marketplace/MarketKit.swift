@@ -199,7 +199,7 @@ struct MarketPriceStepper: View {
     }
 }
 
-struct MarketRange: View {
+struct MarketAskRange: View {
     let value: Double
     let range: ClosedRange<Double>
     let market: Double

@@ -166,7 +166,7 @@ struct CompanyDashboardSummary: ScreenSummary {
         var pace = 0.0
         var stocked = false
         for it in items {
-            guard let r = ItemModels.record(co, itemID: it.id), r.model.holdsStock else { continue }
+            guard let r = ItemModels.record(co, itemID: it.id), r.model.holdsStock, !ItemModels.isMadeFresh(r) else { continue }
             stocked = true
             held += Double(max(0, r.stock))
             pace += max(0, it.weeklyUnits)

@@ -204,7 +204,7 @@ struct TradeListingEditor: View {
             MarketPriceStepper(text: store.unitPrice(each), typed: String(Int(saturating: (store.engine?.serverAmount(each, currency: code) ?? each).rounded())),
                                lower: { price = clamp(each - step) }, raise: { price = clamp(each + step) },
                                enter: { (v: Double) in price = clamp(store.engine?.internalAmount(v, currency: code) ?? v) })
-            MarketRange(value: each, range: range, market: market, money: { (v: Double) -> String in store.unitPrice(v) },
+            MarketAskRange(value: each, range: range, market: market, money: { (v: Double) -> String in store.unitPrice(v) },
                         lowWord: spec.isRent ? "rents fast" : "sells fast", highWord: spec.isRent ? "the top price" : "waits long",
                         label: spec.isRent ? "Monthly rent" : "Asking price", set: { (v: Double) in price = clamp(v) })
         }

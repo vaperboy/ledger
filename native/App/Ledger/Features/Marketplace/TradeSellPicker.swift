@@ -5,38 +5,6 @@ import GameCore
 import PlayerMarket
 import Simulation
 
-enum TradeSellTarget: Hashable, Identifiable {
-    case good(String)
-    case machine(AssetRef)
-    case property(AssetRef)
-    case place(AssetRef)
-    case business(Int)
-
-    var id: String {
-        switch self {
-        case .good(let id): return "good." + id
-        case .machine(let ref): return "machine.\(ref.id)"
-        case .property(let ref): return "property.\(ref.id)"
-        case .place(let ref): return "place.\(ref.id)"
-        case .business(let id): return "business.\(id)"
-        }
-    }
-}
-
-enum TradeSheet: Hashable, Identifiable {
-    case sell(TradeSellTarget)
-    case picker
-    case country
-
-    var id: String {
-        switch self {
-        case .sell(let target): return "sell." + target.id
-        case .picker: return "picker"
-        case .country: return "country"
-        }
-    }
-}
-
 struct TradeSellPicker: View {
     @Binding var tab: SellTab
     var choose: (TradeSellTarget) -> Void
