@@ -4,10 +4,12 @@ import Finance
 import Businesses
 
 enum CitySettlements {
-    static func book(_ s: inout GameState, _ item: OnlineSettlement, amount: Double) -> Bool {
+    static func book(_ s: inout GameState, _ item: OnlineSettlement, amount: Double, data: GameData? = nil) -> Bool {
         if amount.isFinite, amount != 0 {
             Ledger.move(&s, amount, why: item.label.isEmpty ? "City" : item.label)
         }
+        let floors = item.meta["floors"].int
+        if item.kind == "city_rebuilt", floors > 0, let data { BuildingFloorWeek.finish(&s, placeID: item.meta["place"].string, floors: floors, data: data) }
         let release = item.meta["release"].string
         if !release.isEmpty { _ = s.releaseCityHolding(placeID: release) }
         let title = item.meta["title"].string

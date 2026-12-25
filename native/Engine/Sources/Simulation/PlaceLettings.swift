@@ -33,6 +33,7 @@ public extension GameEngine {
 
     @discardableResult
     mutating func letPlace(building: AssetRef, monthlyRent: Double, termMonths: Int) -> MarketActionResult {
+        if state.floorsHeld(building) { return .refused("Floors of this building are let one by one.") }
         if let rule = state.guestRule(building: building), monthlyRent > rule.highestRent {
             return .refused(BuildRefusal.rentNobodyPays.message)
         }
