@@ -217,7 +217,7 @@ struct SupplyOfferScreen: View {
         MBScroll {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if failed {
-                    DeliveryUnavailable(problem: deals.problem)
+                    DeliveryUnavailable(problem: GoodsDealsStore.shared.problem)
                 } else if let e = store.engine, let listings {
                     if listings.isEmpty {
                         MBEmptyState.nothingYet(title: "List goods on the marketplace first.")
