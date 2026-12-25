@@ -152,6 +152,9 @@ create function public.city_service_more() returns jsonb language plpgsql securi
 declare uid uuid := private.require_player();
 begin
   return jsonb_build_object(
+    'muted', coalesce((select jsonb_agg(jsonb_build_object('fromID', m.muted_id, 'company', m.muted_company,
+        'name', private.city_service_name(m.muted_id, m.muted_company)) order by m.muted_company, m.muted_id)
+      from public.city_service_mutes m where m.owner_id = uid), '[]'::jsonb),
     'deals', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'mine', d.provider_id = uid, 'kind', d.kind, 'price', d.price, 'runs', d.runs,
         'company', case when d.provider_id = uid then d.provider_company else d.payer_company end,
         'other', private.city_service_name(case when d.provider_id = uid then d.payer_id else d.provider_id end,
@@ -264,6 +267,32 @@ begin
       limit 30) q), '[]'::jsonb));
 end $$;
 
+create function public.city_agent_page(p_listing uuid, p_agent uuid, p_company text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); l public.home_listings; spot public.city_places; c public.companies_public;
+begin
+  select * into l from public.home_listings where id = p_listing and seller_id = uid and status in ('open', 'agreed');
+  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+  select * into c from public.companies_public where owner_id = p_agent and company_key = p_company;
+  if not found or private.city_trade_id(c.trade) <> 'estate' or private.is_blocked_between(uid, p_agent) then raise exception 'not_found' using errcode = 'P0001'; end if;
+  spot := private.city_agent_spot(uid, l.building_id);
+  return jsonb_build_object('name', c.name, 'city', c.city, 'feeMille', private.city_num('agentFeeMille'),
+    'address', (select p.address from public.city_holds h join public.city_places p on p.id = h.place_id
+      where h.owner_id = p_agent and h.company_key = p_company order by p.id limit 1),
+    'done', (select count(distinct coalesce(m.place_id, m.listing_id::text))::int from public.city_agent_mandates m
+      where m.agent_id = p_agent and m.agent_company = p_company and m.status = 'sold' and m.sold_at > now() - make_interval(days => private.city_num('agentMemoryDays')::int)),
+    'areas', coalesce((select jsonb_agg(jsonb_build_object('area', q.area, 'sold', q.sold) order by q.sold desc, q.area) from (
+      select m.area, count(distinct coalesce(m.place_id, m.listing_id::text))::int as sold from public.city_agent_mandates m
+       where m.agent_id = p_agent and m.agent_company = p_company and m.status = 'sold' and m.area is not null
+         and m.sold_at > now() - make_interval(days => private.city_num('agentMemoryDays')::int) group by m.area) q), '[]'::jsonb),
+    'listed', (select count(*)::int from public.city_agent_mandates m join public.home_listings h on h.id = m.listing_id
+      where m.agent_id = p_agent and m.agent_company = p_company and m.status = 'accepted' and h.status = 'open' and h.method <> 'private'),
+    'homes', coalesce((select jsonb_agg(row) from (
+      select jsonb_build_object('id', h.id, 'title', h.title, 'design', h.design, 'price', h.price, 'currency', h.currency) as row
+      from public.city_agent_mandates m join public.home_listings h on h.id = m.listing_id
+      where m.agent_id = p_agent and m.agent_company = p_company and m.status = 'accepted' and h.status = 'open' and h.method <> 'private'
+      order by h.created_at desc, h.id limit 6) q), '[]'::jsonb));
+end $$;
+
 create function public.city_agent_ask(p_listing uuid, p_agent uuid, p_company text) returns uuid language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_player(); l public.home_listings; spot public.city_places; made uuid;
 begin
@@ -349,11 +378,11 @@ revoke all on function private.city_service_name(uuid, text), private.city_servi
   private.city_service_deal_tick(), private.city_agent_deals(uuid, text, text, smallint), private.city_agent_spot(uuid, bigint), private.city_agent_sold()
   from public, anon, authenticated;
 revoke execute on function public.city_service_standing(uuid), public.city_service_standing_end(uuid), public.city_service_more(),
-  public.city_service_desk(text, text, text), public.city_service_streets(text, text, text), public.city_service_providers(uuid), public.city_agent_list(uuid),
+  public.city_service_desk(text, text, text), public.city_service_streets(text, text, text), public.city_service_providers(uuid), public.city_agent_list(uuid), public.city_agent_page(uuid, uuid, text),
   public.city_agent_ask(uuid, uuid, text), public.city_agent_answer(uuid, boolean), public.city_agent_end(uuid), public.city_agent_jobs()
   from public, anon;
 grant execute on function public.city_service_standing(uuid), public.city_service_standing_end(uuid), public.city_service_more(),
-  public.city_service_desk(text, text, text), public.city_service_streets(text, text, text), public.city_service_providers(uuid), public.city_agent_list(uuid),
+  public.city_service_desk(text, text, text), public.city_service_streets(text, text, text), public.city_service_providers(uuid), public.city_agent_list(uuid), public.city_agent_page(uuid, uuid, text),
   public.city_agent_ask(uuid, uuid, text), public.city_agent_answer(uuid, boolean), public.city_agent_end(uuid), public.city_agent_jobs()
   to authenticated;
 

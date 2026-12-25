@@ -7,9 +7,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 72 (tabs 6, phone apps 11, systems 52, screens 3).
+- Features mapped: 73 (tabs 6, phone apps 11, systems 53, screens 3).
 - Features with no files: 2.
-- Files read: app 898, engine 1008, tours 77, migrations 210, server functions 12, SQL tests 124.
+- Files read: app 905, engine 1008, tours 77, migrations 210, server functions 12, SQL tests 124.
 - Shared infrastructure files (design system, core, test kits; not a feature): 339.
 - Orphans (match no feature and no shared group): 0.
 
@@ -35,7 +35,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Found a business, trades (72) | system | 18 | 272 | 9 | 9 |
 | Run a business (sales, prices, products, customers, marketing) | system | 83 | 280 | 4 | 9 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
-| City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 4 | 12 | 0 | 0 |
+| City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
+| City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 5 | 6 | 7 | 1 |
 | Hiring, staff, wages | system | 4 | 11 | 0 | 3 |
@@ -297,7 +298,16 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents (system)
 - Screens and app logic:
   - `A:Core/Online/`: CityServicesOnline
-  - `A:Features/Services/`: CityServiceReads, CityServicesModel, CityServicesPage
+  - `A:Features/Services/`: CityAgentPages, CityDealsPage, CityInboxSection, CityJobReminderPage, CityJobsNearbyPage, CityMapPins, CityNewOfferPage, CityServiceReads, CityServicesModel, CityServicesPage
+- Engine rules:
+  - `E:Businesses/`: CityWork
+  - `E:Property/City/Life/`: PeopleResidents, PeopleShopping, PeopleStaff, PeopleTenants, PeopleTuning, ServicesAgents, ServicesAreas, ServicesJobs, ServicesStreets, ServicesTuning
+  - `E:Simulation/`: CityServicesReads
+
+### City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents (system)
+- Screens and app logic:
+  - `A:Core/Online/`: CityServicesOnline
+  - `A:Features/Services/`: CityAgentPages, CityDealsPage, CityInboxSection, CityJobReminderPage, CityJobsNearbyPage, CityMapPins, CityNewOfferPage, CityServiceReads, CityServicesModel, CityServicesPage
 - Engine rules:
   - `E:Businesses/`: CityWork
   - `E:Property/City/Life/`: PeopleResidents, PeopleShopping, PeopleStaff, PeopleTenants, PeopleTuning, ServicesAgents, ServicesAreas, ServicesJobs, ServicesStreets, ServicesTuning

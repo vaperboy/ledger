@@ -73,4 +73,7 @@ begin
   if jsonb_array_length(r) <> 1 or r->0->>'ownerID' <> cal::text or (r->0->>'done')::int <> 2 then raise exception 'providers %', r; end if;
   perform pg_temp.as_user(eve);
   perform pg_temp.fails(format('select public.city_service_providers(%L)', d), 'job_gone');
+  perform pg_temp.fails(format('select public.city_agent_page(%L, %L, ''own.1'')', d, cal), 'not_found');
+  perform public.city_service_mute(cal, 'own.1', true);
+  if public.city_service_more()->'muted'->0->>'name' <> 'own.1 AS' then raise exception 'muted name'; end if;
 end $$;
