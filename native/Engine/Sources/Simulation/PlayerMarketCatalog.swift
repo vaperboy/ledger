@@ -14,10 +14,19 @@ struct MarketCatalog {
         return catalogue
     }()
 
+    private static let bundledTariff: ShippingTariff = {
+        let rules = GoodsMarket.rules
+        let goods = bundledProduction.goods.compactMap { good -> (String, GoodsTariff.Good)? in
+            rules.kinds[good.kind.rawValue].map { (good.id.rawValue, GoodsTariff.Good(volume: good.volume, priceClass: $0)) }
+        }
+        return ShippingTariff(table: GoodsTariff(goods: Dictionary(goods, uniquingKeysWith: { first, _ in first }), freightPerCubicMetre: rules.trade.freightPerCubicMetre,
+                                                 handling: rules.trade.handling, duty: rules.trade.duty, nearDutyFactor: rules.trade.nearDutyFactor, days: rules.trade.days))
+    }()
+
     let data: GameData
     let inflation: Double
     let regions: RegionTable
-    let tariff = ShippingTariff()
+    var tariff: ShippingTariff { MarketCatalog.bundledTariff }
     let production = MarketCatalog.bundledProduction
     private let goods: JSONValue
 
