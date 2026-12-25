@@ -127,6 +127,24 @@ final class DayReportTests: XCTestCase {
         XCTAssertNil(parts["other"])
     }
 
+    func testAPaymentIsNeverListedBothAsARunningCostAndAsAOneOff() throws {
+        let (e, id) = try cafeEngine()
+        var facts = GameState.DayCompanyFacts()
+        facts.daily = false
+        facts.slotDay = false
+        facts.fixed = 400
+        facts.week = [GameState.DayCost(book: "oth", name: "Cleaning", amount: 2000), GameState.DayCost(book: "acc", name: "Bookkeeping", amount: 800)]
+        facts.today = [GameState.DayCost(book: "oth", name: "Staff training", amount: 2500), GameState.DayCost(book: "fin", name: "Loan fee", amount: 300)]
+        facts.made = -3200
+        let co = try XCTUnwrap(e.state.company(id))
+        let parts = e.moneyLines(co, facts: facts, booked: [:], soldRevenue: 0, made: facts.made)
+        XCTAssertEqual(Set((parts["other"] ?? []).map(\.label)), ["Cleaning", "Bookkeeping"])
+        XCTAssertEqual(Set((parts["oneoff"] ?? []).map(\.label)), ["Staff training", "Loan fee"])
+        XCTAssertEqual(parts.values.flatMap { $0 }.reduce(0) { $0 + $1.amount }, facts.made, accuracy: 0.01)
+        let labels = parts.values.flatMap { $0 }.map(\.label)
+        XCTAssertEqual(labels.count, Set(labels).count, "\(labels)")
+    }
+
     func testTheWeeklyRunRecordsWhatRecursByBook() throws {
         var (e, id) = try cafeEngine()
         for _ in 0..<14 { e.nextDay() }
