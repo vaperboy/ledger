@@ -404,7 +404,10 @@ struct MarketplaceApp: View {
 
     private func heading(_ r: MarketplaceRoute) -> String {
         if case .material(let good) = r { return MarketWords.good(good) }
-        if case .item(let id) = r, let item = current(id), item.playerListingID != nil { return item.title }
+        if case .item(let id) = r, let item = current(id) {
+            if item.playerListingID != nil { return item.title }
+            if item.mine { return "Your listing" }
+        }
         return r.title
     }
 
