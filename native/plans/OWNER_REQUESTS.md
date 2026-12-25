@@ -980,3 +980,13 @@ Branch claude/w-o-nav-store (parse check and guards only; app not compiled, test
 - "Show me" on a reward card in a box opening closes the card and the box, then opens the place.
 - An ad that does not load or finish now says so, and one that did not load no longer counts as a decline.
 - The wardrobe keeps the chosen business and sub-tabs while you look at another part.
+
+## 25 Dec: game-rule faults from the owner's screenshots
+Branch claude/w-r-day-moves-offers: engine tests run on Linux, app not compiled on a Mac, in no build.
+- Offer buttons and an offer thrown away by Next day: fixed. Buttons "Pay ..." or "Take the order", "No thanks", "Decide later"; the offer is open 7 days, says so, and stays under "Needs you".
+- Cheaper lease offered again while running: fixed.
+- The same kind of news under two headings on Home: fixed, all under "Around town".
+- "94 days left" (seasons still half a year): not changed here; built on claude/w-v-plans with D111, not yet joined.
+- Flyers 16 kr for a whole extra customer: fixed; at least 100 kr, part-customers counted.
+- Price rise with no downside and no percentage: fixed; says "Prices 4% higher", the lost customers are booked.
+- A day card for a firm with under one customer a day: fixed, no card; none either when under 50 kr is at stake.
