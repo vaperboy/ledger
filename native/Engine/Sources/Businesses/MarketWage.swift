@@ -21,6 +21,12 @@ extension Wages {
             v = Currency.nicePrice(r2 / currency.rate) * currency.rate
         }
         let pressure = co.map { JobMarket.demand(role: role, company: $0, state: s) } ?? 1
-        return pressure > 1 ? roundTo(v * pressure, step: 100) : v
+        let asked = pressure > 1 ? roundTo(v * pressure, step: 100) : v
+        return max(asked, leastPay(country: country, state: s, rates: w.rates))
+    }
+
+    public static func leastPay(country: Country, state s: GameState, rates: ExchangeRates) -> Double {
+        let rate = Currency(country: country, rates: rates).rate
+        return LabourRules(country: country).minimumMonthly(hours: StaffModel.fullWeekHours, rate: rate, inflationIndex: s.economy.inflationIndex).rounded(.up)
     }
 }

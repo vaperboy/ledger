@@ -11,6 +11,11 @@ public enum StaffProfile {
     public static func stars(_ v: Double) -> Int { 1 + bandFloors.filter { v >= $0 }.count }
     public static func band(_ v: Double) -> String { bandNames[stars(v) - 1] }
 
+    public static func skillWords(stars: Int) -> String {
+        let words = ["still learning", "some skill", "good skill", "strong skill", "top skill"]
+        return words[min(words.count, max(1, stars)) - 1]
+    }
+
     public static let underpaidReason = "someone this good usually gets more"
     static let underpaidFrom = 0.1
 

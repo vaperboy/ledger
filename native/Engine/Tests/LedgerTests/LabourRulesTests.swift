@@ -22,7 +22,7 @@ final class LabourRulesTests: XCTestCase {
             XCTAssertTrue(r.hasMinimum, "\(c.code) has a minimum")
             XCTAssertTrue((30...50).contains(r.stdHours), "\(c.code) week")
             XCTAssertTrue((0...1).contains(r.overtimePremium), "\(c.code) overtime")
-            XCTAssertFalse(r.summary(currency: Currency(country: c, rates: ExchangeRates())).isEmpty)
+            XCTAssertFalse(r.lettingGo(currency: Currency(country: c, rates: ExchangeRates())).detail.isEmpty, c.code)
             let median = c.wageLevel * ReferenceEconomy.medianWage / c.fx
             XCTAssertLessThan(r.minMonthly, median * 1.2, "\(c.code) minimum against median")
             XCTAssertGreaterThan(r.minMonthly, median * 0.05, "\(c.code) minimum against median")
@@ -141,14 +141,21 @@ final class LabourRulesTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testCardTextHasASeparateLinePerRule() throws {
+    func testPayRulesInPlainWords() throws {
         let book = try CountryBook.bundled()
-        let de = try XCTUnwrap(book["DE"]), us = try XCTUnwrap(book["US"])
-        let a = LabourRules(country: de).summary(currency: Currency(country: de, rates: ExchangeRates()))
-        let b = LabourRules(country: us).summary(currency: Currency(country: us, rates: ExchangeRates()))
-        XCTAssertEqual(a.map { $0.label }, b.map { $0.label })
-        XCTAssertNotEqual(a.map { $0.value }, b.map { $0.value })
-        XCTAssertEqual(b.first { $0.label == "Probation" }?.value, "At will")
+        func rules(_ code: String) throws -> (LabourRules, Currency) {
+            let c = try XCTUnwrap(book[code])
+            return (LabourRules(country: c), Currency(country: c, rates: ExchangeRates()))
+        }
+        let (no, nok) = try rules("NO")
+        XCTAssertEqual(no.lettingGo(currency: nok).value, "1 month")
+        XCTAssertEqual(no.lettingGo(currency: nok).detail, "You pay 1 more month and half a week for each year, 13 weeks at most. In trial time only 2 weeks.")
+        XCTAssertEqual(no.goodbyeMoney().value, "None")
+        XCTAssertEqual(no.illness(currency: nok), LabourRules.Plain(value: "Full pay", detail: "You pay the first 12 days. Then the state pays."))
+        XCTAssertEqual(no.extraHours().value, "+40% pay")
+        let (us, usd) = try rules("US")
+        XCTAssertEqual(us.lettingGo(currency: usd), LabourRules.Plain(value: usd.amount(0), detail: "You or the worker can stop on any day"))
+        XCTAssertEqual(us.illness(currency: usd), LabourRules.Plain(value: usd.amount(0), detail: "Nobody has to pay"))
     }
 
     private func term(_ code: String, years: Double, reason: LabourRules.TerminationReason = .redundancy) -> LabourRules.Termination {

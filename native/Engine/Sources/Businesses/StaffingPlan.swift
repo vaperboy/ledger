@@ -175,6 +175,27 @@ public enum StaffingPlan {
         payRecruiting(&s, companyID: s.companies[ci].id, role: role, months: recruitingFeeMonths, data: data)
     }
 
+    public static func findingFee(_ s: GameState, companyID: Int, role: String, seasonal: Bool, data: GameData) -> Double {
+        guard let co = s.company(companyID) else { return 0 }
+        return jsRound(Wages.market(role: role, company: co, state: s, data: data) * (seasonal ? seasonalFeeMonths : recruitingFeeMonths))
+    }
+
+    public static func usualTarget(_ s: GameState, companyID: Int, role: String, data: GameData) -> Int {
+        var plain = s
+        resetTarget(&plain, companyID: companyID, role: role)
+        return plan(plain, companyID: companyID, data: data).first { $0.role == role && !$0.seasonal }?.target ?? 0
+    }
+
+    public static func busyMonths(_ s: GameState, companyID: Int, data: GameData) -> [Int] {
+        guard let co = s.company(companyID) else { return [] }
+        return ManagerModel.seasonalBusyMonths(co, data: data)
+    }
+
+    public static func managerAsksFirst(_ s: GameState, companyID: Int, data: GameData) -> Bool {
+        guard let co = s.company(companyID), let boss = hirer(s, co, data: data) else { return false }
+        return boss.authority == .asksFirst || ManagerModel.asksFirst(co, kind: "hire")
+    }
+
     static func payRecruiting(_ s: inout GameState, companyID: Int, role: String, months: Double, data: GameData) {
         guard let co = s.company(companyID) else { return }
         let fee = jsRound(Wages.market(role: role, company: co, state: s, data: data) * months)
