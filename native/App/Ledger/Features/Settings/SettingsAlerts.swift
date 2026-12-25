@@ -12,7 +12,7 @@ struct SettingsAlerts: View {
                 fact("Quiet hours", SettingsAlertSection.quietHours)
                 fact("Most alerts a day", "\(PushPlanner.dailyCap)")
             }
-            Text("Alerts need notifications allowed for Ledger in iOS Settings.")
+            Text("Alerts need notifications allowed for Magnate in iOS Settings.")
                 .mbText(.caption)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

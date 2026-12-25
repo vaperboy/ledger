@@ -331,6 +331,9 @@ struct MBPrimaryButtonStyle: ButtonStyle {
 }
 
 struct MBGoldButtonStyle: ButtonStyle {
+    var height: CGFloat = MB.Space.touch
+    var pill = false
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .mbText(.buttonL, color: MB.brassInk)
@@ -338,18 +341,19 @@ struct MBGoldButtonStyle: ButtonStyle {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, MB.Space.xl)
             .padding(.vertical, MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-            .modifier(MBGoldFill())
+            .frame(maxWidth: .infinity, minHeight: height)
+            .modifier(MBGoldFill(pill: pill))
             .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .primary, scales: true, touchInset: 0))
     }
 }
 
 private struct MBGoldFill: ViewModifier {
+    var pill = false
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbAccent) private var accent
 
     func body(content: Content) -> some View {
-        content.background(RoundedRectangle(cornerRadius: palette.isPhone ? palette.look.radii.button : MB.Radius.control, style: .continuous).fill(palette.ink(MB.brass, accent)))
+        content.background(RoundedRectangle(cornerRadius: pill ? MB.Space.xxl : (palette.isPhone ? palette.look.radii.button : MB.Radius.control), style: .continuous).fill(palette.ink(MB.brass, accent)))
     }
 }
 

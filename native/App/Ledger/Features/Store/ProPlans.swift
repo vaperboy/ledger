@@ -14,7 +14,7 @@ struct ProPlansView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            StoreShelfTitle(title: "Ledger plans")
+            StoreShelfTitle(title: "Magnate plans")
             row(.founder, art: 148)
             (type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: MB.Space.s)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.s))) {
                 row(.plus, art: 112)
@@ -26,7 +26,7 @@ struct ProPlansView: View {
 
     private func clubRow(_ piece: ClubPiece) -> some View {
         let next: ClubPiece? = ent.isPlus ? SupporterClub.next() : nil
-        let fact: String = ent.isPlus ? "Yours to keep." : "Yours to keep with Ledger Plus."
+        let fact: String = ent.isPlus ? "Yours to keep." : "Yours to keep with Magnate Plus."
         let early: String? = next.map { (p: ClubPiece) -> String in "Next month: " + p.item.item.title }
         return Button { MBHaptics.play(.tick); purchases.page = .plan(.plus) } label: {
             HStack(spacing: MB.Space.m) {
@@ -121,8 +121,8 @@ struct ProPlansView: View {
 extension StorePlan {
     var title: String {
         switch self {
-        case .plus: return "Ledger Plus"
-        case .pro: return "Ledger Pro"
+        case .plus: return "Magnate Plus"
+        case .pro: return "Magnate Pro"
         case .founder: return "Founder's Edition"
         }
     }
@@ -165,7 +165,7 @@ struct PlanOptions: View {
             }
         case .pro:
             if ent.ownsPro {
-                Text("You own Ledger Pro.").mbText(.caption)
+                Text("You own Magnate Pro.").mbText(.caption)
             } else {
                 optionRow("One-time purchase", "Pay once, yours for good") {
                     StoreAppStoreButton(item: .plan(.pro), title: purchases.price(.plan(.pro)).map { (x: String) -> String in "Buy \u{00B7} " + x } ?? "Buy", identifier: "plan-" + LedgerProduct.pro.rawValue, style: .regular, buysNow: true)

@@ -4,7 +4,9 @@ import Countries
 import Finance
 
 public enum PremisesLookSlot: String, Codable, CaseIterable, Sendable {
-    case wall, roof, tables, plants, lights
+    case wall, roof, tables, plants, lights, lawn, trees, fence, sign
+
+    public var isPlotOnly: Bool { self == .lawn || self == .trees || self == .fence || self == .sign }
 }
 
 public enum PremisesScene: String, Codable, CaseIterable, Sendable {
@@ -23,10 +25,13 @@ public struct PremisesLookItem: Codable, Equatable, Sendable, Identifiable {
     public var seats: Int?
     public var powerCut: Double?
     public var special: Bool?
+    public var plot: Bool?
     public var countries: [String]?
 
     public var buildWeeks: Int { weeks ?? 0 }
     public var isSpecial: Bool { special ?? false }
+
+    public var fitsPlot: Bool { slot.isPlotOnly || (plot ?? false) }
 
     public func fits(country: String) -> Bool { countries?.contains(country) ?? true }
 }

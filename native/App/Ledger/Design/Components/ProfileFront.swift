@@ -1,4 +1,5 @@
 import SwiftUI
+import Property
 
 struct ProfileCompanyTile: Identifiable, Equatable {
     var id: Int
@@ -65,7 +66,11 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             hero
-            plate.padding(.top, -lift).zIndex(1)
+            plate
+                .overlay(alignment: .trailing) {
+                    if let tier = CityFunderBadge.Tier(rawValue: data.funder) { FunderMedal(tier: tier, size: 26).allowsHitTesting(false) }
+                }
+                .padding(.top, -lift).zIndex(1)
             panel.padding(.top, -overlap)
         }
     }

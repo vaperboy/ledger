@@ -39,7 +39,7 @@ struct AccountSettingsGroup: View {
 
     @ViewBuilder private var unlinked: some View {
         statusLine
-        if online.canLink { SignInButtons() }
+        if online.canLink { SignInButtons(appleOnly: online.isGuest) }
         if let note = online.notice {
             Text(note).mbText(.caption, color: MB.inkSoft)
         }
@@ -57,6 +57,8 @@ struct AccountSettingsGroup: View {
             Button("Go online") { MBHaptics.play(.tick); online.resume() }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .accessibilityIdentifier("settings-go-online")
+        } else if online.isGuest {
+            statusRow(.closed, "Guest", "Your game is kept on this phone only.", "online-guest")
         } else if online.service.createsAccountsItself {
             if online.offline {
                 statusRow(.closed, "Offline", "Playing without the server. It reconnects by itself.", "online-offline")
@@ -124,7 +126,7 @@ struct DeleteAccountGroup: View {
     var body: some View {
         if online.isSignedIn {
             AccountCard(icon: .warning, tint: MB.loss, title: "Delete account") {
-                Text("Removes your profile, friends and online data; open deals are settled first. This device's game stays. Cancel Ledger Plus in App Store settings.").mbText(.caption)
+                Text("Removes your profile, friends and online data; open deals are settled first. This device's game stays. Cancel Magnate Plus in App Store settings.").mbText(.caption)
                 Button("Delete account") { askToDelete() }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
                     .environment(\.mbButtonLoading, checking)

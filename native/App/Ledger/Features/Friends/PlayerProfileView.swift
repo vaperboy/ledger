@@ -184,6 +184,7 @@ struct PlayerProfileView: View {
     @ViewBuilder private func detailGroups(_ p: PlayerProfile, data: PlayerCardData) -> some View {
         ProfileCollectionRow(itemIDs: data.collection)
         ProfileShelfStrip(defIDs: data.shelf, trophies: data.trophyCount)
+        FunderProfileSection(playerID: playerID)
         if let list = p.companies, !list.isEmpty {
             OnlineGroup(title: "Companies and how they are doing") {
                 OnlineCompanyList(companies: Array(list.prefix(3)), looks: extras?.looks ?? [])
@@ -244,6 +245,7 @@ struct PlayerProfileView: View {
                 EmptyView()
             }
             offerButton(p)
+            ProfileLateGameButtons(playerID: playerID, name: p.displayName, companies: p.companies ?? [], isYou: p.relation == .you)
         }
         .environment(\.mbButtonLoading, busy)
         .disabled(busy)

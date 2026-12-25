@@ -16,6 +16,7 @@ public final class SaveStore: @unchecked Sendable {
     }
 
     var importsDirectory: URL { directory.appendingPathComponent("Imports", isDirectory: true) }
+    var keptDirectory: URL { directory.appendingPathComponent("Kept", isDirectory: true) }
     var backupsDirectory: URL { directory.appendingPathComponent("Backups", isDirectory: true) }
     func url(slot: String) -> URL { directory.appendingPathComponent("\(slot).ledgersave") }
     func previousURL(slot: String) -> URL { directory.appendingPathComponent("\(slot).previous.ledgersave") }
@@ -95,6 +96,31 @@ public final class SaveStore: @unchecked Sendable {
             if (try? fm.copyItem(at: u, to: dest)) != nil { kept = true }
         }
         return kept
+    }
+
+    public func keepAside(text: String, tag: String, now: Date = Date()) throws -> URL {
+        let file = try keptFile(tag: tag, type: "txt", now: now)
+        try text.write(to: file, atomically: true, encoding: .utf8)
+        return file
+    }
+
+    public func keepCurrentAside(slot: String = "current", tag: String, now: Date = Date()) throws -> URL? {
+        guard hasSave(slot: slot) else { return nil }
+        let file = try keptFile(tag: tag, type: "ledgersave", now: now)
+        try fm.copyItem(at: url(slot: slot), to: file)
+        return file
+    }
+
+    public func keptAside() -> [URL] {
+        ((try? fm.contentsOfDirectory(at: keptDirectory, includingPropertiesForKeys: nil)) ?? []).sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    private func keptFile(tag: String, type: String, now: Date) throws -> URL {
+        try fm.createDirectory(at: keptDirectory, withIntermediateDirectories: true)
+        let stamp = ISO8601DateFormatter().string(from: now).replacingOccurrences(of: ":", with: "-")
+        let name = "\(tag)-\(stamp)"
+        let first = keptDirectory.appendingPathComponent("\(name).\(type)")
+        return fm.fileExists(atPath: first.path) ? keptDirectory.appendingPathComponent("\(name)-\(UUID().uuidString.prefix(8)).\(type)") : first
     }
 
     public func hasSave(slot: String = "current") -> Bool { fm.fileExists(atPath: url(slot: slot).path) }

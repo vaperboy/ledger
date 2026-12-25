@@ -20,6 +20,7 @@
   "nearDutyFactor": 0.25,
   "days": {"near": 3, "regional": 4, "far": 5},
   "roomShare": 0.1,
-  "worthSelling": 0.5
+  "worthSelling": 0.5,
+  "warehouseSaving": 0.08
  }
 }
