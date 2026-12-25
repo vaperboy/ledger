@@ -51,3 +51,11 @@ One small picture per screen: area/NN-screen.jpg. Listed below as each area fini
 - [company/57-managed-equipment-item.jpg](company/57-managed-equipment-item.jpg)
 - [company/58-managed-sales.jpg](company/58-managed-sales.jpg)
 - not reached: C44-managed-manager-talk: no manager-answer row on the manager page; C48-managed-worker: no worker row in the roster; C49-managed-hire: no team-hire-workers button; C50-managed-hire-applicant: no applicant after the agency; C59-managed-campaign: no Marketing row; C60-managed-price: no sales-item row; 
+
+## Retaken and added on 36523c357
+
+home/02, home/07 (after real trades show), home/18, map/03 to map/05 are from 36523c357. New:
+- [map/06-rent-a-place-right-after-tap.jpg](map/06-rent-a-place-right-after-tap.jpg)
+- [map/07-rent-a-place-5-seconds-later.jpg](map/07-rent-a-place-5-seconds-later.jpg)
+- [map/08-change-style.jpg](map/08-change-style.jpg)
+- [map/09-rebuild-bigger.jpg](map/09-rebuild-bigger.jpg)
