@@ -46,9 +46,8 @@ final class DoorScreensTests: XCTestCase {
     }
 
     func testAHouseIsNeverOfferedToACompany() {
-        XCTAssertEqual(CityPlaceWords.cardButton(.house, free: true, hardToStaff: false), "See this house")
-        XCTAssertEqual(CityPlaceWords.cardButton(.office, free: true, hardToStaff: false), "Rent this place")
-        XCTAssertEqual(CityPlaceWords.cardButton(.office, free: true, hardToStaff: true), "Rent it anyway")
+        XCTAssertEqual(CityPlaceWords.cardButton(.house, free: true), "See this house")
+        XCTAssertEqual(CityPlaceWords.cardButton(.office, free: true), "See the place")
         XCTAssertFalse(CityPlaceWords.suggestsBusiness(.house, floorM2: 338))
         XCTAssertTrue(CityPlaceWords.suggestsBusiness(.office, floorM2: 338))
     }
@@ -68,6 +67,7 @@ final class DoorScreensTests: XCTestCase {
         XCTAssertEqual(CityResidentWords.row(age: 37, job: "", note: ""), "Age 37")
         XCTAssertEqual(CityResidentWords.line(people: 8, shopping: 3), "8 people live here. 3 shop with you.")
         XCTAssertEqual(CityResidentWords.line(people: 1, shopping: 0), "1 person lives here.")
+        XCTAssertEqual(CityResidentWords.mix([.worker, .older, .worker]), "2 working, 1 older")
         XCTAssertEqual(CityWantsWords.headline, "Who would live here")
         XCTAssertEqual(CityWantsWords.caption, "Out of every 100 who would move in")
         XCTAssertEqual(Set([CityWantsWords.icon(.family), CityWantsWords.icon(.worker), CityWantsWords.icon(.older), CityWantsWords.icon(.student)]).count, 4)

@@ -187,6 +187,15 @@ enum CityResidentWords {
         return summary.work != nil && summary.workNote.hasSuffix("on foot") ? "works nearby" : ""
     }
 
+    static func mix(_ stages: [CityLifeStage]) -> String {
+        let words: [(CityLifeStage, String)] = [(.worker, "working"), (.family, "in families"), (.older, "older"), (.student, "studying")]
+        return words.compactMap { (stage: CityLifeStage, word: String) -> String? in
+            let count: Int = stages.filter { $0 == stage }.count
+            return count > 0 ? "\(count) \(word)" : nil
+        }
+        .joined(separator: ", ")
+    }
+
     static func line(people: Int, shopping: Int) -> String {
         let live: String = Figures.counted(people, "person lives here.", "people live here.")
         return shopping == 0 ? live : live + " " + Figures.counted(shopping, "shops with you.", "shop with you.")
@@ -209,6 +218,7 @@ struct CityResidentsSummary: ScreenSummary {
 
     var homes: [Home] = []
     var line = ""
+    var mix = ""
 
     static func make(_ e: GameEngine, placeID: String) -> CityResidentsSummary {
         let days: [PeopleDay] = e.cityPeopleDays(homeID: placeID)
@@ -225,13 +235,14 @@ struct CityResidentsSummary: ScreenSummary {
                                       face: faces[day.person.id])
         }
         let homes: [Home] = CityResidents.households(people).map { Home(id: $0.id, title: $0.title, rows: $0.people.compactMap { rows[$0.id] }) }
-        return CityResidentsSummary(homes: homes, line: CityResidentWords.line(people: people.count, shopping: shopping))
+        return CityResidentsSummary(homes: homes, line: CityResidentWords.line(people: people.count, shopping: shopping), mix: CityResidentWords.mix(people.map(\.stage)))
     }
 }
 
 struct CityResidentsPage: View {
     var placeID: String
     @Environment(GameStore.self) private var store
+    @Environment(\.mbPalette) private var palette
     @State private var shown: String?
 
     var body: some View {
@@ -240,24 +251,33 @@ struct CityResidentsPage: View {
         }
         let homes: [CityResidentsSummary.Home] = held?.homes ?? []
         MBScroll {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
                 if homes.isEmpty {
-                    Text("Nobody lives here.").mbText(.body, color: MB.inkSoft)
+                    Text("Nobody lives here yet.").mbText(.body, color: MB.inkSoft)
                 } else {
-                    Text(held?.line ?? "").mbText(.body, color: MB.inkSoft).accessibilityIdentifier("residents-line")
-                }
-                ForEach(homes) { (home: CityResidentsSummary.Home) in
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(home.title).mbText(.name).accessibilityAddTraits(.isHeader)
-                        MBRowStack {
-                            ForEach(home.rows) { (row: CityResidentsSummary.Row) in resident(row) }
-                        }
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(held?.line ?? "").mbText(.name).accessibilityAddTraits(.isHeader).accessibilityIdentifier("residents-line")
+                        Text(held?.mix ?? "").mbText(.caption, color: MB.inkSoft)
                     }
                 }
+                ForEach(homes) { (home: CityResidentsSummary.Home) in household(home) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .mbScreen(title: "Who lives here", subtitle: store.cityPlaceNow(placeID)?.place.address ?? "")
+    }
+
+    private func household(_ home: CityResidentsSummary.Home) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(home.title).mbText(.name, color: MB.inkSoft).accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                MBRowStack {
+                    ForEach(home.rows) { (row: CityResidentsSummary.Row) in resident(row) }
+                }
+            }
+            .padding(.horizontal, MB.Space.m)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(palette.surface))
+        }
     }
 
     private func resident(_ row: CityResidentsSummary.Row) -> some View {

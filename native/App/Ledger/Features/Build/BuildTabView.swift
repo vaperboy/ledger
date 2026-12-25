@@ -22,14 +22,13 @@ struct BuildTabView: View {
 }
 
 enum BuildRootSheet: String, Identifiable {
-    case city, crew, rentals
+    case city, crew
 
     var id: String { rawValue }
     var title: String {
         switch self {
         case .city: return "Choose a city"
         case .crew: return "Builder crew"
-        case .rentals: return "Rented out by the city"
         }
     }
 }
@@ -52,7 +51,7 @@ struct BuildRootScreen: View {
                     .buildPage()
                     .onAppear { store.mapShown = false }
             } else {
-                CityBuildPage(summary: summary, cityID: cityID, focus: focus, showList: { listed = true }, pickCity: { sheet = .city }, showRecords: { let key = store.cityKey(summary.city(cityID).id); store.push(.cityRecords(countryCode: key.countryCode, cityID: key.cityID)) }, showRentals: { sheet = .rentals })
+                CityBuildPage(summary: summary, cityID: cityID, focus: focus, showList: { listed = true }, pickCity: { sheet = .city }, showRecords: { let key = store.cityKey(summary.city(cityID).id); store.push(.cityRecords(countryCode: key.countryCode, cityID: key.cityID)) })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .mbClearsTabBar { Color.clear }
                     .toolbar(.hidden, for: .navigationBar)
@@ -69,9 +68,7 @@ struct BuildRootScreen: View {
         .onChange(of: summary.places.count) { _, _ in takeFocus(summary) }
         .onChange(of: store.mapFocus) { _, _ in takeFocus(summary) }
         .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .page) { (s: BuildRootSheet) in
-            if s == .rentals {
-                CityPlaceRows(places: summary.places.filter { $0.rentedByCity && $0.cityID == summary.city(cityID).id }, focus: focus)
-            } else if s == .crew {
+            if s == .crew {
                 BuilderCrewSheet()
             } else {
                 BuildCityPicker(cities: cityChoices(summary), chosen: summary.city(cityID).id) { (id: String) in cityID = id }
@@ -164,7 +161,6 @@ struct CityBuildPage: View {
     var showList: () -> Void
     var pickCity: () -> Void
     var showRecords: () -> Void
-    var showRentals: () -> Void
     @Environment(GameStore.self) private var store
     @Environment(\.mbTabActive) private var tabActive
     @State private var latePage: LatePage?
@@ -184,10 +180,6 @@ struct CityBuildPage: View {
         return String(focus.dropFirst(5))
     }
 
-    private func marked(_ city: String) -> [OfferedPlace] {
-        summary.places.filter { $0.cityID == city && ($0.rentedByCity || $0.id == focus) }
-    }
-
     private var isFirstCity: Bool {
         guard let e = store.engine else { return false }
         let key: CityKey = store.cityKey(summary.city(cityID).id)
@@ -200,14 +192,9 @@ struct CityBuildPage: View {
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            let shown: [OfferedPlace] = marked(summary.city(cityID).id)
-            let focused: [OfferedPlace] = shown.filter { $0.id == focus }
+            let town: String = summary.city(cityID).id
+            let focused: [OfferedPlace] = summary.places.filter { $0.cityID == town && $0.id == focus }
             if !focused.isEmpty { CityPlaceRows(places: focused, focus: focus) }
-            if shown.contains(where: { $0.rentedByCity }) {
-                Button("Rented out by the city (\(shown.filter { $0.rentedByCity }.count))") { showRentals() }
-                    .buttonStyle(BuildButtonStyle(kind: .outline))
-                    .accessibilityIdentifier("build-city-rentals")
-            }
             if !summary.isEmpty {
                 worth
             } else if held == 0 {
@@ -216,20 +203,6 @@ struct CityBuildPage: View {
                 BuildNote(text: held == 1 ? "You rent 1 place here." : "You rent \(held) places here.")
             }
             actions
-            LateGameMapRow(showsWall: isFirstCity) { (p: LatePage) in latePage = p }
-            Button("Built together") {
-                MBHaptics.play(.tick)
-                let key = store.cityKey(summary.city(cityID).id)
-                store.push(.sharedBuild(.city(countryCode: key.countryCode, cityID: key.cityID)))
-            }
-            .buttonStyle(BuildButtonStyle(kind: .outline))
-            .accessibilityIdentifier("build-together")
-            Button("My home") {
-                MBHaptics.play(.tick)
-                store.openHouse()
-            }
-            .buttonStyle(BuildButtonStyle(kind: .outline))
-            .accessibilityIdentifier("build-my-home")
         }
     }
 
@@ -275,16 +248,17 @@ struct CityBuildPage: View {
     }
 
     private var actions: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MB.Space.s) {
-                buy
-                rent
-                records
-            }
-            VStack(spacing: MB.Space.s) {
-                buy
-                rent
-                records
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            buy
+            WrapRow(spacing: MB.Space.xs) {
+                chip("Rent a place", icon: .storefront, identifier: "build-rent-place") { store.push(.rentPlaces) }
+                chip("City news", icon: .newspaper, identifier: "city-records-open") { showRecords() }
+                LateGameMapRow(showsWall: isFirstCity) { (p: LatePage) in latePage = p }
+                chip("Build together", icon: .team, identifier: "build-together") {
+                    let key = store.cityKey(summary.city(cityID).id)
+                    store.push(.sharedBuild(.city(countryCode: key.countryCode, cityID: key.cityID)))
+                }
+                chip("My home", icon: .home, identifier: "build-my-home") { store.openHouse() }
             }
         }
         .coachAnchor(.mapActions)
@@ -299,22 +273,8 @@ struct CityBuildPage: View {
         .accessibilityIdentifier("build-buy-plot")
     }
 
-    private var rent: some View {
-        Button("Rent a place") {
-            MBHaptics.play(.tick)
-            store.push(.rentPlaces)
-        }
-        .buttonStyle(BuildButtonStyle(kind: .outline))
-        .accessibilityIdentifier("build-rent-place")
-    }
-
-    private var records: some View {
-        Button("City") {
-            MBHaptics.play(.tick)
-            showRecords()
-        }
-        .buttonStyle(BuildButtonStyle(kind: .outline))
-        .accessibilityIdentifier("city-records-open")
+    private func chip(_ title: String, icon: MBIcon, identifier: String, action: @escaping () -> Void) -> some View {
+        CityGlassChip(title: title, icon: icon, selected: false, identifier: identifier, action: action)
     }
 }
 

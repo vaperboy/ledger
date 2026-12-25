@@ -312,12 +312,14 @@ enum CityLandText {
 }
 
 struct CityLegendPill: View {
+    var good: String
+    var bad: String
     var text: String
 
     var body: some View {
         HStack(spacing: MB.Space.m) {
-            Label { Text("Good for you").mbFace(13, 700, MB.ink) } icon: { MBIconView(.check, size: MB.Icon.s, color: MB.gain) }
-            Label { Text("Bad").mbFace(13, 700, MB.ink) } icon: { MBIconView(.cross, size: MB.Icon.s, color: MB.loss) }
+            Label { Text(good).mbFace(13, 700, MB.ink) } icon: { MBIconView(.check, size: MB.Icon.s, color: MB.gain) }
+            Label { Text(bad).mbFace(13, 700, MB.ink) } icon: { MBIconView(.cross, size: MB.Icon.s, color: MB.loss) }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)

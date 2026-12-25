@@ -86,10 +86,9 @@ enum CityPlaceWords {
         return sentences.joined(separator: ". ")
     }
 
-    static func cardButton(_ kind: CityPlaceKind, free: Bool, hardToStaff: Bool) -> String {
+    static func cardButton(_ kind: CityPlaceKind, free: Bool) -> String {
         guard free else { return "Open" }
-        if kind == .house { return "See this house" }
-        return hardToStaff ? "Rent it anyway" : "Rent this place"
+        return kind == .house ? "See this house" : "See the place"
     }
 
     static func suggestsBusiness(_ kind: CityPlaceKind, floorM2: Int) -> Bool {
@@ -248,6 +247,7 @@ struct CityPlacePanel: View {
             } else {
                 standard
             }
+            if choose == nil, place.status == .mine, isHome || floorsRead != nil, let request = store.cityListingRequest(place) { listing(request) }
             if choose == nil, let read = summary.read { CityNeighbourActions(town: CityKey(countryCode: read.countryCode, cityID: read.cityID), place: place) }
         }
         .accessibilityElement(children: .contain)
@@ -260,7 +260,11 @@ struct CityPlacePanel: View {
 
     private var floorsRead: BuildingFloorsRead? { store.memo(held("floors")) { $0.buildingFloors(placeID: place.id) } ?? nil }
 
-    private var hardToStaff: Bool { store.memo(held("staffing")) { $0.cityStaffing(placeID: place.id)?.hard ?? false } ?? false }
+    private func listing(_ request: AppRequest) -> some View {
+        Button("Open in AirStay") { store.openApp(.airStay, request: request) }
+            .buttonStyle(BuildButtonStyle())
+            .accessibilityIdentifier("city-offer-open")
+    }
 
     private var seekersShown: Bool {
         choose == nil && place.status == .free && place.place.floorM2 == 0 && (store.memo(held("seekers")) { !$0.cityWantsHome(placeID: place.id).isEmpty } ?? false)
@@ -272,19 +276,19 @@ struct CityPlacePanel: View {
                 title
                 surroundings
             }
-            if place.place.residents() > 0 && choose == nil { residents }
             if place.status == .taken && choose == nil { FriendHomeDoor(placeID: place.id) }
             holderSafety(place)
-            if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "", select: choose == nil ? nil : show) }
             if choose != nil {
                 chooser
+                if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: summary.read?.cityName ?? "", select: choose == nil ? nil : show) }
             } else if place.status == .free && place.place.floorM2 == 0 {
                 CityWantsHome(place: place, price: summary.currency.compact(Double(place.price)), close: close, build: open) { surroundings }
             } else {
-                Button(CityPlaceWords.cardButton(place.place.kind, free: place.status == .free, hardToStaff: hardToStaff), action: open)
-                .buttonStyle(BuildButtonStyle())
-                .accessibilityIdentifier("city-see")
+                Button(CityPlaceWords.cardButton(place.place.kind, free: place.status == .free), action: open)
+                    .buttonStyle(BuildButtonStyle())
+                    .accessibilityIdentifier("city-see")
             }
+            if place.place.residents() > 0 && choose == nil && place.status != .free { residents }
         }
     }
 
@@ -295,7 +299,7 @@ struct CityPlacePanel: View {
                 CityNoiseRows(note: noise)
                 if place.status == .mine && choose == nil {
                     Button("See what a filter costs") { store.push(.cityMeasures(placeID: place.id)) }
-                        .buttonStyle(BuildButtonStyle())
+                        .buttonStyle(BuildButtonStyle(kind: .outline))
                         .accessibilityIdentifier("city-filter")
                 }
             } else {
@@ -406,6 +410,7 @@ struct CityPlaceScreen: View {
                         if place.status == .taken { CityPlaceStory(read: read, place: place, currency: held.currency) }
                         renovation(read, key: key)
                         CityReasonList(reasons: store.cityWhy(read, placeID: placeID))
+                        if place.status == .free, place.place.floorM2 > 0 { CityStaffingCard(placeID: place.id, town: read.cityName) }
                         marketStrips(place)
                         if place.place.residents() > 0 {
                             Button("Who lives here") { store.push(.cityResidents(placeID: place.id)) }

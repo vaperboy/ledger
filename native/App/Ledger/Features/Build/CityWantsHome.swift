@@ -62,17 +62,12 @@ struct CityWantsHome<Between: View>: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
-                between()
-                Button("See the plot", action: build)
-                    .buttonStyle(BuildButtonStyle())
-                    .padding(.top, MB.Space.s)
-                    .accessibilityIdentifier("city-see")
-            } else {
-                between()
-                Button("See the plot", action: build)
-                    .buttonStyle(BuildButtonStyle())
-                    .accessibilityIdentifier("city-see")
             }
+            between()
+            Button("See the plot", action: build)
+                .buttonStyle(BuildButtonStyle())
+                .padding(.top, MB.Space.s)
+                .accessibilityIdentifier("city-see")
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("city-wants")
