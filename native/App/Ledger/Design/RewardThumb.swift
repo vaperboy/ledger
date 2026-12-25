@@ -630,7 +630,7 @@ struct RewardUseBar: View {
 
     private func show(_ place: RewardPlace) {
         MBHaptics.play(.tick)
-        if let opener { opener(place); return }
+        if let opener { popupClose?(); opener(place); return }
         let s: GameStore = store
         popupClose?()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { s.open(place) }
