@@ -267,6 +267,19 @@ public extension GameEngine {
         }.sorted { $0.placeID < $1.placeID }
     }
 
+    func cityApplicantMinutes(companyID: Int, personIDs: [Int]) -> [Int: Int] {
+        guard !personIDs.isEmpty, let record = state.premisesRecord(ofBusiness: companyID), let placeID = state.cityPlaceID(of: record.ref),
+              let view = cityView(ofPlace: placeID) else { return [:] }
+        let homes = view.homes(view.houses.compactMap { house in view.map.distance(house.id, placeID).map { (place: house, distance: $0) } })
+        let tram = state.hasTramStop(near: placeID, view: view)
+        var found: [Int: Int] = [:]
+        for id in personIDs {
+            let wage = state.people[id]?.askingMonthlyWage ?? 0
+            found[id] = CityStaffHomes.home(staffKey: "\(companyID).\(id)", monthlyWage: wage, homes: homes, tramStop: tram)?.minutes
+        }
+        return found
+    }
+
     func cityHireFlats(companyID: Int, personID: Int) -> CityHireFlats? {
         guard let record = state.premisesRecord(ofBusiness: companyID), let placeID = state.cityPlaceID(of: record.ref),
               let view = cityView(ofPlace: placeID), let ask = applicantAskPreview(personID: personID, companyID: companyID)?.ask else { return nil }

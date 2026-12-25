@@ -6,6 +6,8 @@ import Employees
 public enum JobMarket {
     public static let demandKey = "cityJobs"
     public static let wageMost = 1.2
+    public static let historyKey = "cityJobHistory"
+    public static let historyWeeks = 9
 
     public static func townKey(_ co: Company) -> String { co.countryCode + "." + co.cityID }
 
