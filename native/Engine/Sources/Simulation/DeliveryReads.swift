@@ -104,6 +104,10 @@ extension GameState {
         DeliveryRules.setOwnWarehouses(&self, Set(harbourWarehouses(data: data).map(\.plot.country)))
     }
 
+    func supplierDays(_ co: Company, sellerID: String, good: GoodID) -> Int {
+        SupplyOrders.byHand(co) ? SupplyOrders.leadDays(self, sellerID: sellerID, good: good) : supplierShownDays(sellerID: sellerID, good: good)
+    }
+
     func supplierShownDays(sellerID: String, good: GoodID) -> Int {
         if supplierIsExternal(sellerID) { return DeliveryPlanner.domesticDays }
         let imported = supplierIsFiller(sellerID) && GoodsMarket.priceClass(of: good) != nil
