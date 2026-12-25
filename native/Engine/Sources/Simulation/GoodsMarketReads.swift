@@ -149,6 +149,18 @@ public struct FactoryLineRead: Equatable, Sendable {
     public var stockValue: Double { stock * price }
 }
 
+public struct CompanyGoodSales: Equatable, Sendable, Identifiable {
+    public var row: GoodsRowRead
+    public var average: Double
+    public var soldUnits: Double
+    public var soldRevenue: Double
+    public var stock: Double
+    public var autoSells: Bool
+    public var lowestPrice: Double
+    public var priceStep: Double
+    public var id: GoodID { row.good }
+}
+
 extension GameState {
     func goodsForSale(countryCode: String) -> [Listing] {
         let today = marketToday
@@ -183,6 +195,34 @@ public extension GameEngine {
                             monthChange: month.flatMap { $0 > 0 ? price / $0 - 1 : nil },
                             forSale: listings.filter { $0.good == good }.reduce(0) { $0 + $1.quantity }, wanted: flows.demand, made: flows.supply,
                             level: ratio > 1 + GoodsMarket.balancedBand ? .scarce : ratio < 1 - GoodsMarket.balancedBand ? .plenty : .balanced)
+    }
+
+    func goodWeeklyChange(_ good: GoodID, companyID: Int) -> Double? {
+        guard let co = state.company(companyID), GoodsMarket.priceClass(of: good) != nil,
+              let list = MarketCatalog(state: state, data: data).listPrice(good, countryCode: co.countryCode) else { return nil }
+        let series = GoodsMarket.priceHistory(state, good, countryCode: co.countryCode, listPrice: list)
+        guard series.count > 1, series[series.count - 2] > 0 else { return nil }
+        return series[series.count - 1] / series[series.count - 2] - 1
+    }
+
+    func companyGoodSales(companyID: Int) -> [CompanyGoodSales] {
+        guard let co = state.company(companyID), FarmFactory.handles(co.type) else { return [] }
+        let code = co.countryCode.isEmpty ? state.homeCountryCode : co.countryCode
+        let catalog = MarketCatalog(state: state, data: data)
+        let listings = state.goodsForSale(countryCode: code)
+        var goods: [GoodID] = []
+        for line in FarmFactory.lines(state, companyID: companyID) {
+            for output in catalog.production.recipe(line.recipeID)?.outputs ?? [] where !goods.contains(output.good) { goods.append(output.good) }
+        }
+        return goods.compactMap { good in
+            guard let row = goodsRow(good, code: code, catalog: catalog, listings: listings), let list = catalog.listPrice(good, countryCode: code) else { return nil }
+            let prices = GoodsMarket.priceHistory(state, good, countryCode: code, listPrice: list)
+            let sales = GoodsMarket.weekSales(state, good, countryCode: code)
+            return CompanyGoodSales(row: row, average: CentRounding.cents(prices.reduce(0, +) / Double(max(1, prices.count))),
+                                    soldUnits: sales.autoUnits + sales.handUnits, soldRevenue: sales.autoRevenue + sales.handRevenue,
+                                    stock: state.stockHeld(of: good), autoSells: GoodsMarket.autoSellGoods(state).contains(good),
+                                    lowestPrice: GoodsMarket.autoSellFloor(state, good), priceStep: max(0.01, CentRounding.cents(list / 20)))
+        }
     }
 
     func goodsPage(_ good: GoodID, countryCode: String? = nil) -> GoodsPageRead? {

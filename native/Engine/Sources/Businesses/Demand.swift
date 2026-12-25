@@ -2,6 +2,7 @@ import Foundation
 import GameCore
 import Countries
 import Employees
+import LateGame
 
 public struct DemandResult: Equatable {
     public var customers: Double
@@ -33,7 +34,9 @@ public enum DemandModel {
         let pe = Pricing.demandEffect(co, bd, w)
         D *= pe
         let prem = w.state.premises(of: co)
-        if let loc = prem.location, loc != 0, Competition.isFootTraffic(prem.kind ?? "") { D *= loc }
+        let footfall = co.value(CompanyKey.cityFootfall)
+        if !footfall.isNull && Competition.isFootTraffic(prem.kind ?? "") { apply("place on the map", footfall.double) }
+        else if let loc = prem.location, loc != 0, Competition.isFootTraffic(prem.kind ?? "") { D *= loc }
         parts.append(("price", pe))
         let places = Stores.demandFactors(co, bd, w)
         let spread = places.home + places.stores.reduce(0, +)
@@ -41,10 +44,11 @@ public enum DemandModel {
         apply("choices", Knobs.effect(co, bd, "d", w))
         let channel = SalesChannel.demandFactor(co, week: w.week, seed: w.state.seed)
         if channel != 1 { apply("channel", channel) }
-        apply("economy", 1 + (w.economy.demand - 1) * (w.balance.economySensitivity[bd.family] ?? 0.8))
+        apply("economy", 1 + (SharedEconomy.demand(w.state, countryCode: co.countryCode) - 1) * w.balance.sensitivity(trade: bd.id, family: bd.family))
         let credit = creditFactor(co, w)
         if credit != 1 { apply("credit", credit) }
-        apply("rivals", Competition.rivalFactor(co, w))
+        let rivals = Competition.rivalFactor(co, w)
+        apply("rivals", rivals)
         let own = Competition.ownOutletShare(co, w)
         D *= own
         if own < 1 { parts.append(("own", own)) }
@@ -54,6 +58,10 @@ public enum DemandModel {
         apply("events", events)
         let players = PlayerDemand.factor(country: co.countryCode)
         if players != 1 { apply("players", players) }
+        if w.state.newPlayerProtection && FirstYear.companyAge(co, week: w.state.week) * 7 < LateTuning.bundled.newPlayer.days {
+            let reserved = NewPlayerRule.reservedFactor(taken: rivals * share * players)
+            if reserved != 1 { apply("reserved customers", reserved) }
+        }
         let attention = OwnerAttention.factor(co, bd, w)
         if attention != 1 { apply("owner attention", attention) }
         let fy = w.balance.firstYear.demandMultiplier(week: FirstYear.companyAge(co, week: w.state.week))
@@ -67,7 +75,7 @@ public enum DemandModel {
     }
 
     static let rateSensitivity: [String: Double] = ["estate": 0.8, "realdev": 1.0, "construction": 0.7, "cardealer": 0.9, "carrental": 0.3,
-                                                     "boutique": 0.4, "furniture": 0.5]
+                                                     "boutique": 0.4, "furniture": 0.5, "jeweller": 0.4, "solar": 0.8]
 
     static func creditFactor(_ co: Company, _ w: World) -> Double {
         guard let k = rateSensitivity[co.type] else { return 1 }

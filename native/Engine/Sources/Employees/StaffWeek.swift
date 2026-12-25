@@ -30,7 +30,7 @@ public enum StaffWeek {
         let tenF = ten < 13 ? 1.6 : ten < 104 ? 1 : ten < 260 ? 0.7 : 0.5
         let persF = personalityFactor[n.str("pers")] ?? 1
         let denied = s.raw["denied"].map { !$0.isNull && $0.double != 0 && Double(week) - $0.double < 26 } ?? false
-        let payF = 1 + max(0, gap) * 2.5 + (denied ? 0.8 : 0)
+        let payF = 1 + max(0, gap + (s.looksForCloserJob ? s.homeAsk : 0)) * 2.5 + (denied ? 0.8 : 0)
         let happy = s.happyUntilWeek != 0 && week < s.happyUntilWeek ? 0.4 : 1.0
         return h0 * tenF * fit(staff: s, tradeID: tradeID) * persF * payF * (hasHRManager ? 0.75 : 1) * (hasTeamLead ? 0.8 : 1) * happy
             * (1 + max(0, s.tiredness - 50) / 25)

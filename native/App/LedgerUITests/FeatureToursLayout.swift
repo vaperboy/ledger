@@ -25,8 +25,8 @@ extension FeatureToursTests {
             return clearOfBar("Add a location")
         }
         step("layout: Owners with the company on the market is a compact card above the tab bar") {
-            guard openSellSection(), tapID("sell-open", wait: 3), popupUp(3) else { return .skip("no Sell company sheet") }
-            guard tapEnabled("trade-list", wait: 4) else { closePopup(); return .fail("trade-list not tappable") }
+            guard openSellSection(), tapID("sell-open", wait: 3), has("sell-page-public", wait: 4) else { return .skip("no Sell page") }
+            guard tapEnabled("trade-list", wait: 4) else { return .fail("trade-list not tappable") }
             _ = waitPopupGone(8)
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }
@@ -98,7 +98,7 @@ extension FeatureToursTests {
             guard goGroup("Overview") else { return .skip("no Group") }
             let entities: [String] = ids(prefix: "group-entity-", wait: 4)
             for id in entities where openEntityTab(id, "Boardroom") {
-                guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Call the meeting") }) else { continue }
+                guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Call a meeting") }) else { continue }
                 pause(3)
                 attachSettledScreen("layout-chat")
                 let panel: Hit? = find(wait: 3) { (h: Hit) -> Bool in h.label == "Choose your response" }

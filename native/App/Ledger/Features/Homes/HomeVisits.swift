@@ -4,7 +4,12 @@ import Simulation
 
 @MainActor
 enum HomeSales {
-    static func forSale(country: String, service: any HomesOnlineService) async -> [HomeListingRow] { (try? await service.browseHomes(country: country)) ?? [] }
+    static func forSale(country: String, service: any HomesOnlineService) async -> [HomeListingRow] {
+        let open: [HomeListingRow] = (try? await service.browseHomes(country: country)) ?? []
+        let mine: [HomeListingRow] = (try? await service.myHomeListings()) ?? []
+        let bidding = mine.filter { row in !row.mine && row.status != "sold" && !open.contains { $0.id == row.id } }
+        return bidding + open
+    }
 
     static func recover(store: GameStore, service: any OnlineService) async {
         let rows: [HomeListingRow] = (try? await service.myHomeListings()) ?? []
@@ -118,8 +123,10 @@ struct HomeListControl: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HomeHeading(text: "Sell to a player")
             if let l = listing {
-                HomeFigure(label: "Asking", value: money(l.price))
-                Button("Take it off the market") { withdraw() }.buttonStyle(MBQuietButtonStyle())
+                HomeSaleSection(listingID: l.id, changed: { await load() })
+                if l.status == "open" {
+                    Button("Take it off the market") { withdraw() }.buttonStyle(MBQuietButtonStyle())
+                }
             } else if let terms, let range = HomePriceRange(low: terms.low, high: terms.high) {
                 HomeFigure(label: "Asking", value: money(range.clamp(price)))
                 AveragePriceLine(read: s?.average, money: { (v: Double) -> String in money(v) })
@@ -139,7 +146,7 @@ struct HomeListControl: View {
 
     private func load() async {
         let id: Int = HomeKey.buildingID(homeKey) ?? 0
-        listing = (try? await online.service.myHomeListings())?.first { $0.mine && $0.status == "open" && $0.buildingID == id }
+        listing = (try? await online.service.myHomeListings())?.first { $0.mine && ($0.status == "open" || $0.status == "agreed") && $0.buildingID == id }
         guard listing == nil, let home = store.engine?.home(homeKey) else { return }
         terms = try? await online.service.homeTerms(buildingID: id, design: home.designID, country: home.countryCode)
         if price == 0 { price = terms?.value ?? 0 }
@@ -153,6 +160,7 @@ struct HomeListControl: View {
                     try await online.service.listHome(requestID: UUID().uuidString, package: package, price: asked)
                     message = nil
                     await load()
+                    store.openApp(.marketplace, tab: .buy, request: .marketMode(.mine))
                 } catch {
                     message = (error as? OnlineError)?.errorDescription
                 }
@@ -171,54 +179,48 @@ struct HomeListControl: View {
 }
 
 struct HomeListingPage: View {
-    let listing: HomeListingRow?
+    let listingID: String
+    let country: String
     let bought: (String) -> Void
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
-    @State private var problem: String?
-    @State private var pending: PendingAction?
-    @State private var requestID = UUID().uuidString
-    @State private var working = false
+    @State private var listing: HomeListingRow?
+    @State private var loaded = false
 
     var body: some View {
-        let price: String = listing.flatMap { l in store.engine?.homeCurrency.compact(l.price) } ?? ""
         MBScroll {
             if let l = listing {
                 HomePhoto(source: HomePictures.photo(design: l.package.design), ratio: 1, fills: true)
-                HomeFigure(label: "Price", value: price)
+                HomeFigure(label: "Price", value: store.engine?.homeCurrency.compact(l.price) ?? "")
                 HomeFigure(label: "Seller", value: l.seller ?? "")
                 HomeFigure(label: "District", value: l.package.district)
-                HomeNotice(text: problem)
-                Button("Buy for " + price) { confirm(l, price: price) }
-                    .buttonStyle(MBPrimaryButtonStyle())
-                    .disabled(working)
+                HomeSaleSection(listingID: l.id, bought: bought, changed: { await load() })
+                if l.mine && l.status == "open" {
+                    Button("Take it off the market") { withdraw(l.id) }.buttonStyle(MBQuietButtonStyle())
+                }
                 HomeListingRooms(package: l.package)
-            } else {
+            } else if loaded {
                 MBEmptyState.nothingFound(title: HomeRefusal.gone.message)
             }
         }
         .mbScreen(title: listing?.title ?? "Home")
-        .mbConfirm($pending)
+        .task { await load() }
     }
 
-    private func confirm(_ l: HomeListingRow, price: String) {
-        pending = PendingAction(title: "Buy for " + price, message: l.title, button: "Buy", alwaysAsk: true) {
-            guard (store.engine?.state.cash ?? 0) >= l.price else {
-                problem = HomeRefusal.notEnoughCash.message
-                return
-            }
-            working = true
-            Task {
-                do {
-                    let row: HomeListingRow = try await online.service.buyPlayerHome(l.id, requestID: requestID)
-                    let key: String? = await HomeSales.receive(row, store: store, service: online.service)
-                    await online.bookSettlements(store: store)
-                    if let key { bought(key) }
-                } catch {
-                    problem = (error as? OnlineError)?.errorDescription
-                }
-                working = false
-            }
+    private func load() async {
+        let mine: [HomeListingRow] = (try? await online.service.myHomeListings()) ?? []
+        if let found = mine.first(where: { $0.id == listingID }) {
+            listing = found
+        } else {
+            listing = await HomeSales.forSale(country: country, service: online.service).first { $0.id == listingID }
+        }
+        loaded = true
+    }
+
+    private func withdraw(_ id: String) {
+        Task {
+            try? await online.service.withdrawHome(id)
+            await load()
         }
     }
 }
@@ -297,6 +299,8 @@ struct HomeListingRooms: View {
 struct FriendHomesPage: View {
     let ownerID: String
     let name: String
+    var only = ""
+    var mine = false
     @Environment(OnlineSession.self) private var online
     @State private var homes: [FriendHome] = []
     @State private var loaded = false
@@ -308,10 +312,10 @@ struct FriendHomesPage: View {
             if loaded && homes.isEmpty {
                 MBEmptyState.nothingYet(title: "No homes to visit")
             }
-            ForEach(homes) { (home: FriendHome) in section(home) }
+            ForEach(homes.filter { only.isEmpty || $0.key == only }) { (home: FriendHome) in section(home) }
             HomeNotice(text: problem)
         }
-        .mbScreen(title: name + " at home")
+        .mbScreen(title: mine ? "Visitors" : name + " at home")
         .task { await load() }
     }
 
@@ -346,6 +350,10 @@ struct FriendHomesPage: View {
                              cars: visit.cars.enumerated().compactMap { (i: Int, c: HomeVisit.Car) -> HomeCar? in
                                  c.onDrive ? HomeCar(id: "\(i)", title: c.title, value: 0, style: CarStyle(rawValue: c.style) ?? .saloon, artItemID: c.artItemID, homeID: home.key, onDrive: true) : nil
                              })
+            let inside: [HomeVisit.Car] = visit.cars.filter { !$0.onDrive }
+            if !inside.isEmpty || visit.garageLook != nil {
+                HomeGaragePicture(look: GarageLook(rawValue: visit.garageLook ?? "") ?? .simple, styles: inside.map { CarStyle(rawValue: $0.style) ?? .saloon }, names: inside.map(\.title))
+            }
             ForEach(Array(visit.cars.filter { !$0.onDrive }.enumerated()), id: \.offset) { (_, car: HomeVisit.Car) in
                 HStack(spacing: MB.Space.s) {
                     HomeCarPicture(style: CarStyle(rawValue: car.style) ?? .saloon, onDrive: false)
@@ -358,12 +366,16 @@ struct FriendHomesPage: View {
                 let pieces: String = visit.things.filter { $0.room == key }.map(\.title).joined(separator: ", ")
                 HStack(spacing: MB.Space.s) {
                     MBRow(title: HomeRoomID(rawValue: key)?.title ?? key, subtitle: pieces.isEmpty ? nil : pieces)
-                    Button(liked ? "Liked \(home.likes[key] ?? 1)" : "Like") {
-                        attempt { try await online.service.likeHomeRoom(ownerID: ownerID, key: home.key, room: key) }
+                    if mine {
+                        Text("\(home.likes[key] ?? 0) likes").mbText(.caption, color: MB.inkSoft)
+                    } else {
+                        Button(liked ? "Liked \(home.likes[key] ?? 1)" : "Like") {
+                            attempt { try await online.service.likeHomeRoom(ownerID: ownerID, key: home.key, room: key) }
+                        }
+                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                        .disabled(liked)
+                        .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
                     }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .disabled(liked)
-                    .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
                 }
                 MBHairline()
             }
@@ -380,6 +392,11 @@ struct FriendHomesPage: View {
                 }
                 MBHairline()
             }
+            if !mine { guestField(home) }
+        }
+    }
+
+    @ViewBuilder private func guestField(_ home: FriendHome) -> some View {
             MBField(text: $note, placeholder: "Write in the guest book", limit: 120)
             Button("Sign the book") {
                 let body: String = note
@@ -388,6 +405,5 @@ struct FriendHomesPage: View {
             }
             .buttonStyle(MBSecondaryButtonStyle())
             .disabled(note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
     }
 }

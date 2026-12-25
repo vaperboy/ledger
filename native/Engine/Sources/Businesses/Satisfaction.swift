@@ -105,13 +105,16 @@ public enum Satisfaction {
         return outcome
     }
 
+    public static func word(_ co: Company, _ bd: Trade) -> Double {
+        let ref = bd.normalCapacity * co.size
+        let served = ref > 0 ? min(1, co.lastWeekUnits / ref) : 0
+        return 0.45 * served * clamp((co.quality - 40) / 35, 0, 1.4)
+    }
+
     static func wordOfMouth(_ s: inout GameState, _ i: Int, _ bd: Trade) {
         let co = s.companies[i]
         guard co.status == .open, bd.normalDemand != 0, !Pricing.noWorkFamilies.contains(bd.family) else { return }
-        let ref = bd.normalCapacity * co.size
-        let served = ref > 0 ? min(1, co.lastWeekUnits / ref) : 0
-        let qf = clamp((co.quality - 40) / 35, 0, 1.4)
-        var g = 0.45 * served * qf
+        var g = word(co, bd)
         let prem = s.premises(of: co)
         if prem.squareMetres != 0, Competition.isFootTraffic(prem.kind ?? "") { g += 0.35 * (prem.location ?? 1) }
         s.companies[i].awareness = clamp(co.awareness + g, 0, 100)
@@ -155,8 +158,29 @@ public enum Satisfaction {
     static func reachCap(_ s: inout GameState, _ i: Int, data: GameData) {
         let w = World(state: s, data: data)
         let n = Competition.reachingOutlets(s.companies[i], w)
-        let cap = clamp(36 + 17 * log2(n), 36, 100)
+        let cap = max(clamp(36 + 17 * log2(n), 36, 100), OneName.sharedAwareness(s, s.companies[i], data: data) ?? 0)
         s.companies[i].awareness = min(s.companies[i].awareness, cap)
+    }
+
+    static let regularsAwayKey = "regAway"
+    static let noRegularsFamilies: Set<String> = ["fin", "energy", "club", "rent"]
+
+    static func regularsDrift(_ s: inout GameState, _ i: Int, _ bd: Trade, _ rules: Balance.Closure) {
+        let co = s.companies[i]
+        guard !noRegularsFamilies.contains(bd.family) else { return }
+        let lost: Double = min(co.awareness * rules.regularsLost, max(0, co.awareness - rules.regularsFloor))
+        guard lost > 0 else { return }
+        s.companies[i].awareness = co.awareness - lost
+        s.companies[i].set(regularsAwayKey, co.num(regularsAwayKey) + lost)
+    }
+
+    static func regularsReturn(_ s: inout GameState, _ i: Int, _ rules: Balance.Closure) {
+        let co = s.companies[i]
+        let away: Double = co.num(regularsAwayKey)
+        guard away > 0 else { return }
+        let back: Double = min(away, max(away * rules.regularsBack, 0.5))
+        s.companies[i].awareness = min(100, co.awareness + back)
+        s.companies[i].set(regularsAwayKey, away - back)
     }
 
     static func closeIfNobodyWorks(_ s: inout GameState, _ i: Int, _ bd: Trade) {

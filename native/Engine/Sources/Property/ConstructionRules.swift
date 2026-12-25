@@ -9,6 +9,7 @@ public enum ConstructionRules {
         var effects: [PropertyEffect] = []
         if let permit = project.plan.permit {
             if !project.isContracted { effects.append(.pay(permit.fee, .permitFee)) }
+            if let height = project.plan.heightCost, !project.isContracted { effects.append(.pay(height, .constructionCrew)) }
             next.state = .waitingForPermit
             next.permitWeeksLeft = project.plan.permitWeeks
         } else {

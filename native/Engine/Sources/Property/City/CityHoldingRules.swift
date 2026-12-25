@@ -45,6 +45,11 @@ public enum CityHoldingRules {
 }
 
 public extension Country {
-    var openingOrder: [City] { cities.sorted { ($1.population, $0.id) < ($0.population, $1.id) } }
+    var openingOrder: [City] {
+        cities.sorted { a, b in
+            let first = CityLayout.isCapital(country: code, city: a.id), second = CityLayout.isCapital(country: code, city: b.id)
+            return first == second ? (b.population, a.id) < (a.population, b.id) : first
+        }
+    }
     var startCity: City? { openingOrder.first }
 }

@@ -148,7 +148,7 @@ struct MarketListingPage: View {
     }
 
     private func hero(overlayText: String?) -> some View {
-        MarketHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category))
+        MarketHero(source: item.photo, fallbackIcon: MarketCard.icon(item.category), place: item.place)
             .overlay(alignment: .bottomTrailing) {
                 if let overlayText { MBPhotoTag(text: overlayText).padding(MB.Space.m) }
             }
@@ -310,8 +310,10 @@ struct MarketListingPage: View {
         .accessibilityIdentifier("mk-player-listing")
         .safeAreaInset(edge: .bottom, spacing: 0) { playerBar(l) }
         .mbConfirm($pending)
-        .mbSheet(item: $profile, detent: .full) { (p: MarketSellerPick) in
-            PlayerProfileView(playerID: p.id, knownName: p.name).environment(store)
+        .navigationDestination(item: $profile) { (p: MarketSellerPick) in
+            PlayerProfileView(playerID: p.id, knownName: p.name)
+                .environment(store)
+                .environment(online)
         }
         .navigationDestination(isPresented: $talking) {
             PlayerDealChat(model: model, listing: l, onClose: { talking = false })

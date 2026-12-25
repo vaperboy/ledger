@@ -35,34 +35,40 @@ All files are webp in `native/App/Ledger/Resources/Content/art/<name>.webp`. Pos
 
 ## Cars (24)
 
-`sw` drives out, `ne` noses to the garage; the drive uses `sw`. The soft shadow is in the picture. Car width on screen = home width on screen x car metres / home metres. The anchor is the point of the car picture that goes on the spot. Cars in the garage are shown with the `ne` picture beside their name. The car type follows the model: see `GameEngine.carStyle`.
+`sw` drives out, `ne` noses to the garage; drives and garages use `sw`. The soft shadow is in the picture. Every car type has one real length, width and height in the engine (`CarStyle.size`). Body is the share of the picture width the car fills. Picture width in metres = (length + width) x 0.866 / body, so a car is drawn at its real size and never shrunk to fit. The anchor is the point of the car picture that goes on the spot.
 
-| Name | Pixels | Metres wide | Anchor (x, y) |
+| Name | Pixels | Body | Anchor (x, y) |
 |---|---|---|---|
-| `car.classic.ne` | 440 x 283 | 7.249 | (0.5, 0.5572) |
-| `car.classic.sw` | 440 x 297 | 7.248 | (0.5, 0.5791) |
-| `car.electric.ne` | 440 x 323 | 7 | (0.5, 0.6105) |
-| `car.electric.sw` | 440 x 339 | 6.993 | (0.5, 0.6291) |
-| `car.estate.ne` | 440 x 308 | 7.662 | (0.5, 0.595) |
-| `car.estate.sw` | 440 x 327 | 7.65 | (0.5, 0.6195) |
-| `car.family.ne` | 440 x 310 | 7.306 | (0.5, 0.597) |
-| `car.family.sw` | 440 x 334 | 7.293 | (0.5, 0.6255) |
-| `car.hatchback.ne` | 440 x 313 | 6.591 | (0.5, 0.5963) |
-| `car.hatchback.sw` | 440 x 335 | 6.596 | (0.5, 0.6225) |
-| `car.limousine.ne` | 440 x 288 | 10.113 | (0.5, 0.5794) |
-| `car.limousine.sw` | 440 x 300 | 10.109 | (0.5, 0.5973) |
-| `car.pickup.ne` | 440 x 320 | 8.252 | (0.5, 0.6143) |
-| `car.pickup.sw` | 440 x 326 | 8.258 | (0.5, 0.6217) |
-| `car.saloon.ne` | 440 x 300 | 7.663 | (0.5, 0.5848) |
-| `car.saloon.sw` | 440 x 300 | 7.655 | (0.5, 0.5852) |
-| `car.sports.ne` | 440 x 292 | 7.151 | (0.5, 0.5701) |
-| `car.sports.sw` | 440 x 296 | 7.158 | (0.5, 0.5759) |
-| `car.supercar.ne` | 440 x 286 | 7.511 | (0.5, 0.5639) |
-| `car.supercar.sw` | 440 x 303 | 7.504 | (0.5, 0.5886) |
-| `car.suv.ne` | 440 x 323 | 7.637 | (0.5, 0.6157) |
-| `car.suv.sw` | 440 x 337 | 7.656 | (0.5, 0.6312) |
-| `car.van.ne` | 440 x 362 | 8.207 | (0.5, 0.6589) |
-| `car.van.sw` | 440 x 394 | 8.192 | (0.5, 0.6869) |
+| `car.classic.ne` | 440 x 283 | 0.8568 | (0.5, 0.5572) |
+| `car.classic.sw` | 440 x 297 | 0.8568 | (0.5, 0.5791) |
+| `car.electric.ne` | 440 x 323 | 0.8545 | (0.5, 0.6105) |
+| `car.electric.sw` | 440 x 339 | 0.8545 | (0.5, 0.6291) |
+| `car.estate.ne` | 440 x 308 | 0.8614 | (0.5, 0.595) |
+| `car.estate.sw` | 440 x 327 | 0.8636 | (0.5, 0.6195) |
+| `car.family.ne` | 440 x 310 | 0.8568 | (0.5, 0.597) |
+| `car.family.sw` | 440 x 334 | 0.8591 | (0.5, 0.6255) |
+| `car.hatchback.ne` | 440 x 313 | 0.8432 | (0.5, 0.5963) |
+| `car.hatchback.sw` | 440 x 335 | 0.8409 | (0.5, 0.6225) |
+| `car.limousine.ne` | 440 x 288 | 0.8955 | (0.5, 0.5794) |
+| `car.limousine.sw` | 440 x 300 | 0.8955 | (0.5, 0.5973) |
+| `car.pickup.ne` | 440 x 320 | 0.875 | (0.5, 0.6143) |
+| `car.pickup.sw` | 440 x 326 | 0.8727 | (0.5, 0.6217) |
+| `car.saloon.ne` | 440 x 300 | 0.8636 | (0.5, 0.5848) |
+| `car.saloon.sw` | 440 x 300 | 0.8636 | (0.5, 0.5852) |
+| `car.sports.ne` | 440 x 292 | 0.8568 | (0.5, 0.5701) |
+| `car.sports.sw` | 440 x 296 | 0.8545 | (0.5, 0.5759) |
+| `car.supercar.ne` | 440 x 286 | 0.8614 | (0.5, 0.5639) |
+| `car.supercar.sw` | 440 x 303 | 0.8636 | (0.5, 0.5886) |
+| `car.suv.ne` | 440 x 323 | 0.8659 | (0.5, 0.6157) |
+| `car.suv.sw` | 440 x 337 | 0.8659 | (0.5, 0.6312) |
+| `car.van.ne` | 440 x 362 | 0.8727 | (0.5, 0.6589) |
+| `car.van.sw` | 440 x 394 | 0.8705 | (0.5, 0.6869) |
+
+## Garages (4)
+
+`garage.simple`, `garage.modern`, `garage.classic`, `garage.designer`: 1000 x 779, transparent background, two bays 3.2 m wide, lines running south-west to north-east at 30 degrees, 22 m across the picture (set from the car pictures so two cars stand apart inside their bays; a contact shadow is drawn under each car). Bay centres: [[0.4122, 0.595], [0.5827, 0.7224]]. Bay length and door height come from the home design (`HomeParking.garageBay`). The contact sheets are `docs/mockups/parking-*.jpg`.
+
+Room tags on listing photos are in `home_art.json` under `tags`.
 
 ## Rooms (40): open rooms, shown whole (aspect fit, never cropped)
 

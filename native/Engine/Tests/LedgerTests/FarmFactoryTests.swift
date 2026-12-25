@@ -103,3 +103,74 @@ final class FarmFactoryTests: XCTestCase {
         }
     }
 }
+
+extension FarmFactoryTests {
+    private func dropWorkers(_ e: inout GameEngine, _ id: Int) {
+        e.update { s, data, _ in
+            if let i = s.companyIndex(id) { s.companies[i].ownerHours = 0 }
+            for member in s.staff(ofBusiness: id) where member.role == "farmh" { _ = Dismissal.dismiss(&s, companyID: id, staffID: member.id, reason: .redundancy, data: data) }
+        }
+    }
+
+    func testAStoppedLineWarnsTheOwnerWithoutAManager() throws {
+        var (e, id) = try company("farm", weeks: 3)
+        XCTAssertNil(e.lineStaffShortage(companyID: id))
+        dropWorkers(&e, id)
+        for _ in 0..<14 { _ = e.nextDay() }
+        let short = try XCTUnwrap(e.lineStaffShortage(companyID: id))
+        XCTAssertEqual(short.role, "farmh")
+        XCTAssertEqual(short.stopped, 1)
+        XCTAssertGreaterThan(short.missing, 0)
+        XCTAssertEqual(FarmFactory.lines(e.state, companyID: id)[0].lastBatches, 0)
+        XCTAssertEqual(e.state.messages.filter { $0.title.contains("not enough workers") }.count, 1)
+    }
+
+    private func farmWithManager(_ authority: Authority) throws -> (GameEngine, Int) {
+        var (e, id) = try company("farm", weeks: 3)
+        e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: 20_000_000) }
+        let candidates = try XCTUnwrap(e.searchManagers(companyID: id))
+        XCTAssertEqual(e.hireManager(personID: candidates[0].id, companyID: id, monthlyWage: candidates[0].askingMonthlyWage * 1.3), .ok)
+        _ = e.setManagerAuthority(companyID: id, authority: authority)
+        dropWorkers(&e, id)
+        return (e, id)
+    }
+
+    func testAManagerHiresForAStoppedLine() throws {
+        var (e, id) = try farmWithManager(.fullTrust)
+        for _ in 0..<(12 * 7) {
+            for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
+            _ = e.nextDay()
+        }
+        XCTAssertNil(e.lineStaffShortage(companyID: id))
+        XCTAssertGreaterThan(FarmFactory.lines(e.state, companyID: id)[0].lastBatches, 0)
+    }
+
+    func testAManagerWhoAsksFirstPutsTheHireToTheOwner() throws {
+        var (e, id) = try farmWithManager(.asksFirst)
+        var asked = false
+        for _ in 0..<(12 * 7) where !asked {
+            _ = e.nextDay()
+            asked = e.openDecisions.contains { $0.companyID == id && $0.actionID == "prop" && $0.value("data")["t"].string == "fill" }
+        }
+        XCTAssertTrue(asked)
+        XCTAssertNotNil(e.lineStaffShortage(companyID: id))
+    }
+
+    func testTheGoodsReadAndTheLowestPrice() throws {
+        var (e, id) = try company("farm", weeks: 6)
+        let grain = GoodID(rawValue: "grain")
+        let item = try XCTUnwrap(e.companyGoodSales(companyID: id).first)
+        XCTAssertEqual(item.row.good, grain)
+        XCTAssertTrue(item.autoSells)
+        XCTAssertGreaterThan(item.average, 0)
+        XCTAssertGreaterThan(item.soldUnits, 0)
+        e.setAutoSellFloor(grain, price: item.row.price * 10)
+        for _ in 0..<14 { _ = e.nextDay() }
+        let held = try XCTUnwrap(e.companyGoodSales(companyID: id).first)
+        XCTAssertEqual(held.soldUnits, 0)
+        XCTAssertGreaterThan(held.stock, 0)
+        e.setAutoSellFloor(grain, price: 0)
+        for _ in 0..<7 { _ = e.nextDay() }
+        XCTAssertGreaterThan(try XCTUnwrap(e.companyGoodSales(companyID: id).first).soldUnits, 0)
+    }
+}

@@ -30,11 +30,20 @@ struct LuxuryView: View {
             }
         }
         .mbAppPage()
-        .mbSheet(item: $itemSheet, detent: .full, bleed: true) { (s: LuxuryID) in
-            LuxuryItemSheet(itemID: s.id, onBought: { bought = true })
+        .navigationDestination(item: $itemSheet) { (s: LuxuryID) in
+            MBTaskPage(title: "Luxury") {
+                LuxuryItemSheet(itemID: s.id, onBought: { bought = true })
+                    .padding(.horizontal, -MB.Space.page)
+            }
+            .mbPhoneStyle(PhoneApp.luxury.look)
         }
-        .mbSheet(item: $inspected, detent: .full, bleed: true) { (s: LuxuryPieceID) in
-            LuxuryInspectSheet(pieceID: s.id)
+        .navigationDestination(item: $inspected) { (s: LuxuryPieceID) in
+            MBTaskPage(title: "My vault") {
+                LuxuryInspectSheet(pieceID: s.id)
+                    .padding(.horizontal, -MB.Space.page)
+            }
+            .environment(\.popupClose, { inspected = nil })
+            .mbPhoneStyle(PhoneApp.luxury.look)
         }
         .onChange(of: MBReceiptCenter.shared.current) { _, new in
             guard bought else { return }
@@ -86,8 +95,8 @@ struct LuxuryView: View {
     }
 }
 
-struct LuxuryID: Identifiable { let id: String }
-struct LuxuryPieceID: Identifiable { let id: Int }
+struct LuxuryID: Identifiable, Hashable { let id: String }
+struct LuxuryPieceID: Identifiable, Hashable { let id: Int }
 
 struct LuxuryHeader<Switch: View>: View {
     let title: String

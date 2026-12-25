@@ -40,7 +40,7 @@ language sql security definer set search_path = '' as $$
 $$;
 
 create function private.city_can_pay(uid uuid, amount bigint) returns boolean language sql stable security definer set search_path = '' as $$
-  select private.wallet_can_pay(uid, amount, private.wallet_currency(uid));
+  select private.wallet_can_pay(uid, amount, 'NOK');
 $$;
 
 create function private.city_replay(uid uuid, p_key uuid, p_action text, p_args jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -60,7 +60,7 @@ begin
 end $$;
 
 create function private.city_start(cc text) returns text language sql stable security definer set search_path = '' as $$
-  select city_id from public.city_cities where country_code = cc order by population desc, city_id limit 1;
+  select city_id from public.city_cities where country_code = cc order by capital desc, population desc, city_id limit 1;
 $$;
 
 create function private.city_is_open(cc text, p_city text) returns boolean language plpgsql security definer set search_path = '' as $$
@@ -80,7 +80,7 @@ end $$;
 create function private.city_occupancy(cc text, p_city text) returns int language sql stable security definer set search_path = '' as $$
   select (100 * (select count(*) from public.city_holds h join public.city_places p on p.id = h.place_id
                   where p.country_code = cc and p.city_id = p_city and not exists (select 1 from private.city_fake f where f.place_id = h.place_id))
-    / greatest(1, (select sum(coalesce(a.blocks, private.city_initial(c.population, k.area)) * private.city_num('lotsPerBlock')::int)
+    / greatest(1, (select sum(coalesce(a.blocks, private.city_initial(cc, p_city, k.area)) * private.city_num('lotsPerBlock')::int)
          from public.city_cities c cross join public.city_area_kinds k
          left join public.city_areas a on a.country_code = c.country_code and a.city_id = c.city_id and a.area = k.area
         where c.country_code = cc and c.city_id = p_city)))::int;
@@ -532,7 +532,7 @@ begin
   select * into c from public.city_cities where country_code = p.country_code and city_id = p.city_id;
   select * into a from public.city_area_kinds where area = p.area;
   land := case when p.floor_m2 = 0 then p.base_price
-    else least(p.base_price, p.land_m2 * (select price from public.city_rates where use = 'land') * a.price_percent * greatest(c.rent_mille, 300) / 100000) end;
+    else least(p.base_price, p.land_m2 * (select price from public.city_rates where use = 'land') * a.price_percent * greatest(c.rent_mille, 300) * a.land_mille / 100000000) end;
   select * into h from public.city_holds where place_id = p.id;
   shown := h.place_id is not null and (h.owner_id = uid or not private.is_blocked_between(uid, h.owner_id));
   if shown then select * into firm from public.companies_public where owner_id = h.owner_id and company_key = h.company_key; end if;
@@ -635,7 +635,7 @@ declare def text := pg_get_functiondef('private.holding_move_asset(uuid, uuid, t
         kept text := 'perform private.land_move(from_uid, to_uid, k, old_id, id);';
 begin
   if position(gone in def) = 0 or position(kept in def) = 0 then raise exception 'holding_move_asset has changed'; end if;
-  execute replace(replace(def, gone, 'perform private.city_move(from_uid, null, k, old_id, null);'), kept, 'perform private.city_move(from_uid, to_uid, k, old_id, id);');
+  execute replace(replace(def, gone, gone || ' perform private.city_move(from_uid, null, k, old_id, null);'), kept, kept || ' perform private.city_move(from_uid, to_uid, k, old_id, id);');
 end $$;
 
 insert into private.gate_rules (rpc, per_minute, per_day, needs_apple, needs_attest) values

@@ -36,7 +36,7 @@ final class ProjectsFilmTests: XCTestCase {
         hold(3)
         url("open?route=group")
         hold(1.5)
-        app.buttons["Active"].firstMatch.tap()
+        app.buttons["Now"].firstMatch.tap()
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'project-active-'")).firstMatch.tap()
         hold(0)
     }
@@ -47,8 +47,9 @@ final class ProjectsFilmTests: XCTestCase {
         hold(3)
         url("open?route=company:construction:projects")
         hold(1.5)
+        app.buttons["project-tab-bids"].tap()
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tender-bid-open-'")).firstMatch.tap()
         hold(4)
-        app.buttons["chat-answer-0"].tapConfirming(app)
+        app.buttons["tender-send"].tapConfirming(app)
     }
 }

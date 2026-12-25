@@ -36,6 +36,11 @@ public enum SoftwareProducts {
         public var weeklyRevenue: Double
         public var internalPercent: Int
         public var trust: Double
+        public var spent: Double
+        public var trialWeeksLeft: Int?
+        public var trialOwn: Int
+        public var trialOthers: Int
+        public var trialBoost: Double
         public var usable: Bool { phase == .beta || phase == .live }
         public var typeName: String { types.first { $0.id == type }?.name ?? type }
         public var modelName: String { models.first { $0.id == model }?.name ?? model }
@@ -46,21 +51,90 @@ public enum SoftwareProducts {
         guard !sw.isNull else { return nil }
         return Product(id: co.id, name: sw["name"].string, type: sw["type"].string, model: sw["model"].string, price: sw["price"].double,
                        phase: Phase(rawValue: sw["phase"].string) ?? .build, progress: sw["prog"].double, coders: sw["devs"].int, selfHours: sw["selfH"].double,
-                       customers: sw["cust"].int, weeklyRevenue: sw["revW"].double, internalPercent: sw["int"].int, trust: sw["tr"].double)
+                       customers: sw["cust"].int, weeklyRevenue: sw["revW"].double, internalPercent: sw["int"].int, trust: sw["tr"].double, spent: sw["spent"].double,
+                       trialWeeksLeft: sw["tw"].isNull ? nil : sw["tw"].int, trialOwn: sw["to"].int, trialOthers: sw["tc"].int, trialBoost: sw["tq"].double)
     }
 
     public static func product(_ s: GameState, companyID: Int) -> Product? { s.company(companyID).flatMap(read) }
     public static func products(_ s: GameState) -> [Product] { s.companies.filter { $0.status.isLive }.compactMap(read) }
 
+    public static let testers = 10
+    public static let trialWeeks = 3
+
+    public static func trialTrades(_ type: String) -> [String] {
+        switch type {
+        case "crm": return ["estate", "law", "staffing"]
+        case "book": return ["barber", "physio", "dental"]
+        case "acct": return ["acctfirm", "cons", "handy"]
+        case "shop": return ["cafe", "kiosk", "boutique"]
+        case "job": return ["plumber", "electrician", "construction"]
+        case "fleet": return ["courier", "taxi", "trucking"]
+        case "cad": return ["engcons", "construction"]
+        case "health": return ["dental", "physio"]
+        case "ticket": return ["event", "fun", "nightclub"]
+        default: return ["wholesale", "factory"]
+        }
+    }
+
+    public static func trialGroup(_ s: GameState, type: String, makerID: Int) -> (own: Int, others: Int) {
+        let trades = Set(trialTrades(type))
+        let own = min(testers, s.companies.filter { $0.status == .open && $0.id != makerID && trades.contains($0.type) }.count)
+        return (own, testers - own)
+    }
+
+    public static func trialBoost(own: Int) -> Double { 0.1 + Double(min(testers, max(0, own))) * 0.01 }
+
+    public static func trialCost(others: Int, scale: (Double) -> Double) -> Double { Double(others) * scale(500) }
+
+    public static func canTrial(_ p: Product) -> Bool { p.phase == .beta && p.trialWeeksLeft == nil && p.trialBoost == 0 }
+
+    @discardableResult
+    public static func startTrial(_ s: inout GameState, companyID: Int, data: GameData) -> Bool {
+        guard let i = s.companyIndex(companyID), s.companies[i].status == .open, let p = read(s.companies[i]), canTrial(p) else { return false }
+        let group = trialGroup(s, type: p.type, makerID: companyID)
+        let cur = World(state: s, data: data).currency(s.companies[i])
+        let cost = trialCost(others: group.others, scale: cur.scaledPrice)
+        guard s.cash >= cost else { return false }
+        if cost > 0 { Payments.companyPays(&s, companyID: companyID, amount: cost, category: "mkt", label: "Product testing") }
+        var sw = s.companies[i].value(CompanyKey.softwareProducts)
+        sw["tw"] = .number(Double(trialWeeks)); sw["to"] = .number(Double(group.own)); sw["tc"] = .number(Double(group.others))
+        sw["spent"] = .number(sw["spent"].double + jsRound(cost))
+        s.companies[i].set(CompanyKey.softwareProducts, sw)
+        return true
+    }
+
+    public static func trialWeek(_ sw: inout JSONValue) -> Bool {
+        guard !sw["tw"].isNull else { return false }
+        let left = sw["tw"].int - 1
+        if left > 0 { sw["tw"] = .number(Double(left)); return false }
+        sw["tw"] = .null
+        sw["tq"] = .number(trialBoost(own: sw["to"].int))
+        return true
+    }
+
     public static func canBuild(_ co: Company) -> Bool { co.status == .open && co.type == "webdev" }
 
-    public static func step(_ sw: inout JSONValue, name: String, quality q: Double, trust tr: inout Double, burn: Double, ownerFactor: Double = 1,
+    public static func weeklyProgress(speed: Double, quality q: Double) -> Double { speed / 30 * (0.7 + q * 0.6) }
+
+    public static func weeksLeft(progress: Double, coders: Int, selfHours: Double, quality: Double) -> Int? {
+        let perWeek = weeklyProgress(speed: Double(coders) + selfHours / 40 * 0.7, quality: quality)
+        guard perWeek > 0, progress < 1 else { return nil }
+        var built = progress
+        var weeks = 0
+        while built < 1 && weeks < 10_000 {
+            built = min(1, built + perWeek)
+            weeks += 1
+        }
+        return weeks
+    }
+
+    public static func step(_ sw: inout JSONValue, name: String, quality q: Double, sales boost: Double = 0, trust tr: inout Double, burn: Double, ownerFactor: Double = 1,
                             random r: inout DeterministicRandom, scale: (Double) -> Double) -> (revenue: Double, notes: [(text: String, news: Bool)]) {
         var notes: [(String, Bool)] = []
         let speed = sw["devs"].double + sw["selfH"].double / 40 * 0.7 * ownerFactor
         var phase = sw["phase"].string
         if phase != "live" {
-            sw["prog"] = .number(min(1, sw["prog"].double + speed / 30 * (0.7 + q * 0.6)))
+            sw["prog"] = .number(min(1, sw["prog"].double + weeklyProgress(speed: speed, quality: q)))
             if phase == "build", sw["prog"].double >= 0.5 { phase = "beta"; notes.append(("\(name) is ready to test. Your companies can try it from the equipment shop.", false)) }
             if sw["prog"].double >= 1 { phase = "live"; notes.append(("\(name) is published and on sale.", false)); notes.append(("\(name) launches its new software.", true)) }
             sw["phase"] = .string(phase)
@@ -68,7 +142,7 @@ public enum SoftwareProducts {
         var rev = 0.0
         if phase == "live" {
             let cust = sw["cust"].double
-            let nc = max(0, (jsRound((q * 2.2 + tr * 3 + sw["devs"].double * 0.3) * (1 + cust / 250) * r.range(0.2, 1.3))))
+            let nc = max(0, (jsRound((min(1, q + boost) * 2.2 + tr * 3 + sw["devs"].double * 0.3) * (1 + cust / 250) * r.range(0.2, 1.3))))
             sw["cust"] = .number(jsRound(cust * 0.99) + nc)
             let model = sw["model"].string, price = sw["price"].double
             rev = model == "once" ? nc * price : model == "sub" ? sw["cust"].double * price * 12 / 52 : nc * scale(5000) + sw["cust"].double * price * 12 / 52
@@ -121,8 +195,10 @@ public enum SoftwareProducts {
             let burn = sw["devs"].double * cur.scaledPrice(65000) * 12 / 52
             if burn > 0 { Payments.companyPays(&s, companyID: co.id, amount: burn, category: "wages", label: "Software team") }
             var tr = sw["tr"].double
+            if burn > 0 { sw["spent"] = .number(sw["spent"].double + jsRound(burn)) }
+            if trialWeek(&sw) { s.note("\(sw["name"].string) has been tested and is better for it.", tone: "good", companyID: co.id) }
             var r = DeterministicRandom(seed: Int(HashedRandom.first("\(s.seed):swp:\(s.week):\(co.id)") * 1_000_000_000))
-            let out = step(&sw, name: sw["name"].string, quality: clamp(co.reputation / 100, 0, 1), trust: &tr, burn: max(burn, cur.scaledPrice(2000)), random: &r, scale: cur.scaledPrice)
+            let out = step(&sw, name: sw["name"].string, quality: clamp(co.reputation / 100, 0, 1), sales: sw["tq"].double, trust: &tr, burn: max(burn, cur.scaledPrice(2000)), random: &r, scale: cur.scaledPrice)
             sw["tr"] = .number(tr)
             guard let j = s.companyIndex(co.id) else { continue }
             s.companies[j].set(CompanyKey.softwareProducts, sw)

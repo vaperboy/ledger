@@ -10,6 +10,11 @@ public enum CompanyWeek {
         return ["svc", "venue", "retail", "prod", "logi", "project", "energy", "club"].contains(bd.family)
     }
 
+    static func sellsByDemand(_ bd: Trade) -> Bool {
+        isSupported(bd) && !["project", "energy", "club"].contains(bd.family) && !FarmFactory.handles(bd.id) && !RentalFinance.handles(bd) && !Brokers.handles(bd)
+            && !SpecialFamilies.handles(bd) && bd.id != UsedCarDealer.tradeID && bd.id != CarDealer.tradeID
+    }
+
     public static func run(_ s: inout GameState, companyIndex i: Int, data: GameData, marketing: MarketingTables) {
         let co = s.companies[i]
         guard co.status.isLive, let bd = data.catalog[co.type], isSupported(bd) else { return }
@@ -27,7 +32,9 @@ public enum CompanyWeek {
         switch s.companies[i].status {
         case .setup: setupWeek(&s, i, bd, data)
         case .closed: closedWeek(&s, i, bd, data)
-        case .open: openWeek(&s, i, bd, data, marketing)
+        case .open:
+            openWeek(&s, i, bd, data, marketing)
+            Satisfaction.regularsReturn(&s, i, data.balance.closure)
         default: break
         }
         Satisfaction.complaintsWeek(&s, i, bd, data: data)
@@ -42,6 +49,7 @@ public enum CompanyWeek {
                 SalesWays.weekly(&s, i, bd, data: data)
                 VolumeContracts.weekly(&s, i, bd, data: data)
                 PrivateDeals.weekly(&s, i, bd, data: data)
+                BusinessRequests.weekly(&s, i, bd, data: data)
             }
             CustomerMix.closeWeek(&s, i, bd)
             if bd.family == "project" { ProjectWeek.afterWeek(&s, i, bd, data: data) }
@@ -89,12 +97,11 @@ public enum CompanyWeek {
         OpeningChecklist.tryAutoOpen(&s, companyIndex: i, data: data)
     }
 
-    static func closedWeek(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData) {
+    public static func closedWeek(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData) {
         CompanyCosts.rent(&s, companyIndex: i, data: data)
         adviserFees(&s, i, data: data)
-        let w = World(state: s, data: data)
+        Satisfaction.regularsDrift(&s, i, bd, data.balance.closure)
         let fixed = bd.fixedWeekly * pow(s.companies[i].size, 0.6) * 0.5
-        _ = w
         Payments.companyPays(&s, companyID: s.companies[i].id, amount: fixed, category: "oth")
         CompanyCosts.leaseInstalments(&s, companyIndex: i, data: data)
         if !s.companies[i].value("subPause").bool {
@@ -236,7 +243,7 @@ public enum CompanyWeek {
     static let congestionStart = 0.85
     static let congestionRate = 0.18
     static let congestionFamilyShare: [String: Double] = ["venue": 1, "svc": 1]
-    static let bookedTrades: Set<String> = ["law", "acctfirm", "cons", "mktg", "webdev", "tutor", "drivsk", "physio", "dental", "security", "gamestudio"]
+    static let bookedTrades: Set<String> = ["law", "acctfirm", "cons", "mktg", "webdev", "tutor", "drivsk", "physio", "dental", "security", "gamestudio", "optician", "vet"]
     static func congestionCost(_ state: GameState, _ co: Company, _ bd: Trade, util: Double) -> Double {
         guard let share = congestionFamilyShare[bd.family], util > congestionStart, !bookedTrades.contains(bd.id) else { return 0 }
         let crew = bd.standardStaff.reduce(0) { $0 + $1.count } * co.size
@@ -293,7 +300,8 @@ public enum CompanyWeek {
             M = max(0, min(M, cap))
             fm["memb"] = .number(M)
             co.set(CompanyKey.tradeModel, fm); s.companies[i] = co
-            return M
+            let economy = 1 + (SharedEconomy.demand(s, countryCode: co.countryCode) - 1) * data.balance.sensitivity(trade: bd.id, family: bd.family)
+            return M * min(1, economy)
         }
         return u
     }
@@ -450,6 +458,7 @@ public enum CompanyWeek {
         CompanyCosts.equipmentWeek(&s, companyIndex: i, utilisation: ctx.util == 0 ? 0.6 : ctx.util, bd, data: data)
         EquipmentUnits.after(&s, companyIndex: i, bd, utilisation: ctx.util == 0 ? 0.6 : ctx.util, data: data)
         PersonalEquipment.weeklyCosts(&s, companyIndex: i, bd, data: data)
+        CompanyCosts.groupOverhead(&s, companyIndex: i)
 
         co = s.companies[i]
         let w3 = World(state: s, data: data)
@@ -459,7 +468,7 @@ public enum CompanyWeek {
         if co.managerID == nil && co.ownerHours >= 20 { co.ownerSkill = clamp(co.ownerSkill + 0.035 * (1 - co.ownerSkill / 120), 0, 100) }
         s.companies[i] = co
         StaffRoutine.weekly(&s, companyIndex: i, bd, data: data, utilisation: ctx.util)
-        ManagerModel.weekly(&s, companyIndex: i, bd, data: data, revenue: ctx.rev, utilisation: ctx.util, demand: ctx.D, capacity: ctx.cap)
+        ManagerModel.weekly(&s, companyIndex: i, bd, data: data, revenue: ctx.rev, utilisation: ctx.util, demand: ctx.D, capacity: ctx.cap, marketing: marketing)
         co = s.companies[i]
         co.set("unitsW", ctx.units)
         s.companies[i] = co

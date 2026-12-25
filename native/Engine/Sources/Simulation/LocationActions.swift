@@ -18,6 +18,8 @@ public extension GameEngine {
 
     var canOpenLocations: Bool { levelOpen(.chain) }
 
+    func settlingLocations(companyID: Int) -> [(building: AssetRef, known: Double)] { Stores.settling(state, businessID: companyID) }
+
     @discardableResult
     mutating func openLocation(companyID: Int, cityID: String, listing: CompanySetup.Listing, buy: Bool = false) -> CompanySetup.PremisesResult {
         guard canOpenLocations else { return .bad }
@@ -45,6 +47,10 @@ public extension GameEngine {
 
     func storePreparation(companyID: Int, site: StorePlans.Site, pace: Stores.FitOutPace) -> StorePlans.Preparation? {
         StorePlans.preparation(state, companyID: companyID, site: site, pace: pace, data: data)
+    }
+
+    func storeForecast(companyID: Int, site: StorePlans.Site, choices: StorePlans.Choices, purchase: StoreForecast.Purchase? = nil) -> StoreForecast? {
+        StoreForecast.make(state, companyID: companyID, site: site, choices: choices, purchase: purchase, data: data)
     }
 
     @discardableResult

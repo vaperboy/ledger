@@ -353,6 +353,8 @@ struct OrderBookLadder: View {
 struct MarketOrderTicket: View {
     @Environment(GameStore.self) private var store
     @Environment(\.popupClose) private var popupClose
+    @Environment(\.dismiss) private var systemDismiss
+    private func close() { if let done = popupClose { done() } else { systemDismiss() } }
     @State private var model: MarketOrderModel
     @State private var book: LiveBook?
     @State private var bookLoading: Bool = false
@@ -703,13 +705,13 @@ struct MarketOrderTicket: View {
         case .filled(let text):
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 900_000_000)
-                popupClose?()
+                close()
                 store.tell("", text, tone: "good")
             }
         case .placed(let text):
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 300_000_000)
-                popupClose?()
+                close()
                 store.tell("", text, tone: "n")
             }
         case .failed(let why):
@@ -866,8 +868,6 @@ struct ExchangeListingSheet: View {
             MBConfirmButton(title: "List", doneTitle: "Listed", tone: .gold, identifier: "exchange-list-confirm") { list() }.direct()
                 .disabled(busy)
         }
-        .padding(.horizontal, MB.Space.page)
-        .padding(.bottom, MB.Space.l)
     }
 
     private func list() {

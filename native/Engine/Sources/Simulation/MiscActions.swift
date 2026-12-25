@@ -25,7 +25,7 @@ public extension GameEngine {
         let n = newName.trimmingCharacters(in: .whitespaces)
         var r = RenameResult.unknown
         let cost = renameCost(companyID: companyID)
-        update { s, _, _ in
+        update { s, d, _ in
             guard let i = s.companyIndex(companyID) else { return }
             if !skipCooldown, let last = s.companies[i].value("nameLog").array.last, last["w"].int + Self.renameCooldownWeeks > s.week { r = .cooldown; return }
             if n.count < 2 || n == s.companies[i].name { r = .tooShort; return }
@@ -33,7 +33,7 @@ public extension GameEngine {
             guard Payments.companyPays(&s, companyID: companyID, amount: cost, category: "oth", label: "New name and signs") else { r = .notEnoughCash; return }
             let old = s.companies[i].name
             s.companies[i].name = n
-            s.companies[i].awareness = jsRound(s.companies[i].awareness * 0.68 * 10) / 10
+            s.companies[i].awareness = jsRound(s.companies[i].awareness * d.balance.oneName.rebrandKeeps * 10) / 10
             var log = s.companies[i].value("nameLog").array ?? []
             log.append(.object(["w": .number(Double(s.week)), "from": .string(old)]))
             s.companies[i].set("nameLog", .array(log))
@@ -78,6 +78,8 @@ public extension GameEngine {
 
     struct WindUpTerms: Equatable, Sendable {
         public var saleValue: Double
+        public var loans: Double
+        public var bills: Double
         public var debts: Double
         public var fromAccount: Double
         public var toOwner: Double
@@ -101,9 +103,10 @@ public extension GameEngine {
         let sale: Double = max(0, CompanyFigures.assets(co, in: s)) * 0.55
         let loans = s.loans(onAssetsOf: co.id)
         let owedOnLoans: Double = loans.reduce(0.0) { $0 + $1.balance + Banking.accruedInterest(of: $1, state: s, context: ctx) }
-        let debts = owedOnLoans + CompanyFigures.billsOwed(co, bills: s.bills)
+        let bills: Double = CompanyFigures.billsOwed(co, bills: s.bills)
+        let debts = owedOnLoans + bills
         let fromAccount = jsRound(max(0, debts - sale))
-        return WindUpTerms(saleValue: sale, debts: debts, fromAccount: fromAccount, toOwner: max(0, sale - debts) * co.ownership / 100)
+        return WindUpTerms(saleValue: sale, loans: owedOnLoans, bills: bills, debts: debts, fromAccount: fromAccount, toOwner: max(0, sale - debts) * co.ownership / 100)
     }
 
     @discardableResult mutating func windUpCompany(companyID: Int) -> Bool {

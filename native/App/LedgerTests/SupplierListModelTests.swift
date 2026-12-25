@@ -33,6 +33,13 @@ final class SupplierListModelTests: XCTestCase {
         XCTAssertEqual(SupplierListModel.signLabel(isCurrent: false, isFull: false), "Sign contract")
         XCTAssertEqual(SupplierListModel.signLabel(isCurrent: true, isFull: false), "Current supplier")
         XCTAssertEqual(SupplierListModel.signLabel(isCurrent: false, isFull: true), "Full")
+        XCTAssertEqual(SupplierListModel.buyLabel("Cakes", isFull: false), "Buy cakes here")
+        XCTAssertEqual(SupplierListModel.buyLabel("Cakes", isFull: true), "Full")
+        XCTAssertEqual(SupplierListModel.perUnit("kg"), "a kg")
+        XCTAssertEqual(SupplierListModel.perUnit("pcs"), "each")
+        XCTAssertEqual(SupplierListModel.perUnit(""), "each")
+        XCTAssertNil(SupplierListModel.changeLine(nil))
+        XCTAssertEqual(SupplierListModel.changeLine(0.001), "no change this week")
     }
 
     func testProfileTexts() {

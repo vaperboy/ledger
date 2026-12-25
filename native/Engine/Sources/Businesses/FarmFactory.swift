@@ -111,6 +111,25 @@ public enum FarmFactory {
         return s.productionLines.filter { sites.contains($0.building) }.sorted { $0.id < $1.id }
     }
 
+    public static func workersNeeded(_ s: GameState, companyID: Int) -> Int {
+        lines(s, companyID: companyID).reduce(0) { $0 + (GoodsUse.catalogue?.recipe($1.recipeID)?.workers ?? 0) }
+    }
+
+    public static func staffShortage(_ s: GameState, companyID: Int) -> (stopped: Int, missing: Int) {
+        guard let co = s.company(companyID), handles(co.type), co.status == .open, let catalogue = GoodsUse.catalogue else { return (0, 0) }
+        var stopped = 0
+        var missing = 0
+        for line in lines(s, companyID: companyID) {
+            guard let recipe = catalogue.recipe(line.recipeID) else { continue }
+            let have = s.lineWorkers(line, business: companyID, hoursPerWeek: catalogue.workerHoursPerWeek).count
+            if have < recipe.workers {
+                stopped += 1
+                missing += recipe.workers - have
+            }
+        }
+        return (stopped, missing)
+    }
+
     public static func machineCapacity(_ s: GameState, line: ProductionLineRecord, recipe: ProductionRecipe) -> Int {
         guard let catalogue = GoodsUse.catalogue, recipe.hoursPerBatch > 0 else { return 0 }
         let working = s.machines(inLine: line.id).filter { $0.kind == recipe.machine && $0.isWorking }.count
@@ -266,7 +285,7 @@ extension GameState {
         for first in [true, false] {
             for l in lines {
                 guard let recipe = GoodsUse.catalogue?.recipe(l.recipeID) else { continue }
-                let target = first ? recipe.workers : recipe.workers * 2 * max(1, machineCount(inLine: l.id))
+                let target = first ? recipe.workers : recipe.workers * (NightShift.isOn(self, lineID: l.id) ? 3 : 2) * max(1, machineCount(inLine: l.id))
                 while (given[l.id]?.count ?? 0) < target, !pool.isEmpty { given[l.id, default: []].append(pool.removeFirst()) }
             }
         }

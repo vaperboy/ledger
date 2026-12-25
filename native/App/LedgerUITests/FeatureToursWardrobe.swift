@@ -28,7 +28,7 @@ extension FeatureToursTests {
     func testT37c_EditorRowsStayAboveTheBar() {
         let parts: [(String, String, [String])] = [
             ("you", "wardrobe-tab-", ["Outfit", "Hair", "Face", "Backdrop", "Name", "Emblem"]),
-            ("businesses", "company-look-", ["colour", "icon", "banner", "name"]),
+            ("businesses", "company-look-", ["colour", "icon", "banner"]),
             ("app", "wardrobe-look-", [])
         ]
         step("profile: both buttons, level and trophies sit on the first screen") {
@@ -140,8 +140,9 @@ extension FeatureToursTests {
         }
         step("wardrobe: change the colour and icon of a business") {
             guard openWardrobe(), tapID("wardrobe-part-businesses", wait: 3) else { return .skip("no Businesses part") }
+            guard tapID("company-look-colour", wait: 4) else { return .fail("no Colour tile: \(signature().text)") }
             guard has("wardrobe-business-preview", wait: 4) else { return .fail("no business preview: \(signature().text)") }
-            guard tapID("wardrobe-item-hue.fin", wait: 3, search: true) else { return .fail("no gold colour") }
+            guard tapID("wardrobe-item-hue.svc", wait: 3, search: true) else { return .fail("no teal colour") }
             guard tapID("wardrobe-use", wait: 3) else { return .fail("no Use after picking a colour") }
             pause(0.6)
             guard tapID("company-look-icon", wait: 3) else { return .fail("no Icon tab") }

@@ -22,6 +22,7 @@ public struct UsedCarQuote: Sendable, Equatable {
     public var holdingAhead: Double
     public var fairValue: Double
     public var priceVsFair: Double
+    public var looking: Double
     public var weeklyOdds: Double
     public var expectedWeeks: Double
     public var profit: Double
@@ -52,6 +53,7 @@ public struct UsedCarSale: Sendable, Equatable {
     public var holding: Double
     public var week: Int
     public var forced: String
+    public var family = ""
     public var profit: Double { price - buyPrice - repairs - holding }
 }
 
@@ -185,7 +187,7 @@ extension UsedCarDealer {
 
     static func logSale(_ co: inout Company, car c: JSONValue, price: Double, week: Int, forced: String) {
         var log = co.value("ucs").array
-        log.append(.array([.string(c["name"].string), .number(price), .number(c["cost"].double), .number(c["rep"].double), .number(c["hold"].double), .number(Double(week)), .string(forced)]))
+        log.append(.array([.string(c["name"].string), .number(price), .number(c["cost"].double), .number(c["rep"].double), .number(c["hold"].double), .number(Double(week)), .string(forced), .string(c["fam"].string)]))
         co.set("ucs", .array(Array(log.suffix(40))))
     }
 
@@ -240,11 +242,21 @@ extension UsedCarDealer {
         return DemandModel.compute(co, bd, World(state: s, data: data)).customers
     }
 
+    static func takes(_ c: JSONValue, price: Double, week: Int) -> Double {
+        let seen = c["fair"].double * (1 - (looksWorn(c) ? 0.5 * c["wear"].double : 0))
+        return accept(price / max(1, seen)) * freshness(weeks: week - c["wk"].int)
+    }
+
+    static func interested(_ s: GameState, _ co: Company, car c: JSONValue, price: Double, week: Int, shoppers: Double) -> Double {
+        let n = s.vehicleStock(of: co.id).filter { $0["res"].isNull }.count
+        guard n > 0, shoppers > 0, c["res"].isNull else { return 0 }
+        return shoppers * min(1, 3 / Double(n)) * takes(c, price: price, week: week)
+    }
+
     public static func weeklyOdds(_ s: GameState, _ co: Company, car c: JSONValue, price: Double, week: Int, shoppers: Double) -> Double {
         let n = s.vehicleStock(of: co.id).filter { $0["res"].isNull }.count
         guard n > 0, shoppers > 0 else { return 0 }
-        let seen = c["fair"].double * (1 - (looksWorn(c) ? 0.5 * c["wear"].double : 0))
-        let p = accept(price / max(1, seen)) * freshness(weeks: week - c["wk"].int)
+        let p = takes(c, price: price, week: week)
         let perShopper = min(1, 3 / Double(n)) / Double(min(3, n)) * p
         return 1 - pow(1 - perShopper, shoppers)
     }
@@ -257,13 +269,15 @@ extension UsedCarDealer {
         let pending = !c["job"].isNull ? c["job"]["price"].double : (inspected && !c["fx"].bool && !c["skip"].bool ? c["rq"].double : 0)
         let repairs = c["rep"].double + pending
         let basis = c["cost"].double + c["rep"].double
-        let odds = reserved ? 1 : weeklyOdds(s, co, car: c, price: p, week: s.week, shoppers: weeklyShoppers(s, co, data: data))
+        let demand = weeklyShoppers(s, co, data: data)
+        let odds = reserved ? 1 : weeklyOdds(s, co, car: c, price: p, week: s.week, shoppers: demand)
+        let looking = interested(s, co, car: c, price: p, week: s.week, shoppers: demand)
         let weeks = 1 / max(odds, 1.0 / 520)
         let ahead = basis * holding * weeks
         let sofar = c["hold"].double
         let fair = c["fair"].double
         return UsedCarQuote(price: p, buyPrice: c["cost"].double, repairs: repairs, repairsKnown: inspected, holdingSoFar: sofar, holdingAhead: ahead, fairValue: fair,
-                            priceVsFair: fair > 0 ? p / fair : 0, weeklyOdds: odds, expectedWeeks: weeks, profit: p - c["cost"].double - repairs - sofar - ahead)
+                            priceVsFair: fair > 0 ? p / fair : 0, looking: looking, weeklyOdds: odds, expectedWeeks: weeks, profit: p - c["cost"].double - repairs - sofar - ahead)
     }
 
     static func carIndex(_ s: GameState, _ co: Company, _ carID: Int) -> Int? { s.vehicleStock(of: co.id).firstIndex { $0["id"].int == carID } }
@@ -305,7 +319,7 @@ extension UsedCarDealer {
         co.value("ucs").array.map { r in
             let a = r.array
             return UsedCarSale(title: a.count > 0 ? a[0].string : "", price: a.count > 1 ? a[1].double : 0, buyPrice: a.count > 2 ? a[2].double : 0, repairs: a.count > 3 ? a[3].double : 0,
-                               holding: a.count > 4 ? a[4].double : 0, week: a.count > 5 ? a[5].int : 0, forced: a.count > 6 ? a[6].string : "")
+                               holding: a.count > 4 ? a[4].double : 0, week: a.count > 5 ? a[5].int : 0, forced: a.count > 6 ? a[6].string : "", family: a.count > 7 ? a[7].string : "")
         }
     }
 

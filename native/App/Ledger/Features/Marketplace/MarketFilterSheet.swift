@@ -1,4 +1,9 @@
 import SwiftUI
+import GameCore
+import Countries
+import Businesses
+import PlayerMarket
+import Simulation
 
 struct MarketFilterSheet: View {
     @Binding var category: MarketCategory?
@@ -32,5 +37,53 @@ struct MarketFilterSheet: View {
             .accessibilityIdentifier("mk-country")
         }
         .padding(MB.Space.page)
+    }
+}
+
+struct MarketFilterPage: View {
+    @Binding var category: MarketCategory?
+    @Binding var sort: MarketSort
+    @Binding var recentOnly: Bool
+    @Binding var onlineOnly: Bool
+    @Binding var countryCode: String?
+    @Environment(GameStore.self) private var store
+    @State private var choosingCountry = false
+
+    private var countryName: String {
+        store.engine.map { (e: GameEngine) -> String in e.marketCountryName(countryCode ?? e.marketHomeCountryCode) } ?? ""
+    }
+
+    var body: some View {
+        MBTaskPage(title: "Filter", subtitle: "Marketplace") {
+            MarketFilterSheet(category: $category, sort: $sort, recentOnly: $recentOnly, onlineOnly: $onlineOnly,
+                              countryName: countryName, chooseCountry: { choosingCountry = true })
+        }
+        .navigationDestination(isPresented: $choosingCountry) {
+            MarketCountryPage(countryCode: $countryCode, done: { choosingCountry = false })
+                .environment(store)
+                .mbPhoneStyle(PhoneApp.marketplace.look)
+        }
+    }
+}
+
+struct MarketCountryPage: View {
+    @Binding var countryCode: String?
+    var done: () -> Void
+    @Environment(GameStore.self) private var store
+
+    var body: some View {
+        let chosen: String = countryCode ?? store.engine?.marketHomeCountryCode ?? ""
+        MBTaskPage(title: "Browse a country", subtitle: "Marketplace") {
+            VStack(spacing: MB.Space.xs) {
+                ForEach(store.engine?.marketCountryChoices ?? [], id: \.code) { (c: (code: String, name: String)) in
+                    MBChoiceRow(title: c.name, selected: c.code == chosen) {
+                        countryCode = c.code
+                        done()
+                    }
+                    .accessibilityIdentifier("mk-country-" + c.code)
+                }
+            }
+            .padding(MB.Space.page)
+        }
     }
 }

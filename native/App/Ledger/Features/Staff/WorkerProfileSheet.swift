@@ -407,6 +407,7 @@ struct WorkerProfileBody: View {
             }
             figures(s, cur)
             mood(s)
+            WorkerHomeBlock(companyID: companyID, employeeID: employeeID, currency: cur, onRaise: onRaise)
             if let line = s.noticeLine { Text(line).mbText(.body, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
             if let line = s.problemText { Text(line).mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
             if let says = s.says { bubble(says, name: s.firstName) }
@@ -478,12 +479,14 @@ struct WorkerProfileBody: View {
     }
 
     private func bubble(_ text: String, name: String) -> some View {
-        Text(text)
-            .mbText(.body)
+        let shape = UnevenRoundedRectangle(topLeadingRadius: MB.Radius.card, bottomLeadingRadius: MB.Radius.tick,
+                                           bottomTrailingRadius: MB.Radius.card, topTrailingRadius: MB.Radius.card, style: .continuous)
+        return Text(text)
+            .mbText(.body, color: MB.picturePlate)
             .fixedSize(horizontal: false, vertical: true)
             .padding(MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard(lift: .flat)
+            .background(shape.fill(MB.paper))
             .accessibilityLabel("\(name) says: \(text)")
     }
 
@@ -631,13 +634,13 @@ struct WorkerRecordStep: View {
     private func letGo(_ s: WorkerProfileSummary, _ cur: Currency) -> some View {
         let range: String = " and win \(cur.compact(s.compensationLow)) to \(cur.compact(s.compensationHigh))"
         let risk: String = s.documented ? "Two warnings or theft are on file, so this is easy to defend." : "Nothing documented: they may claim unfair dismissal\(range)."
-        let promised: Int = store.engine?.teamPromiseDays(personID: employeeID) ?? 0
+        let refusal: String? = store.engine?.teamPromiseRefusal(personID: employeeID)
         return VStack(spacing: MB.Space.m) {
             Text("Notice and severance of \(cur.amount(s.severance)) is paid. \(risk)")
                 .mbText(.caption, color: s.documented ? MB.inkSoft : MB.caution)
                 .fixedSize(horizontal: false, vertical: true)
-            if promised > 0 {
-                Text("You promised the team stays. \(Figures.counted(promised, "day", "days")) left.").mbText(.caption, color: MB.caution).accessibilityIdentifier("worker-promised")
+            if let refusal, !s.documented {
+                Text(refusal).mbText(.caption, color: MB.caution).accessibilityIdentifier("worker-promised")
             } else {
                 MBConfirmButton(title: "Let \(s.firstName) go", doneTitle: "Let go", tone: .danger, identifier: "worker-letgo") { dismissStaff(s, cur) }
             }

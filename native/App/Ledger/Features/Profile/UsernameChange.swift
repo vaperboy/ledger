@@ -17,8 +17,8 @@ private struct UsernameChange: ViewModifier {
     func body(content: Content) -> some View {
         content
             .mbConfirm($pending)
-            .mbSheet(isPresented: $isPresented, title: "Username", detent: .fit) { card }
-            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) { ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } }) }
+            .mbSheet(isPresented: $isPresented, title: "Username", detent: .page) { card }
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .card) { ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } }) }
             .onChange(of: isPresented) { _, open in
                 if open { draft = hasUsername ? local.name : ""; checker.reset() }
             }

@@ -40,5 +40,9 @@ public struct BuildingSpec: Codable, Equatable, Sendable {
 
     public func materialsPerFloor(of good: GoodID) -> Double { materialsPerFloor[good.rawValue] ?? 0 }
 
+    public func floorRange(caps: Int?...) -> ClosedRange<Int> {
+        floorsMin...max(floorsMin, caps.compactMap { $0 }.reduce(floorsMax, min))
+    }
+
     public func allows(floors: Int) -> Bool { (floorsMin...floorsMax).contains(floors) }
 }

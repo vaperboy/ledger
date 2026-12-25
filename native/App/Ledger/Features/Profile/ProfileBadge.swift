@@ -64,7 +64,7 @@ struct ProfileBadgeMark: View {
         .buttonStyle(MBPressStyle())
         .accessibilityLabel(badge.title)
         .accessibilityIdentifier(badge.rawValue)
-        .mbSheet(isPresented: $open, title: "", detent: .fit) {
+        .mbSheet(isPresented: $open, title: "", detent: .card) {
             VStack(spacing: MB.Space.m) {
                 ProfileBadgePicture(badge: badge, size: 64)
                 Text(badge.title).mbText(.cardTitle, color: MB.ink)

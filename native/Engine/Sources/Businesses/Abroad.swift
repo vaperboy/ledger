@@ -15,6 +15,7 @@ public enum Abroad {
     }
 
     public static let minimumReputation = 35.0
+    public static func carriedAwareness(_ co: Company) -> Double { jsRound(co.awareness * 0.4) }
 
     public static func hasDesk(_ s: GameState, country: String) -> Bool { s.hasHeadOffice("cd_" + country) }
 
@@ -53,7 +54,7 @@ public enum Abroad {
             guard let n = s.companyIndex(id) else { return .failure(.unknownCountry) }
             s.companies[n].set("foreignOf", companyID)
             s.companies[n].reputation = max(s.companies[n].reputation, jsRound(co.reputation * 0.55))
-            s.companies[n].awareness = max(s.companies[n].awareness, jsRound(co.awareness * 0.4))
+            s.companies[n].awareness = max(s.companies[n].awareness, carriedAwareness(co))
             s.companies[n].set(CompanyKey.wordOfMouth, max(s.companies[n].num(CompanyKey.wordOfMouth), jsRound(co.awareness * 0.2)))
             s.note("\(s.companies[n].name) is registered in \(C.name). Complete the foreign registration and local permits before opening.", companyID: id)
             return .success(id)

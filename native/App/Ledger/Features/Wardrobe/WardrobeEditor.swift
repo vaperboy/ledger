@@ -148,6 +148,7 @@ struct LookEditor<Preview: View, Tabs: View, Choices: View>: View {
 struct LookChoiceRow: View {
     var items: [WardrobeItem]
     var pickedID: String?
+    var tileWidth: CGFloat? = nil
     var onPick: (WardrobeItem) -> Void
 
     private var cards: Bool {
@@ -158,8 +159,20 @@ struct LookChoiceRow: View {
     }
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: cards ? 132 : 76), spacing: MB.Space.s, alignment: .top)], spacing: MB.Space.s) {
-            ForEach(items) { (item: WardrobeItem) in tile(item) }
+        if let tileWidth {
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: MB.Space.s) {
+                    ForEach(items) { (item: WardrobeItem) in tile(item).frame(width: tileWidth) }
+                }
+                .padding(.vertical, MB.Space.xxs)
+            }
+            .scrollIndicators(.hidden)
+            .contentMargins(.horizontal, MB.Space.page, for: .scrollContent)
+            .padding(.horizontal, -MB.Space.page)
+        } else {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: cards ? 132 : 76), spacing: MB.Space.s, alignment: .top)], spacing: MB.Space.s) {
+                ForEach(items) { (item: WardrobeItem) in tile(item) }
+            }
         }
     }
 
@@ -174,7 +187,7 @@ struct LookChoiceRow: View {
             VStack(spacing: MB.Space.xxs) {
                 art(item)
                     .frame(maxWidth: .infinity)
-                    .frame(height: cards ? 84 : 68)
+                    .frame(height: cards || tileWidth != nil ? 84 : 68)
                     .background(shape.fill(MB.well))
                     .clipShape(shape)
                     .overlay(alignment: .bottomTrailing) {

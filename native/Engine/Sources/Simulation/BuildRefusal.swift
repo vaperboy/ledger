@@ -42,6 +42,7 @@ public enum BuildRefusal: Error, Equatable, Sendable {
     case plotNotLet
     case lettingAlreadyEnding
     case plotSecuresLoan
+    case zone(String)
 
     public var message: String {
         switch self {
@@ -85,6 +86,7 @@ public enum BuildRefusal: Error, Equatable, Sendable {
         case .rentNobodyPays: return "Nobody will pay this rent. Ask for less."
         case .plotNotLet: return "The plot is not let."
         case .lettingAlreadyEnding: return "The letting is already ending."
+        case .zone(let reason): return reason
         case .plotSecuresLoan: return "A loan is secured on this plot. Repay it first."
         }
     }

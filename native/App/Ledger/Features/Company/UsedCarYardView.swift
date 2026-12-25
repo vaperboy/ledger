@@ -4,19 +4,6 @@ import Countries
 import Businesses
 import Simulation
 
-enum UsedCarPhotos {
-    static func name(family: String, title: String) -> String {
-        let direct: String = VehiclePhotos.vehicle(model: family)
-        if !direct.isEmpty { return direct }
-        let f: String = (family + " " + title).lowercased()
-        func has(_ words: [String]) -> Bool { words.contains { (w: String) -> Bool in f.contains(w) } }
-        if has(["pickup"]) { return "techpro-pickup" }
-        if has(["van", "truck", "bus", "trailer", "tractor", "ambulance"]) { return "techpro-van" }
-        if has(["lux", "premium", "limousine", "coupe", "sport"]) { return "techpro-premium" }
-        return "techpro-car"
-    }
-}
-
 func usedCarMoney(_ v: Double, _ cur: Currency) -> String {
     let a: Double = abs(v)
     return a / cur.rate >= 100 ? cur.compact(a) : itemAmount(a, cur)
@@ -42,11 +29,10 @@ struct UsedCarYardSummary {
     struct Car: Identifiable {
         var id: Int
         var title: String
-        var family: String
+        var photo: MBArtKey
         var askingText: String
-        var profitText: String
-        var statusText: String
-        var statusState: MBStatusPill.State
+        var boughtText: String
+        var subtitle: String
         var atGarage: Bool
     }
 
@@ -60,12 +46,15 @@ struct UsedCarYardSummary {
     struct Sale: Identifiable {
         var id: Int
         var title: String
+        var photo: MBArtKey
         var note: String
         var reading: String
         var tint: Color
     }
 
+    var picture: MBArtKey
     var cars: [Car]
+    var facts: [MBFigureItem]
     var stockText: String
     var spaces: Int
     var used: Int
@@ -74,7 +63,17 @@ struct UsedCarYardSummary {
     var buyers: [Buyer]
     var sales: [Sale]
 
-    var fill: Double { spaces > 0 ? Double(used) / Double(spaces) : 0 }
+    var lot: [Car] { cars.filter { (c: Car) -> Bool in !c.atGarage } }
+    var garage: [Car] { cars.filter { (c: Car) -> Bool in c.atGarage } }
+
+    var spaceNote: String {
+        spaces == 0 ? "No space for cars here" : (free == 0 ? "Full: sell one before buying" : "\(used) of \(spaces) places full")
+    }
+
+    static func waitText(_ weeks: Double) -> String {
+        if weeks > 52 { return "Over a year" }
+        return Figures.counted(max(1, Int(saturating: weeks.rounded())), "week", "weeks")
+    }
 
     static func make(engine e: GameEngine, company: Company) -> UsedCarYardSummary {
         let cur: Currency = e.currency(for: company)
@@ -82,30 +81,38 @@ struct UsedCarYardSummary {
         let lot: UsedCarLot? = e.usedCarLot(companyID: company.id)
         let value: Double = stock.reduce(0) { (a: Double, c: UsedCarStockItem) -> Double in a + c.purchasePrice + c.repairs }
         let noun: String = stock.count == 1 ? "car" : "cars"
+        var repairsNow: Double = 0
+        var expected: Double = 0
+        var waits: [Double] = []
         let cars: [Car] = stock.map { (c: UsedCarStockItem) -> Car in
             let q: UsedCarQuote? = e.usedCarQuote(companyID: company.id, carID: c.id, price: c.askingPrice)
             var reading: String = ""
             if let q { reading = q.repairsKnown ? usedCarProfitReading(q, cur) : "Not inspected" }
-            var state: MBStatusPill.State = .ok
             var text: String = usedCarStatusText(c)
-            switch c.status {
-            case "repair": state = .tight
-            case "quoted", "new": state = .live
-            default: break
-            }
-            if c.stuck { state = .bad; text = "Stuck" } else if c.reserved { state = .live; text = "Reserved" }
-            return Car(id: c.id, title: c.title, family: c.family, askingText: cur.compact(c.askingPrice), profitText: reading,
-                       statusText: text, statusState: state, atGarage: c.status == "repair")
+            if c.stuck { text = "Stuck" } else if c.reserved { text = "Reserved" }
+            let atGarage: Bool = c.status == "repair"
+            if atGarage { repairsNow += c.repairQuote }
+            if let q, q.repairsKnown { expected += q.profit }
+            if let q, !atGarage { waits.append(q.expectedWeeks) }
+            if let q, !c.reserved { text += " \u{00B7} " + CarDealerSummary.lookingText(q.looking) }
+            return Car(id: c.id, title: c.title, photo: VehiclePhotos.car(family: c.family), askingText: cur.compact(c.askingPrice),
+                       boughtText: "bought " + cur.compact(c.purchasePrice), subtitle: reading.isEmpty ? text : text + " \u{00B7} " + reading, atGarage: atGarage)
         }
+        let wait: String = waits.isEmpty ? "-" : waitText(waits.reduce(0, +) / Double(waits.count))
+        let facts: [MBFigureItem] = [
+            MBFigureItem(label: "repairs now", value: usedCarMoney(repairsNow, cur)),
+            MBFigureItem(label: "expected", value: (expected >= 0 ? "+" : "-") + usedCarMoney(expected, cur), tint: expected >= 0 ? MB.ink : MB.loss),
+            MBFigureItem(label: "until sold", value: wait),
+        ]
         let buyers: [Buyer] = e.usedCarBuyers(companyID: company.id).map { (r: UsedCarBuyerRecord) -> Buyer in
             Buyer(id: r.id, title: r.name + " (" + roleWord(r.role) + ")", subtitle: track(r), rating: Words.level(r.rating, scale: .quality))
         }
         let sold: [UsedCarSale] = Array(e.usedCarSales(companyID: company.id).suffix(6).reversed())
         let sales: [Sale] = sold.enumerated().map { (i: Int, s: UsedCarSale) -> Sale in
             let r: (text: String, tint: Color) = saleReading(s, cur)
-            return Sale(id: i, title: s.title, note: saleNote(s), reading: r.text, tint: r.tint)
+            return Sale(id: i, title: s.title, photo: VehiclePhotos.car(family: s.family), note: saleNote(s), reading: r.text, tint: r.tint)
         }
-        return UsedCarYardSummary(cars: cars, stockText: "\(stock.count) \(noun), \(cur.compact(value)) in stock", spaces: lot?.spaces ?? 0,
+        return UsedCarYardSummary(picture: CompanyPictures.premises(e, company), cars: cars, facts: facts, stockText: "\(stock.count) \(noun), \(cur.compact(value)) in stock", spaces: lot?.spaces ?? 0,
                                   used: lot?.used ?? 0, free: lot?.free ?? 0, autoRepair: e.usedCarAutoRepair(companyID: company.id),
                                   buyers: buyers, sales: sales)
     }
@@ -140,78 +147,105 @@ struct UsedCarYardSummary {
     }
 }
 
+enum UsedCarYardTab: String, CaseIterable, Hashable {
+    case lot = "On the lot"
+    case garage = "In the garage"
+    case sold = "Sold"
+}
+
 struct UsedCarYardSection: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var openCar: UsedCarPick?
     @State private var showHire = false
+    @State private var tab: UsedCarYardTab = .lot
 
     var body: some View {
         let summary: UsedCarYardSummary = store.memo("usedcar-yard-\(company.id)") { (e: GameEngine) -> UsedCarYardSummary in
             UsedCarYardSummary.make(engine: e, company: company)
         } ?? UsedCarYardSummary.make(engine: engine, company: company)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            lotCard(summary)
+            PagePicture(art: summary.picture)
+            MBSegmented(selection: $tab, items: UsedCarYardTab.allCases, title: { (t: UsedCarYardTab) -> String in t.rawValue }, style: .tabs, label: "Used cars")
             carsBlock(summary)
+            FactBox(items: summary.facts)
+            if !summary.cars.isEmpty {
+                Button { store.openApp(.marketplace) } label: { Text("Find cars").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("dealer-find-cars")
+            }
             buyersBlock(summary)
-            salesBlock(summary)
         }
         .navigationDestination(item: $openCar) { (p: UsedCarPick) in UsedCarPageView(companyID: company.id, carID: p.id) }
         .navigationDestination(isPresented: $showHire) { HireWorkersView(companyID: company.id, startRole: "buyer") }
     }
 
-    private func lotCard(_ s: UsedCarYardSummary) -> some View {
+    private func autoRow(_ s: UsedCarYardSummary) -> some View {
         let binding: Binding<Bool> = Binding<Bool>(get: { s.autoRepair }, set: { (v: Bool) in
             let r: SettingResult? = store.act { (e: inout GameEngine) -> SettingResult in e.setUsedCarAutoRepair(companyID: company.id, on: v) }
             store.settle(r, v ? "Repairs go to the garage at once." : "You decide car by car.")
         })
-        let note: String = s.spaces == 0 ? "No space for cars here" : (s.free == 0 ? "Full: sell one before buying" : "\(s.free) free \(s.free == 1 ? "space" : "spaces")")
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack(spacing: MB.Space.l) {
-                MBRingGauge(value: s.fill, label: "Cars on the lot", tone: s.free == 0 ? .loss : .brass, size: .s64, centre: "\(s.used)/\(s.spaces)")
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Cars on the lot").mbText(.cardTitle, color: MB.ink)
-                    Text(note).mbText(.caption, color: s.free == 0 ? MB.loss : MB.inkSoft)
-                }
-                Spacer(minLength: 0)
-            }
-            HStack(spacing: MB.Space.m) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Send every repair to the garage at once").mbText(.name, color: MB.ink)
-                    Text("Off: you decide car by car.").mbText(.caption, color: MB.inkSoft)
-                }
-                Spacer(minLength: MB.Space.s)
-                MBSwitch(isOn: binding, label: "Send every repair to the garage at once")
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        return MBRow(title: "Send every car to the garage", subtitle: s.autoRepair ? "On: every repair goes at once" : "Off: you decide each time",
+                     leading: { MBIconView(.wrench, size: MB.Icon.l, color: MB.inkSoft) },
+                     trailing: { MBSwitch(isOn: binding, label: "Send every car to the garage") })
     }
 
     @ViewBuilder private func carsBlock(_ s: UsedCarYardSummary) -> some View {
-        header("Cars", trailing: s.stockText)
-        if s.cars.isEmpty {
-            MBEmptyState(drawing: .emptyYard, title: "The yard is empty. Buy cars in Marketplace to sell them here.", actionTitle: "Buy cars in Marketplace", action: { store.openApp(.marketplace) })
-                .mbCard()
-                .accessibilityIdentifier("empty-yard")
-        } else {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)], spacing: MB.Space.gutter) {
-                ForEach(s.cars) { (c: UsedCarYardSummary.Car) in carCard(c) }
+        VStack(alignment: .leading, spacing: 0) {
+            Text(s.spaceNote + " \u{00B7} " + s.stockText).mbText(.caption, color: s.free == 0 && s.spaces > 0 ? MB.loss : MB.inkSoft)
+                .padding(.bottom, MB.Space.s)
+            switch tab {
+            case .lot:
+                if s.cars.isEmpty {
+                    MBEmptyState(drawing: .emptyYard, title: "The yard is empty. Buy cars in Marketplace to sell them here.", actionTitle: "Buy cars in Marketplace", action: { store.openApp(.marketplace) })
+                        .mbCard()
+                        .accessibilityIdentifier("empty-yard")
+                } else {
+                    carRows(s.lot, empty: "Every car is at the garage.")
+                }
+            case .garage: carRows(s.garage, empty: "No car in the garage.")
+            case .sold: soldRows(s.sales)
+            }
+            if tab != .sold {
+                MBHairline()
+                autoRow(s)
             }
         }
     }
 
-    private func carCard(_ c: UsedCarYardSummary.Car) -> some View {
-        MBObjectCard(picture: .file(UsedCarPhotos.name(family: c.family, title: c.title)), icon: .truck, name: c.title,
-                     detail: c.profitText.isEmpty ? c.askingText : c.askingText + " \u{00B7} " + c.profitText,
-                     gauge: nil, statusText: c.statusText, statusState: c.statusState, action: { openCar = UsedCarPick(id: c.id) })
-        .opacity(c.atGarage ? 0.5 : 1)
-        .accessibilityIdentifier("dealer-car-\(c.id)")
+    @ViewBuilder private func carRows(_ cars: [UsedCarYardSummary.Car], empty: String) -> some View {
+        if cars.isEmpty {
+            Text(empty).mbText(.body, color: MB.inkSoft).padding(.vertical, MB.Space.m)
+        } else {
+            LazyVStack(spacing: 0) {
+                ForEach(cars) { (c: UsedCarYardSummary.Car) in
+                    MBHairline()
+                    Button { openCar = UsedCarPick(id: c.id) } label: {
+                        PictureRow(art: c.photo, title: c.title, subtitle: c.subtitle, value: c.askingText, note: c.boughtText)
+                    }
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityIdentifier("dealer-car-\(c.id)")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func soldRows(_ sales: [UsedCarYardSummary.Sale]) -> some View {
+        if sales.isEmpty {
+            Text("Nothing sold yet.").mbText(.body, color: MB.inkSoft).padding(.vertical, MB.Space.m)
+        } else {
+            LazyVStack(spacing: 0) {
+                ForEach(sales) { (x: UsedCarYardSummary.Sale) in
+                    MBHairline()
+                    PictureRow(art: x.photo, title: x.title, subtitle: x.note, value: x.reading, tint: x.tint)
+                }
+            }
+        }
     }
 
     @ViewBuilder private func buyersBlock(_ s: UsedCarYardSummary) -> some View {
-        header("Buyers", trailing: "")
+        Text("Buyers").mbText(.cardTitle, color: MB.ink)
         VStack(alignment: .leading, spacing: 0) {
             if s.buyers.isEmpty {
                 Button { store.openApp(.marketplace) } label: {
@@ -236,30 +270,5 @@ struct UsedCarYardSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-    }
-
-    @ViewBuilder private func salesBlock(_ s: UsedCarYardSummary) -> some View {
-        if !s.sales.isEmpty {
-            header("Last sold", trailing: "")
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(s.sales) { (x: UsedCarYardSummary.Sale) in
-                    MBRow(title: x.title, subtitle: x.note, leading: {
-                        MBIconView(.tag, size: 20, color: MB.brass)
-                    }, trailing: {
-                        Text(x.reading).mbText(.rowFigure, color: x.tint)
-                    })
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
-        }
-    }
-
-    private func header(_ title: String, trailing: String) -> some View {
-        HStack {
-            Text(title).mbText(.overline, color: MB.inkSoft)
-            Spacer(minLength: MB.Space.s)
-            if !trailing.isEmpty { Text(trailing).mbText(.caption, color: MB.inkFaint) }
-        }
     }
 }

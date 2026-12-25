@@ -3,6 +3,7 @@ import GameCore
 import Countries
 import Businesses
 import Simulation
+import Production
 
 struct CountriesSummary: ScreenSummary {
     var mine: [MarketUI.CountryLine]
@@ -10,6 +11,21 @@ struct CountriesSummary: ScreenSummary {
     var countries: Int
     var sites: Int
     var homeName: String
+    var moods: [String: Mood]
+    var happening: [Happening]
+
+    struct Mood: Equatable, Sendable {
+        var word: String
+        var tone: CountryEconomy.Mood
+        var reason: String
+    }
+
+    struct Happening: Equatable, Sendable, Identifiable {
+        var id: String
+        var title: String
+        var timing: String
+        var effect: String
+    }
 
     struct Group: Equatable, Sendable, Identifiable {
         var id: String
@@ -26,7 +42,19 @@ struct CountriesSummary: ScreenSummary {
         }
         let sites: Int = mine.reduce(0) { (a: Int, c: MarketUI.CountryLine) -> Int in a + c.yourCompanies }
         let abroad: Int = mine.filter { (c: MarketUI.CountryLine) -> Bool in !c.isHome && c.yourCompanies > 0 }.count
-        return CountriesSummary(mine: mine, groups: groups, countries: abroad == 0 ? 0 : abroad + 1, sites: sites, homeName: e.homeCountry.name)
+        var moods: [String: Mood] = [:]
+        var happening: [Happening] = []
+        for line in all {
+            guard let economy = e.countryEconomy(line.id) else { continue }
+            let move: String? = economy.moves.lazy.compactMap { $0.line(name: MarketWords.good) }.first
+            moods[line.id] = Mood(word: economy.word, tone: economy.mood, reason: economy.warning ?? economy.reasons.first ?? move ?? "")
+            guard line.isHome || line.yourCompanies > 0 else { continue }
+            happening += economy.events.map { (x: CountryEconomy.Event) -> Happening in
+                Happening(id: line.id + x.kind, title: x.title(country: line.name, name: MarketWords.good), timing: x.timing, effect: x.effect)
+            }
+        }
+        return CountriesSummary(mine: mine, groups: groups, countries: abroad == 0 ? 0 : abroad + 1, sites: sites, homeName: e.homeCountry.name,
+                                moods: moods, happening: happening)
     }
 }
 
@@ -38,11 +66,12 @@ struct WorldCountriesPage: View {
         if let s = store.summary("world.countries", { CountriesSummary.make($0) }) {
             MBScroll {
                 reach(s)
+                ForEach(s.happening) { (h: CountriesSummary.Happening) in EconomyEventCard(title: h.title, timing: h.timing, effect: h.effect) }
                 Text("Your countries").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
-                countryCard(s.mine)
+                countryCard(s.mine, s.moods)
                 ForEach(s.groups) { (g: CountriesSummary.Group) in
                     Text(g.id).mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
-                    countryCard(g.lines)
+                    countryCard(g.lines, s.moods)
                 }
             }
             .accessibilityIdentifier("world-countries")
@@ -69,28 +98,29 @@ struct WorldCountriesPage: View {
         .accessibilityIdentifier("world-countries-hero")
     }
 
-    private func countryCard(_ list: [MarketUI.CountryLine]) -> some View {
+    private func countryCard(_ list: [MarketUI.CountryLine], _ moods: [String: CountriesSummary.Mood]) -> some View {
         LazyVStack(spacing: 0) {
             ForEach(list) { (c: MarketUI.CountryLine) in
-                countryRow(c)
+                countryRow(c, moods[c.id])
             }
         }
         .mbCard()
     }
 
-    private func countryRow(_ c: MarketUI.CountryLine) -> some View {
+    private func countryRow(_ c: MarketUI.CountryLine, _ mood: CountriesSummary.Mood?) -> some View {
         let pop: String = c.population >= 10 ? String(format: "%.0f m", c.population) : String(format: "%.1f m", c.population)
         let tax: String = "tax " + Figures.percent(c.profitTax, decimals: 0)
         let value: String = c.yourCompanies > 0 ? c.yourCompanies.countText("company", plural: "companies") : (c.isHome ? "Home" : "")
         return Button { open(.country(c.id)) } label: {
             MBRow(title: c.name + (c.isHome && c.yourCompanies > 0 ? " \u{00B7} home" : ""),
-                  subtitle: "\(pop) people \u{00B7} \(c.currency) \u{00B7} \(tax)") {
+                  subtitle: "\(pop) people \u{00B7} \(c.currency) \u{00B7} \(tax)" + (mood.map { $0.reason.isEmpty ? "" : "\n" + $0.reason } ?? "")) {
                 Text(c.flag).mbText(.cardFigure, color: MB.ink)
                     .mbSlotWell(radius: MBRowMetrics.slot / 2)
             } trailing: {
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     if !value.isEmpty { Text(value).mbText(.caption, color: MB.ink) }
                     Text(MarketWords.level(c.demand) + " demand").mbText(.caption, color: MB.inkSoft)
+                    if let mood { Text(mood.word).mbText(.caption, color: EconomyColours.colour(mood.tone)) }
                 }
             }
         }
@@ -109,6 +139,35 @@ struct WorldPeoplePage: View {
 enum MarketWords {
     static func level(_ v: Double) -> String { v >= 1.15 ? "Strong" : (v >= 0.85 ? "Average" : "Weak") }
     static func cost(_ v: Double) -> String { v >= 1.15 ? "High" : (v >= 0.85 ? "Average" : "Low") }
+    static func good(_ id: String) -> String { GoodsMarket.good(GoodID(rawValue: id))?.name ?? id }
+}
+
+enum EconomyColours {
+    static func colour(_ mood: CountryEconomy.Mood) -> Color {
+        switch mood {
+        case .good: return MB.gain
+        case .calm: return MB.ink
+        case .warning: return MB.caution
+        case .bad: return MB.loss
+        }
+    }
+}
+
+struct EconomyEventCard: View {
+    var title: String
+    var timing: String
+    var effect: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(timing).mbText(.caption, color: MB.caution)
+            Text(title).mbText(.cardTitle, color: MB.ink)
+            Text(effect).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityElement(children: .combine)
+    }
 }
 
 struct CountryPageSummary: ScreenSummary {
@@ -143,6 +202,26 @@ struct CountryPageSummary: ScreenSummary {
     var cities: [City]
     var expanders: [Expander]
     var isHome: Bool
+    var outlook: Outlook?
+
+    struct Outlook: Equatable, Sendable {
+        var headline: String
+        var tone: CountryEconomy.Mood
+        var sales: String?
+        var history: [Double]
+        var figures: [Figure]
+        var reasons: [String]
+        var warning: String?
+        var events: [CountriesSummary.Happening]
+        var moves: [PriceMove]
+    }
+
+    struct PriceMove: Equatable, Sendable, Identifiable {
+        var id: String
+        var name: String
+        var reason: String?
+        var change: Double
+    }
 
     struct Figure: Equatable, Sendable, Identifiable {
         var label: String
@@ -153,7 +232,7 @@ struct CountryPageSummary: ScreenSummary {
     static func make(_ e: GameEngine, code: String) -> CountryPageSummary {
         guard let c = e.data.countries[code] else {
             return CountryPageSummary(known: false, name: "", region: "", flag: "", population: "", currency: "", figures: [], here: [], cities: [],
-                                      expanders: [], isHome: false)
+                                      expanders: [], isHome: false, outlook: nil)
         }
         let live: [Company] = e.state.companies.filter { (co: Company) -> Bool in co.status.isLive && co.countryCode == code }
         let here: [Here] = live.map { (co: Company) -> Here in
@@ -178,7 +257,26 @@ struct CountryPageSummary: ScreenSummary {
             Figure(label: "Employer costs", value: Figures.percent(c.employerSocial, decimals: 0)),
         ]
         return CountryPageSummary(known: true, name: c.name, region: c.region, flag: c.flag, population: pop, currency: c.currencyCode, figures: figures,
-                                  here: here, cities: cities, expanders: expanders, isHome: code == e.state.homeCountryCode)
+                                  here: here, cities: cities, expanders: expanders, isHome: code == e.state.homeCountryCode, outlook: outlook(e, c))
+    }
+
+    private static func outlook(_ e: GameEngine, _ c: Country) -> Outlook? {
+        guard let economy = e.countryEconomy(c.code) else { return nil }
+        let figures: [Figure] = [
+            Figure(label: "Growth", value: Figures.percentChange(economy.growth, decimals: 1)),
+            Figure(label: "Inflation", value: Figures.percent(economy.inflation, decimals: 1)),
+            Figure(label: "Interest", value: Figures.percent(economy.policyRate, decimals: 2)),
+            Figure(label: "New staff pay", value: Figures.percentChange(economy.wageIndex - 1, decimals: 1)),
+            Figure(label: "Out of work", value: Figures.percent(economy.unemployment, decimals: 1)),
+        ]
+        let events: [CountriesSummary.Happening] = economy.events.map { (x: CountryEconomy.Event) -> CountriesSummary.Happening in
+            CountriesSummary.Happening(id: c.code + x.kind, title: x.title(country: c.name, name: MarketWords.good), timing: x.timing, effect: x.effect)
+        }
+        let moves: [PriceMove] = economy.moves.map { (m: CountryEconomy.Move) -> PriceMove in
+            PriceMove(id: m.good, name: MarketWords.good(m.good), reason: m.line(name: MarketWords.good), change: m.change)
+        }
+        return Outlook(headline: economy.headline, tone: economy.mood, sales: economy.salesLine(sensitivity: e.data.balance.economySensitivity["retail"] ?? 0.9),
+                       history: economy.history, figures: figures, reasons: economy.reasons, warning: economy.warning, events: events, moves: moves)
     }
 }
 
@@ -207,7 +305,8 @@ struct CountryPage: View {
             if let s = store.summary("world.country." + countryCode, { CountryPageSummary.make($0, code: countryCode) }), s.known {
                 MBScroll {
                     hero(s)
-                    figures(s)
+                    if let outlook = s.outlook { economy(outlook) }
+                    figures(s.figures)
                     yours(s)
                     cities(s)
                 }
@@ -219,7 +318,7 @@ struct CountryPage: View {
                 .mbScreen(title: s.name, subtitle: s.region, accent: MBAccent.civic)
                 .navigationDestination(item: $abroadFor) { (id: Int) in AbroadOptionsView(companyID: id, country: countryCode) }
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
-                .mbSheet(isPresented: $choosing, title: "Open a company here", detent: .fit) {
+                .mbSheet(isPresented: $choosing, title: "Open a company here", detent: .page) {
                     VStack(spacing: 0) {
                         ForEach(s.expanders) { (x: CountryPageSummary.Expander) in
                             Button {
@@ -264,9 +363,49 @@ struct CountryPage: View {
         .accessibilityIdentifier("world-country-hero")
     }
 
-    private func figures(_ s: CountryPageSummary) -> some View {
+    @ViewBuilder private func economy(_ o: CountryPageSummary.Outlook) -> some View {
+        ForEach(o.events) { (h: CountriesSummary.Happening) in EconomyEventCard(title: h.title, timing: h.timing, effect: h.effect) }
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("The economy is").mbText(.caption, color: MB.inkSoft)
+            Text(o.headline).mbText(.bigFigure, color: MB.inkBright)
+            if let sales = o.sales { Text(sales).mbText(.bodyStrong, color: EconomyColours.colour(o.tone)) }
+            if o.history.count > 1 { MBSparkline(points: o.history, tone: .neutral, spoken: "Spending, \(o.headline)").frame(height: 54) }
+            if let warning = o.warning { Text(warning).mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("world-country-economy")
+        figures(o.figures)
+        if !o.reasons.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Why").mbText(.cardTitle, color: MB.ink)
+                ForEach(o.reasons, id: \.self) { (line: String) in
+                    Text(line).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+        }
+        if !o.moves.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Biggest price moves this week").mbText(.cardTitle, color: MB.ink)
+                LazyVStack(spacing: 0) {
+                    ForEach(o.moves) { (m: CountryPageSummary.PriceMove) in
+                        MBRow(title: m.name, subtitle: m.reason) {
+                            Text(Figures.percentChange(m.change, decimals: 0)).mbText(.rowFigure, color: m.change > 0 ? MB.loss : MB.gain)
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+        }
+    }
+
+    private func figures(_ list: [CountryPageSummary.Figure]) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s), count: 3), spacing: MB.Space.s) {
-            ForEach(s.figures) { (f: CountryPageSummary.Figure) in
+            ForEach(list) { (f: CountryPageSummary.Figure) in
                 VStack(spacing: MB.Space.xs) {
                     Text(f.value).mbText(.rowFigure, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.7)
                     Text(f.label).mbText(.caption, color: MB.inkSoft)
@@ -584,5 +723,11 @@ struct WorldAroundView: View {
         return MBRow(title: title) {
             Text(text).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.trailing)
         }
+    }
+}
+
+extension View {
+    func countryPageEntry(isPresented: Binding<Bool>, countryCode: String) -> some View {
+        navigationDestination(isPresented: isPresented) { MarketDestination(route: .country(countryCode)) }
     }
 }

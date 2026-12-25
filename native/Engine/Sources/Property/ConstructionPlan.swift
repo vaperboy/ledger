@@ -21,8 +21,9 @@ public struct ConstructionPlan: Codable, Equatable, Sendable {
     public var crewCost: Double
     public var permit: PermitRule?
     public var permitWeeks: Int
+    public var heightCost: Double? = nil
 
-    public var buildCost: Double { materialCost + crewCost }
+    public var buildCost: Double { materialCost + crewCost + (heightCost ?? 0) }
 }
 
 public enum ConstructionPlanner {
@@ -50,7 +51,7 @@ public enum ConstructionPlanner {
         return max(1, Int((Double(rule.baseWeeks) * multiplier).rounded(.up)))
     }
 
-    public static func plan(kind: BuildingKind, scope: ConstructionScope, luxury: Int, country: String, tuning: PropertyTuning = .bundled) -> ConstructionPlan {
+    public static func plan(kind: BuildingKind, scope: ConstructionScope, luxury: Int, country: String, existingFloors: Int = 0, tuning: PropertyTuning = .bundled) -> ConstructionPlan {
         let spec = tuning.spec(for: kind)
         let work = workFloors(scope: scope, luxury: luxury, tuning: tuning)
         let costScale = tuning.luxuryStep(tuning.luxuryCostMultiplier, luxury: luxury)
@@ -67,6 +68,7 @@ public enum ConstructionPlanner {
             materialCost += Double(quantity) * tuning.materialPrice(good)
         }
         let rule = permitRule(kind: kind, scope: scope, tuning: tuning)
+        let height = heightCost(spec: spec, scope: scope, existingFloors: existingFloors, scale: costScale, tuning: tuning)
         return ConstructionPlan(
             weeks: weeks,
             crewNeeded: spec.crewSize,
@@ -74,7 +76,20 @@ public enum ConstructionPlanner {
             materialCost: materialCost,
             crewCost: Double(spec.crewSize * weeks) * tuning.crewWeeklyWage,
             permit: rule,
-            permitWeeks: rule.map { permitWeeks(rule: $0, country: country, tuning: tuning) } ?? 0
+            permitWeeks: rule.map { permitWeeks(rule: $0, country: country, tuning: tuning) } ?? 0,
+            heightCost: height > 0 ? height : nil
         )
+    }
+
+    public static func heightCost(spec: BuildingSpec, scope: ConstructionScope, existingFloors: Int, scale: Double, tuning: PropertyTuning) -> Double {
+        let added: ClosedRange<Int>
+        switch scope {
+        case .newBuilding(let floors) where floors > 0: added = 1...floors
+        case .addFloors(let count) where count > 0: added = (existingFloors + 1)...(existingFloors + count)
+        default: return 0
+        }
+        let perFloor = GoodID.buildingMaterials.reduce(0.0) { $0 + spec.materialsPerFloor(of: $1) * tuning.materialPrice($1) } * scale
+        let steps = added.reduce(0) { $0 + max(0, $1 - tuning.height.freeFloors) }
+        return (perFloor * tuning.height.sharePerFloor * Double(steps)).rounded()
     }
 }
