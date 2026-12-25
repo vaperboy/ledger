@@ -126,7 +126,7 @@ struct CompanySoftwareSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBPictureBand(art: TradeArt.hero(tradeID: company.type, premisesKind: "office", squareMetres: 120, companyID: company.id), kind: "", height: 220)
+            CompanyPageArt(height: 220) { MBArt(TradeArt.hero(tradeID: company.type, premisesKind: "office", squareMetres: 120, companyID: company.id)) }
             if let p = engine.softwareProduct(companyID: company.id) {
                 product(company, p)
             } else if SoftwareProducts.canBuild(company) {

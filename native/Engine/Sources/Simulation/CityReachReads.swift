@@ -113,7 +113,7 @@ public extension GameEngine {
             }.sorted { ($0.metres, $0.placeID) < ($1.metres, $1.placeID) }
         }
         let inside = [here] + near.map(\.place)
-        let homes = live.homes(inside.filter { $0.residents() > 0 }.map { (place: $0, distance: map.distance(placeID, $0.id) ?? 0) })
+        let homes = live.homes(inside.filter { $0.residents() > 0 }.map { (place: $0, distance: map.metres(placeID, $0.id) ?? 0) })
         let stages = Dictionary(homes.map { ($0.placeID, CityResidents.shares($0.surroundings)) }, uniquingKeysWith: { first, _ in first })
         return CityWalkingCircle(
             placeID: placeID, countryCode: parts[0], cityID: parts[1], address: here.address, area: here.area,

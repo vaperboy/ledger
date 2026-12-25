@@ -216,6 +216,7 @@ struct ContractAgreementScreen: View {
         if !s.signature.isEmpty { signature(s) }
         head(s)
         if s.isLate {
+            if !s.isMortgage { PaperDays(boxes: s.boxes) }
             late(s)
         } else {
             if s.isMortgage {

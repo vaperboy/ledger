@@ -75,7 +75,6 @@ final class PurchaseManager {
     @ObservationIgnored private var storeAnswered = false
     @ObservationIgnored private var perkGold = 0
     @ObservationIgnored private var reportedPlans: Set<String> = []
-    private static let graceWindow: TimeInterval = 16 * 24 * 3600
 
     init(entitlements: Entitlements) {
         self.entitlements = entitlements
@@ -298,12 +297,17 @@ final class PurchaseManager {
 
     private func graceEnd() async -> Date? {
         guard let sub = (products[LedgerProduct.plusYearly.rawValue] ?? products[LedgerProduct.plusMonthly.rawValue])?.subscription, let statuses = try? await sub.status else { return nil }
-        for st in statuses where st.state == .inGracePeriod || st.state == .inBillingRetryPeriod {
-            if case .verified(let t) = st.transaction, t.revocationDate == nil, LedgerProduct(rawValue: t.productID)?.isPlus == true {
-                return Date().addingTimeInterval(Self.graceWindow)
+        for st in statuses {
+            if case .verified(let t) = st.transaction, t.revocationDate == nil, LedgerProduct(rawValue: t.productID)?.isPlus == true,
+               case .verified(let renewal) = st.renewalInfo, let end = Self.graceEnd(state: st.state, expires: renewal.gracePeriodExpirationDate) {
+                return end
             }
         }
         return nil
+    }
+
+    nonisolated static func graceEnd(state: StoreKit.Product.SubscriptionInfo.RenewalState, expires: Date?) -> Date? {
+        state == .inGracePeriod ? expires : nil
     }
 
     private func handle(_ result: VerificationResult<StoreKit.Transaction>, interactive: Bool) async {

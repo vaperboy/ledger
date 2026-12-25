@@ -32,6 +32,11 @@ enum PremisesArt {
         return BuildingComposer(set: set)
     }
 
+    static func scene(trade: String) -> ArtShape? {
+        guard let plain = BuildingComposer.bundled, let key = plain.set.trades[trade]?.firm else { return nil }
+        return composer(plain).firm(key, side: 4)
+    }
+
     static func base(_ e: GameEngine, companyID: Int, building ref: AssetRef, country: String) -> PremisesArtBase? {
         guard let co = e.state.company(companyID) else { return nil }
         let place: CityPlace? = e.cityPlace(of: ref)

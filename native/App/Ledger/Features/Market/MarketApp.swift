@@ -69,6 +69,7 @@ struct MarketApp: View {
         case .exchange: gated { MarketExchangePage(open: open) }
         case .prices: gated { ExchangePriceBoard() }
         case .players: gated { ExchangeLivePage(model: live, open: open) }
+        case .orders: gated { MarketOrdersPage(live: live) }
         }
     }
 
@@ -114,6 +115,7 @@ enum MarketRoute: Hashable, Identifiable {
     case venture(Int)
     case pitch(Int)
     case order(MarketOrderKind)
+    case trade(String, ExchangeSide)
     case sellPick
     case listShares(Int)
     case pitchNew
@@ -131,6 +133,7 @@ enum MarketRoute: Hashable, Identifiable {
         case .venture(let id): return "venture.\(id)"
         case .pitch(let id): return "pitch.\(id)"
         case .order(let kind): return "order." + kind.id
+        case .trade(let id, let side): return "trade.\(id).\(side.rawValue)"
         case .sellPick: return "sellPick"
         case .listShares(let id): return "list.\(id)"
         case .pitchNew: return "pitchNew"
@@ -164,6 +167,8 @@ struct MarketDestination: View {
                 } else {
                     MarketTaskPage(title: kind.title) { MarketOrderTicket(kind: kind) }
                 }
+            case .trade(let id, let side):
+                MarketTaskPage(title: MarketOrderKind.exchange(instrumentID: id).title) { MarketOrderTicket(kind: .exchange(instrumentID: id), side: side) }
             case .sellPick:
                 MarketTaskPage(title: "What to sell") { MarketSellPick() }
             case .listShares(let id):

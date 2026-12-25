@@ -8,8 +8,8 @@
     "0255_property_sales.sql",
     "0256_place_sales.sql",
     "0257_forced_and_sealed_sales.sql",
-    "0455_home_flip_prices.sql",
-    "0456_home_places.sql"
+    "0456_home_flip_prices.sql",
+    "0457_home_places.sql"
    ],
    "sqltests": [
     "homes.sql",
@@ -38,7 +38,8 @@
     "0026_unique_usernames.sql",
     "0033_account_delete.sql",
     "0075_username_owner.sql",
-    "0095_username_own_accounts.sql"
+    "0095_username_own_accounts.sql",
+    "0455_apple_revocations.sql"
    ],
    "sqltests": [
     "account_delete.sql",
@@ -189,7 +190,9 @@
     "0352_together_social_pushes.sql",
     "0395_funding_pages.sql",
     "0408_city_money_is_game_money.sql",
-    "045*_city_service*.sql"
+    "045*_city_service*.sql",
+    "0431_city_service_game_money.sql",
+    "0432_city_link_holding.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -754,7 +757,21 @@
   },
   "Traffic, jams, road money, road projects, taking a plot, lawsuits": {
    "sqltests": [
-    "roads.sql"
+    "roads.sql",
+    "roads_joint_building.sql"
+   ],
+   "migrations": [
+    "0430_road_venture_places.sql"
+   ]
+  },
+  "Selling a company": {
+   "migrations": [
+    "0433_company_hidden_debt.sql",
+    "0434_company_sale_stock.sql"
+   ],
+   "sqltests": [
+    "company_hidden_debt.sql",
+    "company_sale_stock.sql"
    ]
   }
  },
