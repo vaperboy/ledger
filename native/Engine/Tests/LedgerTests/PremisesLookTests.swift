@@ -136,7 +136,7 @@ final class PremisesLookTests: XCTestCase {
         let styles = PremisesLooks.items.filter(\.isSpecial).map(\.id)
         let cosmetics = GoldCosmetics.everything.filter { $0.item.kind == .buildingStyle }.map(\.item.id)
         XCTAssertEqual(Set(styles), Set(cosmetics))
-        XCTAssertEqual(GoldCosmetics.cosmetic("style.coppercrown").flatMap(StoreRotation.price), 120)
+        XCTAssertEqual(GoldCosmetics.cosmetic("style.coppercrown").flatMap(StoreRotation.price), GoldCosmetics.storePrice(.epic))
     }
 
     func testSolarPanelsLowerPowerAndOutsideTablesAddSeats() throws {
