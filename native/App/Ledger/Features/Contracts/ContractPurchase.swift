@@ -538,6 +538,19 @@ struct ContractDealSummary: ScreenSummary {
 }
 
 extension ContractPurchase {
+    struct Founded: Equatable {
+        var tradeID: String
+        var cityID: String
+    }
+
+    func founded(_ e: GameEngine) -> Founded? {
+        switch self {
+        case .founding(let order): return Founded(tradeID: order.tradeID, cityID: order.cityID)
+        case .franchise(let brand, let city, _, _, _): return e.franchiseBrand(brand).map { Founded(tradeID: $0.tradeID, cityID: city) }
+        default: return nil
+        }
+    }
+
     func sign(_ e: inout GameEngine, pay: ContractPayChoice) -> Result<ContractSignOutcome, ContractRefusal> {
         switch self {
         case .cityPlace(let choice, _):

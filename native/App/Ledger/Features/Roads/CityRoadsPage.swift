@@ -1,4 +1,5 @@
 import SwiftUI
+import GameCore
 import Countries
 import Simulation
 
@@ -59,15 +60,15 @@ struct CityRoadsPage: View {
         RoadCard(title: "Road works", side: "spent") {
             if state.projects.isEmpty { BuildNote(text: "No road works yet.") }
             ForEach(state.projects) { (p: RoadProjectRead) in
-                RoadRow(title: (p.kind == "new" ? "New road by " : "Wider ") + RoadText.street(p.street), detail: status(p), value: store.roadMoney(key, p.works + p.purchases), icon: p.status == "done" ? .check : .wrench)
+                RoadRow(title: (p.kind == "new" ? "New road by " : "Wider ") + RoadText.street(p.street), detail: status(p), value: store.roadMoney(key, p.works + p.purchases), icon: p.status == "done" ? .check : .wrench, detailMark: p.status == "done" ? nil : .real)
             }
         }
     }
 
     private func status(_ p: RoadProjectRead) -> String {
         if p.status == "done" { return "Finished" }
-        if p.status == "building" { return "Being built, done in " + RoadText.wait(until: p.doneAt ?? 0) + (p.doneAt.map { ", " + CityNeighbourWords.when($0) } ?? "") }
-        return "Starts in " + RoadText.wait(until: p.noticeEnds ?? 0) + (p.noticeEnds.map { ", " + CityNeighbourWords.when($0) } ?? "") + ", takes 2 real days"
+        if p.status == "building" { return "Being built, done in " + RoadText.wait(until: p.doneAt ?? 0) + (p.doneAt.map { ", " + RealTimeWords.when(Date(timeIntervalSince1970: $0)) } ?? "") }
+        return "Starts in " + RoadText.wait(until: p.noticeEnds ?? 0) + (p.noticeEnds.map { ", " + RealTimeWords.when(Date(timeIntervalSince1970: $0)) } ?? "") + ", takes 2 real days"
     }
 
     private func yours(_ state: RoadStateRead) -> some View {

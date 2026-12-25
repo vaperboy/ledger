@@ -2,6 +2,7 @@ import XCTest
 import GameCore
 @testable import Finance
 import PlayerMarket
+import Businesses
 @testable import Simulation
 
 final class PlayerMarketGoodsTests: XCTestCase {
@@ -93,7 +94,8 @@ final class PlayerMarketGoodsTests: XCTestCase {
         }
         let total = CentRounding.cents(price * 30)
         XCTAssertEqual(e.state.cash, before + total - SaleFee.onSale(of: total), accuracy: 0.005)
-        XCTAssertEqual(e.stock(bread), 70)
+        XCTAssertEqual(e.stock(bread), 50)
+        XCTAssertEqual(e.state.heldListedRecords.reduce(0) { $0 + ($1.detail[MarketStockDetail.quantity]?.double ?? 0) }, 20)
         XCTAssertEqual(e.myMarketListings().first?.quantity, 20)
     }
 }

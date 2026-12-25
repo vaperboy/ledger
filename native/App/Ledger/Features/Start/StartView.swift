@@ -96,6 +96,12 @@ struct StartView: View {
         go(Terms.accepted ? .signIn : .terms)
     }
 
+    private func leaveTerms() {
+        returning = false
+        continueAfterTerms = false
+        go(.home)
+    }
+
     private func leaveSignIn() {
         returning = false
         online.problem = nil
@@ -174,7 +180,7 @@ struct StartView: View {
                         } else {
                             proceed(resume: resume)
                         }
-                    })
+                    }, close: { leaveTerms() })
                 }
             case .signIn:
                 flowPage {
@@ -182,7 +188,7 @@ struct StartView: View {
                         AppleStartGate(title: "Welcome back", text: "Sign in to get your game back.", close: { leaveSignIn() }, retry: { Task { await fetchAccountGame() } })
                             .task(id: online.isSignedIn) { if online.isSignedIn { await fetchAccountGame() } }
                     } else {
-                        AppleStartGate()
+                        AppleStartGate(close: { go(.home) })
                             .onChange(of: online.mustSignInWithApple) { _, must in
                                 if !must && flow == .signIn { proceed(resume: resumeAfterSignIn) }
                             }

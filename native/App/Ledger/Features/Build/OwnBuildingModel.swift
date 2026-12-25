@@ -113,6 +113,7 @@ struct OwnBuildingRow: View {
     var value: String = ""
     var tint: Color = MB.ink
     var icon: MBIcon? = nil
+    var valueMark: ClockMark? = nil
 
     var body: some View {
         HStack(alignment: icon == nil ? .firstTextBaseline : .center, spacing: MB.Space.s) {
@@ -122,6 +123,7 @@ struct OwnBuildingRow: View {
                 if !detail.isEmpty { Text(detail).mbFace(12, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: MB.Space.s)
+            if let valueMark { ClockMarkView(mark: valueMark) }
             if !value.isEmpty { Text(value).mbFace(14, 800, tint, .figure).lineLimit(1).minimumScaleFactor(0.7) }
         }
         .frame(minHeight: MB.Space.touch)

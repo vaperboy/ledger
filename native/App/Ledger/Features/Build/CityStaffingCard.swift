@@ -5,6 +5,7 @@ import Simulation
 struct CityStaffingCard: View {
     var placeID: String
     var town: String
+    var select: ((String) -> Void)? = nil
     @Environment(GameStore.self) private var store
     @State private var nearby: [CityEasierPlace]?
 
@@ -34,7 +35,11 @@ struct CityStaffingCard: View {
                 ForEach(nearby) { (found: CityEasierPlace) in
                     Button {
                         let parts: [String] = found.placeID.split(separator: ".").map(String.init)
-                        if parts.count > 2 { store.push(.cityPlace(countryCode: parts[0], cityID: parts[1], placeID: found.placeID)) }
+                        if let select {
+                            select(found.placeID)
+                        } else if parts.count > 2 {
+                            store.push(.cityPlace(countryCode: parts[0], cityID: parts[1], placeID: found.placeID))
+                        }
                     } label: {
                         CityAreaRow(icon: .check, tint: MB.gain, title: found.address, detail: "Staff travel about \(found.minutes) minutes",
                                     value: store.compact(Double(found.monthlyRent)))

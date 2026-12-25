@@ -20,6 +20,7 @@ enum Terms {
 
 struct TermsView: View {
     var onAccept: () -> Void
+    var close: (() -> Void)? = nil
     @State private var shown = false
 
     var body: some View {
@@ -68,6 +69,12 @@ struct TermsView: View {
             .padding(.horizontal, MB.Space.page)
             .padding(.bottom, MB.Space.s)
             .cardIn(shown: shown, delay: 0.06)
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let close {
+                CityPageBar(title: "", back: close, backID: "terms-close")
+                    .background(MB.groundDeep.opacity(0.6))
+            }
         }
         .background(MBGround().ignoresSafeArea())
         .environment(\.mbAccent, MBAccent.passport)

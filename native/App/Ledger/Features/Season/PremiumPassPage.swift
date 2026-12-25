@@ -139,6 +139,7 @@ struct PremiumPassPage: View {
             Button("Other ways in the Store", action: openStoreOffer)
                 .buttonStyle(MBQuietButtonStyle(textOnly: true))
                 .frame(minHeight: MB.Space.touch)
+                .accessibilityIdentifier("season-other-ways")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
@@ -160,7 +161,7 @@ struct PremiumPassPage: View {
     }
 
     private func openStoreOffer() {
-        store.selectTab(.custom)
         StoreFocus.shared.target = "store-offer"
+        store.openStore()
     }
 }

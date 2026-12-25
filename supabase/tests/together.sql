@@ -34,6 +34,16 @@ create function pg_temp.firm(u uuid, k text, p_trade text) returns text language
 $$;
 create function pg_temp.bal(u uuid) returns numeric language sql as $$ select private.money_balance(u); $$;
 
+create function pg_temp.pay_month(u uuid) returns jsonb language plpgsql as $$
+declare was text := current_setting('request.jwt.claim.sub', true); r jsonb; m int; w int;
+begin
+  select month, week into m, w from private.rent_months where owner_id = u order by month desc limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
+  r := public.rent_month(coalesce(m + 1, 24321), coalesce(w + 5, 5));
+  perform set_config('request.jwt.claim.sub', coalesce(was, ''), true);
+  return r;
+end $$;
+
 do $$
 declare
   ann uuid := pg_temp.mk('Ann Together'); ben uuid := pg_temp.mk('Ben Together'); cat uuid := pg_temp.mk('Cat Together'); dan uuid := pg_temp.mk('Dan Together');
@@ -74,9 +84,9 @@ begin
   perform pg_temp.fails(format('select public.centre_rent(gen_random_uuid(), %L, 1, ''benmart'')', mall), 'place_taken');
   r := public.centre_rent(gen_random_uuid(), mall, 0, 'benmart');
   if not (r ->> 'anchored')::boolean then raise exception 'anchor missing %', r; end if;
-  update private.city_centre_units set billed_until = now() - interval '1 minute' where tenant_id = cat;
+  perform pg_temp.pay_month(cat);
   before := pg_temp.bal(ann);
-  perform private.together_tick();
+  perform pg_temp.pay_month(cat);
   if pg_temp.bal(ann) <= before then raise exception 'rent not billed'; end if;
   delete from public.companies_public where owner_id = cat and company_key = 'catcafe';
   before := pg_temp.bal(cat);

@@ -106,6 +106,7 @@ extension FeatureToursTests {
                 guard opened else { return .skip("company not opened") }
                 _ = tapID("company-tab-sales")
                 guard tapBack() else { return .fail("no Back button") }
+                if has("manage-customers", wait: 2) { guard tapBack() else { return .fail("no Back on Manage") } }
                 return homeVisible(4) ? .pass() : .fail("Back did not land on Home: \(signature().text)")
             }
         }

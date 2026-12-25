@@ -22,6 +22,7 @@ struct PlayerCompetitor: Codable, Hashable, Identifiable, Sendable {
     var staff: Int
     var owner: Owner?
     var companyKey: String?
+    var placeID: String? = nil
 }
 
 struct CityCompany: Decodable, Sendable {
@@ -32,8 +33,14 @@ struct CityCompany: Decodable, Sendable {
     var city: String
     var countryCode: String
     var size: Double
+    var priceLevel: Int? = nil
+    var rank: Int? = nil
+    var placeID: String? = nil
 
-    var rival: RealCompany { RealCompany(name: name, owner: owner, trade: trade, city: city, countryCode: countryCode, size: size, id: id) }
+    var rival: RealCompany {
+        RealCompany(name: name, owner: owner, trade: trade, city: city, countryCode: countryCode, size: size, id: id,
+                    priceLevel: priceLevel ?? 0, rank: rank ?? 0, placeID: placeID ?? "")
+    }
 }
 
 extension SupabaseOnlineService {

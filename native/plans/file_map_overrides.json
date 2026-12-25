@@ -209,7 +209,8 @@
     "0432_city_link_holding.sql",
     "0542_landmark_paid_until.sql",
     "0560_city_service_posting.sql",
-    "0551_city_job_supply.sql"
+    "0551_city_job_supply.sql",
+    "0565_city_functions_joined.sql"
    ],
    "sqltests": [
     "city_*.sql",
@@ -228,6 +229,7 @@
     "together_phone_reads.sql",
     "cheat_city_*.sql",
     "goods_deal_fee_abroad.sql",
+    "rent_game_month.sql",
     "rebuild_game_weeks.sql"
    ],
    "engine": [
@@ -265,13 +267,16 @@
     "0115_retire_server_bots.sql",
     "0141_admin_computer_players.sql",
     "047*_townsfolk*.sql",
-    "0480_townsfolk_bidding_and_hours.sql"
+    "0480_townsfolk_bidding_and_hours.sql",
+    "0556_rivals_open_and_close.sql",
+    "0557_service_jobs_quiet_city.sql"
    ],
    "sqltests": [
     "bots_retired.sql",
     "computer_players.sql",
     "admin_computer_players.sql",
-    "townsfolk*.sql"
+    "townsfolk*.sql",
+    "rivals.sql"
    ]
   },
   "Contracts and tenders (discussions)": {
@@ -434,7 +439,8 @@
     "Features/Market/DataAnalystCard.swift"
    ],
    "migrations": [
-    "0047_market_competitors.sql"
+    "0047_market_competitors.sql",
+    "0555_rival_lists.sql"
    ],
    "sqltests": [
     "market_competitors.sql"
@@ -492,7 +498,8 @@
     "0189_wallet_amounts_are_game_money.sql",
     "0205_market_item_prices.sql",
     "0404_market_buyer_pays.sql",
-    "0406_market_listing_privacy.sql"
+    "0406_market_listing_privacy.sql",
+    "0530_listed_goods_are_held_back.sql"
    ],
    "sqltests": [
     "supply_*.sql",
@@ -505,7 +512,8 @@
     "market_item_prices.sql",
     "market_averages.sql",
     "cheat_market_*.sql",
-    "cheat_follow_machine_model.sql"
+    "cheat_follow_machine_model.sql",
+    "listed_goods_held_back.sql"
    ],
    "tours": [
     "FeatureToursMarket.swift"
@@ -832,7 +840,8 @@
     "0485_place_looks.sql"
    ],
    "sqltests": [
-    "place_looks.sql"
+    "place_looks.sql",
+    "rebuild_game_weeks.sql"
    ]
   },
   "Trade between countries": {

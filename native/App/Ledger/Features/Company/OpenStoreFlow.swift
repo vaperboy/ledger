@@ -228,6 +228,9 @@ struct OpenStoreFlow: View {
                         }
                 }
                 .mbConfirm($mapPending)
+                .overlay(alignment: .bottom) { MBToastHost().environment(store.events) }
+                .mbPopupHost()
+                .environment(\.mbPopupHost, nil)
             }
     }
 

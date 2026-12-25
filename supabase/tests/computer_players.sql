@@ -147,7 +147,7 @@ begin
   perform pg_temp.set_wallet(tid, 0);
   update public.profiles set last_seen_at = now() - interval '30 days' where id = tid;
   perform private.cp_run(cp2);
-  if (select missed_payments from public.player_market_leases where id = lease_id) < 1 then raise exception 'the landlord must record missed rent of an idle tenant'; end if;
+  if (select missed_payments from public.player_market_leases where id = lease_id) <> 0 or (select status from public.player_market_leases where id = lease_id) <> 'active' then raise exception 'an idle tenant is not charged by the server clock'; end if;
   update public.player_market_leases set missed_payments = 2 where id = lease_id;
   perform private.cp_run(cp2);
   if (select status from public.player_market_leases where id = lease_id) <> 'ended' or (select end_reason from public.player_market_leases where id = lease_id) <> 'evicted' then raise exception 'two missed months allow eviction'; end if;

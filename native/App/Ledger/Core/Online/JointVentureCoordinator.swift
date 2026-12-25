@@ -377,16 +377,22 @@ final class JointVentureCoordinator {
 
     private func policyDividend(_ store: GameStore, _ api: any VentureBoardService, _ id: Int, _ venture: VentureInfo) async {
         guard let e = store.engine, let st = e.jointVenture(companyID: id), JointVenture.isRemote(st) else { return }
-        let last = e.lastDividendDecision(companyID: id)
-        guard let sentWeek = st.remotePaidWeek else {
-            let week: Int = last?.week ?? 0
+        if st.remotePaidWeek == nil {
+            let week: Int = e.lastDividendDecision(companyID: id)?.week ?? 0
             store.act { (g: inout GameEngine) -> Void in g.jvMarkDividendSent(companyID: id, week: week) }
-            return
         }
-        guard let last, last.week > sentWeek, last.paid > 0 else { return }
-        let week: Int = last.week
-        guard (try? await api.payVentureDividend(ventureID: venture.id, amount: e.jvServerAmount(last.paid, companyID: id), ref: "q\(week)")) != nil else { return }
-        store.act { (g: inout GameEngine) -> Void in g.jvMarkDividendSent(companyID: id, week: week) }
+        let limit: Double = (venture.value * 20).rounded(.down) / 100
+        let cap: Double = e.jvGameAmount(limit, companyID: id)
+        let next: JointVenture.DividendBatch?? = store.act { (g: inout GameEngine) -> JointVenture.DividendBatch? in g.jvNextDividendBatch(companyID: id, cap: cap) }
+        guard let found = next, let batch = found else { return }
+        do {
+            try await api.payVentureDividend(ventureID: venture.id, amount: min(limit, e.jvServerAmount(batch.amount, companyID: id)), ref: batch.ref)
+            store.act { (g: inout GameEngine) -> Void in g.jvCloseDividendBatch(companyID: id, ref: batch.ref, sent: true) }
+        } catch {
+            if refusal(error) != nil {
+                store.act { (g: inout GameEngine) -> Void in g.jvCloseDividendBatch(companyID: id, ref: batch.ref, sent: false) }
+            }
+        }
     }
 
     private func settle(_ store: GameStore) {

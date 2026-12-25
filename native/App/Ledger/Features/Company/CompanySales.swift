@@ -113,20 +113,7 @@ struct CompanySales: View {
             }
         }
         .navigationDestination(item: $sheet) { (p: SalesSheet) in
-            MBTaskPage(title: p.title, subtitle: company.name) {
-                switch p {
-                case .newItem(let service):
-                    NewItemSheet(companyID: company.id, isService: service, onClose: { sheet = nil },
-                                 onHireAdvisor: { sheet = nil; showHire = true },
-                                 onAdded: { (name: String) in
-                                     let id: String? = store.engine?.salesItems(companyID: company.id).first(where: { (i: SalesItem) -> Bool in i.name == name })?.id
-                                     if let id { sheet = .price(id) }
-                                 })
-                case .price(let id):
-                    ItemPriceSheet(companyID: company.id, itemID: id, onClose: { sheet = nil })
-                }
-            }
-            .modifier(CompanyColours(companyID: company.id))
+            SalesTaskPage(page: p, company: company, sheet: $sheet, showHire: $showHire)
         }
         .navigationDestination(isPresented: $showHire) { HireWorkersView(companyID: company.id, startRole: "advisor") }
     }
@@ -175,5 +162,33 @@ struct CompanySales: View {
                 if company.type == "carrepair" { CompanyInventorySection(companyID: company.id, tradeID: company.type) }
             }
         }
+    }
+}
+
+private struct SalesTaskPage: View {
+    @Environment(GameStore.self) var store
+    var page: SalesSheet
+    var company: Company
+    @Binding var sheet: SalesSheet?
+    @Binding var showHire: Bool
+    @State private var pricePage = PriceSheetPage.price
+
+    var body: some View {
+        MBTaskPage(title: page.title, subtitle: company.name) {
+            switch page {
+            case .newItem(let service):
+                NewItemSheet(companyID: company.id, isService: service, onClose: { sheet = nil },
+                             onHireAdvisor: { sheet = nil; showHire = true },
+                             onAdded: { (name: String) in
+                                 let id: String? = store.engine?.salesItems(companyID: company.id).first(where: { (i: SalesItem) -> Bool in i.name == name })?.id
+                                 if let id { sheet = .price(id) }
+                             })
+            case .price(let id):
+                ItemPriceSheet(companyID: company.id, itemID: id, onClose: { sheet = nil }, sheetPage: $pricePage)
+            }
+        }
+        .mbBack(pricePage == .price ? nil : { pricePage = .price })
+        .swipeBackEnabled(canStep: { pricePage != .price }, step: { pricePage = .price })
+        .modifier(CompanyColours(companyID: company.id))
     }
 }

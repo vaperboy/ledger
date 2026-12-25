@@ -35,6 +35,7 @@ struct RegularsSummary: ScreenSummary {
 
 struct CustomersRegulars: View {
     var company: Company
+    var jump: (CompanySection) -> Void
     @Environment(GameStore.self) private var store
     @State private var shown: String?
 
@@ -152,7 +153,7 @@ struct CustomersRegulars: View {
     }
 
     private func action(_ title: String, _ section: CompanySection) -> some View {
-        Button(title) { store.openCompany(company.id, section: section) }
+        Button(title) { jump(section) }
             .buttonStyle(MBPrimaryButtonStyle())
             .accessibilityIdentifier("regulars-fix")
     }

@@ -40,6 +40,8 @@ struct MarketItem: Equatable, Identifiable, Sendable {
     var tradeID = ""
     var usual = 0.0
     var place: PlacePictureKey? = nil
+    var realDaysLeft: Int? = nil
+    var onServer = false
 
     var subline: String {
         var parts: [String] = [mine ? "You" : seller]
@@ -136,7 +138,8 @@ enum MarketBrowse {
                           amount: row.unitPrice, stock: row.kind == .equipmentOrVehicle ? row.buyableCount : 1,
                           inStock: row.isShopStock, chip: chip(row), mine: row.isMine, online: nil, daysListed: max(0, MarketCalendar.listingDurationDays - row.daysLeft),
                           daysLeft: row.daysLeft, photo: buildingPhoto(row, e) ?? TradePicture.source(row), groupIDs: row.groupIDs.isEmpty ? [row.id] : row.groupIDs, listingKind: row.kind,
-                          family: parsed.family, tradeID: parsed.tradeID, usual: row.referencePrice, place: placeKey(row))
+                          family: parsed.family, tradeID: parsed.tradeID, usual: row.referencePrice, place: placeKey(row), realDaysLeft: row.realDaysLeft,
+                          onServer: e.serverListingID(forLocal: row.id) != nil || e.serverBusinessListing(localID: row.id) != nil)
     }
 
     static func placeKey(_ row: MarketListingRow) -> PlacePictureKey? {

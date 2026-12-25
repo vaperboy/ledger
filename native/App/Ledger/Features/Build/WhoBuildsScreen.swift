@@ -182,7 +182,7 @@ struct WhoBuildsScreen: View {
             default:
                 return .failure(.notAllowedHere)
             }
-        }, then: { (projectID: Int) in store.replaceTop(with: .buildProject(projectID)) })
+        }, then: { (projectID: Int) in store.replaceFlow(with: .buildProject(projectID)) })
     }
 }
 

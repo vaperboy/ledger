@@ -172,7 +172,7 @@ struct PhoneShell: View {
             TabContent(tab: tab)
         }
         .environment(\.mbTabBarTop, showsBar ? barTop : nil)
-        .accessibilityAction(.escape) { store.returnToPreviousTab() }
+        .accessibilityAction(.escape) { store.escapeBack() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if showsBar {
                 TabDock(travel: travel)

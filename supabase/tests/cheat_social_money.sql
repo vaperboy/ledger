@@ -18,6 +18,16 @@ begin
   if msg <> code then raise exception 'expected % got %: %', code, msg, sql; end if;
 end $$;
 
+create function pg_temp.pay_month(u uuid) returns jsonb language plpgsql as $$
+declare was text := current_setting('request.jwt.claim.sub', true); r jsonb; m int; w int;
+begin
+  select month, week into m, w from private.rent_months where owner_id = u order by month desc limit 1;
+  perform set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
+  r := public.rent_month(coalesce(m + 1, 24321), coalesce(w + 5, 5));
+  perform set_config('request.jwt.claim.sub', coalesce(was, ''), true);
+  return r;
+end $$;
+
 do $$
 declare own uuid; ten uuid; alt uuid; w uuid; pl public.city_places; a numeric; b numeric;
 begin
@@ -43,10 +53,9 @@ begin
 
   perform pg_temp.as_user(own);
   perform public.warehouse_space_offer(pl.id, 20000);
-  update public.warehouse_tenants set next_due = now() - interval '1 minute';
+  perform pg_temp.pay_month(ten);
   a := private.money_balance(ten); b := private.money_balance(own);
-  perform pg_temp.as_user(null);
-  perform private.goods_deal_tick();
+  perform pg_temp.pay_month(ten);
   if a - private.money_balance(ten) <> 500 or private.money_balance(own) - b <> 500 then
     raise exception 'rent raised under a tenant: tenant paid %, owner got %', a - private.money_balance(ten), private.money_balance(own) - b;
   end if;
