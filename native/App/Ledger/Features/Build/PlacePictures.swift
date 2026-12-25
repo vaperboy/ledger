@@ -75,7 +75,7 @@ extension GameStore {
             return buildingPicture(ref, kind: built.kind, floors: built.floors)
         case .offer(let id):
             if id.hasPrefix("city:") { return await placeArt(.city(String(id.dropFirst(5)))) }
-            guard let number = Int(id), let ref = engine.state.marketWorld.market.listings.first(where: { $0.id == number })?.assets.first else { return nil }
+            guard let number = Int(id), let ref = engine.state.marketAsset(listingID: number) else { return nil }
             return await placeArt(.asset(ref))
         case .company(let id):
             guard let record = engine.state.premisesRecord(ofBusiness: id), engine.premisesLook(of: record.ref) != nil else { return nil }
