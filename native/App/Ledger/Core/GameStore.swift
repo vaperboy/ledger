@@ -114,7 +114,7 @@ final class GameStore {
     var lastDayReport: DayReportSummary?
     var dayCover: DayCover?
     var awayReport: WelcomeBackSummary?
-    var decisionQueue: [DecisionPopupItem] = []
+    var decisionQueue: [DecisionPopupItem] = [] { didSet { if decisionQueue != oldValue { events.questionsChanged() } } }
     var decisionTotal = 0
     var decisionAnswered: DecisionAnswered?
     @ObservationIgnored var decisionsBefore: Set<Int> = []

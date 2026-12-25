@@ -74,6 +74,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
     var answers: [InboxAnswer]
     var groupKey: String?
     var groupLabel: String?
+    var daysLeft: Int? = nil
 
     private static let bank: [String] = ["loan", "tax", "invoice", "bank", "fine", "payment", "overdraft"]
     private static let team: [String] = ["employee", "worker", "staff", "applicant", "manager", "salary"]
@@ -96,7 +97,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         if ["staffx", "mgrraise", "mgrpoach"].contains(m.actionID) || team.contains(where: { words.contains($0) }) { return .team }
         if ["prop", "mprop"].contains(m.actionID) || home.contains(where: { words.contains($0) }) { return .home }
         if market.contains(where: { words.contains($0) }) { return .chartUp }
-        if m.actionID == "ctv" || m.actionID == "pvo" || m.actionID == "acct" || people.contains(where: { words.contains($0) }) { return .person }
+        if m.actionID == "ctv" || m.actionID == "pvo" || m.actionID == "acct" || m.actionID == DailyOrders.action || people.contains(where: { words.contains($0) }) { return .person }
         return .newspaper
     }
 
@@ -146,7 +147,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         case "warn": tone = .warn
         default: tone = .neutral
         }
-        return InboxRowSummary(
+        var row = InboxRowSummary(
             id: m.id, title: title, sender: m.from, age: ageText,
             body: body, outcome: outcome, consequence: consequence, face: m.inboxFace(e).map { MBArtKey.face($0) }, crest: m.senderCrest(e), glyph: category(m),
             tone: tone, isOpen: open, isUnread: open || !m.isRead, isPinned: pinned, expiry: fraction, expiryText: expiryText,
@@ -154,6 +155,8 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
             isDecision: decision,
             isDue: isDue, fullTitle: name, caption: caption, date: dateText, when: when, answers: answers,
             groupKey: groupLabel, groupLabel: groupLabel)
+        row.daysLeft = open ? m.expiresWeek.map { max(0, $0 * 7 - day) } : nil
+        return row
     }
 }
 
@@ -220,6 +223,7 @@ struct InboxSummary: Equatable, Sendable {
     var companies: [InboxCompany]
     var kinds: [InboxKind]
     var isEmpty: Bool
+    var dueToday: Int = 0
 
     var pinnedAsking: [InboxRowSummary] { pinned.filter { $0.needsAnswer } }
     var pinnedOther: [InboxRowSummary] { pinned.filter { !$0.needsAnswer } }
@@ -229,11 +233,7 @@ struct InboxSummary: Equatable, Sendable {
     @MainActor
     static func make(_ e: GameEngine, filter: InboxFilter, query: String, companyFilter: Int?, limit: Int, pinned: Set<Int>, kind: InboxKind? = nil) -> InboxSummary {
         let q: String = query.trimmingCharacters(in: .whitespaces).lowercased()
-        let needs: Set<Int> = Set(e.needsYou.map { $0.id })
-        let matching: [Message] = e.state.inboxMessages.filter { (m: Message) -> Bool in
-            if !filter.includes(m) { return false }
-            if m.status == "open", m.isOwnerAddressed, !m.options.isEmpty, !needs.contains(m.id) { return false }
-            if let c = companyFilter, m.companyID != c { return false }
+        let matching: [Message] = listed(e, filter: filter, companyFilter: companyFilter).filter { (m: Message) -> Bool in
             if q.isEmpty { return true }
             let co: String = m.companyID != 0 ? (e.state.company(m.companyID)?.name ?? "") : ""
             return [m.title, m.body, m.from, co].contains { (s: String) -> Bool in e.displayText(s, companyID: m.companyID).lowercased().contains(q) }
@@ -279,7 +279,26 @@ struct InboxSummary: Equatable, Sendable {
         let companies: [InboxCompany] = ids.map { (id: Int) -> InboxCompany in
             InboxCompany(id: id, name: id == 0 ? "Group and personal" : (e.state.company(id)?.name ?? "A former company"))
         }
+        let today: Int = e.state.week * 7 + e.state.day
+        let dueToday: Int = e.needsYou.filter { (m: Message) -> Bool in m.expiresWeek.map { $0 * 7 - today <= 1 } ?? false }.count
         return InboxSummary(waiting: waiting, unread: unread, pinned: pinnedRows, sections: sections, payroll: payroll,
-                            hidden: hidden, companies: companies, kinds: InboxKind.allCases.filter { present.contains($0) }, isEmpty: list.isEmpty && alerts.isEmpty)
+                            hidden: hidden, companies: companies, kinds: InboxKind.allCases.filter { present.contains($0) }, isEmpty: list.isEmpty && alerts.isEmpty,
+                            dueToday: dueToday)
+    }
+
+    @MainActor
+    static func listed(_ e: GameEngine, filter: InboxFilter, companyFilter: Int?) -> [Message] {
+        let needs: Set<Int> = Set(e.needsYou.map { $0.id })
+        return e.state.inboxMessages.filter { (m: Message) -> Bool in
+            if !filter.includes(m) { return false }
+            if m.status == "open", m.isOwnerAddressed, !m.options.isEmpty, !needs.contains(m.id) { return false }
+            if let c = companyFilter, m.companyID != c { return false }
+            return true
+        }
+    }
+
+    @MainActor
+    static func count(_ e: GameEngine, filter: InboxFilter, companyFilter: Int?, kind: InboxKind?) -> Int {
+        listed(e, filter: filter, companyFilter: companyFilter).filter { (m: Message) -> Bool in kind == nil || InboxKind.of(m) == kind }.count
     }
 }

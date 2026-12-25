@@ -56,7 +56,7 @@ Engine: HomeWordsTests, DayReport, DayPayoff, DayMoves, DayLoop, Season and Cosm
 - 45 "Profit today" rows gone: done. "Running costs" keeps its name.
 - 47 report fits one page: the first page is short by design; not measured.
 - 50 "In N hours" line on the first page: done. No test.
-- 103 header fade: solid to the header's edge, then fades. Not seen on a screen. No test.
+- 103 header fade and walk picture n32-home-low: the list is cut off at the header's lower edge and the header's ground is solid once scrolled, so nothing is drawn behind the name and date on any backdrop. A soft fade stays just below the edge. Test testNothingScrolledCanBeReadThroughTheHomeTopBar (checks the code, not pixels). Not seen on a screen.
 - 109 money against loss: done with tester item 2.
 - 126 Phone tab count: now a dot. No test.
 - 281 bell opens the Inbox itself, not the remembered News tab: done. No test. News still sits among the filter chips (Phone package).
@@ -79,10 +79,12 @@ Engine: HomeWordsTests, DayReport, DayPayoff, DayMoves, DayLoop, Season and Cosm
 | 1 next day | not changed, on purpose (today's date animation stays; no harbour film) |
 | day report | already the approved page |
 | 2, 2c question and answer | built. The answer line is the game's own result lines; the price is shown only where the game has one |
-| 2b sure | built with a normal "Pay ..." button, not "Hold to buy": the design guard forbids hold buttons. The owner has to say which one holds |
+| 2b sure | built with a normal "Pay ..." button (owner: plain buttons, no holds) |
 | offer | built (from the first sheet), footer as here |
-| 4a to 4e alarms | one full page for all: company, date, seal, title, text, faces, cost, vote bars, priced choices as cards. The extra rows (bank sells first/last, two weeks cost in all, they are back) and "Open the team"/"Open the company" are not made |
-| 5 reward | partly: now a full page with a larger picture and the count; the page's own look is otherwise as before |
-| 3 big moment (deal, level, rank) | not rebuilt: the current moment cards stay |
-| 6 review, 6b targets | built as two pages in the sheet page; no Beat/Met stamps (existing pills) |
-| order after the day | unchanged: moments and alarms still come before questions |
+| 3 to 3c big moment, "Also won"/"Also today" | built as full pages (`Design/Events/MBMoment.swift`); the flying object and old card drawing are deleted (REMOVALS.md). Contract start/end stay as the game's own two words under the term capsules |
+| 4 alarm extra rows | built: "The bank sells first/last" (overdraft and forced sale), "Two weeks cost in all" and "They are back" (strike; the daily cost is the game's estimate). "Open the team" leads on the strike, "Open the company" added to the last warning. Vote choices, "Your bank", "Your group" and the sold price rows are not made: the sold and board messages do not carry those numbers |
+| 4 alarm priced choice | the card and Choose; the confirm is the game's own dialog, not the opened card with "has / left after" |
+| 5, 5b reward | full page with "Not now"; "Which company?" rows come from the existing use bar |
+| 6 marks | Beat, Met, Missed are seals |
+| order after the day | questions first, then alarms, then moments (test testQuestionsComeBeforeAlarmsAndMomentsAndNothingShowsTwice). An alarm still comes before a moment, as before. Rewards and the review open as before |
+| "Hold to buy" | plain Pay button (owner: no holds) |

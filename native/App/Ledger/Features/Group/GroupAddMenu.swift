@@ -57,18 +57,18 @@ struct GroupAddMenu: View {
     var body: some View {
         VStack(spacing: MB.Space.m) {
             if only.contains(.newCompany) {
-                tile(.newCompany, kind: "shop", metres: 100, base: 0xC9674A, title: "Start a new company", line: "Any trade. Own name or a known brand", id: "group-add-company")
+                tile(.newCompany, painting: nil, base: 0xC9674A, title: "Start a new company", line: "Any trade. Own name or a known brand", id: "group-add-company")
             }
             if only.contains(.market) {
-                tile(.market, kind: "hotel", metres: 500, base: 0xC08A3E, title: "Buy a company", line: GroupGrowSummary.buyLine(forSale), id: "group-add-buy")
+                tile(.market, painting: "moment.sold", base: 0xC08A3E, title: "Buy a company", line: GroupGrowSummary.buyLine(forSale), id: "group-add-buy")
             }
             if only.contains(.friend) {
-                tile(.friend, kind: "industrial", metres: 500, base: 0x4E8A68, title: "Open with a friend", line: "Share cost, profit and votes", id: "group-add-friend")
+                tile(.friend, painting: "moment.contract", base: 0x4E8A68, title: "Open with a friend", line: "Share cost, profit and votes", id: "group-add-friend")
             }
         }
     }
 
-    private func tile(_ d: GroupAddDestination, kind: String, metres: Double, base: UInt32, title: String, line: String, id: String) -> some View {
+    private func tile(_ d: GroupAddDestination, painting: String?, base: UInt32, title: String, line: String, id: String) -> some View {
         Button { MBHaptics.play(.tick); onPick(d) } label: {
             HStack(spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -79,7 +79,7 @@ struct GroupAddMenu: View {
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: MB.Space.s)
                 if !type.isAccessibilitySize {
-                    MBArt(TradeArt.hero(tradeID: "", premisesKind: kind, squareMetres: metres, companyID: 0))
+                    MBArt(painting.map { MBArtKey.painting($0) } ?? TradeArt.hero(tradeID: "", premisesKind: "shop", squareMetres: 100, companyID: 0))
                         .frame(width: 104, height: 120)
                         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
                         .accessibilityHidden(true)

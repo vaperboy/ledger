@@ -22,6 +22,8 @@ struct HomeScreen: View {
     private var cardID: String { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id }
     private var cardWidth: CGFloat { Self.cardWidth(page: pageWidth) }
 
+    static let headerShown: Double = 1
+
     static func cardWidth(page: CGFloat) -> CGFloat { max(200, min(page, 560) - MB.Space.page * 2) }
 
     var body: some View {
@@ -33,7 +35,7 @@ struct HomeScreen: View {
                         .padding(.bottom, -MB.Space.xl)
                         .ignoresSafeArea(edges: .top)
                         .allowsHitTesting(false)
-                        .modifier(MBScrollEdgeReveal(edge: edge, shown: 0.92))
+                        .modifier(MBScrollEdgeReveal(edge: edge, shown: Self.headerShown))
                 }
                 .zIndex(1)
             MBScroll(lazy: false) {
@@ -45,6 +47,7 @@ struct HomeScreen: View {
                         .padding(.horizontal, -MB.Space.page)
                 }
             }
+            .mask { Rectangle().ignoresSafeArea(edges: [.bottom, .horizontal]) }
         }
         .frame(minWidth: 0, maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }

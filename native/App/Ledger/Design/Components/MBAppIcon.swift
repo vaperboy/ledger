@@ -55,14 +55,21 @@ struct MBAppIcon: View {
         app != .rankings && app.look.isLight ? app.look.onAccent : app.look.accent
     }
 
+    static func picture(_ app: PhoneApp) -> String { "phone.icon." + app.rawValue }
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Self.corner(size), style: .continuous)
         ZStack {
-            shape.fill(Self.fill(app))
-            shape.fill(LinearGradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0)], startPoint: .top, endPoint: .bottom))
-            MBIconView(app.mbIcon, size: size * 0.48, color: Self.glyph(app))
+            if ArtIndex.has(Self.picture(app)) {
+                MBArt(.file(Self.picture(app)))
+            } else {
+                shape.fill(Self.fill(app))
+                shape.fill(LinearGradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0)], startPoint: .top, endPoint: .bottom))
+                MBIconView(app.mbIcon, size: size * 0.48, color: Self.glyph(app))
+            }
         }
         .frame(width: size, height: size)
+        .clipShape(shape)
         .overlay(shape.strokeBorder(Color.white.opacity(0.18), lineWidth: MB.Stroke.hair))
         .saturation(locked ? 0 : 1)
         .opacity(locked ? 0.55 : 1)
