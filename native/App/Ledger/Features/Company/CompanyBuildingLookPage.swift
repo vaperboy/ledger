@@ -89,7 +89,6 @@ struct BuildingLookSummary: ScreenSummary {
 
 struct CompanyBuildingLookPage: View {
     @Environment(GameStore.self) private var store
-    @Environment(\.dismiss) private var dismiss
     var companyID: Int
 
     @State private var part: BuildingLookPart
@@ -142,9 +141,7 @@ struct CompanyBuildingLookPage: View {
             .onChange(of: part) { _, _ in picked = nil }
             .onChange(of: outside) { _, _ in picked = nil }
         } else {
-            MBEmptyState.nothingFound(title: "This business has no building yet.", actionTitle: "Back") { dismiss() }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .mbScreen(title: "Building", subtitle: summary?.name ?? "")
+            BusinessPlacePage(companyID: companyID)
         }
     }
 

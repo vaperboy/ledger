@@ -63,7 +63,6 @@ struct PlotMorePage: View {
                         if let place, let read { extras(plot, place: place, read: read, spot: spot) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, MB.Space.page)
                 } else {
                     BuildNote(text: "This plot is no longer in your list.")
                 }

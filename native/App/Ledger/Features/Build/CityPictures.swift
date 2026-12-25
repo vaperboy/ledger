@@ -24,7 +24,7 @@ enum CityMapPictures {
         }
         guard let composer, read.place.floorM2 > 0 || record != nil else { return nil }
         if read.place.kind == .house {
-            var home: ArtShape? = composer.home(country: country, floorM2: read.place.floorM2, side: slot.side)
+            var home: ArtShape? = composer.home(country: country, floorM2: read.place.floorM2, side: slot.side, floors: floors)
             home?.wear = flips[read.id] ?? 0
             return home
         }
