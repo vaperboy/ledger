@@ -249,28 +249,32 @@ struct CentreRentPage: View {
             .frame(maxWidth: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
             .accessibilityHidden(true)
-        Text("\(found.anchor ? "Anchor unit" : "Unit \(found.unit + 1)"), \(centre.name)").mbFace(20, 800, MB.ink, .title)
-        BuildNote(text: "\(found.m2) m\u{00B2}" + (anchorName.map { " next to \($0)" } ?? ""))
-        if companies.isEmpty {
-            BuildNote(text: "You have no company in this country.")
-            Button("Start a business") { store.push(.newCompany) }
-                .buttonStyle(BuildButtonStyle(kind: .outline))
-        } else {
-            ForEach(companies) { (item: Company) in
-                Button { chosen = item.id } label: {
-                    SharedRow(title: item.name, detail: "Your company", trade: item.type) {
-                        if item.id == company?.id { MBIconView(.check, size: MB.Icon.s, color: MB.gain) }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("\(found.anchor ? "Anchor unit" : "Unit \(found.unit + 1)"), \(centre.name)").mbFace(20, 800, MB.ink, .title)
+            BuildNote(text: "\(found.m2) m\u{00B2}" + (anchorName.map { " next to \($0)" } ?? ""))
+            if companies.isEmpty {
+                BuildNote(text: "You have no company in this country.")
+                Button("Start a business") { store.push(.newCompany) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+            } else {
+                ForEach(companies) { (item: Company) in
+                    Button { chosen = item.id } label: {
+                        SharedRow(title: item.name, detail: "Your company", trade: item.type) {
+                            if item.id == company?.id { MBIconView(.check, size: MB.Icon.s, color: MB.gain) }
+                        }
                     }
+                    .buttonStyle(MBPressStyle())
+                    .accessibilityAddTraits(item.id == company?.id ? [.isSelected] : [])
+                    .accessibilityIdentifier("centre-company-\(item.id)")
                 }
-                .buttonStyle(MBPressStyle())
-                .accessibilityAddTraits(item.id == company?.id ? [.isSelected] : [])
-                .accessibilityIdentifier("centre-company-\(item.id)")
             }
+            BuildLine(label: "Rent a month", value: rent)
+            BuildLine(label: "Deposit, \(months) months", value: money?.amount(Double(deposit)) ?? "\(deposit)")
+            BuildLine(label: "People at your door", value: "\(Figures.percent(Double(CentreWords.newTenantMille(centre, unit: found.unit) - 1000) / 1000, decimals: 0)) more", tint: MB.gain)
+            BuildNote(text: "A month is paid every 4 real days. Miss \(CityTuning.bundled.rules.missedPeriodsLimit) payments and you lose the unit. Leave when you like: you get the deposit back, less any unpaid rent.")
         }
-        BuildLine(label: "Rent a month", value: rent)
-        BuildLine(label: "Deposit, \(months) months", value: money?.amount(Double(deposit)) ?? "\(deposit)")
-        BuildLine(label: "People at your door", value: "\(Figures.percent(Double(CentreWords.newTenantMille(centre, unit: found.unit) - 1000) / 1000, decimals: 0)) more", tint: MB.gain)
-        BuildNote(text: "A month is paid every 4 real days. Miss \(CityTuning.bundled.rules.missedPeriodsLimit) payments and you lose the unit. Leave when you like: you get the deposit back, less any unpaid rent.")
+        .padding(MB.Space.l)
+        .mbCard(lift: .flat)
         SharedFigures(items: [(money?.amount(Double(pay)) ?? "\(pay)", "pay now"), (money?.amount(store.engine?.state.cash ?? 0) ?? "", "in the bank")])
         Button("Sign and pay") { if let company { sign(company, rent: found.rent) } }
             .buttonStyle(BuildButtonStyle())

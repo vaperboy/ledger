@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Businesses
+import Property
 import Simulation
 
 struct CityDealsPage: View {
@@ -83,7 +84,11 @@ struct CityDealsPage: View {
         VStack(spacing: 0) {
             ForEach(running) { (d: CityServiceDeal) in
                 HStack(spacing: MB.Space.m) {
-                    CityServiceIcon(icon: .handshake)
+                    if let trade = CityServicesTuning.bundled.kind(d.kind)?.trades.first?.trade {
+                        CityServiceTradeArt(trade: trade)
+                    } else {
+                        CityServiceIcon(icon: .handshake)
+                    }
                     VStack(alignment: .leading, spacing: 0) {
                         Text("\(CityServiceReads.jobName(d.kind)), every week").mbText(.name, color: MB.ink).lineLimit(2)
                         Text("\(d.other ?? "A business"), next \(Date(timeIntervalSince1970: d.nextDue).formatted(.dateTime.weekday(.wide)))")

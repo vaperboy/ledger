@@ -96,11 +96,12 @@ struct CityNewOfferPage: View {
                 Text("offers left today. Finished jobs earn more.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: MB.Space.s)
-            HStack(spacing: MB.Space.xs) {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(10), spacing: MB.Space.xs), count: max(1, (desk.daily + 1) / 2)), spacing: MB.Space.xs) {
                 ForEach(0..<max(desk.daily, 0), id: \.self) { (i: Int) in
-                    Circle().fill(i < desk.left ? MB.brass : MB.well).frame(width: 9, height: 9)
+                    Circle().fill(i < desk.left ? MB.brass : MB.well).frame(width: 10, height: 10)
                 }
             }
+            .fixedSize()
             .accessibilityHidden(true)
         }
         .padding(MB.Space.l)

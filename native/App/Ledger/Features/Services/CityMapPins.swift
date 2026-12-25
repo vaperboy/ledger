@@ -24,6 +24,12 @@ struct CityJobPin: Equatable {
         return pins
     }
 
+    static func centrePins(_ centres: [CityCentreRow]) -> [CityJobPin] {
+        centres.filter { $0.free > 0 }.map { (c: CityCentreRow) -> CityJobPin in
+            CityJobPin(placeID: c.placeID, text: "\(c.free) \(c.free == 1 ? "unit" : "units") free", government: false, icon: .storefront)
+        }
+    }
+
     static func pins(_ jobs: [CityServiceJob]) -> [CityJobPin] {
         jobs.map { (j: CityServiceJob) -> CityJobPin in
             CityJobPin(placeID: j.placeID, text: j.government ? "Town job" : CityServiceReads.jobName(j.kind), government: j.government)
