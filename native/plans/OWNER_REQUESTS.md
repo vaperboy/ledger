@@ -1247,7 +1247,7 @@ Numbers are IMG_39xx. Includes the merge of claude/w-o-design-shared.
 - 42, faces cut with a strip of the neighbour: casual faces are cut on the sheet's real column edges.
 - 42, tiny washed-out faces: a face without a ring fills its circle, and the brightening is lighter.
 ## 25 Dec: the owner's newest screenshots, package map-plots
-Branch claude/w-p-map-plots, in no build. The app is not compiled on a Mac; the map code was compiled and drawn on Linux with stand-in graphics.
+Branch claude/w-p-map-plots, in no build. The app compiles on the Mac (run 51796533758). Its app tests ran only on Linux with stand-in graphics, and nobody has seen it on a phone.
 - 1, a finished building lost its city address: it keeps it (CityPlotBuildTests).
 - 2, the building site did not match its plot: the plot is drawn first, the site fitted inside it, on the map. The place page is place-pages'.
 - 3, 7, 16, flat grey and green tiles between buildings: grass and trees; car parks and squares only beside buildings.
