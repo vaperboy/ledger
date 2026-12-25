@@ -910,3 +910,14 @@ Seen on the simulator in the builds after 10b23d4c4 (candidate 1269ab0b0 and nex
 - Owner decisions: one headline with the cause on the day report and a button to the page that caused it; a short stamp when a choice from the last week paid off; a countdown to payback on the store's page and on Home.
 - Built in the engine with tests (DayPayoffTests); the screens are written but not compiled and not seen.
 - Not covered: opening hours (the game has none), stores and first places opened before this version (no opening cost was kept), stores opened by an event choice.
+
+## 25 Dec: no way back and wrong Back, area group-home
+Not in a build. Not compiled or run yet.
+- Back from a company opened in Companies, Who owns what or Results went to the Group home: the Group pages are now on the Group path, so Back returns to the list with its sort and scroll.
+- Edge swipe on founding steps 2 to 5 closed founding: it now goes back one step.
+- Back from "see all" trades left founding: it now returns to the four first choices.
+- The Terms page (and the sign-in page after it) on the start menu had no way back: both have Back.
+- Tapping the Group tab again did not leave a Group page: it now does.
+- After signing a franchise, Back led into the franchise pages: it now ends like any founding, on the celebration.
+- Founding from Group or Map could end on an old company page: Continue now opens Home at its first page.
+- "Sell master rights" removed the Franchising page: the owners page now opens on top of it.
