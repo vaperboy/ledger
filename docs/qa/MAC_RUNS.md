@@ -45,3 +45,33 @@ Tree: `next-build` 885e6c8f4 + `mac-map` + `mac-films` + the two app fixes. Simu
 
 - Only the two fix commits are on `claude/mac-fixes`, on top of `next-build`; the `mac-map` and `mac-films` merges stay in my local work branch.
 - This session cannot send messages to the coordinator; this file is the report.
+
+## Screens at `9a1ac1e0a`: what looks wrong (sheets on `claude/mac-shots`, `screens/9a1ac1e0a/`)
+
+iPhone 18 Pro, stand-in server. Added area by area.
+
+### firstrun
+- 02 terms: the terms text runs behind the "Accept and continue" button and the age line; both overlap the text.
+- 04 face, hair tab: page wider than the phone (header, tabs, tiles and Next cut at both edges).
+- 03 to 07: the founder card shows three empty dashed boxes, still there once the name is filled in.
+- 09 trade choice: the coach line lies over the "Open a convenience store" button.
+- 11, 12 founding: the coach line covers a premises card, and on the sign step the page header.
+- 12 sign: the drawn signature is a very pale line on white, hard to see.
+- 25 and 23: Manage says "2 missing" licences and "1 missing" equipment while Today says "Nothing waits for you."
+- 26 café sales: "Accounting hours runs out today" on a café that sells coffee, pastry and lunch.
+- 29 locked Store tab: the Group page stays up (Group highlighted). Not yet checked by hand.
+- 13, 14, 20: the tour stayed on "Company founded" (test timing), so 15 to 19 and 21 are missing; to be rerun.
+
+### home
+- Group, People: "£9.2k a month" for 3 people; the gym's Team page says "£11.2k a month" for the same 3.
+- Group, the gym: "Sales £0 this month" and "£0" on its tile, while Home shows +£119 today and the company shows £5,517 sales in 7 days (game date 2 Feb, so it may be month to date).
+- Group, People: the heading reads "work for you, £9.2k a month" above the number 3.
+- Home, level 30 with £16m: still shows the "First steps 4 of 5: Open your first business" card.
+- Found a company, every trade: several trades share a picture of an empty room or lot.
+
+### company
+- Cafe Sales: "Accounting hours runs out today", and Supplies lists accounting, legal, marketing and temp staff hours as under a day left. The gym says "Legal hours runs out today".
+- Sales item page (13): only grey placeholder bars and no title; nothing loaded when the picture was taken.
+- Customers rating: "3,1 of 5" on Today, "3.1" on the look page (UK game).
+- Logo choices (21): the label "Bakery and pas.." is cut off.
+- Worker page (26): the photo is black and white, the same person in the team list is in colour.
