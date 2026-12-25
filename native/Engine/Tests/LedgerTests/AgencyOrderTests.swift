@@ -62,7 +62,7 @@ final class AgencyOrderTests: XCTestCase {
         XCTAssertEqual(paid.launchCampaign(companyID: id, brief: b, offer: local), .done)
         ScenarioTests.play(&free, days: 7)
         ScenarioTests.play(&paid, days: 7)
-        XCTAssertGreaterThan(free.state.cash, paid.state.cash)
+        XCTAssertGreaterThan(free.state.cash - free.state.bills.totalOwed, paid.state.cash - paid.state.bills.totalOwed)
         XCTAssertGreaterThan(try XCTUnwrap(free.agencyCampaign(companyID: id)).spent, 0)
         XCTAssertTrue(Ledger.gaps(free.state).isEmpty)
     }
