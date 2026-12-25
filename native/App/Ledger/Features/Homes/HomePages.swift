@@ -25,6 +25,27 @@ struct HomeNotice: View {
     }
 }
 
+struct HomeFigureRow: View {
+    let row: [String]
+    let design: String
+    let countryCode: String
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @State private var server: Double?
+
+    var body: some View {
+        if row[0] == HomeWords.averagePrice {
+            HomeFigure(label: row[0], value: server.map { (v: Double) -> String in store.engine?.homeCurrency.compact(v) ?? row[1] } ?? row[1])
+                .task(id: design + countryCode) {
+                    guard online?.isSignedIn == true else { return }
+                    server = try? await online?.service.homeAverage(design: design, country: countryCode).price
+                }
+        } else {
+            HomeFigure(label: row[0], value: row[1])
+        }
+    }
+}
+
 struct HomeHeading: View {
     let text: String
 
@@ -43,11 +64,11 @@ struct HomeOfferSummary: ScreenSummary {
         let quote = e.quoteHomeContract(offerID: id)
         let design: HomeDesign = HomeCatalog.design(countryCode: o.countryCode, o.classID)
         return HomeOfferSummary(offer: HomeOfferRead(title: o.title, district: o.district, countryCode: o.countryCode, tier: HomeCatalog.homeClass(o.classID).tier,
-            figures: [["Home", design.title], ["Price", cur.compact(o.price)], ["Average for this size", cur.compact(o.averagePrice)], ["Average rent a month", cur.compact(o.averageRent)],
+            figures: [["Home", design.title], ["Price", cur.compact(o.price)], [HomeWords.averagePrice, cur.compact(o.averagePrice)], ["Average rent a month", cur.compact(o.averageRent)],
                       ["Running costs a week", cur.compact(o.weeklyCost)], ["Size", "\(Int(o.area)) m\u{00B2}"], ["Floors", "\(design.floors)"], ["Plot", "\(Int(o.plotArea)) m\u{00B2}"],
                       ["Parking", "\(o.garageSpaces) garage, \(o.driveSpaces) drive"]],
             rooms: design.rooms.map(\.title).joined(separator: ", "),
-            buy: "Buy for " + cur.compact(o.price), canContract: quote != nil), currencyCode: cur.country.currencyCode)
+            buy: "Buy for " + cur.compact(o.price), canContract: quote != nil, design: design.id), currencyCode: cur.country.currencyCode)
     }
 }
 
@@ -60,6 +81,7 @@ struct HomeOfferRead: Equatable, Sendable {
     var rooms: String
     var buy: String
     var canContract: Bool
+    var design: String
 }
 
 struct HomeOfferPage: View {
@@ -74,7 +96,7 @@ struct HomeOfferPage: View {
             if let o = s?.offer {
                 HomePhoto(source: HomePictures.photo(countryCode: o.countryCode, tier: o.tier), ratio: 4.0 / 3.0, fills: true)
                 VStack(spacing: 0) {
-                    ForEach(o.figures, id: \.self) { (f: [String]) in HomeFigure(label: f[0], value: f[1]) }
+                    ForEach(o.figures, id: \.self) { (f: [String]) in HomeFigureRow(row: f, design: o.design, countryCode: o.countryCode) }
                 }
                 Text(o.rooms).mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
                 Button(o.buy) { open() }
@@ -151,11 +173,11 @@ struct HomeReadSummary: ScreenSummary {
         }
         var rent: Double = 0
         if !h.isLuxury, let averages = e.homeAverages(classID: h.classID, countryCode: h.countryCode, cityID: h.cityID) {
-            figures.append(["Average for this size", cur.compact(averages.buy)])
+            figures.append([HomeWords.averagePrice, cur.compact(averages.buy)])
             figures.append(["Average rent a month", cur.compact(averages.rent)])
             rent = averages.rent
         }
-        if h.isRented { figures = figures.filter { $0[0] != "Average for this size" } }
+        if h.isRented { figures = figures.filter { $0[0] != HomeWords.averagePrice } }
         figures.append(["Running costs a week", cur.compact(e.homeWeeklyCost(key))])
         figures.append(["Parking", "\(h.garageSpaces) garage, \(h.driveSpaces) drive"])
         let things: [HomeThing] = e.homeThings().filter { $0.homeID == key }
@@ -241,7 +263,7 @@ struct HomePage: View {
         }
         HomePlotPicture(countryCode: h.countryCode, tier: h.tier, cars: read.cars.filter(\.onDrive))
         VStack(spacing: 0) {
-            ForEach(read.figures, id: \.self) { (f: [String]) in HomeFigure(label: f[0], value: f[1]) }
+            ForEach(read.figures, id: \.self) { (f: [String]) in HomeFigureRow(row: f, design: h.design, countryCode: h.countryCode) }
         }
         VStack(spacing: 0) {
             let outside: Int = read.cars.filter(\.onDrive).count

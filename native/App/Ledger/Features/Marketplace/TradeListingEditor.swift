@@ -138,7 +138,7 @@ struct TradeListingEditor: View {
                     marketStrip(spec, each: each)
                     askedRow(spec, each: each)
                 } else {
-                    AveragePriceLine(read: average, money: { (v: Double) -> String in store.unitPrice(v) })
+                    if let average { MarketStrip(read: MarketStripRead(average: average), money: { (v: Double) -> String in store.unitPrice(v) }) }
                 }
                 Text("Market price \(store.unitPrice(spec.band.referencePrice)). You can ask \(store.unitPrice(range.lowerBound)) to \(store.unitPrice(range.upperBound)).").mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)

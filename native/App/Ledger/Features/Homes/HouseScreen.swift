@@ -134,6 +134,7 @@ struct HomesYoursSummary: ScreenSummary {
 }
 
 enum HomeWords {
+    static let averagePrice = "Average for this size"
     static func facts(_ d: HomeDesign) -> String {
         ["\(Int(d.area)) m\u{00B2}", d.floors == 1 ? "1 floor" : "\(d.floors) floors", spaces(d.parking), d.hasPool ? "Pool" : ""]
             .filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")

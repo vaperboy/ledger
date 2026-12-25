@@ -118,6 +118,17 @@ begin
   a := public.auction_market('abacus');
   if (a ->> 'deals')::int <> 3 or (a ->> 'price')::numeric <> 400 then raise exception 'auction average %', a; end if;
 
+  perform pg_temp.as_user(ann);
+  select design into trade_key from public.home_designs order by design limit 1;
+  a := public.home_average(trade_key, 'NO');
+  if a ->> 'price' is not null or a ->> 'scope' <> 'none' then raise exception 'home average from nothing %', a; end if;
+  insert into public.home_listings (seller_id, buyer_id, request_id, building_id, design, class, country_code, city, title, currency, value, price, package, status, expires_at, sold_at)
+    select s, w, gen_random_uuid(), n, trade_key, 'house', 'NO', 'oslo', 'Home', 'NOK', price, price, '{}', 'sold', now() + interval '5 days', now() - interval '1 day'
+      from (values (1, twin, twin2, 100000), (2, twin2, twin, 100000), (3, ann, ben, 500), (4, cat, dan, 300), (5, eve, dan, 400)) v(n, s, w, price);
+  a := public.home_average(trade_key, 'NO');
+  if (a ->> 'deals')::int <> 3 or (a ->> 'price')::numeric <> 400 or a ->> 'scope' <> 'country' then raise exception 'home average %', a; end if;
+  if has_function_privilege('anon', 'public.home_average(text, text)', 'execute') then raise exception 'anon can read home average'; end if;
+
   if has_function_privilege('authenticated', 'private.city_demand_mille(text, text, int)', 'execute') then raise exception 'private function exposed'; end if;
   if has_function_privilege('anon', 'public.place_market(text, text)', 'execute') then raise exception 'anon can read'; end if;
 end $$;

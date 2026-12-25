@@ -42,11 +42,13 @@ enum HomeRentals {
 struct HomeListSummary: ScreenSummary {
     var classID: HomeClassID
     var average: AveragePriceRead?
+    var design: String = ""
+    var countryCode: String = ""
 
     static func make(_ e: GameEngine, key: String) -> HomeListSummary {
         guard let h = e.home(key) else { return HomeListSummary(classID: .house, average: nil) }
         let average: AveragePriceRead? = e.homeDesignAverage(h.classID, countryCode: h.countryCode).map { AveragePriceRead(price: $0, estimated: false) }
-        return HomeListSummary(classID: h.classID, average: average)
+        return HomeListSummary(classID: h.classID, average: average, design: h.designID, countryCode: h.countryCode)
     }
 }
 
@@ -129,7 +131,12 @@ struct HomeListControl: View {
                 }
             } else if let terms, let range = HomePriceRange(low: terms.low, high: terms.high) {
                 HomeFigure(label: "Asking", value: money(range.clamp(price)))
-                AveragePriceLine(read: s?.average, money: { (v: Double) -> String in money(v) })
+                if let s {
+                    MarketStripLoader(id: "home." + s.design + s.countryCode, money: { (v: Double) -> String in money(v) },
+                                      fallback: s.average.map { (a: AveragePriceRead) -> MarketStripRead in MarketStripRead(average: a) },
+                                      load: { try await online.service.homeAverage(design: s.design, country: s.countryCode) },
+                                      read: { (m: MarketStats) -> MarketStripRead? in m.price.map { (p: Double) -> MarketStripRead in MarketStripRead(average: AveragePriceRead(price: p, estimated: false)) } })
+                }
                 Text("You can ask \(money(range.low)) to \(money(range.high)).").mbText(.caption, color: MB.inkSoft)
                 MBSlider(value: Binding(get: { range.clamp(price) }, set: { (v: Double) in price = range.clamp(v) }), range: range.low...max(range.high, range.low + 1),
                          step: range.step, marks: [], label: "Asking price")

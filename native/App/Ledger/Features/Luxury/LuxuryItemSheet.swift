@@ -79,7 +79,7 @@ struct LuxuryItemSheet: View {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     LuxuryPieceTitle(category: s.category, name: s.name)
                     MBFigureGrid(items: figures(s, e))
-                    AveragePriceLine(read: e.averagePrice(luxury: s.itemID), money: { (v: Double) -> String in e.homeCurrency.compact(v) })
+                    if let a = e.averagePrice(luxury: s.itemID) { MarketStrip(read: MarketStripRead(average: a), money: { (v: Double) -> String in e.homeCurrency.compact(v) }) }
                     LuxuryRuled(title: "About") {
                         MBRowStack(inset: 0) {
                             ForEach(s.specs.filter { $0.label != "Category" }) { (spec: LuxuryItemSummary.Spec) in

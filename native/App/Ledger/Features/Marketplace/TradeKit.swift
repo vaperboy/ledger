@@ -150,16 +150,10 @@ struct TradeFigure: View {
     }
 }
 
-struct AveragePriceLine: View {
-    var read: AveragePriceRead?
-    var money: (Double) -> String
-
-    var body: some View {
-        if let read {
-            MarketStrip(read: MarketStripRead(price: read.price, phrase: "average now",
-                                              source: read.estimated ? "Estimated, there are few recent sales." : "The shared market price, moved by what players buy and sell."),
-                        money: money)
-        }
+extension MarketStripRead {
+    init(average: AveragePriceRead) {
+        self.init(price: average.price, phrase: "average now",
+                  source: average.estimated ? "Estimated, there are few recent sales." : "The shared market price, moved by what players buy and sell.")
     }
 }
 

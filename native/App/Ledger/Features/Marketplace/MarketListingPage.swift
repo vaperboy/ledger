@@ -115,7 +115,7 @@ struct MarketListingPage: View {
                 fact("Usual price", .coin, detail: store.unitPrice(row.lowestPrice) + " to " + store.unitPrice(row.highestPrice),
                      value: MarketBrowse.standing(price: row.unitPrice, usual: row.referencePrice))
                 fact("Market price", .chartUp, value: store.unitPrice(row.referencePrice))
-                AveragePriceLine(read: average(row), money: { (v: Double) -> String in store.unitPrice(v) })
+                if let a = average(row) { MarketStrip(read: MarketStripRead(average: a), money: { (v: Double) -> String in store.unitPrice(v) }) }
                 if row.kind == .equipmentOrVehicle { fact("Price each", .stats, value: store.unitPrice(row.unitPrice)) }
                 if s.shipping > 0 { fact("Shipping", .truck, value: store.unitPrice(s.shipping)) }
                 if !item.inStock { fact("Left", .hourglass, value: TradeWords.daysLeft(row.daysLeft)) }

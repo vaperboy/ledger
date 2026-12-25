@@ -39,6 +39,7 @@ protocol AveragesOnlineService: Sendable {
     func propertyMarket(_ kind: PropertyMarketKind, country: String) async throws -> MarketStats
     func listingMarket(_ listingID: String) async throws -> MarketStats?
     func auctionMarket(_ defID: String) async throws -> MarketStats
+    func homeAverage(design: String, country: String) async throws -> MarketStats
 }
 
 extension SupabaseOnlineService {
@@ -61,6 +62,10 @@ extension SupabaseOnlineService {
     func auctionMarket(_ defID: String) async throws -> MarketStats {
         try decode(MarketStats.self, try await rpcData("auction_market", ["p_def": defID], read: true))
     }
+
+    func homeAverage(design: String, country: String) async throws -> MarketStats {
+        try decode(MarketStats.self, try await rpcData("home_average", ["p_design": design, "p_country": country], read: true))
+    }
 }
 
 extension AveragesOnlineService {
@@ -69,4 +74,5 @@ extension AveragesOnlineService {
     func propertyMarket(_ kind: PropertyMarketKind, country: String) async throws -> MarketStats { throw OnlineError.offline }
     func listingMarket(_ listingID: String) async throws -> MarketStats? { nil }
     func auctionMarket(_ defID: String) async throws -> MarketStats { throw OnlineError.offline }
+    func homeAverage(design: String, country: String) async throws -> MarketStats { throw OnlineError.offline }
 }
