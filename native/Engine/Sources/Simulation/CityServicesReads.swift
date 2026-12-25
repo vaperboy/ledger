@@ -18,6 +18,12 @@ public struct CityServiceJob: Codable, Equatable, Sendable, Identifiable {
     public var openedAt: Double
     public var expiresAt: Double
     public var poster: String? = nil
+    public var tradeMarkets: [String: Int]? = nil
+    public var nobody: Bool? = nil
+
+    public var freeToPost: Bool { nobody == true }
+
+    public func market(for trade: String?) -> Int { trade.flatMap { tradeMarkets?[$0] } ?? market }
 
     public var mark: CityJobMark {
         CityJobMark(id: id, placeID: placeID, kind: kind, openedHour: Int(openedAt / 3600), dueHour: Int(expiresAt / 3600))
