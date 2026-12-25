@@ -942,3 +942,13 @@ Reported by the owner; fixed on branch `claude/w-o-nav-company`, not compiled or
 - Item price: Back on parts or All prices closed the item: it now returns to the price (testPagesWithStepsGiveTheHeaderAndTheSwipeTheSameStepBack).
 - Marketing: Back on agency offers left Marketing: it now returns to the request (same test).
 - Closing a company for good left the player on its Settings: it now returns to the tab's first page (testClosingACompanyForGoodLeavesAllOfItsPages).
+## 25 Dec: no way back and wrong Back, area group-home
+Not in a build. Not compiled or run yet.
+- Back from a company opened in Companies, Who owns what or Results went to the Group home: the Group pages are now on the Group path, so Back returns to the list with its sort and scroll.
+- Edge swipe on founding steps 2 to 5 closed founding: it now goes back one step.
+- Back from "see all" trades left founding: it now returns to the four first choices.
+- The Terms page (and the sign-in page after it) on the start menu had no way back: both have Back.
+- Tapping the Group tab again did not leave a Group page: it now does.
+- After signing a franchise, Back led into the franchise pages: it now ends like any founding, on the celebration.
+- Founding from Group or Map could end on an old company page: Continue now opens Home at its first page.
+- "Sell master rights" removed the Franchising page: the owners page now opens on top of it.

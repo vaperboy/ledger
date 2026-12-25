@@ -207,6 +207,7 @@ struct PartnerSharesSection: View {
                 .navigationDestination(item: $page) { (s: PartnerSheet) in
                     PartnerDetailPage(sheet: s).environment(store).environment(online)
                 }
+                .onChange(of: store.topTap(.group)) { _, _ in page = nil }
         } else {
             section
         }

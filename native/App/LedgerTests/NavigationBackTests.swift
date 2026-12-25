@@ -97,7 +97,7 @@ final class NavigationBackTests: XCTestCase {
 
     func testStepFlowsGiveSwipeBackOneStepOnTheShownTabOnly() throws {
         XCTAssertTrue(try source("Features/Company/CompanyDetailView.swift").contains(".swipeBackEnabled(canStep: { returnSegment != nil }"))
-        XCTAssertTrue(try source("Features/Founding/FoundCompanyScreen.swift").contains(".swipeBackEnabled(canStep: { step != .trade }"))
+        XCTAssertTrue(try source("Features/Founding/FoundCompanyScreen.swift").contains(".swipeBackEnabled(canStep: { backMove != .leave }"))
         XCTAssertTrue(try source("Features/Staff/ManagerPage.swift").contains(".swipeBackEnabled(canStep: { page != .main }"))
         XCTAssertTrue(try source("Design/Navigation/SwipeBack.swift").contains("context.environment.mbTabActive"))
     }

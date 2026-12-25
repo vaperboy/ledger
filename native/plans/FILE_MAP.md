@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 81 (tabs 6, phone apps 11, systems 61, screens 3).
 - Features with no files: 2.
-- Files read: app 997, engine 1047, tours 82, migrations 308, server functions 12, SQL tests 212.
+- Files read: app 997, engine 1047, tours 83, migrations 308, server functions 12, SQL tests 212.
 - Shared infrastructure files (design system, core, test kits; not a feature): 351.
 - Orphans (match no feature and no shared group): 0.
 
@@ -17,8 +17,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 |---|---|---|---|---|---|
 | Map | tab | 86 | 24 | 50 | 4 |
 | Map | tab | 86 | 24 | 50 | 4 |
-| Group | tab | 20 | 0 | 0 | 2 |
-| Home | tab | 44 | 0 | 2 | 29 |
+| Group | tab | 20 | 0 | 0 | 3 |
+| Home | tab | 44 | 0 | 2 | 30 |
 | Phone | tab | 6 | 0 | 0 | 0 |
 | Store | tab | 49 | 0 | 11 | 8 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
@@ -32,7 +32,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Profile | phone app | 20 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 25 | 0 | 9 | 1 |
-| Found a business, trades (72) | system | 18 | 276 | 11 | 10 |
+| Found a business, trades (72) | system | 18 | 276 | 11 | 11 |
 | Run a business (sales, prices, products, customers, marketing) | system | 99 | 295 | 4 | 12 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
@@ -130,7 +130,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Group (tab)
 - Screens and app logic:
   - `A:Features/Group/`: GroupAddMenu, GroupBlocks, GroupBoardroom, GroupBoards, GroupChain, GroupEntityBoard, GroupEntityDeals, GroupEntityManagement, GroupEntityOwners, GroupEntityPage, GroupGoals, GroupHeadOffice, GroupHome, GroupName, GroupPeoplePage, GroupRunningCost, GroupStructureTab, GroupTabs, GroupTreemap, GroupView
-- Tours: FeatureToursLayout, FeatureToursTests
+- Tours: FeatureToursLayout, FeatureToursTests, NavGroupHomeUITests
 
 ### Home (tab)
 - Screens and app logic:
@@ -143,7 +143,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels, 0191_open_company_apps_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, FeatureToursKit, MotionFilmTests, FeatureToursCompany, FeatureToursTests, FilmTests, PopupShotsTests (+19 more)
+- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, FeatureToursKit, MotionFilmTests, FeatureToursCompany, FeatureToursTests, FilmTests, PopupShotsTests (+20 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -270,7 +270,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/`: StartChoices, TradeSupply
 - Server migrations: 0001_accounts_profiles, 0068_device_lease, 0083_audit_fixes, 0108_player_account_tables, 0131_server_holdings_and_account, 0136_security_hardening, 0137_online_only_money, 0190_server_money_is_game_money, 0232_start_city_supply, 0331_fair_money, 0400_week_allowance_per_day_base
 - Server SQL tests: start_city_supply
-- Tours: ScreenShotsTests, DeviceCheckTour, FilmTests, LoopTourKit, TutorialTour, MotionFilmTests, FeatureToursFlows, AppleGateTour, FilmTests+StartMenu, LicenceFilmTests
+- Tours: ScreenShotsTests, DeviceCheckTour, FilmTests, LoopTourKit, NavGroupHomeUITests, TutorialTour, MotionFilmTests, FeatureToursFlows, AppleGateTour, FilmTests+StartMenu (+1 more)
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:

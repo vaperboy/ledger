@@ -5,6 +5,16 @@ import Businesses
 import Finance
 import Simulation
 
+enum FoundingBack: Equatable {
+    case leave, firstChoices
+    case step(FoundCompanyScreen.Step)
+
+    static func from(_ step: FoundCompanyScreen.Step, seeingAll: Bool, hasFirstChoices: Bool) -> FoundingBack {
+        if let earlier = FoundCompanyScreen.Step(rawValue: step.rawValue - 1) { return .step(earlier) }
+        return seeingAll && hasFirstChoices ? .firstChoices : .leave
+    }
+}
+
 struct FoundCompanyScreen: View {
     enum Step: Int { case trade, about, place, look, ready, sign }
 
@@ -52,7 +62,8 @@ struct FoundCompanyScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .mbScreen(title: firstPage ? "Your first company" : "Found a company", subtitle: firstPage ? firstDay : "Step \(max(1, step.rawValue)) of 5", showsBack: step == .trade)
-        .swipeBackEnabled(canStep: { step != .trade }, step: { back() })
+        .mbBack(backMove == .firstChoices ? { back() } : nil)
+        .swipeBackEnabled(canStep: { backMove != .leave }, step: { back() })
         .mbPageLook(firstPage ? MBAppLook.city : nil)
         .mbSheet(isPresented: $showCities, title: "City", detent: .page) { cityList }
         .mbSheet(isPresented: $showDetails, title: "Price details", detent: .page) {
@@ -113,8 +124,17 @@ struct FoundCompanyScreen: View {
         withAnimation(MBMotion.enter) { step = next }
     }
 
+    private var backMove: FoundingBack {
+        FoundingBack.from(step, seeingAll: showAllTrades, hasFirstChoices: !firstChoices.isEmpty)
+    }
+
     private func back() {
-        withAnimation(MBMotion.enter) { step = Step(rawValue: step.rawValue - 1) ?? .trade }
+        guard !founding else { return }
+        switch backMove {
+        case .leave: break
+        case .firstChoices: withAnimation(MBMotion.enter) { showAllTrades = false }
+        case .step(let earlier): withAnimation(MBMotion.enter) { step = earlier }
+        }
     }
 
     private var filtering: Bool {
