@@ -201,10 +201,14 @@ final class SaveVersionTests: XCTestCase {
             XCTAssertFalse(before.isEmpty, "\(name) \(kind)")
             XCTAssertEqual(after, before, "\(name) \(kind)")
         }
-        let goods = held.filter { $0["k"].string == "stockLot" && !ServiceHelp.isService(GoodID(rawValue: $0["d"][MarketStockDetail.good].string)) }
-        let kept = loaded.holdings.records.filter { $0.ref.kind == .stockLot }
+        func worth(_ lots: [JSONValue]) -> [String: Double] {
+            lots.reduce(into: [:]) { $0["\($1[MarketStockDetail.business].int) \($1[MarketStockDetail.good].string)", default: 0] += $1[MarketStockDetail.quantity].double * $1[MarketStockDetail.unitCost].double }
+        }
+        let goods = worth(held.filter { $0["k"].string == "stockLot" && !ServiceHelp.isService(GoodID(rawValue: $0["d"][MarketStockDetail.good].string)) }.map { $0["d"] })
+        let kept = worth(loaded.holdings.records.filter { $0.ref.kind == .stockLot }.map { JSONValue.object($0.detail) })
+        XCTAssertEqual(kept.keys.sorted(), goods.keys.sorted(), name)
         XCTAssertFalse(goods.isEmpty, name)
-        XCTAssertEqual(kept.reduce(0) { $0 + ($1.detail[MarketStockDetail.quantity]?.double ?? 0) }, goods.reduce(0) { $0 + $1["d"]["sq"].double }, accuracy: 0.01, name)
+        for (key, value) in goods { XCTAssertEqual(kept[key] ?? 0, value, accuracy: 1, "\(name) \(key)") }
         XCTAssertEqual(Set(loaded.people.keys.map { "\($0)" }).isSuperset(of: (raw["npcs"]?.object ?? [:]).keys), true, name)
 
         let fresh = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 23)
