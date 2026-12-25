@@ -136,9 +136,9 @@ begin
     update public.city_agent_mandates set status = 'ended' where id = m.id;
     return null;
   end if;
-  base := new.monthly_rent * private.market_fx(new.currency) * private.city_num('agentLetMonths');
-  charged := floor(base / private.market_fx(private.wallet_currency(new.landlord_id)));
-  paid := floor(base / private.market_fx(private.wallet_currency(m.agent_id)));
+  base := new.monthly_rent * private.city_num('agentLetMonths');
+  charged := floor(base);
+  paid := charged;
   if charged < 1 or not private.city_can_pay(new.landlord_id, charged) then
     update public.city_agent_mandates set status = 'ended' where id = m.id;
     return null;

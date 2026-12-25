@@ -9,18 +9,18 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 79 (tabs 6, phone apps 11, systems 59, screens 3).
 - Features with no files: 2.
-- Files read: app 985, engine 1027, tours 78, migrations 270, server functions 12, SQL tests 182.
+- Files read: app 985, engine 1027, tours 80, migrations 272, server functions 12, SQL tests 184.
 - Shared infrastructure files (design system, core, test kits; not a feature): 346.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
-| Map | tab | 84 | 24 | 39 | 3 |
-| Map | tab | 84 | 24 | 39 | 3 |
+| Map | tab | 84 | 24 | 40 | 4 |
+| Map | tab | 84 | 24 | 40 | 4 |
 | Group | tab | 20 | 0 | 0 | 2 |
-| Home | tab | 44 | 0 | 2 | 27 |
+| Home | tab | 44 | 0 | 2 | 29 |
 | Phone | tab | 6 | 0 | 0 | 0 |
-| Store | tab | 49 | 0 | 11 | 7 |
+| Store | tab | 49 | 0 | 11 | 8 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 1 | 3 |
@@ -32,7 +32,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Profile | phone app | 20 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 24 | 0 | 9 | 1 |
-| Found a business, trades (72) | system | 18 | 272 | 11 | 9 |
+| Found a business, trades (72) | system | 18 | 272 | 11 | 10 |
 | Run a business (sales, prices, products, customers, marketing) | system | 93 | 283 | 4 | 10 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
@@ -79,7 +79,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | What's new | system | 4 | 0 | 0 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 19 | 1 | 9 | 1 |
 | Trophies, collections, artifacts | system | 6 | 3 | 3 | 2 |
-| Friends, player groups | system | 24 | 12 | 11 | 2 |
+| Friends, player groups | system | 24 | 12 | 12 | 2 |
 | Selling a company | system | 2 | 1 | 7 | 2 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Notifications: reminders and pushes, a switch per type, at most 3 a day, quiet from 22 to 8 | system | 1 | 1 | 5 | 0 |
@@ -107,9 +107,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:LateGame/Resources/`: late_game.json
   - `E:Property/City/Life/`: AreaCrowds, AreaEnvironment, AreaInputs, AreaMapLayers, AreaResources, AreaRise, AreaRisk, AreaStreets, AreaTraffic, AreaTuning, AreaWhy
   - `E:Simulation/`: CityAreaLife, CityAreaView
-- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages, 0408_city_money_is_game_money, 0431_goods_deal_fee_game_money, 0432_city_link_holding, 0450_city_service_lapsed_jobs, 0460_museum_loans, 0461_agents_let_homes_and_sender_rating, 0462_company_card
-- Server SQL tests: cheat_city_alts, cheat_city_auction, cheat_city_currency, cheat_city_sealed, cheat_city_sold_twice, cheat_city_stuck, city_actions, city_agent_letting, city_build, city_company_card, city_layout, city_link_holding, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_pages, goods_deal_fee_abroad, late_game, late_game_app_reads, late_game_pushes, museum_loans, shared_land, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
-- Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
+- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages, 0408_city_money_is_game_money, 0431_goods_deal_fee_game_money, 0432_city_link_holding, 0450_city_service_lapsed_jobs, 0460_museum_loans, 0461_agents_let_homes_and_sender_rating, 0462_company_card, 0490_service_job_poster
+- Server SQL tests: cheat_city_alts, cheat_city_auction, cheat_city_currency, cheat_city_sealed, cheat_city_sold_twice, cheat_city_stuck, city_actions, city_agent_letting, city_build, city_company_card, city_layout, city_link_holding, city_live, city_money, city_noise, city_race, city_service_deals, city_service_poster, city_services, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_pages, goods_deal_fee_abroad, late_game, late_game_app_reads, late_game_pushes, museum_loans, shared_land, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
+- Tours: FeatureToursBuild, ScreenShotsTests, MotionFilmTests, FeatureToursContracts
 
 ### Map (tab)
 - Screens and app logic:
@@ -121,9 +121,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:LateGame/Resources/`: late_game.json
   - `E:Property/City/Life/`: AreaCrowds, AreaEnvironment, AreaInputs, AreaMapLayers, AreaResources, AreaRise, AreaRisk, AreaStreets, AreaTraffic, AreaTuning, AreaWhy
   - `E:Simulation/`: CityAreaLife, CityAreaView
-- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages, 0408_city_money_is_game_money, 0431_goods_deal_fee_game_money, 0432_city_link_holding, 0450_city_service_lapsed_jobs, 0460_museum_loans, 0461_agents_let_homes_and_sender_rating, 0462_company_card
-- Server SQL tests: cheat_city_alts, cheat_city_auction, cheat_city_currency, cheat_city_sealed, cheat_city_sold_twice, cheat_city_stuck, city_actions, city_agent_letting, city_build, city_company_card, city_layout, city_link_holding, city_live, city_money, city_noise, city_race, city_service_deals, city_services, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_pages, goods_deal_fee_abroad, late_game, late_game_app_reads, late_game_pushes, museum_loans, shared_land, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
-- Tours: FeatureToursBuild, ScreenShotsTests, FeatureToursContracts
+- Server migrations: 0179_shared_land, 0200_city_tables, 0201_city_data, 0202_city_layout, 0203_city_actions, 0204_city_replaces_land_claims, 0207_city_zones_rules, 0208_city_live, 0300_together_base, 0301_together_centres, 0302_together_joint_building, 0303_together_places, 0305_together_gates, 0306_together_funding, 0307_together_owner_rounds, 0308_together_backers, 0310_late_game_rules, 0311_helpful, 0312_sponsorship, 0313_landmarks, 0314_hosted_events, 0315_late_game_calls, 0316_museum_visits, 0320_city_services, 0321_city_service_deals, 0350_together_app_reads, 0351_together_bargain_age, 0352_together_social_pushes, 0360_late_game_pushes, 0361_late_game_app_reads, 0380_city_street_votes, 0395_funding_pages, 0408_city_money_is_game_money, 0431_goods_deal_fee_game_money, 0432_city_link_holding, 0450_city_service_lapsed_jobs, 0460_museum_loans, 0461_agents_let_homes_and_sender_rating, 0462_company_card, 0490_service_job_poster
+- Server SQL tests: cheat_city_alts, cheat_city_auction, cheat_city_currency, cheat_city_sealed, cheat_city_sold_twice, cheat_city_stuck, city_actions, city_agent_letting, city_build, city_company_card, city_layout, city_link_holding, city_live, city_money, city_noise, city_race, city_service_deals, city_service_poster, city_services, city_street_votes, city_trades_new, city_variety, city_work, city_zones, funding_pages, goods_deal_fee_abroad, late_game, late_game_app_reads, late_game_pushes, museum_loans, shared_land, together, together_bargain_age, together_phone_reads, together_reads, together_social_pushes
+- Tours: FeatureToursBuild, ScreenShotsTests, MotionFilmTests, FeatureToursContracts
 
 ### Group (tab)
 - Screens and app logic:
@@ -141,7 +141,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels, 0191_open_company_apps_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, FeatureToursKit, FeatureToursCompany, FeatureToursTests, FilmTests, PopupShotsTests, ScreenShotsApps (+17 more)
+- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, FeatureToursKit, MotionFilmTests, FeatureToursCompany, FeatureToursTests, FilmTests, PopupShotsTests (+19 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -159,7 +159,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server migrations: 0155_store_catalog, 0183_auctions_real_players, 0365_guest_plans, 0416_refund_frees_held_bids, 0438_recent_purchase_hold, 0439_plan_follows_recreated_account, 0440_refund_reversed, 0441_app_review_sandbox_window
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
 - Server SQL tests: cheat_platform_refund_held_bids, guest_plans, plan_after_account_recreated, refund_reversed, review_window
-- Tours: FeatureToursWorld, FeatureToursStore, FeatureToursTests, PopupShotsTests, ScreenShotsApps, FilmTests, FeatureToursKit
+- Tours: FeatureToursWorld, FeatureToursStore, FeatureToursTests, MotionFilmTests, PopupShotsTests, ScreenShotsApps, FilmTests, FeatureToursKit
 
 ### Bank (phone app)
 - Screens and app logic:
@@ -268,7 +268,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/`: StartChoices, TradeSupply
 - Server migrations: 0001_accounts_profiles, 0068_device_lease, 0083_audit_fixes, 0108_player_account_tables, 0131_server_holdings_and_account, 0136_security_hardening, 0137_online_only_money, 0190_server_money_is_game_money, 0232_start_city_supply, 0331_fair_money, 0400_week_allowance_per_day_base
 - Server SQL tests: start_city_supply
-- Tours: ScreenShotsTests, DeviceCheckTour, FilmTests, LoopTourKit, TutorialTour, FeatureToursFlows, AppleGateTour, FilmTests+StartMenu, LicenceFilmTests
+- Tours: ScreenShotsTests, DeviceCheckTour, FilmTests, LoopTourKit, TutorialTour, MotionFilmTests, FeatureToursFlows, AppleGateTour, FilmTests+StartMenu, LicenceFilmTests
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
@@ -648,9 +648,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Online/`: OnlineScreenState, OnlineStates
 - Engine rules:
   - `E:OnlineLogic/`: AccountSyncState, AwayMapping, Backoff, ClockSkew, ConflictVoice, LaunchRules, LinkMachine, LiveCadence, OverlayLedger, RealtimeFrames, RequestKey, WriteQueue
-- Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory, 0181_friends_play, 0413_social_abuse, 0414_social_text
+- Server migrations: 0001_accounts_profiles, 0008_trade_associations, 0016_presence_links_activity, 0024_friend_race, 0052_player_groups, 0057_player_groups_fix, 0061_player_directory, 0181_friends_play, 0413_social_abuse, 0414_social_text, 0451_clubs_for_company_grant
 - Server functions: invite/index.ts
-- Server SQL tests: chat_presence, cheat_social_abuse, cheat_social_money, cheat_social_text, friends_play
+- Server SQL tests: chat_presence, cheat_social_abuse, cheat_social_money, cheat_social_text, clubs_for_company, friends_play
 - Tours: FeatureToursWorld, FilmTests+Online
 
 ### Selling a company (system)

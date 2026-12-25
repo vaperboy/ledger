@@ -41,7 +41,7 @@ struct CompanyBackdrop: View {
     }
 
     static func fallbackStem(tradeID: String) -> String {
-        "premises." + place(tradeID: tradeID) + "-medium.1"
+        TradeArt.ownPicture(tradeID: tradeID) ?? "premises." + place(tradeID: tradeID) + "-medium.1"
     }
 
     var body: some View {

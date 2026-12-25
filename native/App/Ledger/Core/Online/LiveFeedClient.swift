@@ -25,10 +25,6 @@ struct DeviceClaim: Decodable, Equatable, Sendable {
     var idleSeconds: Double?
     var now: Double?
 
-    enum CodingKeys: String, CodingKey {
-        case holder, epoch, now
-        case idleSeconds = "idle_seconds"
-    }
 }
 
 struct LiveEventRow: Decodable, Equatable, Sendable {

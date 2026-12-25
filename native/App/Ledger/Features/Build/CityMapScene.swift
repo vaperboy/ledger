@@ -506,7 +506,7 @@ final class CityMapScene: Sendable {
         props = furniture
         people = walkers
         houses = Set(places.filter { $0.place.residents() > 0 }.map(\.id))
-        order = drawn.enumerated().sorted { ($0.element.depth, $0.offset) < ($1.element.depth, $1.offset) }.map(\.element.what)
+        self.order = drawn.enumerated().sorted { ($0.element.depth, $0.offset) < ($1.element.depth, $1.offset) }.map(\.element.what)
         index = Dictionary(made.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
         roads = lanes
         junctions = crossings
