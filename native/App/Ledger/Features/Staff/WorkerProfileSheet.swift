@@ -411,7 +411,7 @@ struct WorkerProfileBody: View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             face(s)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(s.firstName).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                Text(s.firstName).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Text("\(s.roleName), \(s.tenureText)" + (s.dutyName.map { ". Duty: " + $0 } ?? "") + (s.isNew ? ". New this month" : ""))
                     .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -610,7 +610,7 @@ struct WorkerRecordStep: View {
            let s = store.summary("worker.\(companyID).\(employeeID)", { WorkerProfileSummary.make($0, companyID: companyID, employeeID: employeeID) }), s.exists {
             let cur: Currency = e.currency(for: co)
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                Text("Contract and warnings").mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                Text("Contract and warnings").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Text(s.payLine).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 if let city = s.cityPay {

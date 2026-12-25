@@ -33,7 +33,7 @@ struct VenturePage: View {
         SharedPage(title: venture?.status == .open ? "Build together" : (venture?.address ?? "Build together"), identifier: "venture-page") {
             if loading {
                 SharedBusy()
-            } else if let problem {
+            } else if let problem, venture == nil {
                 SharedProblem(why: problem) { Task { await load() } }
             } else if let venture {
                 content(venture)

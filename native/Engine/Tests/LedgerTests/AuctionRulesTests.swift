@@ -1,4 +1,5 @@
 import XCTest
+import Businesses
 @testable import Simulation
 
 final class AuctionRulesTests: XCTestCase {
@@ -276,7 +277,9 @@ final class AuctionRulesTests: XCTestCase {
     func testEveryCosmeticABoxCanDropCanBeWorn() {
         let kinds: Set<SeasonReward.Kind> = Set(BoxRarity.allCases.flatMap { GoldCosmetics.boxPool($0, owned: []).map(\.item.kind) })
         XCTAssertFalse(kinds.isEmpty)
-        XCTAssertTrue(kinds.allSatisfy { $0.isEquippable || CosmeticCatalog.avatarKinds.contains($0) }, "a drop is worn on the profile or on the avatar")
+        XCTAssertTrue(kinds.allSatisfy { $0.isEquippable || $0 == .buildingStyle || CosmeticCatalog.avatarKinds.contains($0) }, "a drop is worn on the profile, the avatar or a building")
+        let styles = BoxRarity.allCases.flatMap { GoldCosmetics.boxPool($0, owned: []) }.filter { $0.item.kind == .buildingStyle }.map(\.item.id)
+        XCTAssertTrue(Set(styles).isSubset(of: Set(PremisesLooks.items.filter(\.isSpecial).map(\.id))), "every dropped style goes on a building")
     }
 
     func testWalletNeverSpendsMoreThanItHas() {

@@ -116,8 +116,7 @@ struct CompanyCustomers: View {
         let summary: CustomersSummary? = store.summary("customers.\(company.id)") { CustomersSummary.make($0, company: company) }
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             if let s = summary {
-                CustomersRegulars(company: company)
-                Text(s.headline).mbText(.screenTitle)
+                Text(s.headline).mbText(.pageTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("customers-headline")
                 if let mix = s.mix { WhoBuysCard(mix: mix, salesADay: s.salesADay) }
@@ -127,6 +126,7 @@ struct CompanyCustomers: View {
                     reviewsRow(s)
                     businessRow(s)
                 }
+                CustomersRegulars(company: company)
                 CompanyPerformance(figures: s.performance)
                 if let mix = s.mix { CustomerSalesCard(mix: mix, currency: engine.currency(for: company)) }
             }
@@ -489,7 +489,7 @@ struct CompanyBusinessPage: View {
                 ?? CustomersSummary.make(e, company: co)
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    Text(s.businessHeadline).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                    Text(s.businessHeadline).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                     if s.accountsAllowed || !s.accounts.isEmpty { accounts(e, co, s) }
                     else if s.businessCount == 0 && s.requests.isEmpty {
                         MBEmptyState(drawing: .emptyCustomers, title: "No business customers yet.").accessibilityIdentifier("empty-customers")

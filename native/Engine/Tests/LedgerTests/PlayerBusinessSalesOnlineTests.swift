@@ -314,14 +314,16 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
         for _ in 0..<5 { _ = held.nextDay() }
         XCTAssertEqual(held.state.contractDebt(ofBusiness: id), owed, accuracy: 0.01, "nothing is paid while it is listed")
 
+        let suppliers = SupplierBook.contracts(seller.state, companyID: id).map(\.sellerName).sorted()
+        XCTAssertTrue(suppliers.contains("Beans"))
         let new = try sold(&seller, &buyer, id)
         XCTAssertEqual(buyer.state.contractDebt(ofBusiness: new), owed, accuracy: 0.01)
         XCTAssertEqual(seller.state.contractDebt, 0, accuracy: 0.01)
         let contract = try XCTUnwrap(buyer.state.openContracts(ofBusiness: new).first)
         XCTAssertEqual(contract.companyID, new)
         XCTAssertEqual(contract.startDay, buyer.state.contractDay)
-        XCTAssertEqual(SupplierBook.contracts(buyer.state, companyID: new).map(\.sellerName), ["Beans"])
-        XCTAssertEqual(SupplierBook.contracts(buyer.state, companyID: new).first?.endWeek, buyer.state.week + 20)
+        XCTAssertEqual(SupplierBook.contracts(buyer.state, companyID: new).map(\.sellerName).sorted(), suppliers)
+        XCTAssertEqual(SupplierBook.contracts(buyer.state, companyID: new).first { $0.sellerName == "Beans" }?.endWeek, buyer.state.week + 20)
         XCTAssertTrue(SupplierBook.contracts(seller.state, companyID: id).isEmpty)
         let paid = contract.paid
         _ = buyer.nextDay()
@@ -357,6 +359,7 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
 
     func testEverySaleKeepsTheTeamForNinetyDaysWhateverTheBidSaid() throws {
         var (seller, id) = try shop()
+        ScenarioTests.hire(&seller, id, role: "waiter")
         var buyer = try MoneyLoop.rich(seed: 33, country: "UK")
         let new = try sold(&seller, &buyer, id, keepTeam: false)
         let team = buyer.state.staff(of: try XCTUnwrap(buyer.state.company(new)))
@@ -367,6 +370,7 @@ final class PlayerBusinessSalesOnlineTests: XCTestCase {
 
     func testThePromiseFollowsTheCompanyWhenItIsSoldOn() throws {
         var (first, id) = try shop()
+        ScenarioTests.hire(&first, id, role: "waiter")
         var second = try MoneyLoop.rich(seed: 33, country: "UK")
         let bought = try sold(&first, &second, id)
         second.update { s, _, _ in s.week += 2 }

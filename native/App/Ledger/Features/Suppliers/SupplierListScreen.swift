@@ -61,7 +61,7 @@ struct SupplierListScreen: View {
             }
             .accessibilityIdentifier("suppliers-list")
             .mbScreen(title: "Suppliers", subtitle: co.name)
-            .navigationDestination(item: $opened) { (r: SupplierProfileRoute) in SupplierProfileScreen(companyID: companyID, route: r) }
+            .navigationDestination(item: $opened) { (r: SupplierProfileRoute) in SupplierProfileScreen(companyID: companyID, route: r).modifier(CompanyColours(companyID: companyID)) }
             .mbConfirm($pending)
         } else {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })

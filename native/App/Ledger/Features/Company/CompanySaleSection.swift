@@ -104,7 +104,7 @@ struct CompanySalePage: View {
             if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
             if s.isListedPublic {
                 NavigationLink {
-                    PublicCompanyPage(companyID: co.id).environment(store)
+                    PublicCompanyPage(companyID: co.id).environment(store).modifier(CompanyColours(companyID: co.id))
                 } label: {
                     Text("On the stock exchange")
                 }
@@ -122,7 +122,7 @@ struct CompanySalePage: View {
                     MBRow(title: "Money is held safely", subtitle: "Held from the buyer's bid until you sign or refuse", leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
                 }
                 NavigationLink {
-                    GoPublicPage(companyID: co.id).environment(store)
+                    GoPublicPage(companyID: co.id).environment(store).modifier(CompanyColours(companyID: co.id))
                 } label: {
                     Text("Go public")
                 }

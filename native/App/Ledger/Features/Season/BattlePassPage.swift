@@ -42,9 +42,7 @@ struct BattlePassPage: View {
                         collection(s)
                     }
                 }
-                .transition(.opacity)
-                .id(tab)
-                .animation(MBMotion.fade, value: tab)
+                .mbSectionSlide(tab, in: Tab.allCases)
                 if premiumWaiting { premiumNote } else if !premium, s.daysLeft > 0 { premiumBlock }
             }
         }

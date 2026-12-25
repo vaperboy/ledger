@@ -177,7 +177,7 @@ struct UsedCarYardSection: View {
             }
             buyersBlock(summary)
         }
-        .navigationDestination(item: $openCar) { (p: UsedCarPick) in UsedCarPageView(companyID: company.id, carID: p.id) }
+        .navigationDestination(item: $openCar) { (p: UsedCarPick) in UsedCarPageView(companyID: company.id, carID: p.id).modifier(CompanyColours(companyID: company.id)) }
         .navigationDestination(isPresented: $showHire) { HireWorkersView(companyID: company.id, startRole: "buyer") }
     }
 
@@ -195,18 +195,21 @@ struct UsedCarYardSection: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(s.spaceNote + " \u{00B7} " + s.stockText).mbText(.caption, color: s.free == 0 && s.spaces > 0 ? MB.loss : MB.inkSoft)
                 .padding(.bottom, MB.Space.s)
-            switch tab {
-            case .lot:
-                if s.cars.isEmpty {
-                    MBEmptyState(drawing: .emptyYard, title: "The yard is empty. Buy cars in Marketplace to sell them here.", actionTitle: "Buy cars in Marketplace", action: { store.openApp(.marketplace) })
-                        .mbCard()
-                        .accessibilityIdentifier("empty-yard")
-                } else {
-                    carRows(s.lot, empty: "Every car is at the garage.")
+            VStack(alignment: .leading, spacing: 0) {
+                switch tab {
+                case .lot:
+                    if s.cars.isEmpty {
+                        MBEmptyState(drawing: .emptyYard, title: "The yard is empty. Buy cars in Marketplace to sell them here.", actionTitle: "Buy cars in Marketplace", action: { store.openApp(.marketplace) })
+                            .mbCard()
+                            .accessibilityIdentifier("empty-yard")
+                    } else {
+                        carRows(s.lot, empty: "Every car is at the garage.")
+                    }
+                case .garage: carRows(s.garage, empty: "No car in the garage.")
+                case .sold: soldRows(s.sales)
                 }
-            case .garage: carRows(s.garage, empty: "No car in the garage.")
-            case .sold: soldRows(s.sales)
             }
+            .mbSectionSlide(tab, in: UsedCarYardTab.allCases, spacing: 0)
             if tab != .sold {
                 MBHairline()
                 autoRow(s)

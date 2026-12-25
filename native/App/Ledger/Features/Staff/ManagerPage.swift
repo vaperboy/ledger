@@ -147,7 +147,7 @@ struct ManagerPage: View {
             }
         }
         VStack(spacing: MB.Space.xs) {
-            Text(Self.headline(onTrack: desk.onTrack, questions: desk.asks.count)).mbText(.cardTitle).multilineTextAlignment(.center)
+            Text(Self.headline(onTrack: desk.onTrack, questions: desk.asks.count)).mbText(.pageTitle).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("manager-headline")
             if !desk.managerLine.isEmpty {
