@@ -836,6 +836,11 @@
    "sqltests": [
     "import_freight_and_duty.sql"
    ]
+  },
+  "Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup)": {
+   "migrations": [
+    "0502_warehouse_floor_area.sql"
+   ]
   }
  },
  "ignore": [],
