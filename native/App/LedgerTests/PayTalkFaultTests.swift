@@ -53,6 +53,11 @@ final class PayTalkFaultTests: XCTestCase {
         XCTAssertTrue(slider.gapText(offer: slider.yourOffer).contains("less"))
     }
 
+    func testAGapWithoutMoneyNamesNoMonth() {
+        let price = MBPayTrackModel(theirAsk: 100, yourOffer: 90, range: 50...150)
+        XCTAssertEqual(price.gapText(offer: 90), "10 less")
+    }
+
     func testNeedsDecisionOnlyWhenTheyAsked() {
         let plain = MBTalkRouter.contractTalk(summary(), history: [])
         XCTAssertEqual(plain.status, .waiting)
