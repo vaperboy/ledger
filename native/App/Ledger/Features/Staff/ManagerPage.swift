@@ -49,12 +49,8 @@ struct ManagerPage: View {
         .mbBack(page == .main ? nil : { stepBack() })
         .peopleRoom(companyID)
         .environment(\.openHire, { (r: HireRequest) -> Void in talkRequest = r })
-        .mbSheet(isPresented: $assistantOpen, detent: .page) {
-            AssistantSheet(companyID: companyID, candidates: $assistantCandidates)
-                .environment(\.openHire, { (r: HireRequest) -> Void in
-                    assistantOpen = false
-                    store.push(.hireTalk(r))
-                })
+        .navigationDestination(isPresented: $assistantOpen) {
+            AssistantPage(companyID: companyID, candidates: $assistantCandidates)
                 .environment(store)
         }
         .animation(MBMotion.fade, value: page)

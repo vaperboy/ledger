@@ -3,6 +3,8 @@ import GameCore
 import Businesses
 import Simulation
 
+extension ManagerDesk: @retroactive ScreenSummary {}
+
 struct ManagerAuthorityBlock: View {
     @Environment(GameStore.self) var store
     var companyID: Int

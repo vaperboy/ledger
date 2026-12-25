@@ -54,6 +54,7 @@ extension GameStore {
     }
 }
 
+@MainActor
 struct LookTrial: Equatable {
     var kept: AvatarLook?
     var locked: WardrobeItem?

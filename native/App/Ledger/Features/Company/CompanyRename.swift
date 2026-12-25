@@ -13,7 +13,7 @@ struct CompanyNamePage: View {
     @State private var askedShort = false
     @State private var showPacks = false
 
-    static var skipPrice: Int { GoldPrices.service("companyNameSkip") }
+    nonisolated static var skipPrice: Int { GoldPrices.service("companyNameSkip") }
 
     private var session: StoreSession { StoreSession.shared }
 
@@ -152,7 +152,7 @@ struct CompanyNamePage: View {
 
 @MainActor
 enum CompanyRenameHost {
-    static var skipPrice: Int { CompanyNamePage.skipPrice }
+    nonisolated static var skipPrice: Int { CompanyNamePage.skipPrice }
 
     @discardableResult
     static func rename(_ store: GameStore, _ id: Int, to name: String, skip: Bool) -> Bool {
