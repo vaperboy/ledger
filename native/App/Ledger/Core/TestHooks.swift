@@ -1,3 +1,4 @@
+import SwiftUI
 import Foundation
 import Observation
 import UIKit
@@ -29,6 +30,7 @@ final class TestHooks {
     let awaySample: Bool
     let net: NetMode?
     let feedbackPreview: Bool
+    let windowWidth: Double?
     let netFor: Double
 
     static var galleryAllowed: Bool {
@@ -84,12 +86,23 @@ final class TestHooks {
         launchForce = a.contains("-showcase") ? value("-ui-launch-force") : nil
         net = a.contains("-showcase") ? value("-ui-net").flatMap { NetMode(rawValue: $0) } : nil
         netFor = value("-ui-net-for").flatMap { Double($0) } ?? 0
+        windowWidth = a.contains("-showcase") ? value("-ui-width").flatMap { Double($0) } : nil
     }
 
     func applyWindowSpeed() {
         for scene in UIApplication.shared.connectedScenes {
             guard let ws = scene as? UIWindowScene else { continue }
             for w in ws.windows { w.layer.speed = Float(1 / slow) }
+        }
+    }
+}
+
+struct TestWindowWidth: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if let width = TestHooks.shared.windowWidth {
+            content.frame(width: width).frame(maxWidth: .infinity)
+        } else {
+            content
         }
     }
 }

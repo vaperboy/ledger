@@ -30,6 +30,7 @@ struct LedgerApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .modifier(TestWindowWidth())
                 .modifier(ReduceMotionSource())
                 .modifier(PhoneStatusBar())
                 .environment(store)
