@@ -93,16 +93,16 @@ struct WeatherSummary: ScreenSummary {
         let open: [Company] = e.state.companies.filter { $0.status == .open && $0.countryCode == cc }
         let companies: [WeatherCompanyLine] = open.map { co in
             let line = e.weatherLine(companyID: co.id)
-            return WeatherCompanyLine(id: co.id, name: co.name, kind: line?.kind ?? "mixed", effects: effects(line), customers: line?.weather)
+            return WeatherCompanyLine(id: co.id, name: co.name, kind: line?.kind ?? "mixed", effects: effects(line), customers: line.map { WeatherEvents.customers(weather: $0.weather, tourists: $0.tourists) })
         }
         return WeatherSummary(countries: places, selected: cc, warnings: warnings, now: now, ahead: ahead, companies: companies)
     }
 
-    private static func effects(_ l: (weather: Double, tourists: Double, workingTime: Double, kind: String)?) -> String {
+    static func effects(_ l: (weather: Double, tourists: Double, workingTime: Double, kind: String)?) -> String {
         guard let l else { return "Its first weather reading arrives on Monday" }
         var parts: [String] = []
-        if abs(l.weather - 1) >= 0.03 { parts.append("customers \(WeatherText.pct(l.weather)) from the weather") }
-        if abs(l.tourists - 1) >= 0.03 { parts.append("visitors \(WeatherText.pct(l.tourists))") }
+        if abs(l.weather - 1) >= 0.03 { parts.append("the weather brings \(WeatherText.share(l.weather)) \(l.weather > 1 ? "more" : "fewer") customers") }
+        if abs(l.tourists - 1) >= 0.03 { parts.append("\(WeatherText.share(l.tourists)) \(l.tourists > 1 ? "more" : "fewer") tourists come now") }
         if l.workingTime < 0.97 { parts.append("working time \(WeatherText.pct(l.workingTime))") }
         if parts.isEmpty { return "Not moved by much this week" }
         let text: String = parts.joined(separator: " · ")
@@ -186,6 +186,7 @@ enum WeatherText {
         Measurement(value: t.rounded(), unit: UnitTemperature.celsius)
             .formatted(.measurement(width: .narrow, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0))))
     }
+    static func share(_ f: Double) -> String { Figures.percent(abs(f - 1), decimals: 0) }
     static func pct(_ f: Double) -> String { (f >= 1 ? "+" : "−") + "\(Figures.percent(abs(f - 1), decimals: 0))" }
     static func icon(_ kind: String) -> MBIcon {
         switch kind {

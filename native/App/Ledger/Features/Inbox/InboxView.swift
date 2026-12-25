@@ -169,6 +169,7 @@ struct InboxView: View {
                 if let s = summary {
                     list(s)
                 } else {
+                    dayOfferRow
                     offersRow
                     CityInboxSection()
                 }
@@ -178,6 +179,19 @@ struct InboxView: View {
                 scrollTarget = nil
                 withAnimation(MBMotion.enter) { proxy.scrollTo(id, anchor: .top) }
             }
+        }
+    }
+
+    @ViewBuilder private var dayOfferRow: some View {
+        if let e = store.engine, let offer = e.dayOffer {
+            Button { store.reopenOffer() } label: {
+                MBRow(title: offer.title, subtitle: OfferChoice.warning(daysLeft: e.dayOfferDaysLeft), chevron: true,
+                      leading: { EmptyView() }, trailing: { EmptyView() })
+                    .frame(minHeight: MB.Space.touch)
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .mbCard()
+            .accessibilityIdentifier("inbox-day-offer")
         }
     }
 
@@ -202,6 +216,7 @@ struct InboxView: View {
                   onAnswer: { (r: InboxRowSummary, a: InboxAnswer) in answer(r, a) },
                   onGroup: { (k: String) in groupKey = k },
                   onMore: { limit += Self.page }) {
+            dayOfferRow
             offersRow
             CityInboxSection()
         }

@@ -4,24 +4,7 @@ import Businesses
 import PlayerMarket
 
 enum MarketPhoto {
-    static let goodProducts: [String: [String]] = GoodPictures.own.reduce(into: sharedProducts) { $0[$1] = GoodPictures.cell($1).map { [$0] } }
-
-    private static let sharedProducts: [String: [String]] = [
-        "grain": ["wheat_and_barley_tonne"], "malt": ["wheat_and_barley_tonne"], "grapes": ["fresh_fruit_and_vegetables"],
-        "olives": ["fresh_fruit_and_vegetables"], "milk": ["milk_and_dairy_1_000_litres"], "cheese": ["dairy_and_eggs"],
-        "logs": ["timber_and_sheet_materials"], "timber": ["timber_and_sheet_materials"], "cocoa": ["tea_and_hot_chocolate"],
-        "chocolate": ["tea_and_hot_chocolate"], "bread": ["bread_rolls"], "flour": ["bread_rolls"], "beer": ["beer_wine_and_spirits"],
-        "wine": ["wine"], "fabric": ["clothing_and_goods_range"], "cotton": ["clothing_and_goods_range"], "clothes": ["everyday_clothing"],
-        "furniture": ["furniture.classic"], "steel": ["fixings_and_ironmongery"], "ironOre": ["fixings_and_ironmongery"],
-        "livestock": ["meat_and_fish_counter"], "meat": ["seasonal_meat"], "salmon": ["whole_fresh_salmon"], "soap": ["eco_cleaning_products"],
-        "medsupplies": ["dental_products"], "paper": ["newspapers_and_magazines"], "fuel": ["premium_fuel_grade"], "car": ["cardealer.everyday_range"],
-        "van": ["vans_and_light_commercials"], "truck": ["trucking.standard_run"], "legal": ["legal_templates_pack"], "accounting": ["annual_accounts_and_tax"],
-        "marketing": ["event_marketing"], "tempstaff": ["temp_staffing"], "guards": ["guarding_contract"], "power": ["power.standard_supply"],
-        "sand": ["building_supplies"], "clay": ["building_supplies"], "limestone": ["building_supplies"], "cement": ["building_supplies"],
-        "bricks": ["building_supplies"], "glass": ["building_supplies"], "windows": ["building_supplies"],
-        "copper": ["fixings_and_ironmongery"], "wiring": ["electrical_and_plumbing_fittings"], "pipes": ["electrical_and_plumbing_fittings"],
-        "oliveOil": ["fresh_fruit_and_vegetables"],
-    ]
+    static let goodProducts: [String: [String]] = SupplierArt.all
 
     static func good(_ id: String, name: String) -> ArtSource? {
         return ArtLibrary.productSource(goodProducts[id] ?? ProductArt.keys(tradeID: "", name: name, brand: ""))

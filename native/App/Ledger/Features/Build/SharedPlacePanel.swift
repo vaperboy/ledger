@@ -33,6 +33,7 @@ struct SharedPlacePanel<Standard: View>: View {
     var place: CityPlaceRead
     var currency: Currency
     var close: () -> Void
+    var showsExtras = true
     @ViewBuilder var standard: Standard
     @Environment(GameStore.self) private var store
     @State private var city: SharedBuildCity?
@@ -53,7 +54,7 @@ struct SharedPlacePanel<Standard: View>: View {
                 centrePanel(seen)
             } else {
                 standard
-                ForEach(Array(options.enumerated()), id: \.offset) { (_: Int, option: SharedPlaceOption) in extra(option) }
+                if showsExtras { ForEach(Array(options.enumerated()), id: \.offset) { (_: Int, option: SharedPlaceOption) in extra(option) } }
             }
         }
         .task(id: place.id) { await load() }
