@@ -130,3 +130,4 @@ Engine builds; 98 tests passed: TogetherPhone, PlaceSentences, PlotPageReads, Ci
 No Mac build, no app tests, no UI tests, no pictures, large text and narrow phones. The full engine suite was not run.
 
 Last run: 195 engine tests in the word scans, homes, floors, plots, cities and places suites, all passing after the scan fix. The full suite was not run.
+After joining the shared next build again: 195 tests, 1 failure. The clock words scan lists sentences in `PrivateOffersView`, `InboxMailRow`, `InboxWords` and `RankHeroView`. Those files are the same here as in the next build, so they are left to their owners.
