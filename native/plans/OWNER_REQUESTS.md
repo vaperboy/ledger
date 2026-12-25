@@ -13,6 +13,7 @@ On claude/w-o-nav2 (app not compiled, tests not run on a Mac, in no build).
 - Item 6, Build a home from 'all homes': that list and the homes opened from it are pages of the tab; designs stay under Find land. Test NavSecondRoundTests.
 - Item 7, Homes for sale with Marketplace locked: 'Build a home' there already opens the designs as a page (first round's openHomesPage), now also never closes them; a bought listing closes before the house is pushed. Test NavSecondRoundTests.
 - Item 8, See all packs: the building look page, company rename and username change show Gold packs from their own page, so Back returns to the item. Test NavSecondRoundTests.
+- Same shapes found elsewhere and fixed: swipe in Off the books, a company section link from a page over the company, the franchise start form under its contract, a signed rental. List and what was left: docs/qa/WAY_BACK_CODE.md.
 
 ## Builds on TestFlight (contents checked)
 - 25 Dec 2026, owner: "no exploits no bugs no cheating". Server audit on claude/w-f-exploits (not on main, in no build, no server file applied live): migrations 0400 to 0419, tests supabase/tests/cheat_*. Closed: marketplace deals that paid the seller without charging the buyer, weekly money compounding, venture payouts creating money, city jobs and warehouse rent multiplied by currency, sold homes sold again, unbacked auction bids and many smaller ones. Server and app must ship together: an older build pays venture dividends twice once 0403 is applied. What an edited app can still do and its limits: docs/qa/SERVER_RESIDUAL_RISKS.md.
