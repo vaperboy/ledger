@@ -422,3 +422,8 @@ frames 236 longest repeating block: 15 frames, period 3
 
 ## Overnight job
 - Results: `claude/mac-shots`, `docs/qa/OVERNIGHT.md`. It runs as a tracked task of the Mac session and stops after 2 hours at most, because auto mode blocked a detached start.
+
+## Map step: confirmed
+- The whole tutorial walk passed on `3c541a4f8` with the fixes on this branch. After "Tap Map at the bottom." the hint read "Here you rent or buy places in town.", then "Now you know where to find places."
+- The walk did not need the tap by position, so the earlier stop at the Level 2 page did not happen again. Its cause is not known.
+- Pictures: `claude/mac-shots`, `screens/night/tutorial`. The overnight job stopped at the 2 hour limit; see `docs/qa/OVERNIGHT.md`.
