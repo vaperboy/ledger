@@ -142,22 +142,20 @@ struct OpenStoreFlow: View {
 
     @ViewBuilder private func ways(_ n: StorePlans.Need, _ co: Company, _ cur: Currency, _ noun: String, _ growing: Bool) -> some View {
         way("One more \(noun)", "New people in another street." + (n.openCost.map { " From \(cur.compact($0))." } ?? ""),
-            co: co, buildings: 2, on: !growing, id: "store-more") { grow = false }
+            co: co, on: !growing, id: "store-more") { grow = false }
         if n.bigger != nil {
             way("Make this one bigger", OpenStoreWords.bigger(extraPerDay: n.biggerExtraPerDay, cost: cur.compact(n.biggerCost)),
-                co: co, buildings: 1, on: growing, id: "store-grow") { grow = true }
+                co: co, on: growing, id: "store-grow") { grow = true }
         }
     }
 
-    private func way(_ title: String, _ text: String, co: Company, buildings: Int, on: Bool, id: String, _ pick: @escaping () -> Void) -> some View {
+    private func way(_ title: String, _ text: String, co: Company, on: Bool, id: String, _ pick: @escaping () -> Void) -> some View {
         Button { MBHaptics.play(.select); withAnimation(MBMotion.fade) { pick() } } label: {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                HStack(alignment: .bottom, spacing: MB.Space.xxs) {
-                    ForEach(0..<buildings, id: \.self) { (i: Int) in
-                        MBArt(TradeArt.hero(tradeID: co.type, premisesKind: nil, squareMetres: buildings == 1 ? 260 : 60, companyID: co.id + i), contentMode: .fit)
-                            .frame(maxWidth: .infinity)
-                    }
+                Group {
+                    if let e = store.engine { MBArt(CompanyPictures.premises(e, co), contentMode: .fit) }
                 }
+                .frame(maxWidth: .infinity)
                 .frame(height: 96)
                 .accessibilityHidden(true)
                 Text(title).mbText(.name)

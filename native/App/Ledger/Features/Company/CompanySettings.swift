@@ -70,25 +70,20 @@ struct CompanyFigureBand: View {
 struct CompanyPapersList: View {
     var engine: GameEngine
     var company: Company
+    var lines: [FinanceLine]
 
     var body: some View {
-        let lic: [FinanceLine] = engine.financeOverview(companyID: company.id).licences
         let cur: Currency = engine.currency(for: company)
-        if !lic.isEmpty {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("Documents and permits").mbText(.cardTitle, color: MB.ink)
-                MBRowStack(inset: 0) {
-                    ForEach(lic) { (l: FinanceLine) in
-                        let held: Bool = l.label.hasSuffix(" \u{2713}")
-                        MBRow(title: held ? String(l.label.dropLast(2)) : l.label, subtitle: l.detail.isEmpty ? nil : l.detail, trailing: {
-                            Text(held ? "Held" : l.amount > 0 ? cur.compact(l.amount) : "free").mbText(.rowFigure, color: held ? MB.gain : MB.ink)
-                        })
-                    }
-                }
+        MBRowStack(inset: 0) {
+            ForEach(lines) { (l: FinanceLine) in
+                let held: Bool = l.label.hasSuffix(" \u{2713}")
+                MBRow(title: held ? String(l.label.dropLast(2)) : l.label, subtitle: l.detail.isEmpty ? nil : l.detail, trailing: {
+                    Text(held ? "Held" : l.amount > 0 ? cur.compact(l.amount) : "free").mbText(.rowFigure, color: held ? MB.gain : MB.ink)
+                })
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityIdentifier("company-documents")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityIdentifier("company-documents")
     }
 }
 

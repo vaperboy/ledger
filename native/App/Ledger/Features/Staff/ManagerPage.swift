@@ -208,6 +208,11 @@ struct ManagerPage: View {
             .accessibilityIdentifier("manager-header")
         headline(s, desk)
         figures(desk, cur)
+        if let week = e.companyWeek(companyID: companyID), week.oneOff != 0 {
+            Text(CompanyTodayWords.oneOffLine(cur.amount(abs(week.oneOff)), cost: week.oneOff < 0)).mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("manager-one-off")
+        }
         if s.wrongType { Text("Not the ideal type for this trade.").mbText(.caption, color: MB.caution) }
         if let w = s.notice {
             Text("Hire a successor before \(GameCalendar.dateString(week: w, dayOffset: 0)) and they will hand over.").mbText(.body, color: MB.caution)

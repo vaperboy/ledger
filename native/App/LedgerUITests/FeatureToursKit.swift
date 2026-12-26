@@ -217,6 +217,7 @@ class FeatureTourCase: XCTestCase {
         if name.contains("testT32_") { return ["-ui-tour-grace"] }
         if name.contains("testL07_") { return ["-ui-tour-poor"] }
         if name.contains("testL08_") { return ["-ui-tour-cafe-manager"] }
+        for state in ["closed", "bust", "sold", "gone"] where name.contains("testT55_" + state) { return ["-ui-tour-state-" + state] }
         if name.contains("testT49_") || name.contains("testT20d_") { return ["-ui-probe"] }
         if name.contains("testT41_") { return ["-showcase-gold"] }
         if name.contains("testT33_PlayerMarket") { return ["-ui-tour-spare-machine"] }

@@ -78,7 +78,7 @@ struct CarDealerSummary {
         let facts: [MBFigureItem] = [
             MBFigureItem(label: "sold this month", value: "\(month.sold)"),
             MBFigureItem(label: "people looking", value: "\(people)"),
-            MBFigureItem(label: month.profit >= 0 ? "profit" : "loss", value: usedCarMoney(abs(month.profit), cur), tint: month.profit >= 0 ? MB.ink : MB.loss),
+            MBFigureItem(label: month.profit >= 0 ? "profit" : "loss", value: cur.amount(abs(month.profit)), tint: month.profit >= 0 ? MB.ink : MB.loss),
         ]
         return CarDealerSummary(currency: cur, picture: CompanyPictures.premises(e, co), entries: entries, sold: sold, facts: facts, used: sp.used, total: sp.total,
                                 headline: "\(sp.used) of \(sp.total) places full", supplier: e.carDealerSupplier(companyID: co.id),

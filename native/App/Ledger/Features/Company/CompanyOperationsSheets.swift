@@ -38,9 +38,8 @@ struct OpsPageDestination: View {
         }?.lines ?? []
         return MBScroll(lazy: false) {
             CompanyLicences(engine: e, company: co)
-            CompanyPapersList(engine: e, company: co)
         }
-            .mbScreen(title: "Licences", subtitle: LicenceWords.held(lines))
+            .mbScreen(title: "Licences", subtitle: LicenceWords.held(lines, papers: LicenceWords.papers(e.financeOverview(companyID: co.id).licences, without: lines)))
     }
 
     @ViewBuilder private func premisesPage(_ e: GameEngine, _ co: Company) -> some View {

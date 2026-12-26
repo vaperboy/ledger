@@ -91,9 +91,7 @@ struct ItemPriceSheet: View {
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 priceHero(pg)
-                priceControls(pg, cur)
-                    .disabled(locked)
-                    .opacity(locked ? 0.6 : 1)
+                priceControls(pg, cur, locked: locked)
                 if locked { helperSwitch() }
             }
             .coachAnchor(.itemPrice, enabled: !(!locked && store.tutorialStep == .setPrice))
@@ -163,13 +161,13 @@ struct ItemPriceSheet: View {
         MBRow(title: title, leading: { EmptyView() }, trailing: { Text(value).mbText(.rowFigure, color: MB.ink) })
     }
 
-    @ViewBuilder private func priceControls(_ pg: ItemPageData, _ cur: Currency) -> some View {
+    @ViewBuilder private func priceControls(_ pg: ItemPageData, _ cur: Currency, locked: Bool) -> some View {
         let unit: String = pg.item.isService ? "per service" : "each"
         if let curve, curve.hi > curve.lo {
             let units: Double = unitsFor(curve)
             let weekly: Double = units * (draft * (1 - pg.item.discountPercent / 100) - curve.unitCost)
             HStack(spacing: MB.Space.m) {
-                stepButton(.minus, "Lower the price", -1, curve, cur)
+                stepButton(.minus, "Lower the price", -1, curve, cur).disabled(locked)
                 VStack(spacing: 0) {
                     if typing {
                         HStack(spacing: MB.Space.s) {
@@ -182,23 +180,25 @@ struct ItemPriceSheet: View {
                         }
                     } else {
                         Button { MBHaptics.play(.tick); typed = PriceInput.text(draft, currency: cur); typing = true } label: {
-                            MBRollingFigure(value: draft, currency: cur, role: .bigFigure, kind: .amount, feedback: false, decimals: 2)
+                            MBRollingFigure(value: draft, currency: cur, role: .dashFigure, kind: .amount, feedback: false, decimals: 2)
                                 .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .allowsHitTesting(!locked)
                         .accessibilityHint("Type a price")
                         .accessibilityIdentifier("sales-item-price")
                     }
                     Text(unit).mbText(.caption, color: MB.inkSoft)
                 }
                 .frame(maxWidth: .infinity)
-                stepButton(.plus, "Raise the price", 1, curve, cur)
+                stepButton(.plus, "Raise the price", 1, curve, cur).disabled(locked)
             }
             PriceCrowdRow(crowd: PriceCrowd(unitsAtCheapest: curve.units(at: curve.lo), units: units, unitsIfDearer: dearerUnits(curve)))
             MBSlider(value: $draft, range: curve.lo...curve.hi, step: ItemPriceWords.step(market: curve.market, cur: cur),
                      marks: shops.map { (shop: ShopPrice) -> MBSliderMark in MBSliderMark(value: min(max(shop.price, curve.lo), curve.hi), label: shop.name + " " + itemAmount(shop.price, cur)) },
                      label: "Price")
+                .disabled(locked)
                 .accessibilityIdentifier("item-price-bar")
             HStack(alignment: .top, spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {

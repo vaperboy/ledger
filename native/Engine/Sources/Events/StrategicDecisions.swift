@@ -51,6 +51,13 @@ public enum StrategicDecisions {
     static func addMod(_ s: inout GameState, _ i: Int, _ k: String, _ m: Double, _ w: Double) { EventEngine.addModifier(&s, i, key: k, multiplier: m, weeks: w) }
     static func dem(_ s: inout GameState, _ x: X, _ m: Double, _ w: Double) { addMod(&s, x.i, "dem", m, w) }
     static func cap(_ s: inout GameState, _ x: X, _ m: Double, _ w: Double) { addMod(&s, x.i, "cap", m, w) }
+    static let landlordSender = "Your landlord"
+
+    static func landlordName(_ s: GameState, _ co: Company, _ data: GameData) -> String {
+        if let owner = s.premisesRecord(ofBusiness: co.id)?.owner, case .player(let id) = owner, !id.hasPrefix("cp-"), owner != s.playerOwner { return landlordSender }
+        return "City of " + (data.countries.city(co.cityID, preferring: co.countryCode)?.city.name ?? co.cityID)
+    }
+
     static func cost(_ s: inout GameState, _ x: X, _ m: Double, _ w: Double) { addMod(&s, x.i, "cogsup", m, w) }
     static func rep(_ s: inout GameState, _ x: X, _ d: Double) { s.companies[x.i].reputation = clamp(s.companies[x.i].reputation + d, 0, 100) }
     static func pay(_ s: inout GameState, _ x: X, _ amount: Double, _ category: String?, _ label: String) {
@@ -518,7 +525,7 @@ public enum StrategicDecisions {
                body: { _, _, _ in "The lease is up for renewal." },
                opts: [Opt(label: "Negotiate", detail: "You may get 8%.") { s, x in cost(&s, x, s.random.chance(0.6) ? 1.02 : 1.05, 260) },
                       Opt(label: "Move somewhere cheaper", detail: "A month of disruption, and some regulars lose track of you.") { s, x in cap(&s, x, 0.75, 3); dem(&s, x, 0.95, 26) },
-                      Opt(label: "Accept", detail: "The location is worth it.") { s, x in cost(&s, x, 1.05, 260) }], from: "Your landlord")
+                      Opt(label: "Accept", detail: "The location is worth it.") { s, x in cost(&s, x, 1.05, 260) }], from: landlordSender)
         choice("US_fed", def: 2, cond: { s, co, data in (data.catalog[co.type]?.businessShare ?? 0) > 0.2 && s.staff(of: co).count >= 5 }, title: { co, _, _ in "A federal contract that fits \(co.name)" },
                body: { _, _, _ in "Steady work for years, with heavy compliance requirements." },
                opts: [Opt(label: "Bid", detail: "") { s, x in
@@ -692,7 +699,7 @@ public enum StrategicDecisions {
         if def.silent { return true }
         let co = s.companies[i]
         let title = def.title(co, d, cur), body = def.body(co, d, cur)
-        let from = def.from ?? (def.global ? "News" : co.name)
+        let from = def.from == landlordSender ? landlordName(s, co, data) : def.from ?? (def.global ? "News" : co.name)
         let cid = def.global ? 0 : co.id
         if def.opts.isEmpty {
             def.auto?(&s, x)

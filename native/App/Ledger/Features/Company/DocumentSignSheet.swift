@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Countries
+import Finance
 import Businesses
 import Simulation
 
@@ -9,8 +10,14 @@ struct LicencesSummary: ScreenSummary {
 }
 
 enum LicenceWords {
-    static func held(_ lines: [LicenceLine]) -> String {
-        "\(lines.filter { $0.form.status == "ok" }.count) of \(lines.count) held"
+    static func held(_ lines: [LicenceLine], papers: [FinanceLine] = []) -> String {
+        let done: Int = lines.filter { $0.form.status == "ok" }.count + papers.filter { $0.label.hasSuffix(" \u{2713}") }.count
+        return "\(done) of \(lines.count + papers.count) held"
+    }
+
+    static func papers(_ all: [FinanceLine], without lines: [LicenceLine]) -> [FinanceLine] {
+        let shown: Set<String> = Set(lines.map { (l: LicenceLine) -> String in l.form.name })
+        return all.filter { (p: FinanceLine) -> Bool in !shown.contains(p.label.replacingOccurrences(of: " \u{2713}", with: "")) }
     }
 
     static func card(_ lines: [LicenceLine]) -> LicenceLine? {
@@ -61,9 +68,10 @@ struct CompanyLicences: View {
             LicencesSummary(lines: $0.licences(companyID: company.id))
         }?.lines ?? []
         let shown: LicenceLine? = LicenceWords.card(lines)
+        let papers: [FinanceLine] = LicenceWords.papers(engine.financeOverview(companyID: company.id).licences, without: lines)
         VStack(alignment: .leading, spacing: MB.Space.l) {
             CompanyPageArt(height: 200) { MBArt(.file("moment.contract"), anchor: .top) }
-            if lines.isEmpty {
+            if lines.isEmpty && papers.isEmpty {
                 MBEmptyState(drawing: .emptyLicences, title: "This business has no licences to add.")
                     .accessibilityIdentifier("empty-licences")
             } else {
@@ -75,6 +83,7 @@ struct CompanyLicences: View {
                     }
                     MBHairline()
                 }
+                if !papers.isEmpty { CompanyPapersList(engine: engine, company: company, lines: papers) }
             }
         }
         .onChange(of: stamped) { _, id in

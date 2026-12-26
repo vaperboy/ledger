@@ -39,6 +39,8 @@ enum TourWorld {
 
     static let cafeManagerSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-cafe-manager")
 
+    static let companyState: String? = enabled ? ["closed", "bust", "sold", "gone"].first { ProcessInfo.processInfo.arguments.contains("-ui-tour-state-" + $0) } : nil
+
     static let companySeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-company")
 
     static let bots: [Bot] = [
@@ -80,6 +82,7 @@ enum TourWorld {
         if poorSeeded { seedPoor(store) }
         if cafeManagerSeeded { seedCafeManager(store) }
         if companySeeded { seedDeals(store) }
+        if let companyState { seedCompanyState(store, companyState) }
         if decisionPopupSeeded { await queueSeededDecision(store) }
     }
 
@@ -105,6 +108,20 @@ enum TourWorld {
                 _ = store.act { $0.hireManager(personID: p.id, companyID: cafe.id, monthlyWage: counter.amount) }
             }
         }
+    }
+
+    @MainActor private static func seedCompanyState(_ store: GameStore, _ state: String) {
+        guard let e = store.engine, let cafe = e.state.companies.filter({ $0.status.isLive && $0.type == "cafe" }).min(by: { $0.id < $1.id }) else { return }
+        if state == "gone" { store.openCompany(Int.max); return }
+        _ = store.act { (e: inout GameEngine) -> Void in
+            e.update { s, _, _ in
+                guard let i = s.companyIndex(cafe.id) else { return }
+                if state == "closed" { s.companies[i].status = .closed; s.companies[i].noteClosedByOwner() }
+                if state == "bust" { s.companies[i].status = .bust }
+                if state == "sold" { s.companies[i].status = .sold }
+            }
+        }
+        store.openCompany(cafe.id)
     }
 
     @MainActor private static func seedPoor(_ store: GameStore) {

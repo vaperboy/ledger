@@ -16,6 +16,7 @@ struct ItemRowSummary: Equatable, Sendable, Identifiable {
     var note: String
     var tone: NoteTone
     var isOffered = true
+    var blocked = false
     var perDay: Double? = nil
     var daysLeft: Double? = nil
 }
@@ -66,7 +67,7 @@ struct SalesSummary: ScreenSummary {
         }
         let rows: [ItemRowSummary] = choices.isEmpty ? offeredRows : choices.map { (c: SalesItemChoice) -> ItemRowSummary in
             offeredRows.first { (r: ItemRowSummary) -> Bool in r.id == c.id }
-                ?? ItemRowSummary(id: c.id, name: c.name, isService: c.isService, artKeys: ProductArt.keys(co, name: c.name), subtitle: c.reason ?? "Not on sale", price: 0, note: "", tone: .neutral, isOffered: false)
+                ?? ItemRowSummary(id: c.id, name: c.name, isService: c.isService, artKeys: ProductArt.keys(co, name: c.name), subtitle: c.reason ?? "Not on sale", price: 0, note: "", tone: .neutral, isOffered: false, blocked: c.reason != nil)
         }
         let onSale: Int = rows.filter { (i: ItemRowSummary) -> Bool in i.isOffered }.count
         let caption: String = noCap ? "No one could be served" : Self.caption(brand: brand, bestSeller: (best?.recentRevenue ?? 0) > 0 ? best?.name : nil, onSale: onSale)
@@ -190,8 +191,15 @@ struct CompanySales: View {
         } else if let out = runningOut(s) {
             CompanyHeadline(text: "\(out.name) runs out \(SupplyWords.when(Int(saturating: max(0, out.days).rounded(.down))))")
         } else {
-            CompanyHeadline(text: "\(offered.count) on sale.", line: "Tap one to set its price.")
+            CompanyHeadline(text: Self.selling(offered, words: engine.offerWords(companyID: company.id)), line: "Tap one to set its price.")
         }
+    }
+
+    static func selling(_ offered: [ItemRowSummary], words: OfferWords) -> String {
+        if let best = offered.max(by: { ($0.perDay ?? 0) < ($1.perDay ?? 0) }), (best.perDay ?? 0) > 0 {
+            return "\(best.name) sells \(OfferedItemsSection.pace(perDay: best.perDay))."
+        }
+        return "\(offered.count) \(offered.count == 1 ? words.one : words.many) on sale, none sold yet."
     }
 
     private func addNew(_ s: SalesSummary) -> some View {

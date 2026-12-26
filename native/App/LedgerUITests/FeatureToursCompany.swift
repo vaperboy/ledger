@@ -4,6 +4,22 @@ extension FeatureToursTests {
 
     private var sections: [String] { ["dashboard", "team", "manage", "sales", "results"] }
 
+    func testT55_closedCompanyPage() { stoppedCompanyPage("closed", marker: "company-state") }
+
+    func testT55_bustCompanyPage() { stoppedCompanyPage("bust", marker: "company-state") }
+
+    func testT55_soldCompanyPage() { stoppedCompanyPage("sold", marker: "company-state") }
+
+    func testT55_goneCompanyPage() { stoppedCompanyPage("gone", marker: "empty-companyGone") }
+
+    private func stoppedCompanyPage(_ state: String, marker: String) {
+        step("company \(state): the page opens and is pictured") {
+            guard has(marker, wait: 8) else { return .fail("no \(marker) on the \(state) page") }
+            attachSettledScreen("company-" + state)
+            return health("company " + state)
+        }
+    }
+
     func testT10b_Suppliers() {
         var opened = false
         step("suppliers: open the cafe Manage tab") {

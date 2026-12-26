@@ -7,11 +7,13 @@ public struct CompanyWeekMoney: Equatable, Sendable {
     public var cameIn: Double
     public var wentOut: Double
     public var left: Double
+    public var oneOff: Double
 
-    public init(cameIn: Double, wentOut: Double, left: Double) {
+    public init(cameIn: Double, wentOut: Double, left: Double, oneOff: Double = 0) {
         self.cameIn = cameIn
         self.wentOut = wentOut
         self.left = left
+        self.oneOff = oneOff
     }
 }
 
@@ -59,11 +61,15 @@ public struct SupplyShortage: Equatable, Sendable {
 
 public extension GameEngine {
     static let menuTradeIDs: Set<String> = ["cafe", "restaurant", "foodtruck", "bakery", "pub", "icecream", "nightclub", "brewery", "vineyard"]
+    static let oneOffFloor = 5.0
     static let serviceTradeIDs: Set<String> = ["cleaning", "carclean", "photo", "handy", "webdev", "mktg", "law", "acctfirm", "staffing", "barber", "drivsk", "physio", "estate", "pets", "carrepair", "electrician", "plumber", "engcons", "dental", "vet", "laundry", "moving", "phonerepair"]
 
     func companyWeek(companyID: Int) -> CompanyWeekMoney? {
         guard let figures = businessResults(companyID: companyID)?.lastSevenDays else { return nil }
-        return CompanyWeekMoney(cameIn: figures.sales, wentOut: max(0, figures.sales - figures.estimatedProfit), left: figures.estimatedProfit)
+        let days = companyDayProfits(companyID: companyID).suffix(DayAccrual.windowDays)
+        let apart = days.isEmpty ? 0 : figures.estimatedProfit - days.reduce(0, +)
+        return CompanyWeekMoney(cameIn: figures.sales, wentOut: max(0, figures.sales - figures.estimatedProfit), left: figures.estimatedProfit,
+                                oneOff: abs(apart) < Self.oneOffFloor ? 0 : apart)
     }
 
     func companyMonth(companyID: Int) -> CompanyMonth? {
@@ -108,7 +114,7 @@ public extension GameEngine {
             margin = first.price * (1 - first.discountPercent / 100) - page.unitCost
         }
         guard margin > 0 else { return nil }
-        let fixed = max(0, week.wentOut - costs)
+        let fixed = max(0, week.wentOut + min(0, week.oneOff) - costs)
         let needed = Int(saturating: (fixed / margin).rounded(.up))
         guard needed > 0 else { return nil }
         return SalesNeed(sold: sold, needed: needed)
@@ -134,6 +140,10 @@ public enum CompanyTodayWords {
         let count = Int(saturating: need.sold.rounded())
         let sold = need.sold <= 0 ? "No \(words.many) sold" : "About \(max(1, count)) \(max(1, count) == 1 ? words.one : words.many) sold"
         return "\(sold). You need \(need.needed) a week."
+    }
+
+    public static func oneOffLine(_ amount: String, cost: Bool) -> String {
+        cost ? "\(amount) of one-off costs in these 7 days are not in the daily figures." : "\(amount) of one-off money in these 7 days is not in the daily figures."
     }
 
     public static func running(_ shortage: SupplyShortage) -> String {

@@ -13,7 +13,7 @@ struct OfferedItemsSection: View {
 
     var body: some View {
         let offered: [ItemRowSummary] = rows.filter { $0.isOffered }
-        let waiting: [ItemRowSummary] = rows.filter { !$0.isOffered }
+        let waiting: [ItemRowSummary] = rows.filter { !$0.isOffered && !$0.blocked }
         let firstID: String? = offered.first?.id ?? waiting.first?.id
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(offered.enumerated()), id: \.element.id) { (i: Int, r: ItemRowSummary) in
