@@ -38,7 +38,7 @@ struct CompanySectionScreen: View {
         case .energy: return tradeID == "power" ? "Plant" : "Fields"
         case .salmon: return "Pens"
         case .club: return "The club"
-        case .suppliers: return "Suppliers"
+        case .suppliers: return "Supplies"
         default: return section.rawValue
         }
     }

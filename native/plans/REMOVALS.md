@@ -573,3 +573,7 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - The Company page and Block in Group preview pictures under the company card, owner's pick for page 67, 26 Dec 2026.
 - The big picture, condition pill, value figure and condition ring at the top of one machine, and the second sell button beside "Sell on Marketplace", owner's pick for page 65, 26 Dec 2026. Value, condition and the other details are in the menu at the top of the page; "List for sale" shows only when the machine cannot go to the inventory.
 - The count of equipment under the Equipment headline and the "Machines" heading when there are only machines, owner's pick for page 64, 26 Dec 2026.
+- The price and the stock bar on each row of Supplies, owner's pick for page 59, 26 Dec 2026. The days left stand on the right; the price is on the good's own page. Bought hours moved from More into the same list.
+- The large average price header, the More rows and the feedback row on a good's sellers page, owner, 26 Dec 2026, page 60: "Remove the more". Tapping a seller now selects it; See the seller opens its page.
+- "More about them" and its long sections on your current supplier's page, owner's pick for page 61, 26 Dec 2026. The page is the supply deal layout.
+- The "Message <name>" button on a supply deal, 26 Dec 2026: it only opened the player's profile, which cannot send a message, and the server has no message thread for supply deals.
