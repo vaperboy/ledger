@@ -110,6 +110,9 @@ One line each. The number points to the dated entry below. Entries marked **[...
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see". **[Probably overtaken: the company pages were redrawn and approved on 24 Dec. Please confirm and close.]**
 
 ## Decided
+- **D130** 26 Dec 2026, owner, during the night: "Fix some bugs and compile all progress you have until now after tasks are done hide what I asked to hide and send to TestFlight with testing".
+  - Lifts the stop on joining and uploading (D128) for one TestFlight build. It holds the finished repairs, the night's characters, suppliers, movement and fault fixes, and the hidden features. Nothing goes to Apple's review.
+  - Before the upload: it compiles, the tests run and every failure is looked at, an old save opens, and every page is photographed and looked at. A part that fails stays out and is named to the owner.
 - **D129** 26 Dec 2026, owner, before the night: "I want it simple. You made many screens just in case [...] a lot of it is half assed so we need to sharpen our pencils and do it properly. However couple of things you can work on overnight is the characters and suppliers to be fully online."
   - D128 is lifted for these two only: branches `claude/w-79-characters` and `claude/w-79-suppliers`, from the code of build 77. No page is redrawn, nothing is merged, uploaded or put on the live server. Every other page waits for the owner's picture book.
   - Coordinator's choice for the Mac the same night, for the owner to see in the morning: `claude/w-79-motion` (six movement faults seen in the films), and the 32 named failing engine tests run on build 75 as well.
