@@ -38,6 +38,15 @@ public enum HeadWear {
 
     public static func item(_ id: String) -> HeadWearItem? { all.first { $0.id == id } }
 
+    public static func clean(_ ids: [String]) -> [String] {
+        HeadSlot.allCases.compactMap { slot in ids.first { item($0)?.slot == slot } }
+    }
+
+    public static func wearing(_ id: String, over ids: [String]) -> [String] {
+        guard let new = item(id) else { return ids }
+        return clean([id] + ids.filter { item($0)?.slot != new.slot })
+    }
+
     static func free(_ id: String, _ title: String, _ slot: HeadSlot) -> HeadWearItem {
         HeadWearItem(id: id, title: title, slot: slot, trades: [], how: "Free")
     }

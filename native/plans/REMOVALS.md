@@ -509,3 +509,6 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testAChosenTabLeavesTheHelpersBoard`: owner, 25 Dec 2026 (D122). Rankings has one tab, so no tab can be left.
 - `test testCardCarriesEveryAnswerAndOneWaitingCount`: owner, 25 Dec 2026 (D123 Q6). Now testCardCarriesEveryAnswer; the card with the waiting count is gone.
 - `test testMarketRouteBecomesTheMarketApp`: owner, 25 Dec 2026 (D122). The route is gone. Now testMarketOpensOnce.
+- `native/App/Ledger/Resources/Content/art/avatar.*`: owner, 25 Dec 2026 (D108, D119), the old character pictures. Replaced by the layered characters in Content/art/character; every old face, hair and outfit id still resolves.
+- `native/App/Ledger/Design/AvatarComposer.swift`: same decisions. Replaced by Design/CharacterPictures.swift and the CharacterArt module.
+- `test testEveryOutfitHasACollarBehindTheNeck`: same decisions, the old pictures are gone. Now testEveryOutfitShowsOnTheCharacter and testEveryOldFaceDrawsAWholeCharacter.

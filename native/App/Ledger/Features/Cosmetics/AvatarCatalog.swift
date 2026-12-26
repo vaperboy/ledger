@@ -79,6 +79,7 @@ final class AvatarModel: ObservableObject {
         static let rank = "ledger.avatar.bestRank"
         static let badges = "ledger.avatar.badges"
         static let level = "ledger.avatar.bestLevel"
+        static let headWear = "ledger.avatar.headWear"
     }
 
     @Published private(set) var owned: Set<String>
@@ -86,6 +87,7 @@ final class AvatarModel: ObservableObject {
     @Published private(set) var bestRank: Int
     @Published private(set) var earnedBadges: Set<String>
     @Published private(set) var bestLevel: Int
+    @Published private(set) var headWear: Set<String>
 
     private init() {
         let d = UserDefaults.standard
@@ -94,6 +96,7 @@ final class AvatarModel: ObservableObject {
         bestRank = d.integer(forKey: Key.rank)
         earnedBadges = Set(d.stringArray(forKey: Key.badges) ?? [])
         bestLevel = max(1, d.integer(forKey: Key.level))
+        headWear = Set(d.stringArray(forKey: Key.headWear) ?? [])
     }
 
     func isUnlocked(_ def: AvatarDef, pro: Bool, plus: Bool = false, ownsPro: Bool = false, founder: Bool = false, cabinet: Cabinet) -> Bool {
@@ -120,6 +123,12 @@ final class AvatarModel: ObservableObject {
         if level > bestLevel { bestLevel = level; d.set(level, forKey: Key.level) }
         let merged: Set<String> = earnedBadges.union(badges)
         if merged != earnedBadges { earnedBadges = merged; d.set(Array(merged), forKey: Key.badges) }
+    }
+
+    func noteHeadWear(_ earned: Set<String>) {
+        guard !earned.isSubset(of: headWear) else { return }
+        headWear.formUnion(earned)
+        UserDefaults.standard.set(Array(headWear), forKey: Key.headWear)
     }
 
     func grant(_ id: String) {

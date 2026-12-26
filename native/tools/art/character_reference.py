@@ -12,4 +12,5 @@ import compose as reference
 os.makedirs(out, exist_ok=True)
 for index, job in enumerate(json.load(open(jobs_path))):
     rgb, a = reference.compose(**job)
-    reference.to_rgba_image(rgb, a).save(os.path.join(out, '%d.png' % index))
+    picture = reference.to_rgba_image(rgb, a).convert('RGBa').resize((256, 282), Image.BOX).convert('RGBA')
+    picture.save(os.path.join(out, 'character-ref-%d.png' % index), optimize=True)

@@ -28,7 +28,7 @@ struct WardrobeItem: Equatable, Identifiable, Sendable {
 }
 
 enum WardrobeTab: String, CaseIterable {
-    case outfit = "Outfit", hair = "Hair", face = "Face", backdrop = "Backdrop", name = "Name", flair = "Emblem"
+    case outfit = "Outfit", hair = "Hair", face = "Face", extras = "Extras", backdrop = "Backdrop", name = "Name", flair = "Emblem"
 }
 
 @MainActor
@@ -81,12 +81,14 @@ struct WardrobeSummary: ScreenSummary {
     var backdrops: [WardrobeItem]
     var cards: [WardrobeItem]
     var flairs: [WardrobeItem]
+    var extras: [WardrobeItem] = []
 
     func items(_ tab: WardrobeTab) -> [WardrobeItem] {
         switch tab {
         case .outfit: return outfits
         case .hair: return hairStyles
         case .face: return faces
+        case .extras: return extras
         case .backdrop: return backdrops + cards
         case .flair: return flairs
         case .name: return []
@@ -132,7 +134,7 @@ struct WardrobeSummary: ScreenSummary {
             })
         }
 
-        let outfits: [WardrobeItem] = AvatarParts.outfits.filter { (o: OutfitDef) -> Bool in shown.contains(o.itemID) }.map { (o: OutfitDef) -> WardrobeItem in
+        let outfits: [WardrobeItem] = AvatarParts.outfits.filter { (o: OutfitDef) -> Bool in shown.contains(o.itemID) && (CharacterLibrary.isDrawn(o.itemID) || own.owns(o.itemID)) }.map { (o: OutfitDef) -> WardrobeItem in
             avatarItem(o.itemID, o.title, o.rarity, worn.outfit == o.id, .outfit(o.itemID))
         }
         let hairStyles: [WardrobeItem] = AvatarParts.hairStyles.filter { (h: HairStyleDef) -> Bool in shown.contains(h.itemID) }.map { (h: HairStyleDef) -> WardrobeItem in
@@ -177,8 +179,17 @@ struct WardrobeSummary: ScreenSummary {
             return WardrobeItem(id: d.id, title: d.name, owned: false, worn: false, how: entry.how, source: entry.source, rarity: nil, art: .card(d))
         }
 
+        let cut: String = CharacterLibrary.cut(face: look.face)
+        let extras: [WardrobeItem] = HeadWear.all.filter { (w: HeadWearItem) -> Bool in w.slot != .beard || cut == "m" }.map { (w: HeadWearItem) -> WardrobeItem in
+            var variant: AvatarLook = look
+            variant.wear = HeadWear.wearing(w.id, over: look.wear)
+            let isWorn: Bool = worn.wear.contains(w.id)
+            let owned: Bool = !w.isEarned || avatars.headWear.contains(w.id) || isWorn
+            return WardrobeItem(id: w.id, title: w.title, owned: owned, worn: isWorn, how: owned ? "" : w.how, source: .other, rarity: nil, art: .head(variant))
+        }
+
         return WardrobeSummary(outfits: sorted(outfits), hairStyles: sorted(hairStyles), hairColours: colours, faces: sorted(faces), skins: skins,
-                               backdrops: rewards(.backdrop), cards: sorted(ownedCards + shutCards), flairs: rewards(.richListFlair))
+                               backdrops: rewards(.backdrop), cards: sorted(ownedCards + shutCards), flairs: rewards(.richListFlair), extras: extras)
     }
 }
 
@@ -186,7 +197,8 @@ extension AvatarLook {
     @MainActor
     func applying(_ item: WardrobeItem) -> AvatarLook {
         var l: AvatarLook = self
-        if let o = AvatarParts.outfits.first(where: { (x: OutfitDef) -> Bool in x.itemID == item.id }) { l.outfit = o.id }
+        if HeadWear.item(item.id) != nil { l.wear = HeadWear.wearing(item.id, over: l.wear) }
+        else if let o = AvatarParts.outfits.first(where: { (x: OutfitDef) -> Bool in x.itemID == item.id }) { l.outfit = o.id }
         else if let h = AvatarParts.hairStyles.first(where: { (x: HairStyleDef) -> Bool in x.itemID == item.id }) { l.hair = h.id }
         else if let f = AvatarParts.faces.first(where: { (x: FaceDef) -> Bool in x.itemID == item.id }) { l.setFace(f.id) }
         else if let s = AvatarParts.skins.first(where: { (x: SkinDef) -> Bool in x.itemID == item.id }) { l.setSkin(s.id) }

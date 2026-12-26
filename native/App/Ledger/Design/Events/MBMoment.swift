@@ -139,7 +139,7 @@ private struct MBMomentScene: View {
             }
             switch event.row {
             case .newRank?:
-                HalfBodyAvatar(look: ProfileLocal.shared.avatar, width: width * 0.62)
+                HalfBodyAvatar(look: ProfileLocal.shared.avatar, width: width * 0.62, mood: .proud)
                     .frame(height: height, alignment: .bottom)
                     .clipped()
                     .accessibilityHidden(true)
