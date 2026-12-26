@@ -21,6 +21,8 @@ enum TestEvent: String, CaseIterable {
     case decision = "decision"
     case bankLoanApproved = "bank.loanApproved"
     case setUpFinish = "setup.finish"
+    case setUpHalf = "setup.half"
+    case setUpReady = "setup.ready"
     case launchLine = "launch"
     case tutorialDone = "tutorial.done"
     case linkSlow = "link.slow"
@@ -29,7 +31,7 @@ enum TestEvent: String, CaseIterable {
 
     var changesGame: Bool {
         switch self {
-        case .day, .week, .levelUp, .alert, .reward, .decision, .tutorialDone, .setUpFinish: return true
+        case .day, .week, .levelUp, .alert, .reward, .decision, .tutorialDone, .setUpFinish, .setUpHalf, .setUpReady: return true
         default: return false
         }
     }
@@ -77,12 +79,12 @@ enum TestHookRunner {
         case .linkSlow: OnlineLink.force(.slow)
         case .linkOffline: OnlineLink.force(.offline)
         case .linkReconnecting: OnlineLink.force(.reconnecting)
+        case .setUpHalf:
+            return setUpCompany(store, through: [.place, .equipment]) != nil
+        case .setUpReady:
+            return setUpCompany(store, through: [.place, .equipment, .sell, .goods, .team, .other]) != nil
         case .setUpFinish:
-            guard let id = store.engine?.state.companies.first(where: { $0.status == .setup })?.id else { return false }
-            for _ in 0..<12 {
-                guard let step = store.engine?.companySetUp(companyID: id)?.next else { break }
-                store.act { (e: inout GameEngine) -> Void in finish(&e, companyID: id, step: step) }
-            }
+            guard let id = setUpCompany(store, through: [.place, .equipment, .sell, .goods, .team, .other]) else { return false }
             store.act { (e: inout GameEngine) -> Void in _ = e.openDoors(companyID: id) }
         case .launchLine:
             LaunchState.shared.reload()
@@ -94,6 +96,15 @@ enum TestHookRunner {
     }
 
     static weak var online: OnlineSession?
+
+    private static func setUpCompany(_ store: GameStore, through kinds: Set<SetUpStep.Kind>) -> Int? {
+        guard let id = store.engine?.state.companies.first(where: { $0.status == .setup })?.id else { return nil }
+        for _ in 0..<12 {
+            guard let step = store.engine?.companySetUp(companyID: id)?.next, kinds.contains(step.kind) else { break }
+            store.act { (e: inout GameEngine) -> Void in finish(&e, companyID: id, step: step) }
+        }
+        return id
+    }
 
     private static func finish(_ e: inout GameEngine, companyID id: Int, step: SetUpStep) {
         _ = e.takeStartLoan(companyID: id)

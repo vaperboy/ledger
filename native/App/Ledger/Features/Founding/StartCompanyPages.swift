@@ -24,7 +24,12 @@ extension StartCompanyScreen {
                     .frame(maxWidth: .infinity)
                     .accessibilityHidden(true)
                 CityPageHeading(title: "Name your \(noun)", text: "You can change it later.")
-                MBField(text: $name, placeholder: suggestions.first ?? "Your company").accessibilityIdentifier("new-company-name")
+                MBField(text: $name, placeholder: suggestions.first ?? "Your company", bare: true)
+                    .accessibilityIdentifier("new-company-name")
+                    .padding(.horizontal, MB.Space.m)
+                    .frame(minHeight: MB.Space.row)
+                    .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBPaperTone.sheet))
+                    .mbPaperInk()
                 if NameFilter.isBlocked(name) { Text("That name is not allowed.").mbText(.caption, color: MB.loss) }
                 WrapRow(spacing: MB.Space.s) {
                     ForEach(suggestions, id: \.self) { (n: String) in

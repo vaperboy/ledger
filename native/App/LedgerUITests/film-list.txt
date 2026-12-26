@@ -104,6 +104,8 @@ testF120_FirstLaunchCold 14 4
 testF121_OpenWithSave 16 4
 testF65_FounderSign 12 4
 testF66_FoundLater 8 1
+testF69_StartCompany 60 1
+testF70_SecondCompany 30 1
 testF67_Spotlight 4 2
 testF68_SpotlightReduced 4 1
 testP01_TeamWall 6 4

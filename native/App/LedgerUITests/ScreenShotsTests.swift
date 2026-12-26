@@ -523,9 +523,16 @@ final class ScreenShotsTests: FeatureTourCase {
             app.signFounding()
             return ok(has("new-company-pay", wait: 5), "the sign step did not open")
         }
-        let arrived: Bool = screen("first-home", settle: 3) {
+        screen("founding-5-registered", settle: 3) {
             guard tapEnabled("new-company-pay") else { return "Pay and register is not enabled" }
-            if has("new-company-set-up", wait: 14) { _ = tapID("new-company-set-up", wait: 2) }
+            return ok(has("new-company-set-up", wait: 14), "the registered page did not open")
+        }
+        screen("founding-6-set-up", settle: 3) {
+            guard tapID("new-company-set-up", wait: 4) else { return "no button to set the company up" }
+            return ok(has("setup-open", wait: 14), "the set-up list did not open")
+        }
+        let arrived: Bool = screen("first-home", settle: 3) {
+            guard tapID("tab-Home", wait: 4) else { return "no Home tab" }
             return ok(buttonUp(prefix: "tab-", wait: 30), "the game did not start")
         }
         XCTAssertTrue(arrived || stopped != nil, "a new player did not reach their first Home")

@@ -15,7 +15,8 @@ extension HomeSummary {
         return HomePart.allCases.filter { (part: HomePart) -> Bool in
             switch part {
             case .shortcuts, .offer: return true
-            case .profit, .businesses: return !companies.isEmpty
+            case .profit: return !companies.isEmpty && !beforeFirstOpening
+            case .businesses: return !companies.isEmpty
             case .today: return !companies.isEmpty && (today.trade != nil || !today.lines.isEmpty)
             }
         }
@@ -112,7 +113,7 @@ struct HomeTodaySummary: Equatable, Sendable {
     }
 
     static func trading(_ e: GameEngine) -> Line? {
-        guard let last = e.recentDayProfits.last else { return nil }
+        guard !e.awaitsFirstOpening, let last = e.recentDayProfits.last else { return nil }
         let currency: Currency = e.homeCurrency
         let detail: String = e.dayBefore.map { (b: DayBefore) -> String in
             comparison(change: b.change, amount: currency.amount(abs(b.change)), weekday: b.weekday)

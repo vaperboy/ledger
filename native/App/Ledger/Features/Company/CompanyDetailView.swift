@@ -124,13 +124,17 @@ struct CompanyDetailView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .mbScreen(title: "")
             } else if summary.isSetup, let co = e.state.company(companyID) {
+                VStack(spacing: 0) {
+                CoachDock()
                 ScrollView {
                     CompanySetupScreen(engine: e, company: co)
                         .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.xs).padding(.bottom, MB.Space.l)
                         .frame(maxWidth: 560).frame(maxWidth: .infinity)
                 }
                 .scrollIndicators(.hidden)
+                }
                 .mbScreen(title: "Your company", subtitle: e.companySetUp(companyID: companyID).map(SetUpWords.subtitle) ?? "") { lookBrush }
+                .environment(\.mbQuietHeader, true)
                 .modifier(CompanyColours(companyID: companyID))
             } else if let co = e.state.company(companyID) {
                 page(summary, co, e)

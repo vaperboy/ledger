@@ -884,6 +884,55 @@ final class FilmTests: XCTestCase {
         hold(8)
     }
 
+    func testF69_StartCompany() {
+        launchWithoutHome(["-ui-first-launch"])
+        tapWhenShown("start-new", timeout: 40)
+        expect(app.buttons["terms-accept"], 20)
+        hold(3)
+        for id in ["terms-accept", "avatar-continue", "founder-next-name"] { tapWhenShown(id, timeout: 20) }
+        let country = app.buttons["country-NO"]
+        expect(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'country-'")).firstMatch, 20)
+        for _ in 0..<20 where !(country.exists && country.isHittable) { app.swipeUp(velocity: .slow) }
+        tapWhenShown("country-NO", timeout: 20)
+        tapWhenShown("founder-start", timeout: 20)
+        tapWhenShown("home-start-business", timeout: 40)
+        let trade = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trade-' AND NOT label CONTAINS 'not available'")).firstMatch
+        expect(trade, 20)
+        hold(3)
+        trade.tap()
+        tapWhenShown("first-trade-open")
+        expect(app.buttons["new-company-start"], 10)
+        hold(3)
+        app.walkToFoundingSign()
+        hold(2)
+        tapWhenShown("new-company-pay")
+        expect(app.buttons["new-company-set-up"], 15)
+        hold(4)
+        tapWhenShown("new-company-set-up")
+        expect(app.buttons["setup-open"], 15)
+        hold(4)
+        url("event?name=setup.half")
+        hold(5)
+        url("event?name=setup.ready")
+        hold(5)
+        app.swipeUp(velocity: .slow)
+        hold(3)
+    }
+
+    func testF70_SecondCompany() {
+        launch(["-ui-open", "newCompany"])
+        let trade = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trade-' AND enabled == true")).firstMatch
+        expect(trade, 10)
+        trade.tap()
+        app.walkToFoundingSign()
+        tapWhenShown("new-company-pay")
+        tapWhenShown("new-company-set-up", timeout: 15)
+        expect(app.buttons["setup-open"], 15)
+        hold(4)
+        app.swipeUp(velocity: .slow)
+        hold(3)
+    }
+
     func testF67_Spotlight() {
         launch(["-ui-open", "tutorial", "-ui-slow", "2"])
         hold(2)

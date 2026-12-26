@@ -74,8 +74,8 @@ struct CoachScript: Equatable {
         case .chooseTrade, .setUpCompany, .signCompany:
             return founding
         case .findPlace:
-            return renting + [CoachMark(stop: .takeLoan, text: "Short of money? The bank can lend it.", ack: Self.later),
-                              CoachMark(stop: .setUpPlace, text: "First, tap Find a place."), openShop]
+            return renting + [CoachMark(stop: .setUpPlace, text: "First, tap Find a place."),
+                              CoachMark(stop: .takeLoan, text: "Short of money? The bank can lend it.", ack: Self.later), openShop]
         case .buyGear:
             return [CoachMark(stop: .setUpGear, text: "Now buy the equipment."), openShop]
         case .orderGoods:

@@ -27,10 +27,51 @@ final class CoachFocus {
     private(set) var stop: CoachStop?
     private(set) var ticket: Int = 0
     var guiding: Bool = false
+    var showing: Bool = false
+    var bubbleHeight: CGFloat = 0
+    var dock: CGRect?
+    @ObservationIgnored var dockOwner: UUID?
 
     func move(to next: CoachStop) {
         stop = next
         ticket &+= 1
+    }
+}
+
+struct CoachDock: View {
+    @Environment(\.mbTabActive) private var tabActive
+    @State private var id = UUID()
+    @State private var frame = CGRect.zero
+
+    private var open: Bool { CoachFocus.shared.showing && CoachFocus.shared.guiding }
+
+    var body: some View {
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: open ? CoachFocus.shared.bubbleHeight + MB.Space.s : 0)
+            .onGeometryChange(for: CGRect.self) { (g: GeometryProxy) -> CGRect in g.frame(in: .global) } action: { (now: CGRect) in
+                frame = now
+                claim()
+            }
+            .onAppear { claim() }
+            .onChange(of: tabActive) { _, _ in claim() }
+            .onDisappear { release() }
+            .accessibilityHidden(true)
+    }
+
+    private func claim() {
+        guard tabActive else {
+            release()
+            return
+        }
+        CoachFocus.shared.dockOwner = id
+        CoachFocus.shared.dock = frame
+    }
+
+    private func release() {
+        guard CoachFocus.shared.dockOwner == id else { return }
+        CoachFocus.shared.dockOwner = nil
+        CoachFocus.shared.dock = nil
     }
 }
 

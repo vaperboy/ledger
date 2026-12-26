@@ -158,7 +158,10 @@ private struct CoachTourLayer: View {
                         help: held?.help ?? .glow,
                         arrow: held?.kind == .scrollUp ? .up : (held?.kind == .scrollDown ? .down : nil),
                         back: anchors[.back].map { (a: Anchor<CGRect>) -> CGRect in geo[a] },
-                        low: held?.stop == .tradeList)
+                        low: held?.stop == .tradeList,
+                        dock: CoachFocus.shared.dock.map { (r: CGRect) -> CGFloat in r.minY - geo.frame(in: .global).minY },
+                        measured: { (h: CGFloat) in CoachFocus.shared.bubbleHeight = h })
+                .onChange(of: visible, initial: true) { _, now in CoachFocus.shared.showing = now }
                 .task(id: pending) { await settle(cue, rect: now.rect, tour: now.tour) }
                 .onChange(of: heldRect) { _, rect in if let rect { lastRect = rect } }
                 .onChange(of: now.tour?.id) { old, id in
@@ -176,6 +179,7 @@ private struct CoachTourLayer: View {
         .onChange(of: store.tutorialStep, initial: true) { old, new in stepChanged(old, new) }
         .onDisappear {
             CoachFocus.shared.guiding = false
+            CoachFocus.shared.showing = false
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { (_: Notification) in keyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { (_: Notification) in keyboardUp = false }

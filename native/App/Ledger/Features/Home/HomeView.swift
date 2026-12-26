@@ -31,6 +31,7 @@ struct HomeScreen: View {
         VStack(spacing: 0) {
             HomeTopBar(header: summary.header, waiting: summary.bell, openBell: { openBell() })
                 .zIndex(1)
+            CoachDock()
             ZStack(alignment: .top) {
                 worthCard
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }

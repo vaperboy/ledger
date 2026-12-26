@@ -196,18 +196,18 @@ struct CompanySetupScreen: View {
     }
 
     private func loanCard(_ offer: StartLoanOffer, _ setUp: CompanySetUp) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("Bank offer, for your start").mbText(.caption, color: MB.inkSoft)
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Bank offer, for your start").mbText(.body, color: MB.inkSoft)
             Text(currency.amount(offer.amount)).mbText(.pageTitle)
             offerLine("Each month, for \(offer.months / 12) years", currency.amount(offer.monthlyPayment))
             offerLine("Interest", "\(Figures.percent(offer.annualRate, decimals: 1)) a year")
             offerLine("You pay back about", currency.amount(offer.totalBack))
             MBHairline()
             Text("You have \(currency.amount(setUp.cash)). Say no and you can still look, but you cannot pay for what is left.")
-                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             if let grant = setUp.grant {
                 Text("A start-up grant comes when you open: a gift of up to \(currency.amount(grant)).")
-                    .mbText(.caption, color: MB.gain).fixedSize(horizontal: false, vertical: true)
+                    .mbText(.body, color: MB.gain).fixedSize(horizontal: false, vertical: true)
             }
             Button("Take the loan") { takeLoan() }
                 .buttonStyle(MBSecondaryButtonStyle(size: .large))
@@ -215,14 +215,12 @@ struct CompanySetupScreen: View {
                 .accessibilityIdentifier("setup-loan")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.m)
-        .background(RoundedRectangle(cornerRadius: MBLandShape.paper, style: .continuous).fill(MBPaperTone.sheet).mbPaperShadow())
-        .mbPaperInk()
+        .mbCard()
     }
 
     private func offerLine(_ title: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            Text(title).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: MB.Space.s)
             Text(value).mbText(.name)
         }

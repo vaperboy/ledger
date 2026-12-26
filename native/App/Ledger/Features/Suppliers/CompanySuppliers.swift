@@ -21,7 +21,7 @@ struct CompanySuppliers: View {
         let lines: [SupplyLine] = outlook?.lines ?? []
         VStack(alignment: .leading, spacing: MB.Space.l) {
             openingOrder
-            if let outlook, !lines.isEmpty || !hours.isEmpty {
+            if let outlook, !lines.isEmpty || (!hours.isEmpty && company.status != .setup) {
                 header(outlook)
                 VStack(spacing: 0) {
                     ForEach(hours.filter { !$0.isCovered }) { (r: SupplierGoodRow) in
