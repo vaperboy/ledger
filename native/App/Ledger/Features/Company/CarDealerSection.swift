@@ -161,7 +161,7 @@ struct CarDealerSection: View {
         VStack(alignment: .leading, spacing: 0) {
             MBHairline()
             Button { brandScreen = true } label: {
-                MBRow(title: "Supplier", subtitle: "\(s.supplier), \(s.hasContract ? "brand contract" : "distributor")", chevron: true,
+                MBRow(title: "Supplier", subtitle: s.hasContract ? "\(s.supplier), brand contract" : s.supplier, chevron: true,
                       leading: { MBIconView(.team, size: 20, color: MB.inkSoft) },
                       trailing: { Text(s.margin + " margin").mbText(.rowFigure) })
             }

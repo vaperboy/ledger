@@ -73,3 +73,9 @@ Engine tests on Linux (golden, old save, supplier, market, manager and farm suit
 - Tabs on company pages use the page's accent colour for the chosen part, as Today, Manage and Results do.
 - Engine tests (golden, old save, player save, look suites): 151 run, 4 failures, the GoldenSaveGenerator and StoreOldSave ones noted above. The golden save will also need the saved logo when next written.
 - Not seen in pictures.
+
+## Failing app tests and the car distributor
+- "No banner" first: already fixed by the company look work. The settings test: already removed by the join branch.
+- Profile pill: the page was wrong, it now has the extra 4 points at large text. My look and Store tests searched for old code and old words; the tests now name the current ones.
+- A car dealer without a brand contract now orders from the "Government import". Its margin is unchanged (10%), lower than every brand, so it stays dearer. Old saves keep money and stock (`CarImportTests`). The car brands themselves are still invented names.
+- `UsedCarDealerTests.testASaleShowsItsRealProfitInTheBooks` fails with and without these changes.
