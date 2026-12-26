@@ -39,3 +39,8 @@ Films and result bundles stay on the Mac in ~/ledger-live/night-1798238679.
 - film FilmTests.testF100_ThirtyDays: failed, no strip
 - film FilmTests.testF101_AllMoments: passed
 - film FilmTests.testF102_ReducedMoments: passed
+- film FilmTests.testF103_ReducedDayTurn: passed
+- film FilmTests.testF104_StatesFirstTime: failed
+- film FilmTests.testF10_Segmented: failed
+- film FilmTests.testF110_LiveRow: passed
+- film FilmTests.testF111_BidPending: passed
