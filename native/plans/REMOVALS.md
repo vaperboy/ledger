@@ -512,7 +512,6 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `native/App/Ledger/Resources/Content/art/avatar.*`: owner, 25 Dec 2026 (D108, D119), the old character pictures. Replaced by the layered characters in Content/art/character; every old face, hair and outfit id still resolves.
 - `native/App/Ledger/Design/AvatarComposer.swift`: same decisions. Replaced by Design/CharacterPictures.swift and the CharacterArt module.
 - `test testEveryOutfitHasACollarBehindTheNeck`: same decisions, the old pictures are gone. Now testEveryOutfitShowsOnTheCharacter and testEveryOldFaceDrawsAWholeCharacter.
-||||||| 99cd42ad8
 
 ## Build 78, Home (owner, 26 Dec 2026: put net worth back inside the card as in build 75)
 - The net worth lines above the bank card (HomeNetWorth) and the large card without them (HomeBankCard): one slim card, WorthCard, holds both. It opens nothing; Bank is the button under it (D122).

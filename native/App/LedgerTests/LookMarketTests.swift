@@ -5,7 +5,7 @@ import Simulation
 
 @MainActor
 final class LookMarketTests: XCTestCase {
-    private func listing(_ id: String, look: String = "outfit.aviator", method: String = "price", status: String = "live", mine: Bool = false, price: Int = 50, leading: Bool = false,
+    private func listing(_ id: String, look: String = "outfit.navypin", method: String = "price", status: String = "live", mine: Bool = false, price: Int = 50, leading: Bool = false,
                          won: Bool = false, bidIn: Bool = false, created: Double = 0, ends: Double = 1_000) -> LookListing {
         LookListing(id: id, look: look, method: method, status: status, mine: mine, seller: "s", price: price, start: price, minimum: nil, maximum: nil, leading: leading, won: won, bidIn: bidIn,
                     bids: bidIn ? 1 : 0, ladder: [], fee: 0, createdAt: created, endsAt: ends)
