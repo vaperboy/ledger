@@ -384,17 +384,16 @@ extension View {
 }
 
 struct MarketPriceField: View {
-    var symbol: String
+    var currency: Currency
     @Binding var value: Double
     @State private var text = ""
 
     var body: some View {
-        MBField(text: $text, prefix: symbol, isAmount: true)
+        MBField(text: $text, prefix: currency.country.currencySymbol, isAmount: true)
             .onChange(of: text) { _, new in
-                let cleaned: String = new.replacingOccurrences(of: ",", with: ".").filter { (c: Character) -> Bool in c.isNumber || c == "." }
-                value = Double(cleaned) ?? 0
+                value = currency.typed(new) ?? 0
             }
-            .onAppear { if value > 0, text.isEmpty { text = String(Int(saturating: value.rounded())) } }
+            .onAppear { if value > 0, text.isEmpty { text = currency.fieldText(value) } }
     }
 }
 
