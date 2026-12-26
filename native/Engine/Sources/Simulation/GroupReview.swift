@@ -16,7 +16,7 @@ public enum TargetKind: String, Codable, CaseIterable, Sendable {
     case sales, cash, hire, costs
 
     public var title: String {
-        switch self { case .sales: return "Grow sales"; case .cash: return "Protect cash"; case .hire: return "Hire"; case .costs: return "Reduce costs" }
+        switch self { case .sales: return "Grow sales"; case .cash: return "Protect cash"; case .hire: return "Hire"; case .costs: return "Spend less" }
     }
 }
 
@@ -177,7 +177,7 @@ public enum GroupReview {
             t.start = base
             t.goal = base > 0 ? roundDown(base) : 0
             t.stretch = base > 0 ? roundUp(base * 1.1) : cur.scaledPrice(5000)
-            t.nowText = cur.amount(base); t.goalText = "Cash not below \(cur.amount(t.goal))"; t.stretchText = "\(cur.amount(t.stretch)) beats it"
+            t.nowText = cur.amount(base); t.goalText = "Never end below \(cur.amount(t.goal))"; t.stretchText = "\(cur.amount(t.stretch)) beats it"
             out.append(t)
         }
         do {
