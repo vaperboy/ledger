@@ -78,6 +78,7 @@ struct CompanyTeam: View {
                 CompanyPerksPopup(companyID: id, onClose: { showPerks = false })
                     .padding(.bottom, MB.Space.xl)
             }
+            .scrollClipDisabled()
             .mbScreen(title: "Perks", subtitle: company.name)
             .modifier(CompanyColours(companyID: id))
         }

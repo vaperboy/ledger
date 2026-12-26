@@ -569,3 +569,4 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - The separate candidate lists for a leaving manager's successor, the data analyst, head office seats and Group open posts: same words. All use the one search and candidate pages.
 - The worker page's mood bar and its second layout for a pay request: owner's pick, review page 46. Mood is the row "How she is doing".
 - `test testABehindManagerGetsButtonsToHelpOnTheMainPage`: owner's pick, review page 55, help choices move into Talk to. Now testABehindManagerGetsButtonsToHelpInTalk.
+- The perks page's long perk descriptions and the price and "fewer people leave" line under each perk: owner, 26 Dec 2026, D133 "Today's five, new look". Price and effect are in the totals box.
