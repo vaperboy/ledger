@@ -22,10 +22,18 @@ struct AbroadSummary: ScreenSummary {
         var currencyCode: String
         var id: String { code }
 
-        var line: String {
-            let pay: String = abs(payAgainstHome) < 0.05 ? "pay like home"
-                : "pay \(Figures.percent(abs(payAgainstHome), decimals: 0)) \(payAgainstHome > 0 ? "higher" : "lower")"
-            return "\(costText) to start \u{00B7} \(pay)" + (note.isEmpty ? "" : " \u{00B7} " + note)
+        var about: String = ""
+
+        var line: String { about + (note.isEmpty ? "" : " \u{00B7} " + note) }
+
+        static func describe(cost: Double, costs: [Double], payAgainstHome: Double) -> String {
+            let sorted: [Double] = costs.sorted()
+            let start: String
+            if sorted.count > 2, cost <= sorted[(sorted.count - 1) / 3] { start = "Cheap start" }
+            else if sorted.count > 2, cost > sorted[(sorted.count - 1) * 2 / 3] { start = "Costly start" }
+            else { start = "Usual start" }
+            let pay: String = abs(payAgainstHome) < 0.1 ? "pay like home" : payAgainstHome > 0 ? "high pay" : "low pay"
+            return start + ", " + pay
         }
     }
 
@@ -68,7 +76,9 @@ struct AbroadSummary: ScreenSummary {
         let liquid = Payments.liquid(e.state)
         let have = Set(Abroad.foreignCountries(e.state))
         let homePay: Double = e.homeCountry.medianMonthlyWage
-        let options = e.abroadOptions(companyID: companyID).map { (o: Abroad.Option) -> OptionLine in
+        let found: [Abroad.Option] = e.abroadOptions(companyID: companyID)
+        let costs: [Double] = found.map(\.estimatedStartCost)
+        let options = found.map { (o: Abroad.Option) -> OptionLine in
             let cur = e.context.currency(o.countryCode, e.state)
             let country = e.data.countries[o.countryCode]
             let pay: Double = country?.medianMonthlyWage ?? 0
@@ -84,7 +94,8 @@ struct AbroadSummary: ScreenSummary {
                 note: have.contains(o.countryCode) ? "You operate here" : (o.hasDesk ? "Head-office desk" : ""),
                 blocked: AbroadSummary.blocked(e, companyID: companyID, countryCode: o.countryCode),
                 hasDesk: o.hasDesk,
-                currencyCode: cur.country.code
+                currencyCode: cur.country.code,
+                about: OptionLine.describe(cost: o.estimatedStartCost, costs: costs, payAgainstHome: homePay > 0 && pay > 0 ? pay / homePay - 1 : 0)
             )
         }
         return AbroadSummary(
@@ -110,7 +121,6 @@ struct AbroadOptionsView: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     @State private var chosen: String?
-    @State private var showsInfo = false
     @State private var showsAll = false
     @State private var weekly: [String: Double] = [:]
     @State private var weeklyHome: Double?
@@ -128,11 +138,6 @@ struct AbroadOptionsView: View {
             }
         }
         .mbScreen(title: "Expand abroad", subtitle: summary?.companyName ?? "", accent: MBAccent.brass, showsBack: true)
-        .mbSheet(isPresented: $showsInfo, title: "Expanding abroad", detent: .card) {
-            Text("\(summary?.companyName ?? "")'s brand carries over in part. Each country sets new rules from time to time; a head-office desk for that country handles them. Without one, a late change is fined.")
-                .mbText(.body, color: MB.inkSoft)
-                .padding(MB.Space.m)
-        }
         .task(id: summary?.trialKey ?? "") { await estimate() }
     }
 
@@ -140,21 +145,36 @@ struct AbroadOptionsView: View {
         guard let s = summary, s.found else { return }
         weekly = AbroadTrialKeep.there[s.trialKey] ?? [:]
         weeklyHome = AbroadTrialKeep.home[s.trialKey]
+        var waiting: [(code: String, trial: AbroadTrial)] = []
         for o in AbroadSummary.ranked(s.options, weekly: [:]) where weekly[o.code] == nil {
-            guard let trial = store.engine?.abroadTrial(companyID: companyID, countryCode: o.code) else {
+            if let trial = store.engine?.abroadTrial(companyID: companyID, countryCode: o.code) {
+                waiting.append((o.code, trial))
+            } else {
                 weekly[o.code] = 0
-                continue
             }
-            if weeklyHome == nil {
-                let home: Double = await Task.detached(priority: .utility) { trial.weeklyHome() }.value
-                guard !Task.isCancelled else { return }
-                weeklyHome = home
-                AbroadTrialKeep.home[s.trialKey] = home
-            }
-            let there: Double = await Task.detached(priority: .utility) { trial.weeklyThere() }.value
+        }
+        if weeklyHome == nil, let first = waiting.first {
+            let trial: AbroadTrial = first.trial
+            let home: Double = await Task.detached(priority: .userInitiated) { trial.weeklyHome() }.value
             guard !Task.isCancelled else { return }
-            withAnimation(MBMotion.fade) { weekly[o.code] = there }
-            AbroadTrialKeep.there[s.trialKey] = weekly
+            weeklyHome = home
+            AbroadTrialKeep.home[s.trialKey] = home
+        }
+        let side: Int = max(2, min(4, ProcessInfo.processInfo.activeProcessorCount - 1))
+        await withTaskGroup(of: (String, Double).self) { group in
+            var next = waiting.makeIterator()
+            for _ in 0..<side {
+                guard let one = next.next() else { break }
+                group.addTask(priority: .userInitiated) { (one.code, one.trial.weeklyThere()) }
+            }
+            while let made = await group.next() {
+                guard !Task.isCancelled else { group.cancelAll(); return }
+                withAnimation(MBMotion.fade) { weekly[made.0] = made.1 }
+                AbroadTrialKeep.there[s.trialKey] = weekly
+                if let one = next.next() {
+                    group.addTask(priority: .userInitiated) { (one.code, one.trial.weeklyThere()) }
+                }
+            }
         }
     }
 
@@ -166,6 +186,8 @@ struct AbroadOptionsView: View {
         let selected: String? = chosen ?? ranked.first?.code
         let picked: AbroadSummary.OptionLine? = s.options.first { (o: AbroadSummary.OptionLine) -> Bool in o.code == selected }
         return VStack(alignment: .leading, spacing: MB.Space.l) {
+            CompanyPageArt(height: 210) { MBArtCover(key: .file("moment.exit")) }
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(headline(ranked, complete: complete)).mbText(.pageTitle, color: MB.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -191,13 +213,6 @@ struct AbroadOptionsView: View {
                 detail(s, e, p)
                     .id(p.code)
                     .transition(.mbCard)
-            }
-
-            HStack(alignment: .center, spacing: MB.Space.s) {
-                Text("Part of your good name and how well known you are comes with you.")
-                    .mbText(.caption, color: MB.inkSoft)
-                Spacer(minLength: 0)
-                MBRoundButton(icon: .info, label: "Expanding abroad") { showsInfo = true }
             }
         }
     }
@@ -350,14 +365,15 @@ struct AbroadOptionsView: View {
                     .accessibilityIdentifier("abroad-blocked")
             }
 
-            Text("About \(o.name)").mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
-            more(s, e, o)
+            CityDisclosureRow(title: "About \(o.name)", identifier: "abroad-about") { more(s, e, o) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func more(_ s: AbroadSummary, _ e: GameEngine, _ o: AbroadSummary.OptionLine) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Part of your good name and how well known you are comes with you. Each country sets new rules from time to time; a head-office desk there handles them. Without one, a late change is fined.")
+                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             MBRow(title: "Cash and savings", subtitle: "Registration and share capital come from this.") {
                 Text(e.homeCurrency.compact(s.liquid)).mbText(.rowFigure, color: MB.ink)
             }
