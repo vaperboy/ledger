@@ -213,6 +213,12 @@ final class PremisesLookTests: XCTestCase {
         XCTAssertEqual(PlotDressing.shown(look: look, week: 0, area: .suburbs).map(\.id), ["lawn.meadow", "fence.hedge"])
     }
 
+    func testChoosingOnlyTheGroundKeepsTheTrees() {
+        var look = PremisesLook()
+        look.chosen["lawn"] = "lawn.mown"
+        XCTAssertEqual(Set(PlotDressing.shown(look: look, week: 0, area: .countryside).map(\.id)), ["lawn.mown", "trees.linden"])
+    }
+
     func testPiecesStayInsideThePlotAndDoNotMove() {
         let pieces = ["trees.linden", "tables.bench", "lights.lamps", "plants.boxes", "sign.logo", "fence.wood"].compactMap(PremisesLooks.item)
         let spots = PlotLayout.place(polygon: lShape, pieces: pieces, seed: "UK.london.3.4")

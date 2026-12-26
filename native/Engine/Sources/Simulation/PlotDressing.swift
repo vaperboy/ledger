@@ -48,7 +48,7 @@ public enum PlotDressing {
 
     public static func shown(look: PremisesLook, week: Int, area: CityArea) -> [PremisesLookItem] {
         let own = PremisesLookSlot.allCases.compactMap { look.item($0, week: week).flatMap(PremisesLooks.item) }.filter(\.fitsPlot)
-        if own.isEmpty { return cityDefault(area: area) }
+        if own.allSatisfy({ $0.slot == .lawn }) { return cityDefault(area: area).filter { def in !own.contains { $0.slot == def.slot } } + own }
         if own.contains(where: { $0.slot == .lawn }) { return own }
         return cityDefault(area: area).filter { $0.slot == .lawn } + own
     }
