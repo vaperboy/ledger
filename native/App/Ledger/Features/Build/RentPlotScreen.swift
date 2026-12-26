@@ -164,7 +164,7 @@ struct RentPlotScreen: View {
             }
             .padding(MB.Space.m)
             .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-            .background(shape.fill(palette.surface))
+            .background(shape.fill(MBInk(MB.cardFill)))
             .overlay(shape.strokeBorder(selected ? palette.look.accent : palette.hair, lineWidth: selected ? MB.Stroke.rim : MB.Stroke.hair))
             .contentShape(shape)
         }
