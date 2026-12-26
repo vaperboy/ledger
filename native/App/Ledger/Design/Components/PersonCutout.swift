@@ -40,8 +40,9 @@ struct PersonCutout: View {
     var key: MBArtKey
     var name: String
     var height: CGFloat = 240
-    var leaving = false
     @State private var lifted: (face: String, image: UIImage)?
+
+    static let roundShare: CGFloat = 0.75
 
     private var face: String? {
         if case .face(let text) = key { return text }
@@ -56,11 +57,7 @@ struct PersonCutout: View {
 
     var body: some View {
         picture
-            .frame(width: height, height: height)
-            .frame(maxWidth: .infinity)
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.72), .init(color: .clear, location: 1)],
-                                 startPoint: .top, endPoint: .bottom))
-            .saturation(leaving ? 0 : 1)
+            .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
             .accessibilityElement()
             .accessibilityLabel(name)
             .accessibilityAddTraits(.isImage)
@@ -73,11 +70,15 @@ struct PersonCutout: View {
     @ViewBuilder private var picture: some View {
         if let ready {
             Image(uiImage: ready).resizable().scaledToFit()
+                .frame(maxWidth: height, maxHeight: height)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.72), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
         } else {
-            MBArt(key, contentMode: .fit)
-                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.22), .init(color: .black, location: 0.78), .init(color: .clear, location: 1)],
-                                     startPoint: .leading, endPoint: .trailing))
-                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14)], startPoint: .top, endPoint: .bottom))
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .overlay { MBArt(key) }
+                .clipShape(Circle())
+                .frame(maxWidth: height * Self.roundShare, maxHeight: height * Self.roundShare)
         }
     }
 }

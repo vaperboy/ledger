@@ -263,7 +263,8 @@ struct MBHeader: View {
         case let .plain(title, subtitle, _, asked, titleVisible, trailing):
             let showsBack: Bool = asked && !hidesBack
             let showsArea: Bool = showsBack && area != .home
-            let titleBlock = VStack(alignment: .leading, spacing: 0) {
+            let centred: Bool = palette.isPhone && !type.isAccessibilitySize
+            let titleBlock = VStack(alignment: centred ? .center : .leading, spacing: 0) {
                 Text(title)
                     .mbText(.screenTitle)
                     .lineLimit(1)

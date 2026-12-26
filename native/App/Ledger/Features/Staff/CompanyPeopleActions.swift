@@ -100,13 +100,15 @@ struct PerksPicture: View {
 
     static let height: CGFloat = 270
     static let lift: CGFloat = 120
+    static let shade: CGFloat = 180
 
     var body: some View {
         MBArtCover(key: key)
             .frame(height: Self.height)
             .overlay(alignment: .top) {
-                LinearGradient(colors: [palette.ground.opacity(0.75), .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: Self.lift)
+                LinearGradient(stops: [.init(color: palette.ground.opacity(0.92), location: 0), .init(color: palette.ground.opacity(0.8), location: 0.65),
+                                       .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: Self.shade)
             }
             .mask(LinearGradient(stops: [.init(color: .black, location: 0.6), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
             .padding(.horizontal, -MB.Space.page)
@@ -162,7 +164,7 @@ struct CompanyPerksPopup: View {
         let on: Bool = picked.contains(p.id)
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .center, spacing: MB.Space.m) {
-                MBIconView(PerksSummary.icon(p.id), size: MB.Icon.m, color: MB.brass)
+                MBIconView(PerksSummary.icon(p.id), size: MB.Icon.m, color: MB.brass).frame(width: MBRowMetrics.slot)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(p.name).mbText(.name)
                     Text(on ? p.waits ?? p.detail : p.detail).mbText(.caption, color: MB.inkSoft)

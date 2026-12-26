@@ -60,3 +60,11 @@ See native/plans/REMOVALS.md, the last four lines.
 - StaffFactsTests and EmploymentTests: 39 tests, 1 failure (testNoProbabilitiesOrScoresInPlayerVisibleEngineText), which also fails without the change.
 - Mac app compile (run 51926308351, which=build): passed. Later commits change only this file.
 - The build compiles the app only. The changed unit tests, UI tours and films were not compiled or run.
+
+## After the coordinator's look at real pictures (claude/mac-films, shots79)
+- Pound sign: the cause was the tap-to-zoom wrapper clipping every button label to rounded corners, which cut the bottom left of flush text. The Team label now has room inside the button. Other flush button labels elsewhere in the app can be cut the same way.
+- Hire: the grey button says "Pick a job first". The first page now shows only the jobs Team lists under "Who you need" (all jobs if it lists none).
+- Photos: no box. A person who cannot be cut out is a round portrait, and nobody is black and white.
+- Perks: one icon column, a stronger shade behind the title.
+- Header: title and subtitle are centred on each other on every page with a centred title block, not only mine.
+- None of these has been seen in a picture yet.
