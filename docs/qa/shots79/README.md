@@ -92,7 +92,6 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 | p33-licences.jpg | p33 | licences | company-licences |
 | p37-car-dealer.jpg | p37 | car-dealer | car-dealer |
 | p39-another-location.jpg | p39 | another-location | locations |
-| p41-franchise.jpg | p41 | franchise | group-add-menu |
 | p42-sell-company.jpg | p42 | sell-company | group-company-owners |
 | p44-team-manager.jpg | p44 | team-manager | managed-team |
 | p44-team-second.jpg | p44 | team-second | second-company-team |

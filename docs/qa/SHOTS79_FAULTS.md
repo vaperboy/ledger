@@ -105,6 +105,39 @@ All of them: still there, the Home tab is lit where the drawings light Group. Fi
 - The choice cards have a wide empty gap between the name and the line under it.
 - Not reached: the dark question card (drawings 1 to 5), the confirm step, pay requests.
 
+### Pages 5 and 12, first start and the day report
+
+- Page 5: only the empty Home after the start was pictured. The face, name and country steps were not reached.
+- Page 12: the report reads "All 0 money lines". The next day animation and "The whole day" page were not reached.
+
+### Page 28, customers (pictured: the Reviews app on the Phone)
+
+- The back and "..." buttons have a square outline inside the round one.
+- Against drawing 75: no Nearby, World, Friends and Reviews tabs; the rating 3.1 is much smaller.
+- The same review lines repeat many times.
+- Not reached: the company's Customers page, regulars and business customers (drawings 1 to 5).
+
+### Page 37, car showroom
+
+- A profit of nothing reads "£0.00"; the drawing shows whole pounds.
+- Extra "Supplier" and "More" rows. The Home tab is lit, not Group.
+- Not reached: a showroom with cars, used cars, sale extras.
+
+### Page 39, one more location
+
+- Both cards show offices, not cafés.
+- A light tab bar on a dark page, unlike the other company pages.
+- Not reached: pick a place, will it pay off.
+
+### Pages 41 and 42, franchise and selling
+
+- Page 41 was not reached: the tour's picture was "Grow the group", so it was removed.
+- Page 42: only the Owners page was pictured. The sale pages in the drawings were not reached.
+
+### Luxury and AirStay
+
+- Pictured (`luxury-page*`, `airstay*`). I found no picked drawing for them under `owner-review`, so they are not compared.
+
 ## Older build `22f596f00`
 
 App: `claude/w-80-join` `22f596f00`. Pictures: `docs/qa/shots79/`. Drawings: `docs/mockups/owner-review/` on `claude/ecstatic-brahmagupta-454xy4`. Only what can be seen in the pictures is listed; no button was pressed to check behaviour. A page not listed here has not been compared yet.
