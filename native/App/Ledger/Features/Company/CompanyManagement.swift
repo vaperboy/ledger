@@ -225,7 +225,9 @@ struct AssistantPage: View {
             case .ad: ad(e, co, cur)
             case .applicants: applicants(e, co, cur)
             default:
-                if !candidates.isEmpty && people(e).isEmpty { allTaken(cur) } else { start(e, co, cur) }
+                if !e.showsAssistantManager(companyID: companyID) { Color.clear.onAppear { dismiss() } }
+                else if !candidates.isEmpty && people(e).isEmpty { allTaken(cur) }
+                else { start(e, co, cur) }
             }
         }
     }
