@@ -119,3 +119,6 @@ Films and result bundles stay on the Mac in ~/ledger-live/night-1798238679.
 - film FilmTests.testF8cB1_MarketOpen: passed
 - film FilmTests.testF8cB2_Tabs: failed
 - film FilmTests.testF8cB3_Reduced: passed
+- film FilmTests.testF8cD1_ClosingBell: failed
+
+Stopped at the 2 hour limit during films. Done: build, style, tutorial, all page areas on iPhone 18 Pro, part of the films. Not run: the other films, app unit tests, UI tours, iPhone SE and largest-text areas. Film and area failures have not been examined.
