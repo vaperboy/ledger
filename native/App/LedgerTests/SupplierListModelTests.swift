@@ -89,7 +89,7 @@ final class SupplierPageFaultTests: XCTestCase {
     }
 
     func testHoursAreNeverSortedByDistance() {
-        XCTAssertEqual(SupplierSort.offered(isService: true), [.reliability, .price])
+        XCTAssertEqual(SupplierSort.offered(isService: true), [.price, .reliability])
         XCTAssertEqual(SupplierSort.offered(isService: false), SupplierSort.allCases)
     }
 

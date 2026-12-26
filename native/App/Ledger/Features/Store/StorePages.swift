@@ -93,10 +93,12 @@ struct StoreLooksPage: View {
         StorePageFrame(title: "Looks") {
             headline
             MBSegmented(selection: $part, items: Part.allCases, title: { (p: Part) -> String in p.rawValue }, style: .tabs, label: "Kind of look", identifier: { (p: Part) -> String in "store-looks-" + p.rawValue })
-            switch part {
-            case .backdrops: StoreLookShelf(part: .backdrops, open: show)
-            case .cards: StoreLookShelf(part: .cards, open: show)
-            case .offers: offers
+            MBTabPages(items: Part.allCases, selection: $part) { (p: Part) in
+                switch p {
+                case .backdrops: StoreLookShelf(part: .backdrops, open: show)
+                case .cards: StoreLookShelf(part: .cards, open: show)
+                case .offers: offers
+                }
             }
             Text("Clothes and hair are in My look, on your Profile.").storeText(.note, MBStoreTone.soft)
                 .frame(maxWidth: .infinity)
@@ -162,15 +164,17 @@ struct StoreBoxesPage: View {
                 StoreReadyBoxes(stock: stock, openAll: { shop.openAll(paidAllowed: paidAllowed) }, see: see)
             }
             MBSegmented(selection: $part, items: Part.allCases, title: { (p: Part) -> String in p.rawValue }, style: .tabs, label: "Kind of box", identifier: { (p: Part) -> String in "store-boxes-" + p.rawValue })
-            switch part {
-            case .boxes:
-                StoreBoxesShelf(title: "Boxes", kinds: BoxKind.standard.filter { $0.isPaid }.sorted { $0.price > $1.price },
-                                note: paidAllowed ? "" : "Where you are, boxes are sold with X-ray: you see the item inside first and buy that item.", see: see)
-            case .cards:
-                StoreBoxesShelf(title: "Card packs", kinds: BoxKind.cardPacks, see: see)
-            case .bundles:
-                StoreBundleShelf(starter: paidAllowed ? session.starter : nil, sets: [], bundles: StoreSummary.bundles(session: session), ask: shop.ask,
-                                 open: { (o: StorePageOffer) in shop.offer = o })
+            MBTabPages(items: Part.allCases, selection: $part) { (p: Part) in
+                switch p {
+                case .boxes:
+                    StoreBoxesShelf(title: "Boxes", kinds: BoxKind.standard.filter { $0.isPaid }.sorted { $0.price > $1.price },
+                                    note: paidAllowed ? "" : "Where you are, boxes are sold with X-ray: you see the item inside first and buy that item.", see: see)
+                case .cards:
+                    StoreBoxesShelf(title: "Card packs", kinds: BoxKind.cardPacks, see: see)
+                case .bundles:
+                    StoreBundleShelf(starter: paidAllowed ? session.starter : nil, sets: [], bundles: StoreSummary.bundles(session: session), ask: shop.ask,
+                                     open: { (o: StorePageOffer) in shop.offer = o })
+                }
             }
             if let next = EventBoxes.set(rotation: EventBoxes.currentRotation() + 1)?.title {
                 HStack(spacing: MB.Space.s) {

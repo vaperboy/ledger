@@ -4,159 +4,6 @@ import Countries
 import Businesses
 import Simulation
 
-enum EquipmentTarget: Identifiable, Hashable {
-    case machine(equipmentID: String, unitID: Int)
-    case vehicle(equipmentID: String, vehicleID: Int)
-    case plan(equipmentID: String)
-
-    var id: String {
-        switch self {
-        case .machine(let e, let u): return "m\(e)\(u)"
-        case .vehicle(let e, let v): return "v\(e)\(v)"
-        case .plan(let e): return "p\(e)"
-        }
-    }
-
-    var equipmentID: String {
-        switch self {
-        case .machine(let e, _): return e
-        case .vehicle(let e, _): return e
-        case .plan(let e): return e
-        }
-    }
-}
-
-struct EquipmentDetailSummary {
-    struct Line: Identifiable {
-        var label: String
-        var value: String
-        var id: String { label }
-    }
-
-    var companyName: String
-    var tradeID: String
-    var currency: Currency
-    var name: String
-    var kind: String
-    var value: Double
-    var condition: Double?
-    var status: String
-    var state: MBStatusPill.State
-    var lines: [Line]
-    var inRepairDays: Int = 0
-    var leased: Bool = false
-    var canService: Bool = false
-    var serviceCost: Double = 0
-    var count: Int = 1
-    var hasLicence: Bool = false
-    var outdated: Bool = false
-    var leasedUnits: Int = 0
-    var leaseMonthly: Double = 0
-    var perk: Bool = false
-    var garageID: Int? = nil
-    var saleProblem: String? = nil
-    var risk: Double? = nil
-    var servicedRisk: Double? = nil
-    var weekly: Double = 0
-    var servicedWeekly: Double = 0
-    var servicedCondition: Double = 0
-    var weeksToCare: Int = 0
-    var newPrice: Double = 0
-    var newWeekly: Double = 0
-    var managerName: String? = nil
-    var managerOrders: Bool = false
-
-    var choosable: Bool { canService && inRepairDays == 0 }
-
-    static func span(weeks: Int) -> String {
-        if weeks <= 0 { return "Due for another service now" }
-        if weeks >= 104 { return "Next service in about \(weeks / 52) years" }
-        return "Next service in about \(weeks) " + (weeks == 1 ? "week" : "weeks")
-    }
-
-    static func make(_ e: GameEngine, _ co: Company, _ target: EquipmentTarget) -> EquipmentDetailSummary? {
-        let cid: Int = co.id
-        let cur: Currency = e.currency(for: co)
-        guard let o = e.ownedEquipment(companyID: cid).first(where: { (x: EquipmentMarket.Owned) -> Bool in x.equipmentID == target.equipmentID }) else { return nil }
-        let need: EquipmentMarket.Need? = e.equipmentNeeds(companyID: cid).first(where: { (n: EquipmentMarket.Need) -> Bool in n.equipmentID == target.equipmentID })
-        let life: Double = need?.lifeYears ?? 0
-        let manager: String? = co.managerID.flatMap { e.state.people[$0]?.name }
-        var use: String = ""
-        if let s = e.tradeInfo(companyID: cid)?.allEquipment.first(where: { $0.id == target.equipmentID }) {
-            var parts: [String] = []
-            if s.isRequired { parts.append("Needed to trade") }
-            if s.limitsCapacity { parts.append("Sets capacity") }
-            if s.affectsQuality { parts.append("Lifts quality") }
-            use = parts.joined(separator: " \u{00B7} ")
-        }
-        var lines: [Line] = []
-        switch target {
-        case .machine(let eq, let uid):
-            guard let u = o.units.first(where: { (x: EquipmentMarket.UnitRow) -> Bool in x.id == uid }) else { return nil }
-            if u.year > 0 { lines.append(Line(label: "Built", value: "\(u.year)")) }
-            if life > 0 { lines.append(Line(label: "Expected life", value: "about \(Int(saturating: life.rounded())) years")) }
-            lines.append(Line(label: "Wear", value: u.daysInRepair > 0 ? "In repair \(Figures.counted(u.daysInRepair, "day", "days"))" : u.wear))
-            if o.serviceCost > 0 && o.subscription == nil && o.licence == nil { lines.append(Line(label: "Service", value: cur.compact(o.serviceCost) + " each time")) }
-            lines.append(Line(label: "Warranty", value: u.warranty))
-            if u.boughtUsed { lines.append(Line(label: "Bought", value: "Used")) }
-            if !use.isEmpty { lines.append(Line(label: "Used for", value: use)) }
-            let down: Int = u.daysInRepair
-            let serviceable: Bool = down == 0 && o.subscription == nil && o.licence == nil && u.seenCondition < 1
-            let afterService: Double? = serviceable ? EquipmentMarket.breakChance(u.servicedBreakChance) : nil
-            return EquipmentDetailSummary(companyName: co.name, tradeID: co.type, currency: cur, name: u.name.isEmpty ? o.name : u.name, kind: o.kind, value: o.bookValue / max(1, o.count),
-                                          condition: u.seenCondition, status: down > 0 ? "In repair" : u.seenCondition < 0.48 ? "Needs service" : "Good",
-                                          state: down > 0 ? .bad : u.seenCondition < 0.48 ? .tight : .ok, lines: lines, inRepairDays: down,
-                                          canService: o.subscription == nil && o.licence == nil && o.count > 0, serviceCost: o.serviceCost, count: Int(o.count),
-                                          saleProblem: down == 0 ? e.unitSaleProblem(companyID: cid, equipmentID: eq, unitID: uid) : "In repair",
-                                          risk: down > 0 ? nil : EquipmentMarket.breakChance(u.weeklyBreakChance),
-                                          servicedRisk: afterService,
-                                          weekly: u.weeklyBreakChance, servicedWeekly: u.servicedBreakChance,
-                                          servicedCondition: u.servicedCondition, weeksToCare: u.weeksToCare,
-                                          newPrice: need?.newPrice ?? 0, newWeekly: EquipmentMarket.newBreakChance,
-                                          managerName: manager, managerOrders: e.managerOrdersServices(companyID: cid))
-        case .vehicle(_, let vid):
-            guard let v = o.vehicles.first(where: { (x: EquipmentMarket.VehicleRow) -> Bool in x.id == vid }) else { return nil }
-            let perk: Bool = o.equipmentID == CompanyCarPerk.equipmentID
-            if !v.driver.isEmpty { lines.append(Line(label: "Driver", value: v.driver)) }
-            if v.kilometres > 0 { lines.append(Line(label: "Distance", value: "\(v.kilometres.whole) km")) }
-            if life > 0 { lines.append(Line(label: "Expected life", value: "about \(Int(saturating: life.rounded())) years")) }
-            lines.append(Line(label: "Wear", value: v.daysInRepair > 0 ? "In repair \(Figures.counted(v.daysInRepair, "day", "days"))" : v.wear))
-            lines.append(Line(label: "Ownership", value: v.mode == "fin" ? "Financed" : v.mode == "lease" ? "Leased" : "Owned"))
-            if v.mode == "lease" || perk { lines.append(Line(label: "Lease", value: cur.compact(v.monthlyLease) + " a month")) }
-            if v.fuelPerWeek > 0 { lines.append(Line(label: "Fuel", value: cur.compact(v.fuelPerWeek) + " a week")) }
-            lines.append(Line(label: "Warranty", value: v.warranty))
-            if !use.isEmpty { lines.append(Line(label: "Used for", value: use)) }
-            return EquipmentDetailSummary(companyName: co.name, tradeID: co.type, currency: cur, name: v.name, kind: "veh", value: v.bookValue, condition: v.seenCondition,
-                                          status: v.daysInRepair > 0 ? "In repair" : v.seenCondition < 0.48 ? "Needs service" : "Good",
-                                          state: v.daysInRepair > 0 ? .bad : v.seenCondition < 0.48 ? .tight : .ok, lines: lines, inRepairDays: v.daysInRepair,
-                                          leased: v.mode == "lease", perk: perk, garageID: e.carRepairGarages(for: cid).first,
-                                          saleProblem: v.daysInRepair == 0 && v.mode != "lease" ? e.vehicleSaleProblem(companyID: cid, vehicleID: vid) : "Unavailable",
-                                          risk: v.daysInRepair > 0 ? nil : EquipmentMarket.breakChance(v.weeklyBreakChance), weekly: v.weeklyBreakChance)
-        case .plan:
-            var status: String = "Leased"
-            var state: MBStatusPill.State = .closed
-            if let s = o.subscription {
-                lines.append(Line(label: "Plan", value: s))
-                lines.append(Line(label: "Running cost", value: cur.compact(o.subscriptionMonthly) + " a month"))
-                status = "Active"; state = .ok
-            } else if let l = o.licence {
-                lines.append(Line(label: "Licence", value: l))
-                lines.append(Line(label: "Version", value: o.outdated ? "Outdated" : "Current"))
-                status = o.outdated ? "Outdated" : "Current"; state = o.outdated ? .tight : .ok
-            }
-            if o.leasedCount > 0 {
-                lines.append(Line(label: "On lease", value: "\(Int(o.leasedCount))"))
-                lines.append(Line(label: "Lease cost", value: cur.compact(o.leaseMonthly) + " a month"))
-            }
-            if life > 0 { lines.append(Line(label: "Expected life", value: "about \(Int(saturating: life.rounded())) years")) }
-            if !use.isEmpty { lines.append(Line(label: "Used for", value: use)) }
-            return EquipmentDetailSummary(companyName: co.name, tradeID: co.type, currency: cur, name: o.name, kind: o.kind, value: o.bookValue, condition: nil, status: status, state: state,
-                                          lines: lines, hasLicence: o.licence != nil, outdated: o.outdated,
-                                          leasedUnits: Int(o.leasedCount), leaseMonthly: o.leaseMonthly)
-        }
-    }
-}
-
 struct EquipmentDetailScreen: View {
     @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var dismiss
@@ -173,6 +20,7 @@ struct EquipmentDetailScreen: View {
     @State private var sold = false
     @State private var repairOpen = false
     @State private var weeks = Double(EquipmentMarket.riskWeeks)
+    @State private var menuOpen = false
 
     private enum Choice: CaseIterable {
         case service, replace, wait
@@ -206,7 +54,18 @@ struct EquipmentDetailScreen: View {
         .onChange(of: store.revision, initial: true) { _, _ in refresh() }
         .mbConfirm($pending)
         .accessibilityIdentifier("equipment-detail")
-        .mbScreen(title: "Equipment", subtitle: summary?.companyName ?? "")
+        .mbScreen(title: summary?.name ?? "Equipment", subtitle: summary?.companyName ?? "", trailing: {
+            if let f = summary, !serviced, hasMenu(f) {
+                Button { MBHaptics.play(.tick); menuOpen = true } label: {
+                    MBIconView(.settings, size: MB.Icon.m, color: MB.ink)
+                        .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(MBPressStyle())
+                .accessibilityLabel("Sell, take out of use and details")
+                .accessibilityIdentifier("equipment-menu")
+            }
+        })
     }
 
     private func refresh() {
@@ -217,13 +76,11 @@ struct EquipmentDetailScreen: View {
         }
     }
 
-    private func tone(_ c: Double) -> MBRingGauge.Tone { serviced ? .gain : c < 0.25 ? .loss : c < 0.48 ? .caution : .brass }
 
     private var after: some View {
         VStack(spacing: MB.Space.l) {
             MBRingGauge(value: result.condition, label: "Condition", tone: .gain, size: .s64, centre: Figures.percent(result.condition, decimals: 0))
             Text(result.condition >= 0.95 ? "Good as new" : "Serviced").mbText(.pageTitle).accessibilityAddTraits(.isHeader)
-            Text(summary?.name ?? "").mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
             Text(EquipmentDetailSummary.span(weeks: result.weeks)).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
                 .accessibilityIdentifier("equipment-next-service")
             if let f = summary { managerSwitch(f) }
@@ -263,57 +120,83 @@ struct EquipmentDetailScreen: View {
                 detailBody(f)
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !serviced, let p = actionSet(f).primary { pinned(p) }
+        }
+        .overlay {
+            if sold { MBSeal(text: "Sold", cue: nil).transition(.scale(scale: 1.6).combined(with: .opacity)) }
+        }
         .mbSheet(isPresented: $repairOpen, title: "Repair", detent: .page) { repairSheet(f) }
+        .mbSheet(isPresented: $menuOpen, title: f.name, detent: .page) { menuSheet(f) }
     }
 
     @ViewBuilder private func detailBody(_ f: EquipmentDetailSummary) -> some View {
-            hero(f)
-            if f.risk != nil { risk(f) }
-            MBRowStack {
-                ForEach(f.lines) { (l: EquipmentDetailSummary.Line) in
-                    MBRow(title: l.label, trailing: { Text(l.value).mbText(.body, color: MB.ink).multilineTextAlignment(.trailing) })
-                }
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            if f.risk != nil {
+                risk(f)
+            } else if f.condition != nil {
+                MBStatusPill(text: f.status, state: f.state)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            actions(f)
-            managerSwitch(f)
+            if !f.choosable { facts(f.lines) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func hero(_ f: EquipmentDetailSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            EquipmentPicture(art: TradeArt.equipment(target.equipmentID, tradeID: f.tradeID))
-                .overlay {
-                    if sold { MBSeal(text: "Sold", cue: nil).transition(.scale(scale: 1.6).combined(with: .opacity)) }
-                }
-            Text(f.name).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-            MBStatusPill(text: f.status, state: f.state)
-            HStack(alignment: .bottom, spacing: MB.Space.m) {
-                MBHeroFigure(label: "Value now", amount: f.value, currency: f.currency)
-                if let c = f.condition {
-                    MBRingGauge(value: c, label: "Condition", tone: tone(c), size: .s64, centre: "\(Figures.percent(c, decimals: 0))")
-                }
+    private func facts(_ lines: [EquipmentDetailSummary.Line]) -> some View {
+        MBRowStack {
+            ForEach(lines) { (l: EquipmentDetailSummary.Line) in
+                MBRow(title: l.label, trailing: { Text(l.value).mbText(.body, color: MB.ink).multilineTextAlignment(.trailing) })
             }
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func weekly(_ f: EquipmentDetailSummary) -> Double {
-        guard f.choosable else { return f.weekly }
-        switch choice {
-        case .service: return f.servicedWeekly
-        case .replace: return f.newWeekly
-        case .wait: return f.weekly
+    private func allFacts(_ f: EquipmentDetailSummary) -> [EquipmentDetailSummary.Line] {
+        var out: [EquipmentDetailSummary.Line] = [EquipmentDetailSummary.Line(label: "Value now", value: f.currency.amount(f.value))]
+        if let c = f.condition { out.append(EquipmentDetailSummary.Line(label: "Condition", value: Figures.percent(c, decimals: 0))) }
+        return out + f.lines
+    }
+
+    private func hasMenu(_ f: EquipmentDetailSummary) -> Bool { f.choosable || !actionSet(f).menu.isEmpty }
+
+    private func menuSheet(_ f: EquipmentDetailSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(spacing: MB.Space.s) {
+                ForEach(actionSet(f).menu) { (a: Act) in
+                    Button {
+                        menuOpen = false
+                        StorePurchase.afterPopup { a.run() }
+                    } label: { Text(a.title).frame(maxWidth: .infinity) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                        .accessibilityIdentifier(a.id)
+                }
+            }
+            if f.choosable {
+                facts(allFacts(f))
+                managerSwitch(f)
+            }
         }
+    }
+
+    private func pinned(_ p: Act) -> some View {
+        Button { p.run() } label: { Text(p.title).frame(maxWidth: .infinity) }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .accessibilityIdentifier(p.id)
+            .padding(.horizontal, MB.Space.page)
+            .padding(.vertical, MB.Space.m)
+            .background(MBInk(MB.ground))
     }
 
     private func risk(_ f: EquipmentDetailSummary) -> some View {
         let n: Int = Int(saturating: weeks)
-        let now: Double = EquipmentMarket.breakChance(weekly(f), over: n)
+        let waiting: Double = EquipmentMarket.breakChance(f.weekly, over: n)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(n == 1 ? "In 1 week" : "In \(n) weeks").mbText(.cardTitle)
-                Text("\(Figures.percent(now, decimals: 0)) chance it breaks")
-                    .mbText(.body, color: now >= 0.05 ? MB.caution : MB.ink)
+                Text("If you do nothing for").mbText(.caption, color: MB.inkSoft)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) { span(n); chance(waiting) }
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) { span(n); chance(waiting) }
+                }
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("equipment-risk")
@@ -326,6 +209,14 @@ struct EquipmentDetailScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private func span(_ n: Int) -> some View {
+        Text(n == 1 ? "1 week" : "\(n) weeks").mbText(.pageTitle)
+    }
+
+    private func chance(_ value: Double) -> some View {
+        Text("\(Figures.percent(value, decimals: 0)) chance it breaks").mbText(.caption, color: value >= 0.05 ? MB.caution : MB.inkSoft)
+    }
+
     private func riskLines(_ f: EquipmentDetailSummary) -> [BreakRiskLine.Line] {
         let waiting = BreakRiskLine.Line(id: Choice.wait.title, weekly: f.weekly)
         guard f.choosable else { return [waiting] }
@@ -333,45 +224,53 @@ struct EquipmentDetailScreen: View {
     }
 
     private func choices(_ f: EquipmentDetailSummary, over n: Int) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: MB.Space.s) { ForEach(Choice.allCases, id: \.self) { (c: Choice) in card(c, f, over: n).frame(minWidth: MB.Space.xxl * 2) } }
-            VStack(spacing: MB.Space.s) { ForEach(Choice.allCases, id: \.self) { (c: Choice) in card(c, f, over: n) } }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: MB.Space.s) { ForEach(Choice.allCases, id: \.self) { (c: Choice) in card(c, f).frame(minWidth: MB.Space.xxl * 2) } }
+                VStack(spacing: MB.Space.s) { ForEach(Choice.allCases, id: \.self) { (c: Choice) in card(c, f) } }
+            }
+            Text(explanation(f, over: n)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("equipment-choice-line")
         }
         .padding(.top, MB.Space.s)
     }
 
-    private func card(_ c: Choice, _ f: EquipmentDetailSummary, over n: Int) -> some View {
-        let cost: String
-        let chance: Double
-        let outcome: String
-        let condition: Double = f.condition ?? 1
-        switch c {
+    private func explanation(_ f: EquipmentDetailSummary, over n: Int) -> String {
+        let start: String
+        let weekly: Double
+        switch choice {
         case .service:
-            cost = f.currency.compact(f.serviceCost)
-            chance = EquipmentMarket.breakChance(f.servicedWeekly, over: n)
-            outcome = "Up to " + Figures.percent(f.servicedCondition, decimals: 0)
+            start = "Back to " + Figures.percent(f.servicedCondition, decimals: 0) + "."
+            weekly = f.servicedWeekly
         case .replace:
-            cost = f.newPrice > 0 ? "from " + f.currency.compact(f.newPrice) : "Market"
-            chance = EquipmentMarket.breakChance(f.newWeekly, over: n)
-            outcome = "Brand new"
+            start = "Brand new."
+            weekly = f.newWeekly
         case .wait:
-            cost = f.currency.compact(0)
-            chance = EquipmentMarket.breakChance(f.weekly, over: n)
-            outcome = "Stays " + Figures.percent(condition, decimals: 0)
+            start = "Stays at " + Figures.percent(f.condition ?? 1, decimals: 0) + "."
+            weekly = f.weekly
+        }
+        let span: String = n == 1 ? "1 week" : "\(n) weeks"
+        return start + " \(Figures.percent(EquipmentMarket.breakChance(weekly, over: n), decimals: 0)) chance it breaks in \(span)."
+    }
+
+    private func card(_ c: Choice, _ f: EquipmentDetailSummary) -> some View {
+        let cost: String
+        switch c {
+        case .service: cost = f.currency.compact(f.serviceCost)
+        case .replace: cost = f.newPrice > 0 ? "from " + f.currency.compact(f.newPrice) : "Market"
+        case .wait: cost = f.currency.compact(0)
         }
         let on: Bool = choice == c
         return Button {
             MBHaptics.play(.select)
             withAnimation(MBMotion.fade) { choice = c }
         } label: {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            VStack(spacing: MB.Space.xxs) {
                 Text(c.title).mbText(.name)
-                Text(cost).mbText(.rowFigure)
-                Text("\(Figures.percent(chance, decimals: 0)) risk").mbText(.caption, color: MB.inkSoft)
-                Text(outcome).mbText(.caption, color: MB.inkSoft)
+                Text(cost).mbText(.caption, color: MB.inkSoft)
             }
             .padding(MB.Space.m)
-            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
             .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBInk(MB.well)))
             .overlay { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(on ? MB.ink : Color.clear, lineWidth: 2) }
         }
@@ -400,66 +299,44 @@ struct EquipmentDetailScreen: View {
         }
     }
 
-    @ViewBuilder private func actions(_ f: EquipmentDetailSummary) -> some View {
-        let set = actionSet(f)
-        VStack(spacing: MB.Space.s) {
-            if let p = set.primary {
-                Button(p.title) { p.run() }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .accessibilityIdentifier(p.id)
-            }
-            if !set.secondary.isEmpty {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)], spacing: MB.Space.gutter) {
-                    ForEach(set.secondary) { (a: Act) in
-                        Button(a.title) { a.run() }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                            .accessibilityIdentifier(a.id)
-                    }
-                }
-            }
-            ForEach(set.quiet) { (a: Act) in
-                Button(a.title) { a.run() }
-                    .buttonStyle(MBQuietButtonStyle(role: .cancel))
-                    .accessibilityIdentifier(a.id)
-            }
-        }
-    }
-
-    private func actionSet(_ f: EquipmentDetailSummary) -> (primary: Act?, secondary: [Act], quiet: [Act]) {
+    private func actionSet(_ f: EquipmentDetailSummary) -> (primary: Act?, menu: [Act]) {
         let cur: Currency = f.currency
         let replace = Act(id: "equipment-replace", title: "Replace in the Marketplace") { store.openMachineMarket(companyID: companyID, equipmentID: target.equipmentID) }
         let market = Act(id: "equipment-to-marketplace", title: "Sell on Marketplace") { askMarket(f) }
         switch target {
         case .machine(let eq, let uid):
-            let serviceAct = Act(id: "equipment-service", title: "Book the service for \(cur.compact(f.serviceCost))") { service(eq, f, cur) }
-            var quiet: [Act] = [Act(id: "equipment-sell", title: "List for sale") { askSellUnit(eq, uid, f) }]
-            quiet.append(Act(id: "equipment-out-of-use", title: "Take out of use") { takeOutOfUse(f) })
-            if f.count > 1 { quiet.append(Act(id: "equipment-sell-all", title: "Sell all \(f.count)") { askSellAll(eq, f) }) }
+            let serviceAct = Act(id: "equipment-service", title: "Book the service") { service(eq, f, cur) }
+            let sell: Act = f.saleProblem == nil ? market : Act(id: "equipment-sell", title: "List for sale") { askSellUnit(eq, uid, f) }
+            var menu: [Act] = [sell, Act(id: "equipment-out-of-use", title: "Take out of use") { takeOutOfUse(f) }]
+            if f.count > 1 { menu.append(Act(id: "equipment-sell-all", title: "Sell all \(f.count)") { askSellAll(eq, f) }) }
             let primary: Act
             switch f.choosable ? choice : .replace {
             case .service: primary = serviceAct
             case .replace: primary = replace
             case .wait: primary = Act(id: "equipment-wait", title: "Leave it for now") { dismiss() }
             }
-            return (primary: primary, secondary: f.saleProblem == nil ? [market] : [], quiet: quiet)
+            return (primary: primary, menu: menu)
         case .vehicle(_, let vid):
-            if f.perk { return (primary: nil, secondary: [], quiet: []) }
-            var secondary: [Act] = []
-            if f.garageID != nil, (f.condition ?? 1) < 0.8, f.inRepairDays == 0 { secondary.append(Act(id: "equipment-repair", title: "Repair") { repairOpen = true }) }
-            if f.saleProblem == nil { secondary.append(market) }
-            var quiet: [Act] = f.inRepairDays == 0 || f.leased ? [Act(id: "equipment-sell", title: f.leased ? "Return" : "List for sale") { askSellVehicle(vid, f) }] : []
-            if !f.leased { quiet.append(Act(id: "equipment-out-of-use", title: "Take out of use") { takeOutOfUse(f) }) }
-            return (primary: replace, secondary: secondary, quiet: quiet)
+            if f.perk { return (primary: nil, menu: []) }
+            var menu: [Act] = []
+            if f.garageID != nil, (f.condition ?? 1) < 0.8, f.inRepairDays == 0 { menu.append(Act(id: "equipment-repair", title: "Repair") { repairOpen = true }) }
+            if f.saleProblem == nil {
+                menu.append(market)
+            } else if f.inRepairDays == 0 || f.leased {
+                menu.append(Act(id: "equipment-sell", title: f.leased ? "Return" : "List for sale") { askSellVehicle(vid, f) })
+            }
+            if !f.leased { menu.append(Act(id: "equipment-out-of-use", title: "Take out of use") { takeOutOfUse(f) }) }
+            return (primary: replace, menu: menu)
         case .plan(let eq):
-            var quiet: [Act] = []
+            var menu: [Act] = []
             let primary: Act
             if f.hasLicence {
                 primary = Act(id: "equipment-update", title: f.outdated ? "Update in the Marketplace" : "Buy more in the Marketplace") { store.openMachineMarket(companyID: companyID, equipmentID: eq) }
             } else {
                 primary = Act(id: "equipment-replace", title: "Buy more in the Marketplace") { store.openMachineMarket(companyID: companyID, equipmentID: eq) }
             }
-            if f.leasedUnits > 0 { quiet.append(Act(id: "equipment-end-lease", title: "End the lease") { askEndLease(eq, f) }) }
-            return (primary: primary, secondary: [], quiet: quiet)
+            if f.leasedUnits > 0 { menu.append(Act(id: "equipment-end-lease", title: "End the lease") { askEndLease(eq, f) }) }
+            return (primary: primary, menu: menu)
         }
     }
 

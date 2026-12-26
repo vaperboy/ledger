@@ -61,12 +61,15 @@ final class PeoplePagesBuildTests: XCTestCase {
         XCTAssertTrue(try source("Features/Staff/ManagerPage.swift").contains("Goods are ordered by themselves only when you have a manager."))
     }
 
-    func testABehindManagerGetsButtonsToHelpOnTheMainPage() throws {
+    func testABehindManagerGetsButtonsToHelpInTalk() throws {
         let page: String = try source("Features/Staff/ManagerPage.swift")
-        let manage = try XCTUnwrap(page.range(of: "private func manage("))
-        let report = try XCTUnwrap(page.range(of: "private var reportPage"))
-        XCTAssertTrue(page[manage.lowerBound..<report.lowerBound].contains("helpBlock(s, desk)"))
+        let talk = try XCTUnwrap(page.range(of: "private func talkPage("))
+        let did = try XCTUnwrap(page.range(of: "private func did("))
+        XCTAssertTrue(page[talk.lowerBound..<did.lowerBound].contains("helpBlock(s, desk)"))
+        XCTAssertTrue(page[talk.lowerBound..<did.lowerBound].contains("\"manager-meet\""))
         XCTAssertTrue(page.contains("manager-time-given"))
+        XCTAssertEqual(ManagerPage.title("Piotr", onTrack: false), "Piotr is behind target")
+        XCTAssertEqual(ManagerPage.questionLine(0), "No question for you to answer today.")
     }
 
     func testMeetingAndReportAndTheVoteHaveARow() throws {

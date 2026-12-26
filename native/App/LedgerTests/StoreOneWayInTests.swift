@@ -115,7 +115,7 @@ final class StoreOneWayInTests: XCTestCase {
     func testClothesAreWordsAndTheRaceIsInRankings() throws {
         let pages = try source("Features/Store/StorePages.swift")
         for word in [".customise", "FriendsScreen", "case friends"] { XCTAssertFalse(pages.contains(word), word) }
-        XCTAssertTrue(pages.contains("Text(\"Clothes and hair are in My look.\")"))
+        XCTAssertTrue(pages.contains("Text(\"Clothes and hair are in My look, on your Profile.\")"))
         XCTAssertTrue(pages.contains("store.openFriendRace()"))
     }
 

@@ -145,10 +145,6 @@ struct TradeListingEditor: View {
                 if spec.maxQuantity > 1 { quantityPicker(spec, count: count) }
                 if let note = spec.loanNote { Text(note).marketType(14, 600, MB.caution).fixedSize(horizontal: false, vertical: true) }
                 if isBusiness || spec.sharePercent < 100 {
-                    if onSalePage {
-                        saleSafety(whole: spec.sharePercent >= 100)
-                        saleFacts(whole: spec.sharePercent >= 100, total: total, fee: fee, tax: gainsTax(spec, total: total))
-                    }
                     businessFigures(spec: spec, each: each, total: total, fee: fee)
                 } else {
                     figures(spec: spec, each: each, count: count, total: total, fee: fee)
@@ -178,7 +174,6 @@ struct TradeListingEditor: View {
     }
 
     private func listTitle(_ spec: TradeEditorSpec, total: Double) -> String {
-        if onSalePage { return "Put it up for sale" }
         if spec.isRent { return "List for \(store.unitPrice(total)) a month" }
         if spec.sharePercent < 100 { return "List \(TradeWords.share(spec.sharePercent)) for \(store.unitPrice(total))" }
         return "List for \(store.unitPrice(total))"
@@ -233,27 +228,6 @@ struct TradeListingEditor: View {
 
     private var onSalePage: Bool { isBusiness && !heading }
 
-    private func saleSafety(whole: Bool) -> some View {
-        MBRowStack {
-            if whole {
-                MBRow(title: "Your team is safe", subtitle: "They keep their jobs for 90 days in the buyer's game", leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
-            }
-            MBRow(title: "Money is held safely", subtitle: "Held from the buyer's bid until you sign or refuse", leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
-        }
-    }
-
-    private func saleFacts(whole: Bool, total: Double, fee: Double, tax: Double) -> some View {
-        var loan: Double = 0
-        if case .business(let id) = target {
-            loan = store.summary("trade.sell") { TradeSellSummary.make($0) }?.businesses.first { $0.companyID == id }?.loanBalance ?? 0
-        }
-        var facts: [MBPageFact] = [MBPageFact(value: store.unitPrice(fee), label: "fee")]
-        if whole && loan > 0 { facts.append(MBPageFact(value: store.unitPrice(loan), label: "loan goes along")) }
-        if tax > 0 { facts.append(MBPageFact(value: store.unitPrice(tax), label: "capital gains tax")) }
-        facts.append(MBPageFact(value: store.unitPrice(total - fee - tax), label: "you get"))
-        return MBFactRow(facts: facts).mbCard()
-    }
-
     private var hasMarketStrip: Bool {
         switch target {
         case .property, .place, .business: return true
@@ -300,38 +274,42 @@ struct TradeListingEditor: View {
     @ViewBuilder private func businessFigures(spec: TradeEditorSpec, each: Double, total: Double, fee: Double) -> some View {
         let tax: Double = gainsTax(spec, total: total)
         MarketLines {
-            if !onSalePage { MarketLine(label: "You get after fee and tax", value: store.unitPrice(total - fee - tax), tint: MB.gain, strong: true) }
+            MarketLine(label: "You get after fee and tax", value: store.unitPrice(total - fee - tax), tint: MB.gain, strong: true)
             Button {
                 MBHaptics.play(.select)
-                withAnimation(MBMotion.enter) { details.toggle() }
+                details = true
             } label: {
-                MBRow(title: "Details") {
-                    HStack(spacing: MB.Space.xs) {
-                        Text("Fee, tax, profit").mbText(.rowFigure)
-                        MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint).rotationEffect(.degrees(details ? 90 : 0))
-                    }
+                MBRow(title: "Details", chevron: true) {
+                    Text("Fee, tax, profit").mbText(.rowFigure)
                 }
             }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("trade-details")
         }
-        if details {
-            MarketLines {
-                MarketLine(label: "The buyer pays", value: store.unitPrice(total))
-                MarketLine(label: "Sales fee, \(Figures.percent(store.engine?.marketFeeRate ?? 0, decimals: 0))", value: "\u{2212}" + store.unitPrice(fee))
-                if tax > 0 { MarketLine(label: "Tax on what you earned", value: "\u{2212}" + store.unitPrice(tax)) }
-            }
-            if let moves = businessMoves(spec) { TradeMovesList(moves: moves, forBuyer: false) }
-            if case .business(let id) = target, let engine = store.engine, let company = engine.state.company(id) {
-                let profit: Double = Valuation.tradingProfit(company, week: engine.state.week)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("What buyers look at first").marketType(13, 700, MB.inkSoft)
-                    MarketLine(label: "Profit, last 12 months", value: profit == 0 ? "Too new" : store.unitPrice(profit))
-                        .accessibilityIdentifier("trade-profit")
+        .navigationDestination(isPresented: $details) { detailsPage(spec, each: each, total: total, fee: fee, tax: tax).environment(store) }
+    }
+
+    private func detailsPage(_ spec: TradeEditorSpec, each: Double, total: Double, fee: Double, tax: Double) -> some View {
+        MBTaskPage(title: "Details") {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                MarketPageTitle(title: "You get " + store.unitPrice(total - fee - tax))
+                MarketLines {
+                    MarketLine(label: "The buyer pays", value: store.unitPrice(total))
+                    MarketLine(label: "Sales fee, \(Figures.percent(store.engine?.marketFeeRate ?? 0, decimals: 0))", value: "\u{2212}" + store.unitPrice(fee))
+                    if tax > 0 { MarketLine(label: "Tax on what you earned", value: "\u{2212}" + store.unitPrice(tax)) }
                 }
+                if let moves = businessMoves(spec) { TradeMovesList(moves: moves, forBuyer: false) }
+                if case .business(let id) = target, let engine = store.engine, let company = engine.state.company(id) {
+                    let profit: Double = Valuation.tradingProfit(company, week: engine.state.week)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("What buyers look at first").marketType(13, 700, MB.inkSoft)
+                        MarketLine(label: "Profit, last 12 months", value: profit == 0 ? "Too new" : store.unitPrice(profit))
+                            .accessibilityIdentifier("trade-profit")
+                    }
+                }
+                marketStrip(spec, each: each)
+                listingLength(spec)
             }
-            marketStrip(spec, each: each)
-            listingLength(spec)
         }
     }
 

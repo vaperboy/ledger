@@ -114,7 +114,8 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         let cash0 = e.state.cash
         let t = try XCTUnwrap(e.windUpTerms(companyID: id))
         XCTAssertGreaterThan(t.debts, 5_030_000 - 1)
-        XCTAssertTrue(e.windUpCompany(companyID: id))
+        XCTAssertTrue(e.windUpCompany(companyID: id, now: 0))
+        e.settleClosingAuctions(now: 3 * 86_400)
         XCTAssertFalse(e.state.loans.contains { $0.id == 9001 }, "repaid at closing")
         XCTAssertFalse(e.state.loans.contains { $0.name == "Test loan" }, "nothing passes to the owner")
         XCTAssertEqual(e.state.cash, cash0 - t.fromAccount + t.toOwner, accuracy: 1)

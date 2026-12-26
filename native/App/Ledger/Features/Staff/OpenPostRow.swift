@@ -15,19 +15,17 @@ struct OpenPostRow: View {
     var engine: GameEngine
     var vacancy: TeamOverview.Vacancy
     var first: Bool
-    @State private var candidates: [Int] = []
-    @State private var pending: PendingAction?
-
     var body: some View {
-        let cur: Currency = engine.homeCurrency
         let v: TeamOverview.Vacancy = vacancy
         let s: OpenPostSummary? = store.summary("vacancy.\(vacancy.id)") { (e: GameEngine) -> OpenPostSummary in
             OpenPostSummary(route: e.vacancyRoute(v))
         }
         VStack(alignment: .leading, spacing: MB.Space.s) {
             header
-            if let route = s?.route {
-                actions(route, cur)
+            if let company = s?.route?.companyID {
+                NavigationLink { ManagerPage(companyID: company).environment(store) } label: { Text("Hire a manager") }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    .accessibilityIdentifier("open-post-hire")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -40,7 +38,6 @@ struct OpenPostRow: View {
             }
         }
         .mbCard(lift: .flat)
-        .mbConfirm($pending)
     }
 
     private var header: some View {
@@ -51,37 +48,6 @@ struct OpenPostRow: View {
             }
             Spacer(minLength: MB.Space.s)
             MBStatusPill(text: vacancy.needed ? "Needed now" : "Open", state: vacancy.needed ? .bad : .closed)
-        }
-    }
-
-    @ViewBuilder private func actions(_ route: VacancyRoute, _ cur: Currency) -> some View {
-        let fee: String = cur.compact(route.searchFee)
-        let people: [Person] = candidates.compactMap { (id: Int) -> Person? in engine.state.people[id] }.filter { (p: Person) -> Bool in p.employerID == 0 }
-        if candidates.isEmpty {
-            Button("Find candidates \u{00B7} \(fee)") { askToSearch(route, cur) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .small))
-        } else {
-            CandidateHireList(people: people, emptyText: "Everyone on the list has taken another job. Search again.") { (p: Person) in
-                let request = HireRequest(post: route.post, companyID: route.companyID, personID: p.id, roleTitle: route.roleTitle,
-                                          joinsInPlace: false, onHired: { candidates = [] })
-                CandidateHireRow(person: p, currency: cur, subtitle: CandidateClaims.line(engine, p),
-                                 market: engine.goingRate(for: route.post, companyID: route.companyID), request: request)
-            }
-        }
-    }
-
-    private func askToSearch(_ route: VacancyRoute, _ cur: Currency) {
-        let fee: String = cur.compact(route.searchFee)
-        let v: TeamOverview.Vacancy = vacancy
-        pending = PendingAction(title: "Start the search?", message: "Candidates for the post of \(route.roleTitle.lowercased()). The list stays until someone is hired.",
-                                button: "Pay \(fee) and search", amount: route.searchFee, currency: cur, risk: "None may suit, and the fee is not refunded.", tone: .info, icon: "magnifyingglass") {
-            if let list = store.act({ $0.searchVacancy(v) }) ?? nil, !list.isEmpty {
-                candidates = list.map { (p: Person) -> Int in p.id }
-                store.show("\(list.count) \(list.count == 1 ? "candidate" : "candidates") found. Search paid: \(fee).", tone: "good")
-            } else {
-                MBHaptics.play(.refuse)
-                store.show("The search found no one, or the cash is not there for \(fee).", tone: "warn")
-            }
         }
     }
 }

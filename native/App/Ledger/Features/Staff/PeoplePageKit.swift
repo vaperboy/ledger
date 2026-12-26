@@ -46,14 +46,13 @@ struct PeopleCutout: View {
     var face: String?
     var name: String
     var height: CGFloat
-    var leaving = false
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         if let face, FaceKey(face) != nil {
-            PersonCutout(key: MBArtKey.face(face), name: name, height: type.isAccessibilitySize ? height * 0.7 : height, leaving: leaving)
+            PersonCutout(key: MBArtKey.face(face), name: name, height: type.isAccessibilitySize ? height * 0.7 : height)
         } else {
-            MBPortrait(face: nil, name: name, mood: nil, size: .hero, label: name, ring: .none, state: leaving ? .leaving : .rest)
+            MBPortrait(face: nil, name: name, mood: nil, size: .hero, label: name, ring: .none)
                 .frame(maxWidth: .infinity)
         }
     }

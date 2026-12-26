@@ -97,7 +97,7 @@ public enum SalesItems {
         var out = Set(pick["hide"].array.map(\.string))
         guard pick["only"].bool else { return out }
         var chosen = Set(pick["keep"].array.map(\.string))
-        if let core = coreID(co) { chosen.insert(core) }
+        if !pick["bare"].bool, let core = coreID(co) { chosen.insert(core) }
         for id in co.value(key).array.map({ $0["id"].string }) where !chosen.contains(id) && !isOwnerItemID(id) { out.insert(id) }
         return out
     }
@@ -256,7 +256,22 @@ public enum SalesItems {
         co.value(key).array.contains { (j: JSONValue) -> Bool in (!j["pm"].isNull && j["pm"].double != 1) || j["dp"].double > 0 }
     }
 
-    static func store(_ s: inout GameState, _ i: Int, _ items: [Item]) { s.companies[i].set(key, .array(items.map(encode))) }
+    static func store(_ s: inout GameState, _ i: Int, _ items: [Item]) {
+        if isBare(s.companies[i]), isStarterPlaceholder(s.companies[i]) { carryPicks(&s, i, to: items.map(\.id)) }
+        s.companies[i].set(key, .array(items.map(encode)))
+    }
+
+    private static func carryPicks(_ s: inout GameState, _ i: Int, to ids: [String]) {
+        let old = s.companies[i].value(key).array.map { $0["id"].string }
+        var pick = s.companies[i].value(pickKey).object
+        for list in ["keep", "hide"] {
+            pick[list] = .array((pick[list]?.array ?? []).map { entry in
+                guard let at = old.firstIndex(of: entry.string), ids.indices.contains(at) else { return entry }
+                return .string(ids[at])
+            })
+        }
+        s.companies[i].set(pickKey, .object(pick))
+    }
 
     public struct DemandShape: Equatable, Sendable {
         public var elasticity: Double

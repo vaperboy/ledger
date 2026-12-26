@@ -1,4 +1,6 @@
 import Foundation
+import Countries
+import Finance
 import GameCore
 import Events
 import Simulation
@@ -62,12 +64,15 @@ enum MBDebtEvents {
             choices = [bank("Open the bank", .primary, .loans)]
             if id != 0 { choices.append(MBEventChoice(title: "Open the company", style: .secondary, action: .company(id, nil))) }
         case .overdraftExceeded:
-            if title == PlayerDebt.finalWarningTitle {
-                content.ring = MBAlarmContent.Ring(fraction: 0.25, label: "The bank sells in 1 week")
-            } else {
-                content.ring = MBAlarmContent.Ring(fraction: 1.0, label: "4 weeks left")
-            }
-            content.costLabel = "You are short"
+            let state = ctx.engine.state
+            let left: Int = max(1, (Banking.graceUntil(state) ?? state.week + Banking.graceWeeks) - state.week)
+            let short: Double = max(0, -state.overdraftLimit - state.cash)
+            content.cost = nil
+            content.figures = overdraftFigures(short: short, left: left, currency: ctx.engine.homeCurrency)
+            content.weeks = MBAlarmContent.Weeks(total: Banking.graceWeeks, left: min(left, Banking.graceWeeks))
+            if title == PlayerDebt.finalWarningTitle { content.seal = "Last warning" }
+            e.title = title == PlayerDebt.redWarningTitle ? title : "The bank sells in " + Figures.counted(left, "week", "weeks")
+            e.seal = content.seal
             content.rows = sellingOrder
             choices = [bank("Open the bank", .primary, .loans)]
             if id != 0 { choices.append(MBEventChoice(title: "Open the company", style: .secondary, action: .company(id, nil))) }
@@ -92,6 +97,12 @@ enum MBDebtEvents {
         e.lead = .glyph(content.glyph)
         e.alarm = content
         return e
+    }
+
+    static func overdraftFigures(short: Double, left: Int, currency: Currency) -> [MBAlarmContent.Figure] {
+        let time = MBAlarmContent.Figure(label: "Time left", value: Figures.counted(left, "week", "weeks"))
+        guard short >= 1 else { return [time] }
+        return [MBAlarmContent.Figure(label: "You are short", value: currency.amount(short), hot: true), time]
     }
 
     static let sellingOrder: [MBAlarmContent.Row] = [
@@ -155,7 +166,11 @@ enum MBDebtEvents {
             return e
         },
         sample(.overdraftExceeded, name: "overdraftExceeded", title: "Overdraft limit exceeded", text: "Your account is over its overdraft limit by £3,200.", amount: 3200,
-               configure: { $0.ring = MBAlarmContent.Ring(fraction: 1.0, label: "4 weeks left") },
+               configure: {
+                   $0.cost = nil
+                   $0.figures = [MBAlarmContent.Figure(label: "You are short", value: "£3,200", hot: true), MBAlarmContent.Figure(label: "Time left", value: "4 weeks")]
+                   $0.weeks = MBAlarmContent.Weeks(total: 4, left: 4)
+               },
                choices: [bank("Open the bank", .primary, .loans)]),
         sample(.forcedSale, name: "forcedSale", title: PlayerDebt.forcedSaleTitle, text: "You could not pay what you owe. The bank sold unused stock at 75% of its value.",
                choices: [bank("Open the bank", .primary, .loans), MBEventChoice(title: "Understood", style: .secondary, action: .dismiss)]),

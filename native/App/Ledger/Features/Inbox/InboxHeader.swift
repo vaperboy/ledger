@@ -40,6 +40,7 @@ struct InboxChip: View {
     var isOn = false
     var identifier: String = ""
     var logo: MBArtKey? = nil
+    var filled = true
     let action: () -> Void
 
     var body: some View {
@@ -61,7 +62,7 @@ struct InboxChip: View {
                 .padding(.horizontal, MB.Space.l)
                 .padding(.vertical, MB.Space.snug + MB.Space.xs)
                 .frame(minHeight: MB.Space.touch)
-                .background { InboxChipFill(isOn: isOn).padding(.vertical, MB.Space.xs) }
+                .background { if filled || !isOn { InboxChipFill(isOn: isOn).padding(.vertical, MB.Space.xs) } }
                 .contentShape(Capsule())
         }
         .buttonStyle(MBPressStyle())
@@ -71,7 +72,7 @@ struct InboxChip: View {
     }
 }
 
-private struct InboxChipFill: View {
+struct InboxChipFill: View {
     let isOn: Bool
     @Environment(\.mbPalette) private var palette
 
@@ -173,6 +174,9 @@ struct InboxHeader: View {
             } else {
                 HStack(spacing: MB.Space.s) {
                     HStack(spacing: 0) { segments }
+                        .mbTabHighlight(pages: InboxView.swipeTabs.map { "inbox-filter-" + $0.rawValue }, selected: "inbox-filter-" + tab.rawValue, progress: MBPageProgress.channel(InboxFilter.self)) {
+                            Capsule().fill(MBInk(MB.brass)).padding(MB.Space.xs)
+                        }
                         .frame(maxWidth: .infinity)
                         .background(Capsule().fill(palette.well))
                     filterButton
@@ -201,13 +205,14 @@ struct InboxHeader: View {
                 .minimumScaleFactor(0.7)
                 .padding(.horizontal, MB.Space.s)
                 .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-                .background { if on { Capsule().fill(MBInk(MB.brass)).padding(MB.Space.xs) } }
+                .background { if on && type.isAccessibilitySize { Capsule().fill(MBInk(MB.brass)).padding(MB.Space.xs) } }
                 .contentShape(Capsule())
         }
         .buttonStyle(MBPressStyle())
         .accessibilityIdentifier(id)
         .accessibilityAddTraits(on ? .isSelected : [])
         .id(id)
+        .mbTabMarked(id)
     }
 
     private var filterButton: some View {

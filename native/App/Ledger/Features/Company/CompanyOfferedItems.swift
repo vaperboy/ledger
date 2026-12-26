@@ -12,23 +12,26 @@ struct OfferedItemsSection: View {
     var onOpen: (String) -> Void
 
     var body: some View {
-        let firstOffered: String? = rows.first { (r: ItemRowSummary) -> Bool in r.isOffered }?.id
-        let best: String? = bestID
-        return VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.element.id) { (i: Int, r: ItemRowSummary) in
-                if i > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
-                line(r, best: r.id == best).coachAnchor(.firstItemRow, enabled: r.id == firstOffered)
+        let offered: [ItemRowSummary] = rows.filter { $0.isOffered }
+        let waiting: [ItemRowSummary] = rows.filter { !$0.isOffered }
+        let firstID: String? = offered.first?.id ?? waiting.first?.id
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(offered.enumerated()), id: \.element.id) { (i: Int, r: ItemRowSummary) in
+                if i > 0 { MBHairline() }
+                selling(r).coachAnchor(.firstItemRow, enabled: r.id == firstID)
+            }
+            if !waiting.isEmpty {
+                if !offered.isEmpty { Text("Not on sale").mbText(.overline, color: MB.inkSoft).padding(.top, MB.Space.m) }
+                ForEach(Array(waiting.enumerated()), id: \.element.id) { (i: Int, r: ItemRowSummary) in
+                    if i > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
+                    pickable(r).coachAnchor(.firstItemRow, enabled: r.id == firstID)
+                }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("offered-items")
-    }
-
-    private var bestID: String? {
-        rows.filter { (r: ItemRowSummary) -> Bool in r.isOffered && (r.perDay ?? 0) > 0 }
-            .max { (a: ItemRowSummary, b: ItemRowSummary) -> Bool in (a.perDay ?? 0) * a.price < (b.perDay ?? 0) * b.price }?.id
     }
 
     static func pace(perDay: Double?) -> String {
@@ -43,34 +46,46 @@ struct OfferedItemsSection: View {
         return "Runs out " + SupplyWords.when(Int(saturating: max(0, d).rounded(.down)))
     }
 
-    private func line(_ r: ItemRowSummary, best: Bool) -> some View {
-        let short: String = r.isOffered ? Self.stock(r.daysLeft) : ""
-        return HStack(spacing: MB.Space.s) {
-            Button { if r.isOffered { onOpen(r.id) } } label: {
-                HStack(spacing: MB.Space.m) {
-                    ProductPicture(keys: r.artKeys, name: r.name)
+    static func fill(daysLeft: Double) -> Double { min(1, max(0, daysLeft / 14)) }
+
+    private func selling(_ r: ItemRowSummary) -> some View {
+        let short: Bool = (r.daysLeft ?? 99) < 4
+        return Button { onOpen(r.id) } label: {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                HStack(alignment: .top, spacing: MB.Space.m) {
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(r.name).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                        Text(r.isOffered ? cur.compact(r.price) + ", " + Self.pace(perDay: r.perDay) : r.subtitle)
-                            .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                        if !short.isEmpty {
-                            Text(short).mbText(.caption, color: MB.caution)
-                        } else if best {
-                            Text("Best seller").mbText(.caption, color: MB.gain)
-                        }
+                        Text(Self.pace(perDay: r.perDay)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: MB.Space.xs)
-                    if r.isOffered { MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint) }
+                    Spacer(minLength: MB.Space.s)
+                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                        Text(cur.compact(r.price)).mbText(.rowFigure, color: MB.ink).monospacedDigit()
+                        if let days = r.daysLeft { Text(SalesSummary.daysWords(days)).mbText(.caption, color: short ? MB.caution : MB.inkSoft) }
+                    }
                 }
-                .padding(.vertical, MB.Space.s)
-                .frame(minHeight: MB.Space.touch)
-                .contentShape(Rectangle())
+                if let days = r.daysLeft { MBProgressBar(fraction: Self.fill(daysLeft: days), height: 4) }
             }
-            .buttonStyle(MBRowButtonStyle())
-            .accessibilityIdentifier("sales-item-\(r.id)")
+            .padding(.vertical, MB.Space.s)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("sales-item-\(r.id)")
+    }
+
+    private func pickable(_ r: ItemRowSummary) -> some View {
+        HStack(spacing: MB.Space.m) {
+            ProductPicture(keys: r.artKeys, name: r.name)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(r.name).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text(r.subtitle).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: MB.Space.xs)
             MBSwitch(isOn: binding(r), label: r.name)
                 .accessibilityIdentifier("offer-item-\(r.id)")
         }
+        .padding(.vertical, MB.Space.s)
+        .frame(minHeight: MB.Space.touch)
     }
 
     private func binding(_ r: ItemRowSummary) -> Binding<Bool> {

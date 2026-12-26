@@ -7,7 +7,7 @@ final class NavigationRoutingTests: XCTestCase {
     private var sampleRoutes: [NavRoute] {
         [
             .company(1), .newCompany, .companyAt(1, .staff), .companyPart(1, .results, "Ownership"), .ops(1, "Supply"),
-            .wardrobeBusiness(1), .dealerAddons(1), .companySettings(1), .hire(1), .app(.bank), .appTab(.news), .app(.profile),
+            .wardrobeBusiness(1), .dealerAddons(1), .hire(1), .app(.bank), .appTab(.news), .app(.profile),
             .entity("co1", .overview), .franchising(1),
             .galleryEmpire("e"), .customise, .gallery, .galleryStates,
             .abroad(1), .loanTalk(nil), .box(.cabinet), .trophies, .franchises, .plot(1), .buildProject(1), .building(1), .companyShows(1), .goldPacks,

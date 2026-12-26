@@ -111,6 +111,10 @@ struct StaffingPlanView: View {
 
     private var gone: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
+            MBArt(.file("premises.office-medium.1"), contentMode: .fit)
+                .frame(maxWidth: .infinity, minHeight: 180, maxHeight: 180)
+                .saturation(0)
+                .accessibilityHidden(true)
             PeopleHeadline(title: "This company is gone", line: "It was sold or closed, so there is no plan.")
             PeopleWideButton(title: "Go back", id: "staffing-back") { dismiss() }
         }

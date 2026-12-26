@@ -77,7 +77,7 @@ final class OfflinePlayerDealsService: PlayerDealsService {
         service.useSave(GameStore.saveID(e.state))
         service.refresh()
         for co in e.state.companies {
-            if co.status.isLive, let l = e.franchiseListing(companyID: co.id, ownerID: me.id, ownerName: me.name, profileCode: me.code, linkKey: me.link) {
+            if LaterFeatures.offers(.franchise), co.status.isLive, let l = e.franchiseListing(companyID: co.id, ownerID: me.id, ownerName: me.name, profileCode: me.code, linkKey: me.link) {
                 service.publish(franchise: l)
             } else {
                 service.withdrawFranchise(companyID: co.id)
@@ -86,6 +86,7 @@ final class OfflinePlayerDealsService: PlayerDealsService {
         for ev in service.advance(today: today) {
             switch ev {
             case .serverApplicant(let token, let id, var a):
+                guard LaterFeatures.offers(.franchise) else { continue }
                 if let co = e.state.company(id) { a.capital = e.currency(for: co).scaledPrice(a.capital) }
                 if book(store, e, companyID: id, applicant: a) { service.taken(token) }
             case .franchiseAnswer(let token, let brandID, let answer):

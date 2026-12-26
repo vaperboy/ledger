@@ -2,6 +2,14 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 26 Dec: the seven review branches joined (branch claude/w-80-join, in no build)
+
+company, customers, place, people, supplies, home, questions. "Let the manager decide" is in Talk to on the manager's page; the last Customers leftovers are gone and the rating on a company's Today opens the Reviews app. Each part's notes: docs/built/review-*.md. Not looked at on a screen; unit tests and tours not run.
+
+## 26 Dec: review pages 32, 34, 35, 36, 37, 39, 40, 41, 62 (D131, D132, D133; branch claude/w-80-place, in no build)
+
+One place page from the company and the Map, protection and contests hidden, Jobs/bid/development as drawn, showroom and used cars tidied, Open another location as a full page, Go abroad with photo and country lines, franchise hidden in old games too, no vans layer. What differs from the drawings and what is not checked: docs/built/review-place.md.
+
 ## 26 Dec: owner's review, Home, start, next day, Goals, Luxury, AirStay (branch claude/w-80-home, in no build)
 
 - Built pages 3, 4, 11, 12, 19 and the Home, Choose a business, Luxury and AirStay notes; differences and open questions in docs/built/review-home.md. App tests not run, nothing looked at.
@@ -1856,4 +1864,6 @@ On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI te
 - 26 Dec 2026, build 78 work (claude/w-78-home, not compiled): a company tapped on Home now tells the shared zoom before it opens, so the page should grow from the card (cause found by reading the code and the film: the press was noted only after the tap had already opened the page); the logo and the Phone icons are drawn on the first frame; the bottom bar changes straight between a light and a dark page without passing through grey. Needs films.
 - 26 Dec 2026, build 78 work (claude/w-78-home, not compiled): no band is painted at the top of Home any more, the chosen backdrop stays and the list fades under the profile row; First steps is gone for a player at level 10 or with two open companies (both thresholds are the coordinator's, not the owner's). Rewards for steps done but not claimed are then paid once (engine FirstStepsTests pass).
 - 26 Dec 2026, owner approved the growing transition for the whole game. Build 78 work (claude/w-78-home, not compiled): the shared zoom now takes what the finger is on, so every button and card with a press style grows from it, without a note per card; Build buttons (map cards) joined. Needs films.
+- 26 Dec 2026, review pages 14 to 18 (claude/w-80-questions, compiles, in no build): questions and pay requests, alarms, money trouble, rewards and big moments, quarterly review rebuilt as picked. Differences and open questions in docs/built/review-questions.md. Not seen on a screen yet.
+- 26 Dec 2026, D134: small tabs swipe as well as tap (claude/w-80-questions, in no build). What does not swipe is listed in docs/built/review-questions.md. Not seen on a screen yet.
 - 26 Dec 2026, owner (D133, Battle Pass "A: The Road"): built on claude/w-80-pass (the pass road, reward page, tier 50 page, Get the pass page, last 7 days). In no build, not merged, not seen on an iPhone. Notes and open questions: docs/built/review-pass.md.

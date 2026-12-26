@@ -196,7 +196,6 @@ struct AirStayTabCapsule<T: Hashable>: View {
     let receipt: (T) -> String?
     @Environment(\.mbPalette) private var palette
     @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @Namespace private var thumb
 
     init(selection: Binding<T>, items: [T], title: @escaping (T) -> String, receipt: @escaping (T) -> String?) {
         _selection = selection
@@ -207,7 +206,10 @@ struct AirStayTabCapsule<T: Hashable>: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(items, id: \.self) { (item: T) in segment(item) }
+            ForEach(items, id: \.self) { (item: T) in segment(item).mbTabMarked(item) }
+        }
+        .mbTabHighlight(pages: items, selected: selection, progress: MBPageProgress.channel(T.self)) {
+            Capsule().fill(palette.look.accent)
         }
         .padding(MB.Space.xs)
         .background(Capsule().fill(palette.look.ink.opacity(0.06)))
@@ -230,9 +232,6 @@ struct AirStayTabCapsule<T: Hashable>: View {
                 .minimumScaleFactor(0.6)
                 .padding(.horizontal, MB.Space.s)
                 .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-                .background {
-                    if on { Capsule().fill(palette.look.accent).matchedGeometryEffect(id: "thumb", in: thumb) }
-                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle())
