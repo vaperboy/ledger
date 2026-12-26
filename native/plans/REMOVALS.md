@@ -509,3 +509,5 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testAChosenTabLeavesTheHelpersBoard`: owner, 25 Dec 2026 (D122). Rankings has one tab, so no tab can be left.
 - `test testCardCarriesEveryAnswerAndOneWaitingCount`: owner, 25 Dec 2026 (D123 Q6). Now testCardCarriesEveryAnswer; the card with the waiting count is gone.
 - `test testMarketRouteBecomesTheMarketApp`: owner, 25 Dec 2026 (D122). The route is gone. Now testMarketOpensOnce.
+- `test testTheCoachLineHasItsOwnRoomWheneverItShows`: owner, 26 Dec 2026, a hint must not push the page down. Now testAHintNeverPushesThePageDown.
+- `test testAHintAtTheBottomGivesTheTopBackAndDoesNotJump`: owner, 26 Dec 2026, a hint must not push the page down, so there is no band to give back. Now testAHintOverAWholePageSitsOnTheHeaderAndLeavesTheRestLit and testAHintSitsAboveItsTargetWhenThereIsRoomElseBelow.
