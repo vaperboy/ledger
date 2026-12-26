@@ -190,7 +190,7 @@ struct WorkerProfileBody: View {
         let title: String = WorkerProfileSummary.pageTitle(first: s.firstName, weeksLeft: s.noticeLeft, asked: asked, underpaid: s.underpaid,
                                                           new: s.weeksToJudge > 0, mood: s.moodWord, verdict: s.verdict)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            PeopleCutout(face: faceName, name: s.name, height: 240, leaving: s.onNotice)
+            PeopleCutout(face: faceName, name: s.name, height: 240)
             PeopleHeadline(title: title, line: subline(s))
             PeopleFigures(figures: figures(s, cur))
             if let line = s.noticeLine { Text(line).mbText(.body, color: MB.loss).fixedSize(horizontal: false, vertical: true) }

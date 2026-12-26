@@ -281,14 +281,16 @@ private struct TeamEmpty: View {
                 }
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(TeamWords.counted(r.count, r.name)).mbText(.name).fixedSize(horizontal: false, vertical: true)
-                    Text(currency.amount(r.pay)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true).padding(.leading, MB.Stroke.hair)
+                    Text(currency.amount(r.pay)).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(MB.Space.m)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
+        .padding(-MB.Space.m)
         .accessibilityIdentifier("team-need-\(r.id)")
     }
 

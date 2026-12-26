@@ -39,6 +39,7 @@ struct HireScreenSummary: ScreenSummary {
     var runs: [Run]
     var applicants: [ApplicantCardSummary]
     var hours: CustomerHours?
+    var openings: [String] = []
 
     static func make(_ e: GameEngine, companyID: Int) -> HireScreenSummary {
         guard let co = e.state.company(companyID) else {
@@ -84,7 +85,7 @@ struct HireScreenSummary: ScreenSummary {
         return HireScreenSummary(available: true, companyName: co.name, currencyCode: e.currency(for: co).country.currencyCode, roles: roles,
                                  blockAny: e.hireBlock(companyID: companyID), canMove: e.roomListing(companyID: companyID) != nil,
                                  freePlaces: e.workplaces(companyID: companyID)?.free, formOK: form != nil, formWho: who, runs: runs, applicants: cards,
-                                 hours: e.customerHours(companyID: co.id))
+                                 hours: e.customerHours(companyID: co.id), openings: e.teamOpenings(companyID: companyID).map(\.role))
     }
 }
 
@@ -271,7 +272,7 @@ struct HireWorkersView: View {
 
     private func findButton(_ s: HireScreenSummary) -> some View {
         let pick = chosen(s)
-        let title: String = pick.map { "Find \(Self.article($0.name.lowercased()))" } ?? "Who do you need?"
+        let title: String = pick.map { "Find \(Self.article($0.name.lowercased()))" } ?? "Pick a job first"
         return PeopleWideButton(title: title, disabled: pick == nil, id: "hire-find-role") {
             pickedID = nil
             step = .role
@@ -282,7 +283,7 @@ struct HireWorkersView: View {
     @ViewBuilder private func needPage(_ s: HireScreenSummary, _ cur: Currency) -> some View {
         let pick = chosen(s)
         let role: HireScreenSummary.Role? = s.roles.first(where: { (o: HireScreenSummary.Role) -> Bool in o.id == pick?.id })
-        let needed: [HireScreenSummary.Role] = s.roles.filter { !$0.filled || $0.waiting > 0 }
+        let needed: [HireScreenSummary.Role] = s.roles.filter { s.openings.contains($0.id) || $0.waiting > 0 }
         let first: [HireScreenSummary.Role] = needed.isEmpty ? s.roles : needed
         let rest: [HireScreenSummary.Role] = s.roles.filter { (r: HireScreenSummary.Role) -> Bool in !first.contains { $0.id == r.id } }
         problem(s, role)

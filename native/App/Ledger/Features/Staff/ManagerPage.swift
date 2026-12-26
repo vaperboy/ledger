@@ -197,7 +197,7 @@ struct ManagerPage: View {
     }
 
     @ViewBuilder private func manage(_ s: ManagerSheetSummary, _ desk: ManagerDesk, _ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
-        PeopleCutout(face: s.face, name: s.managerName, height: 230, leaving: s.notice != nil)
+        PeopleCutout(face: s.face, name: s.managerName, height: 230)
             .overlay(alignment: .topTrailing) {
                 PeopleSays(text: Self.says(desk), name: s.firstName)
                     .frame(maxWidth: 180)
