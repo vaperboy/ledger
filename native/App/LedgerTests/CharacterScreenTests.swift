@@ -14,6 +14,17 @@ final class CharacterScreenTests: XCTestCase {
         return store
     }
 
+    func testClothesTilesAreNoWiderThanTheirPlaceAndShowTheWholePerson() throws {
+        let width: CGFloat = 92
+        let id = try XCTUnwrap(AvatarParts.outfits.map(\.itemID).first { LookKit.item($0) != nil })
+        let item = WardrobeItem(id: id, title: "Coat", owned: true, worn: false, how: "", source: .other, rarity: nil, art: .outfit(id))
+        let height: CGFloat = LookChoiceRow.artHeight(item, tileWidth: width)
+        XCTAssertGreaterThanOrEqual(height, width * AvatarArt.aspect)
+        let row = LookChoiceRow(items: [item], pickedID: nil, tileWidth: width, onPick: { _ in }).tile(item).frame(width: width)
+        let size: CGSize = UIHostingController(rootView: row).sizeThatFits(in: CGSize(width: 393, height: 852))
+        XCTAssertEqual(size.width, width, accuracy: 0.5)
+    }
+
     private func shoot<V: View>(_ view: V, _ name: String) async throws {
         let store: GameStore = try game()
         let entitlements = Entitlements()
