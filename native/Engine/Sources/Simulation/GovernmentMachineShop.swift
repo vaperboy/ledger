@@ -132,7 +132,7 @@ public extension GameEngine {
     func machineBuyLimit(listingID: Int, room: Int? = nil) -> Int {
         guard let listing = state.marketWorld.market.listing(listingID), listing.kind == .equipmentOrVehicle else { return 1 }
         let stock = listing.seller == MarketFiller.owner ? GovernmentMachineShop.maxPerOrder : machineGroup(of: listingID).count
-        let affordable = listing.unitPrice > 0 ? Int((state.cash / listing.unitPrice).rounded(.down)) : stock
+        let affordable = listing.unitPrice > 0 ? Int(saturating: (state.cash / listing.unitPrice).rounded(.down)) : stock
         let limit = min(stock, max(1, affordable))
         return max(1, min(limit, room ?? limit))
     }

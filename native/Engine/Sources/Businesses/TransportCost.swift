@@ -73,6 +73,6 @@ public enum TransportCost {
         case .air: days = 2
         }
         return Quote(distanceKm: km, mode: m, goodsValue: value, transport: transport, customs: customs, crossesBorder: border,
-                     transitWeeks: Int((days / 7).rounded()))
+                     transitWeeks: Int(saturating: (days / 7).rounded()))
     }
 }

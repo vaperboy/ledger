@@ -163,7 +163,7 @@ public enum TradeRoutes {
 
     public static func costAtSea(_ s: GameState) -> Double { shipments(s).reduce(0) { $0 + $1.cost } }
 
-    public static func daysLeft(arrivesAt: Double, now: Double) -> Int { max(0, Int(((arrivesAt - now) / secondsPerDay).rounded(.up))) }
+    public static func daysLeft(arrivesAt: Double, now: Double) -> Int { max(0, Int(saturating: ((arrivesAt - now) / secondsPerDay).rounded(.up))) }
 
     public static var table: GoodsTariff {
         GoodsTariff(goods: [:], freightPerCubicMetre: rules.freightPerCubicMetre, handling: rules.handling, duty: rules.duty, nearDutyFactor: rules.nearDutyFactor, days: rules.days)

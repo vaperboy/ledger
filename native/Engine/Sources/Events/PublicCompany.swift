@@ -27,7 +27,7 @@ public enum PublicCompany {
 
     public static func maxPct(_ co: Company) -> Int {
         let room = co.ownership - Double(ExchangeRules.ownerFloorPercent)
-        return room <= 0 ? 0 : min(99, Int((room / co.ownership * 100).rounded(.down)))
+        return room <= 0 ? 0 : min(99, Int(saturating: (room / co.ownership * 100).rounded(.down)))
     }
 
     public static func problem(_ s: GameState, companyID: Int, pct: Int, data: GameData, context fc: FinanceContext) -> String? {

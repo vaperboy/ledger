@@ -101,7 +101,7 @@ extension BuildRules {
             let abroad = GoodsMarket.autoSellGoods(s).contains(output.good) ? s.exportRoom(output.good, from: countryCode, data: data) : 0
             let room = max(0, (demand + abroad) * FarmFactory.stockWeeks + ForwardSales.promised(s, good: output.good) - s.stockHeld(of: output.good))
             let perBatch = output.quantity * recipe.yieldFactor(in: season)
-            return perBatch > 0 ? Int((room / perBatch).rounded(.up)) : 0
+            return perBatch > 0 ? Int(saturating: (room / perBatch).rounded(.up)) : 0
         }.max() ?? 0
     }
 

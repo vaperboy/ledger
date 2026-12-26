@@ -76,7 +76,7 @@ public extension FootballModel {
                 let name = playerName(country, used, &r)
                 used.insert(name)
                 let age = r.int(17, 34)
-                let skill = Int(clamp(total + r.gauss() * 6, 20, 96).rounded())
+                let skill = Int(saturating: clamp(total + r.gauss() * 6, 20, 96).rounded())
                 var until = (co.openedWeek ?? 0) + r.int(20, 150)
                 while until <= s.week { until += 104 }
                 out.append(Player(id: out.count + 1, name: name, position: group.position, number: number, age: age, skill: skill, points: 0, extraShare: 0, until: until))
@@ -124,7 +124,7 @@ public extension FootballModel {
         let T = tiers[tier]
         let name = playerName(country, Set(list.map { $0.name }), &r)
         return Player(id: (list.map { $0.id }.max() ?? 0) + 1, name: name, position: thinnest(list), number: freeNumber(list), age: r.int(20, 30),
-                      skill: Int(clamp(average + T.strength * 3, 20, 96).rounded()), points: T.strength, extraShare: T.wages, until: week + 156)
+                      skill: Int(saturating: clamp(average + T.strength * 3, 20, 96).rounded()), points: T.strength, extraShare: T.wages, until: week + 156)
     }
 
     internal static func ageSquad(_ list: inout [Player], base: Double, seed: Int, club: String, week: Int, country: Country) {

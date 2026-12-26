@@ -64,7 +64,7 @@ public struct ServerBusinessListing: Equatable, Sendable, Identifiable {
     public static let lowestShare = 0.5
     public static let highestShare = 1.5
     public var isWhole: Bool { share >= 0.9999 }
-    public var sharePercent: Int { Int((share * 100).rounded()) }
+    public var sharePercent: Int { Int(saturating: (share * 100).rounded()) }
 }
 
 public struct ServerBid: Equatable, Sendable, Identifiable {

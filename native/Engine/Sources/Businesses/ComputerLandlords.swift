@@ -67,7 +67,7 @@ public enum ComputerLandlords {
 
     public static func offers(_ s: GameState, cityID: String, countryCode: String, kind: String, wantedSquareMetres: Double, tables: TradeTables, country: Country) -> [HoldingRecord] {
         guard kind != "none", kind != "home", tables.premises[kind] != nil else { return [] }
-        let wanted = Int(wantedSquareMetres.rounded())
+        let wanted = Int(saturating: wantedSquareMetres.rounded())
         let tiers = tables.raw["PL_TIERS"].array
         let landlords = owners(countryCode: countryCode, seed: s.seed)
         guard !landlords.isEmpty, !tiers.isEmpty else { return [] }

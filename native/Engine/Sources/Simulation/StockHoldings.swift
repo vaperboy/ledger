@@ -34,7 +34,7 @@ extension GameState {
     func unitsOnOrder(of good: GoodID, countryCode: String) -> Int {
         let held = playerLots(of: good, countryCode: countryCode).reduce(0) { $0 + $1.lot.quantity }
         let coming = marketWorld.deliveries.filter { $0.buyer == playerOwner && $0.good == good && $0.toCountryCode == countryCode && $0.forBusiness == nil }
-        return Int(held.rounded(.down)) + coming.reduce(0) { $0 + $1.quantity }
+        return Int(saturating: held.rounded(.down)) + coming.reduce(0) { $0 + $1.quantity }
     }
 
     func isFreeStock(_ reservedFor: Int?, for business: Int? = nil) -> Bool {

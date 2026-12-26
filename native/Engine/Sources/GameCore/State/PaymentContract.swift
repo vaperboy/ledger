@@ -113,7 +113,7 @@ public struct PaymentContract: Codable, Equatable, Sendable, Identifiable {
     public var owedNow: Double { overdue + lateFees }
     public var payoff: Double { remaining + lateFees }
     public var paidShare: Double { contractPrice > 0 ? min(1, paid / contractPrice) : 1 }
-    public var daysLeft: Int { isOpen && dailyPayment > 0 ? Int((remaining / dailyPayment).rounded(.up)) : 0 }
+    public var daysLeft: Int { isOpen && dailyPayment > 0 ? Int(saturating: (remaining / dailyPayment).rounded(.up)) : 0 }
     public func principal(paid amount: Double) -> Double { contractPrice > 0 ? jsRound(min(amount, contractPrice) * cashPrice / contractPrice) : 0 }
     public var principalOwed: Double { isOpen ? max(0, cashPrice - principal(paid: paid)) : 0 }
 }

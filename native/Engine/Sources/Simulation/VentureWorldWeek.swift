@@ -41,7 +41,7 @@ enum VentureWorldWeek {
             let family = ComputerLandlords.displayName(owner, countries: data.countries).split(separator: " ").last.map(String.init) ?? id
             let ventureID = world.takeID()
             let contribution = VentureContribution(owner: owner, cash: cash)
-            guard case .success(let outcome) = VentureFounding.found(id: ventureID, name: "\(family) Ventures", homeCountry: ownerCountry(id, fallback: state.homeCountryCode), week: state.week, contributions: [contribution], totalShares: max(1, Int((cash / currency.rate).rounded()))) else {
+            guard case .success(let outcome) = VentureFounding.found(id: ventureID, name: "\(family) Ventures", homeCountry: ownerCountry(id, fallback: state.homeCountryCode), week: state.week, contributions: [contribution], totalShares: max(1, Int(saturating: (cash / currency.rate).rounded()))) else {
                 world.nextID -= 1
                 continue
             }
