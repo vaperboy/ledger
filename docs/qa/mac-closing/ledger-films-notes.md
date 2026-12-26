@@ -1,0 +1,13 @@
+# mac-films working notes
+- Way-back walk: ~/ledger-films-next (worktree at origin/claude/next-build b789dc565), test native/App/LedgerUITests/WayBackWalkTests.swift (uncommitted there; copy to mac-films), run ~/ledger-films-walk.sh <tests>, rows in ~/ledger-films-walk/walk.tsv. Task b1l67q5na.
+- Next: docs/qa/WAY_BACK.md on claude/mac-films, then MOTION_TODAY.md (move catalogue asked by coordinating session), then films d-j (D,F,G need re-record; ~/ledger-films-wait.sh).
+- claude/mac-shots push: NOT approved by the user. Keep sheets local, send with SendUserFile.
+- Run 1 (old test, junk rows) in ~/ledger-films-walk-run1; clean rerun = task batkidtu2 (13:2x on 25 Dec).
+- Confirmed from pictures: X on a place card opened from Map list lands on map, not list; edge swipe does nothing on "Choose a city". Layers/list mode close by same button (not faults).
+- NEW (coordinator, batch 39): after walk b9g66zj9p, film origin/claude/mac-fixes 28b0cc7e3 (next day, Home-Bank, company 3 tabs, map open/zoom/place/back, store box, My look, edge swipe on 10 pages) -> docs/qa/FILMS.md "Batch 39" with film+frame per fault; redo WAY_BACK table on that build; push to claude/mac-films as you go. Motion catalogue (MOTION_TODAY.md) still pending.
+- 17:2x walk of 28b0cc7e3 = task bp6358iae (rows ~/ledger-films-walk39/walk.tsv; resumable by rerunning ~/ledger-films-walk.sh). Then films: ~/ledger-films-39.sh testA_NextDay testE_Company testG_Map testF_StoreBox testK_HomeBank testL_MyLook testM_EdgeSwipe (MotionFilmTests uncommitted in ~/ledger-films). Table: ~/ledger-films-table.py tsv doc build state [confirmed.md].
+- 18:0x stood down on coordinator request (no build/sim). Release check of 28b0cc7e3 stopped unfinished. Watcher waits for batch 41 green in MAC_COMPILE.md on claude/mac-fixes; then film batch 41 (not 39): ~/ledger-films-39.sh with next worktree at the new commit + walk.
+- 19:50 filming batch 44 (7bf0ed0a2, contains 41): task b7m0unroh -> ~/ledger-films-out44. Then walk: ~/ledger-films-walk.sh (dir ~/ledger-films-walk44). Write docs/qa/FILMS.md "Batch 44" (film + frame per fault), redo WAY_BACK.md.
+- Batch 44 films done + pushed (FILMS.md). Recorder drops frames under load: never claim a cut/timing without a low-load take. Now: way-back walk on 7bf0ed0a2 (~/ledger-films-walk.sh -> ~/ledger-films-walk44); then motion catalogue.
+- 22:25 stood down again: wait for screens/batch45/{firstday,style,company,managed,store} on claude/mac-shots, then film next-build >= c14743864 (day turn, tabs, company open/close, map place, box). Pushed partial walk44.
+- 26 Dec 02:2x picture job stopped at its limit (no managed/store); Mac idle, filming next-build 99cd42ad8 -> ~/ledger-films-out45

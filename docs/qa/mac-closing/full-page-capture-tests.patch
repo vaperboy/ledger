@@ -1,0 +1,88 @@
+diff --git a/native/App/LedgerUITests/FeatureToursKit.swift b/native/App/LedgerUITests/FeatureToursKit.swift
+index ba6433443..a41419cee 100644
+--- a/native/App/LedgerUITests/FeatureToursKit.swift
++++ b/native/App/LedgerUITests/FeatureToursKit.swift
+@@ -189,7 +189,7 @@ class FeatureTourCase: XCTestCase {
+     var lastBefore: TourSig?
+     var noteBefore = false
+     static let runStart: Date = Date()
+-    var testDeadline: Date = Date().addingTimeInterval(720)
++    var testDeadline: Date = Date().addingTimeInterval(1800)
+     var winCache: CGRect = .zero
+     var treeCache: (at: Date, root: TreeNode)?
+     static var treeFromDump = false
+@@ -231,7 +231,7 @@ class FeatureTourCase: XCTestCase {
+     override func setUp() {
+         super.setUp()
+         continueAfterFailure = true
+-        testDeadline = Date().addingTimeInterval(720)
++        testDeadline = Date().addingTimeInterval(1800)
+         winCache = .zero
+         smallTargets = [:]
+         tappedTargets = []
+diff --git a/native/App/LedgerUITests/ScreenShotsTests.swift b/native/App/LedgerUITests/ScreenShotsTests.swift
+index 1aae57816..79138d4c5 100644
+--- a/native/App/LedgerUITests/ScreenShotsTests.swift
++++ b/native/App/LedgerUITests/ScreenShotsTests.swift
+@@ -17,6 +17,9 @@ final class ScreenShotsTests: FeatureTourCase {
+             out.append("-" + key)
+             out.append("YES")
+         }
++        if ProcessInfo.processInfo.environment["SHOTS_LARGE"] == "1" {
++            out += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
++        }
+         return out + ["-showcase", "-showcase-rich", "-showcase-board", "-showcase-gold"] + SeededGame.flags + ["-ui-calm"]
+     }
+ 
+@@ -99,7 +102,7 @@ final class ScreenShotsTests: FeatureTourCase {
+         let test: String = name.components(separatedBy: " test").last.map { (t: String) -> String in String(t.prefix(while: { $0 != "_" })) } ?? "X"
+         testKey = test
+         relaunched = false
+-        testDeadline = Date().addingTimeInterval(13 * 60)
++        testDeadline = Date().addingTimeInterval(30 * 60)
+         if fresh && !Self.firstRunAllowed { return }
+         app.launchArguments = fresh ? ["-showcase", "-ui-first-launch", "-ui-calm", "-ui-no-tracking"] : Self.showcaseArguments + Self.extraArguments(for: test)
+         let began: Date = Date()
+@@ -121,7 +124,7 @@ final class ScreenShotsTests: FeatureTourCase {
+                 remark("stuck-" + test, launchDiag())
+             }
+         }
+-        testDeadline = Date().addingTimeInterval(13 * 60)
++        testDeadline = Date().addingTimeInterval(30 * 60)
+     }
+ 
+     private func firstLaunch(fresh: Bool) -> Bool {
+@@ -190,6 +193,33 @@ final class ScreenShotsTests: FeatureTourCase {
+         a.lifetime = .keepAlways
+         add(a)
+         wideLines += wideElements(label)
++        keepRest(label)
++    }
++
++    func pageBody() -> Data {
++        let image = XCUIScreen.main.screenshot().image
++        guard let cg = image.cgImage else { return Data() }
++        let box = CGRect(x: 0, y: cg.height / 8, width: cg.width - 24, height: cg.height * 3 / 4)
++        guard let cut = cg.cropping(to: box), let bytes = cut.dataProvider?.data else { return Data() }
++        return bytes as Data
++    }
++
++    func keepRest(_ label: String) {
++        guard ProcessInfo.processInfo.environment["SHOTS_FULL"] == "1", !popupUp() else { return }
++        var last: Data = pageBody()
++        var moved = 0
++        while moved < 4 && Date() < testDeadline {
++            dragPage(-420)
++            let now: Data = pageBody()
++            if now == last { break }
++            last = now
++            moved += 1
++            let a: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
++            a.name = label + "~d" + String(moved)
++            a.lifetime = .keepAlways
++            add(a)
++        }
++        for _ in 0..<moved { dragPage(420) }
+     }
+ 
+     func skipped(_ label: String, _ why: String) {

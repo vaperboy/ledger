@@ -1,5 +1,9 @@
 # Build 79 pages beside the picked drawings
 
+## Pages not pictured
+
+Review pages with no picture in `shots79` from build `5b7252b0a`: 3, 11, 15, 16, 17, 18, 25, 30, 34, 35, 36, 38, 40, 41, 43, 48, 49, 52, 54, 61, 62, 63, 67, 68. Pages that do have a picture often miss some of their drawn states; see each section.
+
 ## New build `5b7252b0a`
 
 Pages taken again are below. "Older build" further down is the first pass on `22f596f00`; a page there is only marked fixed or still there once its new picture has been compared. The compile error at `CompanyPeopleActions.swift:108` is fixed.
