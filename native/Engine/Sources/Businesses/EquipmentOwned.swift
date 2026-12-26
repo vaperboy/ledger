@@ -66,7 +66,7 @@ public extension EquipmentMarket {
 
     static func weeksUntilCare(condition: Double, reliability: Double, utilisation: Double) -> Int {
         let wear = 2 * wearPerWeek * max(0.1, reliability) * (0.4 + max(0, utilisation))
-        return max(0, Int(((condition - careCondition) / wear).rounded(.down)))
+        return max(0, Int(saturating: ((condition - careCondition) / wear).rounded(.down)))
     }
     static let riskWeeks = 4
     static func breakChance(_ weekly: Double, over weeks: Int = riskWeeks) -> Double { EquipmentUnits.chance(weekly, over: weeks) }

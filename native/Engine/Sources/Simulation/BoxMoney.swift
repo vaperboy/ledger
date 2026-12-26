@@ -64,9 +64,9 @@ extension AuctionCash {
 }
 
 public extension GameEngine {
-    var auctionCash: Int { max(0, Int((state.cash / homeCurrency.rate).rounded(.down))) }
+    var auctionCash: Int { max(0, Int(saturating: (state.cash / homeCurrency.rate).rounded(.down))) }
 
-    var auctionHeld: Int { max(0, Int((AuctionCash.held(state) / homeCurrency.rate).rounded())) }
+    var auctionHeld: Int { max(0, Int(saturating: (AuctionCash.held(state) / homeCurrency.rate).rounded())) }
 
     var auctionBalance: Int { auctionCash + auctionHeld }
 

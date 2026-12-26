@@ -360,10 +360,10 @@ public enum AuctionMarket {
         suggestedStart(ArtifactCatalog.def(item.defID)?.rarity ?? .common, priceLevel: priceLevel)
     }
 
-    static func basePrice(_ r: BoxRarity) -> Int { Int(GoldValue.gameMoney(gold: GoldPrices.artifactValue(r)).rounded()) }
+    static func basePrice(_ r: BoxRarity) -> Int { Int(saturating: GoldValue.gameMoney(gold: GoldPrices.artifactValue(r)).rounded()) }
 
     static func tidy(_ v: Double) -> Int {
-        let n: Int = max(1, Int(v.rounded()))
+        let n: Int = max(1, Int(saturating: v.rounded()))
         var step = 1
         while step * 100 <= n { step *= 10 }
         return max(1, n / step * step)
@@ -382,8 +382,8 @@ public enum AuctionMarket {
             settled += done
         }
         let first: Double = max(last, now - longestCatchUp)
-        var slot: Int = Int((first / slotSeconds).rounded(.down)) + 1
-        let lastSlot: Int = Int((now / slotSeconds).rounded(.down))
+        var slot: Int = Int(saturating: (first / slotSeconds).rounded(.down)) + 1
+        let lastSlot: Int = Int(saturating: (now / slotSeconds).rounded(.down))
         while slot <= lastSlot {
             let t: Double = Double(slot) * slotSeconds
             settle(t)
@@ -445,8 +445,8 @@ public enum AuctionMarket {
             let started: Double = now - duration.seconds * elapsedShare
             let seller: String = players[min(players.count - 1, Int(roll(key + "|sel") * Double(players.count)))]
             let idx: Int = book.addOther(item: item, seller: seller, startPrice: startPrice, reserve: reserve, buyNow: buyNow, duration: duration, startsAt: started, endsAt: started + duration.seconds)
-            var slot: Int = Int((started / slotSeconds).rounded(.down)) + 1
-            let lastSlot: Int = Int((now / slotSeconds).rounded(.down))
+            var slot: Int = Int(saturating: (started / slotSeconds).rounded(.down)) + 1
+            let lastSlot: Int = Int(saturating: (now / slotSeconds).rounded(.down))
             while slot <= lastSlot, book.auctions[idx].status == .live {
                 botTurn(&book, idx, slot: slot, t: Double(slot) * slotSeconds, players: players, priceLevel: priceLevel)
                 slot += 1

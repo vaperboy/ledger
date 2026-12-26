@@ -48,7 +48,7 @@ public enum ConstructionPlanner {
 
     public static func permitWeeks(rule: PermitRule, country: String, tuning: PropertyTuning) -> Int {
         let multiplier = tuning.permits.countryMultiplier[country] ?? tuning.permits.defaultCountryMultiplier
-        return max(1, Int((Double(rule.baseWeeks) * multiplier).rounded(.up)))
+        return max(1, Int(saturating: (Double(rule.baseWeeks) * multiplier).rounded(.up)))
     }
 
     public static func plan(kind: BuildingKind, scope: ConstructionScope, luxury: Int, country: String, existingFloors: Int = 0, share: Double = 1, tuning: PropertyTuning = .bundled) -> ConstructionPlan {
@@ -58,11 +58,11 @@ public enum ConstructionPlanner {
         let weeksScale = tuning.luxuryStep(tuning.luxuryWeeksMultiplier, luxury: luxury)
         let fixed = scope.isNewBuilding ? spec.fixedWeeks : spec.fixedWeeks * 0.3
         let floor = scope.isNewBuilding ? 2 : tuning.upgrades.minimumWeeks
-        let weeks = max(floor, Int(((fixed + spec.weeksPerFloor * work) * weeksScale).rounded(.up)))
+        let weeks = max(floor, Int(saturating: ((fixed + spec.weeksPerFloor * work) * weeksScale).rounded(.up)))
         var materials: [GoodID: Int] = [:]
         var materialCost = 0.0
         for good in GoodID.buildingMaterials {
-            let quantity = Int((spec.materialsPerFloor(of: good) * work * costScale * share).rounded(.up))
+            let quantity = Int(saturating: (spec.materialsPerFloor(of: good) * work * costScale * share).rounded(.up))
             guard quantity > 0 else { continue }
             materials[good] = quantity
             materialCost += Double(quantity) * tuning.materialPrice(good)

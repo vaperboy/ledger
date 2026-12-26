@@ -184,7 +184,7 @@ public enum GroupReview {
             var t = ReviewTarget(kind: .hire)
             let n = f.staff
             t.start = Double(n)
-            t.goal = Double(n + max(1, Int((Double(n) * 0.05).rounded()))); t.stretch = Double(n + max(2, Int((Double(n) * 0.12).rounded())))
+            t.goal = Double(n + max(1, Int(saturating: (Double(n) * 0.05).rounded()))); t.stretch = Double(n + max(2, Int(saturating: (Double(n) * 0.12).rounded())))
             t.nowText = "\(n) on the payroll"; t.goalText = "A team of at least \(Int(t.goal))"; t.stretchText = "\(Int(t.stretch)) beats it"
             out.append(t)
         }

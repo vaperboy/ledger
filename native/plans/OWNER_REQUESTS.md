@@ -10,11 +10,11 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - Picture book 26 Dec: "Choose a seller for one good" is the list of sellers with "Remove the more"; "One supplier and your deal" is a standing supply deal with a player; vans on the map are for the next update; the harbour warehouse is a later update (entrances hidden, rules and saves kept).
 - Migration 0597 is not applied. Without it the app sells only the Government import; players as suppliers open once it is applied.
 
-||||||| 99cd42ad8
 ## 26 Dec: hidden for later (picture book), branch claude/w-79-hide
 App compiles (run 51890738841), app tests and tours not run, not seen on a screen, in no build. Every way in, old saves and choices to confirm: docs/built/hide.md.
 - Hidden through one list (LaterFeatures): trophies and collections, market research, assistant manager, franchise, football club, building customising, all prices, discounts, own products, company switcher.
 - Page 26 (a new company opens with nothing to sell) is not built; how it works today is in the same file.
+- Owner, 26 Dec: the weekly plan and "fake bulk buys" go, "nothing scripted or fake". Weekly plan and the day offers (bulk order, press story, cheaper rent) are hidden; open ones close on load at no cost. Engine tests pass on Linux; in no build.
 
 ## 25 Dec: one page and one way in, the Store (D122, D123)
 On claude/w-m-store (app not compiled, app tests and tours not run, in no build). Row by row: docs/built/store.md. Removals with their new home: native/plans/REMOVALS.md.

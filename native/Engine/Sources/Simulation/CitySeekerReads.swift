@@ -59,7 +59,7 @@ public extension GameEngine {
         }
         var seekers = CityResidents.shares(around).map { CityHomeSeeker(stage: $0.key, share: $0.value, note: note($0.key)) }
             .sorted { ($0.share, $1.id) > ($1.share, $0.id) }
-        let whole = seekers.map { Int(($0.share * 100).rounded(.down)) }
+        let whole = seekers.map { Int(saturating: ($0.share * 100).rounded(.down)) }
         let spare = max(0, 100 - whole.reduce(0, +))
         let rounded = Set(seekers.indices.sorted { seekers[$0].share * 100 - Double(whole[$0]) > seekers[$1].share * 100 - Double(whole[$1]) }.prefix(spare))
         for index in seekers.indices { seekers[index].outOfHundred = whole[index] + (rounded.contains(index) ? 1 : 0) }

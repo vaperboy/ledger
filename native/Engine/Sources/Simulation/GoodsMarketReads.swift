@@ -112,7 +112,7 @@ public struct ProductionPlanRead: Equatable, Sendable {
 
     public var weeklyProfit: Double { weeklyRevenue - weeklyRunningCosts - bought.reduce(0) { $0 + $1.cost } }
     public var setupCost: Double { stages.flatMap(\.steps).filter { !$0.weekly }.reduce(0) { $0 + $1.cost } }
-    public var paybackWeeks: Int? { weeklyProfit > 0 ? Int((setupCost / weeklyProfit).rounded(.up)) : nil }
+    public var paybackWeeks: Int? { weeklyProfit > 0 ? Int(saturating: (setupCost / weeklyProfit).rounded(.up)) : nil }
 }
 
 public struct FactoryInputRead: Equatable, Sendable, Identifiable {

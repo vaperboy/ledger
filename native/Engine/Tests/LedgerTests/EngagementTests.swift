@@ -41,6 +41,16 @@ final class EngagementTests: XCTestCase {
         XCTAssertTrue(cond(e), "never happened: \(what)")
     }
 
+    private func playPlans(_ e: inout GameEngine, until limit: Int, _ what: String, _ cond: (GameEngine) -> Bool) {
+        for _ in 0..<limit {
+            if cond(e) { return }
+            let week: Int = e.state.week
+            play(&e, days: 1)
+            if e.state.week != week { e.update { s, data, _ in WeeklyFocus.offer(&s, data: data) } }
+        }
+        XCTAssertTrue(cond(e), "never happened: \(what)")
+    }
+
     func testPagesStayClosedInTheFirstSessionAndOpenLater() throws {
         var (e, id) = try game(open: false)
         XCTAssertFalse(e.weeklyPlanOpen)
@@ -55,7 +65,7 @@ final class EngagementTests: XCTestCase {
 
     func testWeeklyPlanOffersOnePlanAnswerChangesBooksAndOutcomeIsToldNextWeek() throws {
         var (e, id) = try game()
-        play(&e, until: 14, "a plan is offered") { $0.openDecisions.contains { $0.actionID == WeeklyFocus.action } }
+        e.update { s, data, _ in WeeklyFocus.offer(&s, data: data) }
         let ask = try XCTUnwrap(e.openDecisions.first { $0.actionID == WeeklyFocus.action })
         XCTAssertEqual(ask.companyID, id)
         XCTAssertGreaterThanOrEqual(ask.options.count, 3)
@@ -73,9 +83,9 @@ final class EngagementTests: XCTestCase {
         XCTAssertEqual(e.weeklyPlan.planned, 1)
         play(&e, until: 21, "the outcome is told") { $0.state.newsMessages.contains { $0.title.hasPrefix("Last week's plan") } }
         XCTAssertEqual(e.weeklyPlanResults.count, 1)
-        play(&e, until: 14, "the next plan") { $0.openDecisions.contains { $0.actionID == WeeklyFocus.action && $0.id != ask.id } }
+        playPlans(&e, until: 14, "the next plan") { $0.openDecisions.contains { $0.actionID == WeeklyFocus.action && $0.id != ask.id } }
         let next = try XCTUnwrap(e.openDecisions.first { $0.actionID == WeeklyFocus.action })
-        play(&e, until: 21, "a newer plan after skipping one") { $0.openDecisions.contains { $0.actionID == WeeklyFocus.action && $0.id != next.id } }
+        playPlans(&e, until: 21, "a newer plan after skipping one") { $0.openDecisions.contains { $0.actionID == WeeklyFocus.action && $0.id != next.id } }
         XCTAssertEqual(e.weeklyPlan.planned, 1)
         XCTAssertNotEqual(e.state.messages.first { $0.id == next.id }?.status, "open")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)

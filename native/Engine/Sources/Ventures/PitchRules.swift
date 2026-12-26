@@ -46,7 +46,7 @@ public enum PitchRules {
         guard pitch.status == .open else { return .failure(.notOpen) }
         guard pitch.canConvert else { return .failure(.belowConvertLine) }
         let backers = pitch.backers
-        let totalShares = max(1, Int((pitch.raised / shareValue).rounded()))
+        let totalShares = max(1, Int(saturating: (pitch.raised / shareValue).rounded()))
         let shares = VentureCents.split(total: totalShares, weights: backers.map { VentureCents.cents($0.amount) })
         guard shares.allSatisfy({ $0 > 0 }) else { return .failure(.tooManyShares) }
         var table = VentureCapTable()

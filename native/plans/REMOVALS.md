@@ -523,7 +523,6 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testASupplierWhoCannotDeliverLosesTheContractAfterThreeQuietWeeks`: D127, the seller was an invented firm. A player who cannot deliver is covered by testADealWithAPlayerIsTheSupplierAndTheImportCoversAMissWithOneMessage.
 - `test testAContractedSellerDeliversFromItsStockEvenWithoutAPublicListing`: D127, the seller was an invented firm.
 - `test testAStoredContractFromAComputerSellerReadsAsGovernmentImports`: D127. Now testAStoredContractFromAComputerSellerReadsAsAGovernmentImportDeal.
-||||||| 99cd42ad8
 
 ## Build 78, Home (owner, 26 Dec 2026: put net worth back inside the card as in build 75)
 - The net worth lines above the bank card (HomeNetWorth) and the large card without them (HomeBankCard): one slim card, WorthCard, holds both. It opens nothing; Bank is the button under it (D122).
@@ -532,7 +531,6 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - The one-time slide-in of the Phone icons (PhoneEntrance): owner, 26 Dec 2026, icons must not fade in late.
 - The solid band behind the Home top bar (headerFade, headerShown): owner, 26 Dec 2026, a black band covered the top when scrolling.
 - `test testACardThatOpensFromItsOwnActionStillGrows`: owner, 26 Dec 2026 (growing from what was tapped, everywhere). The Home-only note it checked is replaced by the shared one; now testAPageGrowsOutOfWhatTheFingerIsOnBeforeAnyPressIsNoted.
-||||||| 99cd42ad8
 - `test testTheCoachLineHasItsOwnRoomWheneverItShows`: coordinator, 26 Dec 2026, not asked for by the owner: the band came on 25 Dec after build 75, whose tutorial the owner liked; a hint must not push the page down. Now testAHintNeverPushesThePageDown.
 - `test testAHintAtTheBottomGivesTheTopBackAndDoesNotJump`: coordinator, 26 Dec 2026, not asked for by the owner: the band came on 25 Dec after build 75, whose tutorial the owner liked; a hint must not push the page down, so there is no band to give back. Now testAHintOverAWholePageSitsOnTheHeaderAndLeavesTheRestLit and testAHintSitsAboveItsTargetWhenThereIsRoomElseBelow.
 - `native/App/Ledger/Resources/Content/look-tones.json:/screen.aurorapeaks/blocks`: coordinator, 26 Dec 2026, following the owner's 24 Dec rule that every backdrop has its own colours; to be shown to the owner side by side: company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
@@ -562,7 +560,6 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `native/App/Ledger/Resources/Content/look-tones.json:/screen.velvetvault/blocks`: coordinator, 26 Dec 2026, following the owner's 24 Dec rule that every backdrop has its own colours; to be shown to the owner side by side: company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
 - `native/App/Ledger/Resources/Content/look-tones.json:/screen.yachtsunset/blocks`: coordinator, 26 Dec 2026, following the owner's 24 Dec rule that every backdrop has its own colours; to be shown to the owner side by side: company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
 - `test testEveryCompanyBlockHasItsOwnColour`: coordinator, 26 Dec 2026, following the owner's 24 Dec rule that every backdrop has its own colours; to be shown to the owner side by side: company blocks are shades of the chosen backdrop. Now testCompanyBlocksAreShadesOfTheChosenBackdrop.
-||||||| 99cd42ad8
 - The price page's own More page, A sale page, Local or imported page, rivals on the price slider, the ten people row and the price slip (25 Dec): owner, 26 Dec 2026, build 75's price picker returns on one page. All prices, the sale, who sets the price and Stop selling are on the item page; local or imported is inside What is in the price.
 - `native/App/Ledger/Design/Components/PriceSlip.swift`: owner, 26 Dec 2026, "the new price picker should be reverted to 75". The slip and the ten people row were only used by the split price pages.
 - `test testThePricePageSaysWhoSetsThePriceAndAlwaysShowsThePicture`: same request. Now testThePricePageIsOnePageAgain.

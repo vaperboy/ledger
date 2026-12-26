@@ -21,7 +21,7 @@ public enum StaffProfile {
     static let courseTopSkill = 100.0
 
     public static var courseOdds: String {
-        let nothing = Int((courseNothingOdds * 10).rounded())
+        let nothing = Int(saturating: (courseNothingOdds * 10).rounded())
         return "Better at the job: \(10 - nothing) times in 10. Nothing: \(nothing) in 10."
     }
 

@@ -49,7 +49,7 @@ public enum FeatureUnlocks {
         Row(feature: .luxury, level: 22, title: "Luxury", gives: "spend your wealth on cars, art, yachts and homes", hint: "Treat yourself to a first piece."),
     ]
 
-    public static let laterRows: [LevelFeature: LaterFeature] = [.research: .marketResearch, .franchise: .franchise]
+    public static let laterRows: [LevelFeature: LaterFeature] = [.research: .marketResearch, .franchise: .franchise, .weeklyPlan: .weeklyPlan]
 
     public static var listed: [Row] {
         table.filter { (r: Row) -> Bool in laterRows[r.feature].map { LaterFeatures.offers($0) } ?? true }

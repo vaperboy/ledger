@@ -102,7 +102,7 @@ public extension GameEngine {
             } else {
                 switch read.usage {
                 case .business(_, let name): status = .usedByBusiness(name)
-                case .townTenants: status = .rentedOut; unitsLet = Int((Double(units) * read.occupancy).rounded())
+                case .townTenants: status = .rentedOut; unitsLet = Int(saturating: (Double(units) * read.occupancy).rounded())
                 case .rentedToPlayer: status = .rentedOut; unitsLet = units
                 case .livedIn: status = .livedIn
                 case .empty: status = .empty
@@ -122,7 +122,7 @@ public extension GameEngine {
             let country = code ?? data.countries.city(cityID, preferring: state.homeCountryCode)?.country.code ?? state.homeCountryCode
             let lease = rents[record.ref]
             let status: PropertyStatus = lease != nil ? .rentedOut : record.usedBy != nil ? .usedByBusiness(business?.name ?? "A business") : .empty
-            let units = Int((record.detail["units"]?.double ?? 1).rounded())
+            let units = Int(saturating: (record.detail["units"]?.double ?? 1).rounded())
             found[PropertyPlace(country: country, city: cityID, district: PropertyMapNames.district(of: record.ref)), default: []].append(PropertyItemRead(
                 ref: record.ref, title: PropertyMapNames.title(record, fallback: state.marketPropertyTitle(record)), projectID: nil, kind: PropertyMapNames.kind(record), status: status,
                 value: state.marketAssetValue(record.ref), monthlyRent: lease ?? 0, unitsLet: lease != nil ? units : 0, units: units, floors: 0,

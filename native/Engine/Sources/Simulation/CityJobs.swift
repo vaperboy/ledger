@@ -219,7 +219,7 @@ public extension GameEngine {
         }
         let percent = Int(((JobMarket.demand(role: role, company: company, state: state) - 1) * 100).rounded())
         let rise = Wages.pricesAndDemand(country: company.countryCode, state: state)
-        return CityJobRole(count: count, percent: max(0, percent), pricesPercent: Int(((rise - 1) * 100).rounded()))
+        return CityJobRole(count: count, percent: max(0, percent), pricesPercent: Int(saturating: ((rise - 1) * 100).rounded()))
     }
 
     mutating func rememberCityJobMarket(_ town: String, factors: [String: Double]) {

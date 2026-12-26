@@ -34,7 +34,7 @@ extension Banking {
         let inst = instalment(of: l, state: s, context: context)
         let monthsNow = inst.monthsLeft
         guard monthsNow >= easeLeastMonthsLeft else { return .failure(.tooShort) }
-        let monthsAfter = monthsNow + max(easeLeastExtraMonths, Int((Double(monthsNow) * easeExtraShare).rounded()))
+        let monthsAfter = monthsNow + max(easeLeastExtraMonths, Int(saturating: (Double(monthsNow) * easeExtraShare).rounded()))
         let r = inst.yearlyRate
         let after = max(Loans.annuity(principal: l.balance, yearlyRate: r, months: Double(monthsAfter)), l.balance * r / 12 * 1.02)
         guard after < inst.payment - 0.5 else { return .failure(.tooShort) }
@@ -60,7 +60,7 @@ extension Banking {
     public static func ease(loanID: Int, state s: inout GameState, context: FinanceContext) -> Result<EaseOffer, EaseRefusal> {
         let offer = easeOffer(loanID: loanID, state: s, context: context)
         guard case .success(let o) = offer, let i = s.loans.firstIndex(where: { $0.id == loanID }) else { return offer }
-        let elapsed = Int((Double(s.week - s.loans[i].startWeek) / 4.33).rounded(.down))
+        let elapsed = Int(saturating: (Double(s.week - s.loans[i].startWeek) / 4.33).rounded(.down))
         s.loans[i].termMonths = elapsed + o.monthsAfter
         s.loans[i].monthlyPayment = o.monthlyAfter
         s.loans[i].easedWeek = s.week

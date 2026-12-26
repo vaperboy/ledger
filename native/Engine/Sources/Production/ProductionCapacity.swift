@@ -11,11 +11,11 @@ public struct ProductionCapacity: Sendable, Equatable {
     public static func assess(line: ProductionLine, recipe: ProductionRecipe, warehouse: Warehouse, catalogue: ProductionCatalogue, season: ProductionSeason, wanted: Int = .max, machineHoursFactor: Double = 1, carry: Double? = nil) -> ProductionCapacity {
         let machineCount = line.workingMachines(of: recipe.machine).count
         let machineHours = Double(machineCount) * catalogue.machineHoursPerWeek * machineHoursFactor
-        let byMachines = Int((machineHours / recipe.hoursPerBatch).rounded(.down))
+        let byMachines = Int(saturating: (machineHours / recipe.hoursPerBatch).rounded(.down))
         let workerHours = Double(line.workers.count) * catalogue.workerHoursPerWeek
         let part = carry.flatMap { done in partCrew(line: line, recipe: recipe, catalogue: catalogue).map { done + $0 } }
-        let byWorkers = part.map { Int(($0 + 0.000001).rounded(.down)) } ?? (line.workers.count < recipe.workers ? 0 : recipe.workers > 0 ? Int((workerHours / (Double(recipe.workers) * recipe.hoursPerBatch)).rounded(.down)) : Int.max)
-        let byInputs = recipe.inputs.map { Int((warehouse.quantity(of: $0.good) / $0.quantity).rounded(.down)) }.min() ?? Int.max
+        let byWorkers = part.map { Int(saturating: ($0 + 0.000001).rounded(.down)) } ?? (line.workers.count < recipe.workers ? 0 : recipe.workers > 0 ? Int((workerHours / (Double(recipe.workers) * recipe.hoursPerBatch)).rounded(.down)) : Int.max)
+        let byInputs = recipe.inputs.map { Int(saturating: (warehouse.quantity(of: $0.good) / $0.quantity).rounded(.down)) }.min() ?? Int.max
         let byStorage = storageBatches(recipe: recipe, warehouse: warehouse, catalogue: catalogue, season: season)
         let ranked: [(Int, ProductionLimit)] = [(byMachines, .machines), (byWorkers, .workers), (byInputs, .inputs), (byStorage, .storage), (wanted, .demand)]
         let tightest = ranked.min { $0.0 < $1.0 } ?? (0, .machines)
@@ -40,6 +40,6 @@ public struct ProductionCapacity: Sendable, Equatable {
         let inVolume = recipe.inputs.reduce(0) { $0 + $1.quantity * (catalogue.good($1.good)?.volume ?? 1) }
         let growth = outVolume - inVolume
         guard growth > 0 else { return Int.max }
-        return Int((warehouse.freeSpace(catalogue) / growth).rounded(.down))
+        return Int(saturating: (warehouse.freeSpace(catalogue) / growth).rounded(.down))
     }
 }

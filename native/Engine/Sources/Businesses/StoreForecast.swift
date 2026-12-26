@@ -47,7 +47,7 @@ public struct StoreForecast: Equatable, Sendable {
         let place = purchase.map { ($0.monthly - site.terms.monthlyRent) * 12 / 52 } ?? 0
         let added = with.equipmentValue(of: companyID) - s.equipmentValue(of: companyID)
         let standing = place + max(0, added) * RentalUnits.upkeepRate / 52
-        let weeks = Int((Double(months) * weeksPerMonth).rounded(.up))
+        let weeks = Int(saturating: (Double(months) * weeksPerMonth).rounded(.up))
         let joined = Set(with.staff(of: co).map(\.id)).subtracting(s.staff(of: co).map(\.id))
         var money: [Year: [Double]] = [:]
         for year in Year.allCases {
@@ -62,7 +62,7 @@ public struct StoreForecast: Equatable, Sendable {
                 total += more - base - standing - (year == .bad ? replacing(b, companyID: companyID, joined: joined, since: s.week, data: data) * badYearTurnover : 0)
                 carryOn(&a, companyID: companyID, cash: s.cash, data: data, tables: tables)
                 carryOn(&b, companyID: companyID, cash: s.cash, data: data, tables: tables)
-                if line.count <= months, k == Int((Double(line.count) * weeksPerMonth).rounded()) { line.append(total) }
+                if line.count <= months, k == Int(saturating: (Double(line.count) * weeksPerMonth).rounded()) { line.append(total) }
             }
             money[year] = line
         }
