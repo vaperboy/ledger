@@ -58,14 +58,11 @@ begin
   update public.player_market_rules set value = 1 where key = 'holdings.enforce';
   n := private.cp_run_all(true);
   if n <> 46 then raise exception 'all computer players must run, ran %', n; end if;
-  if exists (select 1 from private.cp_missing_offers()) then raise exception 'essential goods without an offer: %', (select string_agg(country_code || ':' || good, ',') from private.cp_missing_offers()); end if;
+  if exists (select 1 from public.player_market_listings l join private.computer_players c on c.user_id = l.seller_id where l.status = 'live' and l.kind = 'goods') then raise exception 'computer players must not list goods'; end if;
   select count(*) into bad from public.player_market_listings l join private.computer_players c on c.user_id = l.seller_id
    where l.status = 'live' and not private.pm_in_band(l.unit_price, private.cp_listing_reference(l));
   if bad <> 0 then raise exception '% listings outside the band', bad; end if;
   if exists (select 1 from public.player_market_listings l join private.computer_players c on c.user_id = l.seller_id where l.status = 'live' and l.expires_at < now() + interval '27 days') then raise exception 'listing days'; end if;
-  select count(*) into bad from (select d.country_code, d.good from private.computer_player_demand d
-    where (select count(distinct l.seller_id) from public.player_market_listings l where l.status = 'live' and l.kind = 'goods' and l.good = d.good and l.country_code = d.country_code) < 1) x;
-  if bad <> 0 then raise exception 'a good has no seller'; end if;
   if exists (select 1 from private.computer_players c where (select count(*) from public.player_market_listings l where l.seller_id = c.user_id and l.status = 'live' and l.kind = 'buildingForRent') <> 3
       or (select count(*) from public.player_market_listings l where l.seller_id = c.user_id and l.status = 'live' and l.kind = 'equipmentOrVehicle') <> 6) then
     raise exception 'each computer player should rent out 3 buildings and sell 6 machines';
@@ -77,24 +74,8 @@ begin
 end $$;
 
 do $$
-declare cp1 uuid := pg_temp.cp('cp-NO-1'); cp2 uuid := pg_temp.cp('cp-NO-2'); bid uuid := pg_temp.id('buyer'); l public.player_market_listings; r jsonb; cash0 numeric; stock0 bigint; sold_qty int := 40; gain numeric;
-        eq public.player_market_listings; asset text; n int;
+declare cp1 uuid := pg_temp.cp('cp-NO-1'); bid uuid := pg_temp.id('buyer'); eq public.player_market_listings; asset text;
 begin
-  select * into l from public.player_market_listings where seller_id = cp2 and status = 'live' and kind = 'goods' and good = 'bread' order by unit_price limit 1;
-  cash0 := (select cash from private.computer_players where user_id = cp2);
-  stock0 := private.cp_stock(cp2, 'bread');
-  perform pg_temp.as_user(bid);
-  r := pg_temp.pmb(l.id, gen_random_uuid(), sold_qty);
-  gain := (r ->> 'total')::numeric - (r ->> 'fee')::numeric;
-  perform set_config('request.jwt.claim.sub', '', true);
-  perform private.cp_run(cp2);
-  if (select cash from private.computer_players where user_id = cp2) < cash0 + gain - 0.01 then
-    raise exception 'sale money must reach the computer player: % vs % + %', (select cash from private.computer_players where user_id = cp2), cash0, gain;
-  end if;
-  if exists (select 1 from public.settlements where recipient_id = cp2 and claimed_at is null) then raise exception 'settlements must be claimed'; end if;
-  if private.cp_stock(cp2, 'bread') < stock0 - sold_qty then raise exception 'stock must go down by the sale only: % -> %', stock0, private.cp_stock(cp2, 'bread'); end if;
-  if not exists (select 1 from public.player_market_listings where seller_id = cp2 and status = 'live' and kind = 'goods' and good = 'bread') then raise exception 'the offer must stay'; end if;
-
   select * into eq from public.player_market_listings where seller_id = cp1 and status = 'live' and kind = 'equipmentOrVehicle' order by id limit 1;
   asset := eq.asset_keys[1];
   perform pg_temp.as_user(bid);
@@ -105,29 +86,6 @@ begin
     raise exception 'a sold machine must leave the computer player';
   end if;
   if exists (select 1 from public.player_market_listings where seller_id = cp1 and status = 'live' and asset_keys && array[asset]) then raise exception 'a sold machine was listed again'; end if;
-end $$;
-
-do $$
-declare cp1 uuid := pg_temp.cp('cp-DE-1'); l public.player_market_listings; ref numeric; id1 uuid; id2 uuid; id3 uuid; g text := 'cement';
-begin
-  select * into l from public.player_market_listings where seller_id = cp1 and status = 'live' and kind = 'goods' and good = g order by id limit 1;
-  if l.id is null then g := 'bricks'; select * into l from public.player_market_listings where seller_id = cp1 and status = 'live' and kind = 'goods' and good = g order by id limit 1; end if;
-  ref := private.cp_listing_reference(l);
-  id1 := l.id;
-  update public.player_market_listings set unit_price = round(ref * 2.5, 2) where id = id1;
-  perform private.cp_run(cp1);
-  if (select status from public.player_market_listings where id = id1) <> 'withdrawn' then raise exception 'an offer outside the band must be taken down'; end if;
-  if not exists (select 1 from public.player_market_listings where seller_id = cp1 and status = 'live' and kind = 'goods' and good = g and unit_price between ref * 0.5 and ref * 2) then raise exception 'a fair offer must replace it'; end if;
-
-  select id into id2 from public.player_market_listings where seller_id = cp1 and status = 'live' and kind = 'goods' and good = g order by id limit 1;
-  update public.player_market_listings set unit_price = round(ref * 1.6, 2), created_at = now() - interval '15 days' where id = id2;
-  perform private.cp_run(cp1);
-  if (select status from public.player_market_listings where id = id2) <> 'withdrawn' then raise exception 'a stale overpriced offer must be taken down'; end if;
-
-  select id into id3 from public.player_market_listings where seller_id = cp1 and status = 'live' and kind = 'goods' and good = g order by id limit 1;
-  update public.player_market_listings set expires_at = now() + interval '3 days' where id = id3;
-  perform private.cp_run(cp1);
-  if (select expires_at from public.player_market_listings where id = id3) < now() + interval '20 days' then raise exception 'an offer near its end must be renewed'; end if;
 end $$;
 
 do $$
