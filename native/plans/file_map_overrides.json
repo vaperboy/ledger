@@ -654,6 +654,7 @@
    "migrations": [
     "0290_agencies.sql",
     "0291_agency_orders.sql",
+    "0598_agency_offers_set_ahead.sql",
     "0260_new_trade_equipment_prices.sql",
     "0261_city_trades_new.sql"
    ],

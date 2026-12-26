@@ -11,7 +11,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Features with no files: 3.
 - Files read: app 1058, engine 1088, tours 88, migrations 322, server functions 12, SQL tests 222.
 - Shared infrastructure files (design system, core, test kits; not a feature): 363.
-- Orphans (match no feature and no shared group): 1.
+- Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -33,9 +33,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 26 | 0 | 10 | 1 |
 | Found a business, trades (72) | system | 21 | 280 | 11 | 12 |
-| Run a business (sales, prices, products, customers, marketing) | system | 115 | 312 | 4 | 13 |
-| Run a business (sales, prices, products, customers, marketing) | system | 115 | 312 | 4 | 13 |
-| Run a business (sales, prices, products, customers, marketing) | system | 115 | 312 | 4 | 13 |
+| Run a business (sales, prices, products, customers, marketing) | system | 115 | 312 | 5 | 13 |
+| Run a business (sales, prices, products, customers, marketing) | system | 115 | 312 | 5 | 13 |
+| Run a business (sales, prices, products, customers, marketing) | system | 115 | 312 | 5 | 13 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 7 | 7 | 11 | 1 |
@@ -290,7 +290,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
+- Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders, 0598_agency_offers_set_ahead
 - Server SQL tests: agency_orders
 - Tours: FeatureToursCompany, FeatureToursLayout, ScreenShotsTests, FeatureToursTests, FeatureToursNavCompany, FeatureToursUx, TutorialTour, FilmTests7CC, FilmTests7CF, MotionFilmTests (+3 more)
 
@@ -317,7 +317,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
+- Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders, 0598_agency_offers_set_ahead
 - Server SQL tests: agency_orders
 - Tours: FeatureToursCompany, FeatureToursLayout, ScreenShotsTests, FeatureToursTests, FeatureToursNavCompany, FeatureToursUx, TutorialTour, FilmTests7CC, FilmTests7CF, MotionFilmTests (+3 more)
 
@@ -344,7 +344,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
+- Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders, 0598_agency_offers_set_ahead
 - Server SQL tests: agency_orders
 - Tours: FeatureToursCompany, FeatureToursLayout, ScreenShotsTests, FeatureToursTests, FeatureToursNavCompany, FeatureToursUx, TutorialTour, FilmTests7CC, FilmTests7CF, MotionFilmTests (+3 more)
 
@@ -889,9 +889,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-
-**Server migrations (1)**
-- `S:./`: 0598_agency_offers_set_ahead.sql
+- None.
 
 ## Duplicates and dead code
 
