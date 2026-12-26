@@ -280,15 +280,17 @@ struct GroupMorePage: View {
                     GroupLinkRow(icon: .building, title: "Companies", detail: "\(companies)", look: look, identifier: "group-companies") { onPage(.companies) }
                     GroupLinkRow(icon: .handshake, title: "Partners", detail: partners == 0 ? "No partners yet" : "\(partners)", look: look, identifier: "group-partners") { onPage(.partners) }
                     GroupLinkRow(icon: .gift, title: "Giving back", detail: "Help your city", look: look, identifier: "group-giving") { onPage(.giving) }
-                    GroupLinkRow(icon: .trophy, title: "Year trophies", detail: trophies == 0 ? "None yet" : "\(trophies)", look: look,
-                                 identifier: "group-trophies") { store.push(.trophies) }
+                    if LaterFeatures.offers(.trophiesAndCollections) {
+                        GroupLinkRow(icon: .trophy, title: "Year trophies", detail: trophies == 0 ? "None yet" : "\(trophies)", look: look,
+                                     identifier: "group-trophies") { store.push(.trophies) }
+                    }
                 }
                 YearTrophyStrip()
                 if companies < 2 {
                     Text("Comes with your second company").mbText(.cardTitle, color: MB.ink)
                 }
                 VStack(spacing: 0) {
-                    second(.goals, icon: .trophy, title: "Goals for the year", detail: "Reach one and win a year trophy", identifier: "group-goals", companies, look)
+                    second(.goals, icon: .trophy, title: "Goals for the year", detail: LaterFeatures.offers(.trophiesAndCollections) ? "Reach one and win a year trophy" : "Reach one and grow your good name", identifier: "group-goals", companies, look)
                     second(.chain, icon: .suppliers, title: "Chain", detail: "They sell to each other", identifier: "group-chain", companies, look)
                     second(.office, icon: .building, title: "Head office", detail: "One team for all", identifier: "group-head-office", companies, look)
                     second(.structure, icon: .group, title: "Who owns what", detail: "The whole picture", identifier: "group-structure", companies, look)

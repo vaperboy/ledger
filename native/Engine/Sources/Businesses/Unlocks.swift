@@ -49,6 +49,12 @@ public enum FeatureUnlocks {
         Row(feature: .luxury, level: 22, title: "Luxury", gives: "spend your wealth on cars, art, yachts and homes", hint: "Treat yourself to a first piece."),
     ]
 
+    public static let laterRows: [LevelFeature: LaterFeature] = [.research: .marketResearch, .franchise: .franchise]
+
+    public static var listed: [Row] {
+        table.filter { (r: Row) -> Bool in laterRows[r.feature].map { LaterFeatures.offers($0) } ?? true }
+    }
+
     public static let startingElements: [String] = ["Home", "Next day", "One company"]
 
     static let startingRows: [Row] = [
@@ -105,12 +111,12 @@ public enum FeatureUnlocks {
     public static func setAllOpen(_ s: inout GameState, _ on: Bool) { s.rest[allOpenKey] = on ? .bool(true) : nil }
 
     public static func nextUnlock(_ s: GameState) -> Row? {
-        table.filter { (r: Row) -> Bool in !isUnlocked(r.feature, s) }.min { (a: Row, b: Row) -> Bool in a.level < b.level }
+        listed.filter { (r: Row) -> Bool in !isUnlocked(r.feature, s) }.min { (a: Row, b: Row) -> Bool in a.level < b.level }
     }
 
-    public static func unlocks(atLevel l: Int) -> [Row] { table.filter { (r: Row) -> Bool in r.level == l } }
+    public static func unlocks(atLevel l: Int) -> [Row] { listed.filter { (r: Row) -> Bool in r.level == l } }
 
-    public static var highestLevel: Int { table.map { (r: Row) -> Int in r.level }.max() ?? 1 }
+    public static var highestLevel: Int { listed.map { (r: Row) -> Int in r.level }.max() ?? 1 }
 
     public static func refusal(_ f: LevelFeature, _ s: GameState) -> String? {
         isUnlocked(f, s) ? nil : row(f).title + " " + lockLine(f).lowercased()

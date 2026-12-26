@@ -2,6 +2,11 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 26 Dec: hidden for later (picture book), branch claude/w-79-hide
+App not compiled yet, app tests and tours not run, in no build. Every way in, old saves and choices to confirm: docs/built/hide.md.
+- Hidden through one list (LaterFeatures): trophies and collections, market research, assistant manager, franchise, football club, building customising, all prices, discounts, own products, company switcher.
+- Page 26 (a new company opens with nothing to sell) is not built; how it works today is in the same file.
+
 ## 25 Dec: one page and one way in, the Store (D122, D123)
 On claude/w-m-store (app not compiled, app tests and tours not run, in no build). Row by row: docs/built/store.md. Removals with their new home: native/plans/REMOVALS.md.
 - One item page, one price and one purchase code for the Store, My look and box prizes. The second premium page, the paywall and the odds sheet are gone.

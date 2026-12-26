@@ -186,6 +186,13 @@ struct CompanyOwnershipSection: View {
         [h.profileWord, h.moodWord, h.boardSeat ? "board seat" : ""].filter { (t: String) -> Bool in !t.isEmpty }.joined(separator: " \u{00B7} ")
     }
 
+    private func moreDetail(history: Bool) -> String {
+        let franchise: Bool = engine.showsFranchising(companyID: company.id)
+        let words: [String] = (history ? ["history"] : []) + (franchise ? ["franchise"] : []) + ["guests"]
+        let line: String = words.joined(separator: ", ")
+        return line.prefix(1).uppercased() + line.dropFirst()
+    }
+
     private func actions(_ s: OwnershipSummary, live: [OwnershipSummary.HolderLine], asks: [GroupDealsSummary.Ask], cur: Currency) -> some View {
         let id: Int = company.id
         let sale: SaleSummary? = SaleSummary.make(engine, companyID: id)
@@ -212,7 +219,7 @@ struct CompanyOwnershipSection: View {
             ForEach(live.filter { (h: OwnershipSummary.HolderLine) -> Bool in h.buyBackPrice != nil }) { (h: OwnershipSummary.HolderLine) in
                 buyRow(h, ask: asks.first { (a: GroupDealsSummary.Ask) -> Bool in a.sender == h.name }, cur: cur)
             }
-            link(.more(id), icon: .list, title: "More", detail: live.isEmpty ? "Franchise, guests" : "History, franchise, guests", identifier: "owners-more")
+            link(.more(id), icon: .list, title: "More", detail: moreDetail(history: !live.isEmpty), identifier: "owners-more")
         }
     }
 

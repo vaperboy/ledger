@@ -652,7 +652,7 @@ struct CityPlaceScreen: View {
                 }
             }
             if let company = mine?.companyID {
-                PlaceLinkRow(icon: .edit, title: "Improve this place", detail: "Walls, roof, tables and lights", identifier: "place-improve") {
+                PlaceLinkRow(icon: .edit, title: "Improve this place", detail: store.engine?.showsBuildingLooks(companyID: company) == true ? "Walls, roof, tables and lights" : "Tables and lights", identifier: "place-improve") {
                     improving = company
                 }
                 PlaceLinkRow(icon: .exchange, title: "Move or buy", detail: "Find another place, or ask to buy this one", identifier: "places-move") {

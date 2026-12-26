@@ -135,7 +135,7 @@ struct CompanySales: View {
         let cur: Currency = engine.currency(for: company)
         return VStack(alignment: .leading, spacing: MB.Space.gutter) {
             productsArea(s, cur)
-            MBMoreLine(hint: "Who sets prices, a sale, feedback", id: "sales-more") { sheet = .more }
+            MBMoreLine(hint: LaterFeatures.offers(.discounts) ? "Who sets prices, a sale, feedback" : "Who sets prices, feedback", id: "sales-more") { sheet = .more }
         }
         .navigationDestination(item: $sheet) { (p: SalesSheet) in
             SalesTaskPage(page: p, company: company, sheet: $sheet, showHire: $showHire)
@@ -165,7 +165,7 @@ struct CompanySales: View {
                     Text(due).mbText(.cardTitle, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("stock-order-due")
                 }
                 OfferedItemsSection(companyID: company.id, rows: s.items, cur: cur, onOpen: { (id: String) in sheet = .price(id) })
-                allPrices(words)
+                if LaterFeatures.offers(.allPrices) { allPrices(words) }
                 if company.status == .open {
                     Button("Add \(SalesWords.withArticle(words.one))") { MBHaptics.play(.tick); sheet = .newItem(s.service) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .large))
@@ -254,7 +254,7 @@ private struct SalesMorePage: View {
             VStack(alignment: .leading, spacing: MB.Space.gutter) {
                 setter(e, co)
                 salesCard(s, cur)
-                if let discount = e.discountRead(companyID: co.id) { CompanyDiscountCard(companyID: co.id, read: discount) }
+                if let discount = e.discountRead(companyID: co.id), LaterFeatures.offers(.discounts) || discount.percent > 0 { CompanyDiscountCard(companyID: co.id, read: discount) }
                 shortcut("Marketing", s.marketing > 0 ? cur.compact(s.marketing) + " a week" : "No campaigns", .bell, "sales-marketing") {
                     sheet = nil
                     store.openCompany(co.id, section: .marketing)

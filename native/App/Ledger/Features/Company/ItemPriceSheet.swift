@@ -235,8 +235,10 @@ struct ItemPriceSheet: View {
     private func pageLinks(_ cur: Currency, price: Double) -> some View {
         VStack(spacing: 0) {
             pageLink("What is in \(itemAmount(price, cur))", "item-price-parts", .parts)
-            MBHairline()
-            pageLink("All prices", "item-price-all", .menu)
+            if LaterFeatures.offers(.allPrices) {
+                MBHairline()
+                pageLink("All prices", "item-price-all", .menu)
+            }
         }
     }
 
@@ -412,10 +414,15 @@ struct ItemPriceSheet: View {
             if showMore {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     if let curve, curve.hi > curve.lo { PriceDemandCurve(curve: curve, price: draft).mbStagger(0) }
-                    promotion(discountOptions, pg.item).mbStagger(1)
+                    promotion(promotions(pg.item), pg.item).mbStagger(1)
                 }
             }
         }
+    }
+
+    private func promotions(_ item: SalesItem) -> [Int] {
+        if LaterFeatures.offers(.discounts) { return discountOptions }
+        return item.discountPercent > 0 ? [Int(item.discountPercent)] : []
     }
 
     private func showsUsePrice(current: Double, cur: Currency) -> Bool {

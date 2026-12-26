@@ -96,7 +96,7 @@ struct ManageTilesSummary: ScreenSummary {
 
     private static func growth(_ e: GameEngine, _ co: Company) -> ManageTile {
         let state: String = BrandWords.label(score: e.brandValue(companyID: co.id))
-        return ManageTile(id: "manage-growth", icon: .chartUp, title: "Brand and research", state: state, warning: false, target: .growth)
+        return ManageTile(id: "manage-growth", icon: .chartUp, title: e.showsMarketResearch(companyID: co.id) ? "Brand and research" : "Brand", state: state, warning: false, target: .growth)
     }
 
     private static func customers(_ page: CompanyDashboardSummary) -> ManageTile {

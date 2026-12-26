@@ -73,7 +73,7 @@ struct CompanySettings: View {
     private func rows(_ s: CompanySettingsSummary) -> some View {
         VStack(spacing: 0) {
             if s.isClosed {
-                MBPageRow(icon: .edit, title: "Look", detail: "Logo, banner and building", id: "settings-look") { store.push(.wardrobeBusiness(company.id)) }
+                MBPageRow(icon: .edit, title: "Look", detail: store.engine?.showsBuildingLooks(companyID: company.id) == true ? "Logo, banner and building" : "Logo and banner", id: "settings-look") { store.push(.wardrobeBusiness(company.id)) }
             }
             if s.isLive {
                 MBPageRow(icon: .tag, title: "Name", detail: s.name, id: "settings-name") { open(.name) }
