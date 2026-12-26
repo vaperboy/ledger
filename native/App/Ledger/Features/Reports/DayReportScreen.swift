@@ -649,6 +649,7 @@ struct DayReportStage: View {
     var onFinish: () -> Void
     var onStep: (Suggestion.Action) -> Void
     var onRival: (String?) -> Void
+    var leaving = false
 
     @Environment(GameStore.self) private var store
     @State private var finished = false
@@ -685,7 +686,8 @@ struct DayReportStage: View {
             .id(whole)
             .scrollIndicators(.hidden)
             .safeAreaInset(edge: .bottom, spacing: 0) { foot }
-            .opacity(arrived ? 1 : 0)
+            .opacity(arrived && !leaving ? 1 : 0)
+            .animation(MBMotion.fade, value: leaving)
         }
         .onAppear { withAnimation(MBMotion.reveal) { arrived = true } }
         .accessibilityElement(children: .contain)
@@ -768,10 +770,11 @@ struct DayReportHost: ViewModifier {
                 ZStack {
                     if let s = current {
                         DayReportStage(summary: s, onFinish: { finish(nil) }, onStep: { (a: Suggestion.Action) in finish(a) },
-                                       onRival: { (place: String?) in finish(nil, then: { if let place { store.openRivalPlace(place) } else { store.openApp(.market) } }) })
+                                       onRival: { (place: String?) in finish(nil, then: { if let place { store.openRivalPlace(place) } else { store.openApp(.market) } }) },
+                                       leaving: leavingID == s.id)
                             .mbPlayerStyle(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
                             .id(s.id)
-                            .opacity(leavingID == s.id && reduceMotion ? 0 : 1)
+                            .opacity(leavingID == s.id ? 0 : 1)
                             .mbRise(from: MBOrigin.nextDay, open: leavingID != s.id || reduceMotion)
                             .animation(reduceMotion ? MBMotion.fade : MBMotion.exit, value: leavingID)
                             .transition(.mbRise(from: MBOrigin.nextDay))
