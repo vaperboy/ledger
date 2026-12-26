@@ -12,14 +12,17 @@ struct PassRoad: View {
     @Environment(\.dynamicTypeSize) private var type
 
     private var tint: Color { palette.ink(MB.brass, accent) }
-    private var column: CGFloat { type.isAccessibilitySize ? 132 : 72 }
-    private var picture: CGFloat { type.isAccessibilitySize ? 76 : 48 }
+    @ScaledMetric(relativeTo: .caption2) private var labelHeight: CGFloat = 14
+    private var column: CGFloat { type.isAccessibilitySize ? 132 : 82 }
+    private var picture: CGFloat { type.isAccessibilitySize ? 76 : 40 }
     private var freeHeight: CGFloat { picture + (type.isAccessibilitySize ? 100 : 36) }
-    private var passHeight: CGFloat { freeHeight + 18 }
+    private var passHeight: CGFloat { freeHeight + 6 }
     private static let node: CGFloat = 26
+    private var gap: CGFloat { MB.Space.xs }
+    private var trackHeight: CGFloat { freeHeight + passHeight + labelHeight + Self.node + gap * 3 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
             ViewThatFits(in: .horizontal) {
                 HStack { freeLabel; Spacer(minLength: MB.Space.s); rules }
                 VStack(alignment: .leading, spacing: 0) { freeLabel; rules }
@@ -32,10 +35,15 @@ struct PassRoad: View {
             }
             .scrollPosition(id: $position, anchor: .leading)
             .scrollIndicators(.hidden)
-            .frame(height: freeHeight + passHeight + Self.node + MB.Space.l)
+            .frame(height: trackHeight)
+            .overlay(alignment: .topLeading) {
+                Text("Pass").mbText(.overline, color: MB.brass)
+                    .frame(height: labelHeight)
+                    .padding(.top, freeHeight + Self.node + gap * 2)
+                    .allowsHitTesting(false)
+            }
             .overlay(alignment: .trailing) { forward }
             .accessibilityIdentifier("season-track")
-            Text("Pass").mbText(.overline, color: MB.brass)
         }
         .onAppear { position = max(1, min(summary.tierCount - 3, summary.tier - 3)) }
     }
@@ -60,15 +68,16 @@ struct PassRoad: View {
                 .contentShape(Circle())
         }
         .buttonStyle(MBPressStyle())
-        .offset(y: -(passHeight - freeHeight) / 2)
+        .offset(y: freeHeight + gap + Self.node / 2 - trackHeight / 2)
         .accessibilityLabel("Later tiers")
         .accessibilityIdentifier("season-track-forward")
     }
 
     private func tierColumn(_ n: TierNode) -> some View {
-        VStack(spacing: MB.Space.s) {
+        VStack(spacing: gap) {
             cell(n.free, tier: n.id, track: .free, height: freeHeight)
             rail(n)
+            Color.clear.frame(height: labelHeight)
             cell(n.premium, tier: n.id, track: .premium, height: passHeight)
         }
         .frame(width: column)
@@ -105,7 +114,7 @@ struct PassRoad: View {
             Button { open(slot) } label: {
                 VStack(spacing: MB.Space.xxs) {
                     PassPicture(reward: r.reward, size: picture)
-                    Text(r.title).mbText(.micro, color: ready ? MB.brassInk : MB.ink)
+                    Text(r.roadTitle).mbText(.micro, color: ready ? MB.brassInk : MB.ink)
                         .multilineTextAlignment(.center)
                         .lineLimit(type.isAccessibilitySize ? 3 : 2)
                         .minimumScaleFactor(0.8)

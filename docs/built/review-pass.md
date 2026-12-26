@@ -33,16 +33,17 @@ Season 2 (17): 1 free Sprout apron, 1 Mint cardigan, 2 Painted-egg smock, 6 Spri
 Season 3 (24): 1 free Deck-shoe polo, 1 Azure linen suit, 2 Sailor stripe top, 6 Coral polo blazer, 9 Harbour windbreaker, 11 Sunset silk shirt, 12 White regatta jacket, 13 free Terrace shirt, 17 Marina evening jacket, 22 Terracotta linen coat, 26 Yacht-club blazer, 27 Casino-night tux, 30 free Riviera finisher blazer, 30 Riviera crown suit, 31 Pastel seersucker, 33 free Striped boat tee, 34 Cabana robe, 37 Cannes gala jacket, 40 free Linen resort shirt, 41 Sand-dune kaftan, 44 Sapphire dinner jacket, 47 Millionaire's white tux, 50 free Riviera season coat, 50 Sunset yacht robe.
 
 ## Checked
-- The app compiles on GitHub (run 51943199745, build only).
-- Linux engine tests for the season pass, plan unlock, season bonus and cosmetics pass.
-- Four engine tests fail the same way with and without this work: StoreOldSaveTests (3 assertions) and GoldenSaveGeneratorTests.
-- design-guard and parse-check pass.
+- Proof run 52002094836: 38 app unit tests (SegmentInkTests, PageWidthTests, StoreOneWayInTests) pass; F95, F95b, F95c ran to the end and saved eight pictures: road (owner and free), claim sheet, after claiming, reward page, step 50 prize, buy page, last 7 days. The proof job itself is red because the video recording came out empty on all three.
+- Linux engine tests for the season pass, plan unlock, season bonus and cosmetics passed before the joins.
+- Four engine tests failed the same way with and without this work: StoreOldSaveTests (3 assertions) and GoldenSaveGeneratorTests. Not re-run since.
+- design-guard passes.
 
 ## Not checked
-- No picture or film of any of these pages; none seen on an iPhone, at large text or on a small phone.
-- App tests and UI tours were not run.
-- The edited app test files are not proven to compile. The compile-with-tests job (which=check, run 51947736480, older Xcode) stopped before reaching them on Features/Founding/FoundingDetailsSheet.swift:113 ("unable to type-check this expression in reasonable time"), a file this work does not touch.
+- The full-width Buy button was changed after those pictures; it is only compiled.
+- Other backdrops than the pink one, large text, small phones, a real iPhone.
 - Buying was not tried against StoreKit.
+- In proof run 51956072917 HomeInboxFaultTests.swift:74 and :157 failed (code outside this part); not re-run since.
+- which=check (older Xcode) stops at Features/Founding/FoundingDetailsSheet.swift:113, outside this part.
 
 ## Open questions for the owner
 1. An undrawn reward that was reached is still not paid when the season ends (old rule). Should it be kept for later instead?
@@ -50,3 +51,14 @@ Season 3 (24): 1 free Deck-shoe polo, 1 Azure linen suit, 2 Sailor stripe top, 6
 3. Walnut waistcoat and Brass-button vest look alike, and card.gilt and card.p.gilt share a picture (from the drawer's notes, not changed).
 4. The box odds page says "You win it, you never buy it" while the pass holds boxes. Change the line?
 5. Season 1 starts on 1 January 2027; before that the page counts the days to its end, as before.
+
+## After the join (coordinator's list, 26 Dec)
+- Chosen small tab on a player backdrop: dark ink on the backdrop's button colour (MBSegmented, so every page). SegmentInkTests computes both inks on all 26 backdrops.
+- PASS label sits above the pass cards; road cards are wider and shorter, the spotlight smaller; "Advisor: patience pays" reads "Patience pays" on the road (full name on the reward page).
+- Days left use the real-days wording on the pass page and the Goals card. Season 1: 1 Jan 2027 plus 90 days; "96" today counts the 6 days before it starts.
+- A free player with rewards waiting scrolls a little to reach "Get the pass" under the Claim button.
+- In the last 7 days the page shows three waiting rewards and how many more, so Claim stays on screen.
+- Test events season.ready, season.pass, season.last (there was no handler for season.ready, so F95 could not pass before). Films F95, F95b, F95c keep still pictures.
+
+## Open question
+- The coordinator asked for "Step" instead of "Tier". The session brief says the player word is "tier", as in the App Store product "Season Pass + 10 tiers". Left as "tier" until the owner says otherwise.

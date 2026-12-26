@@ -29,10 +29,13 @@ enum TestEvent: String, CaseIterable {
     case linkSlow = "link.slow"
     case linkOffline = "link.offline"
     case linkReconnecting = "link.reconnecting"
+    case seasonReady = "season.ready"
+    case seasonPass = "season.pass"
+    case seasonLastDays = "season.last"
 
     var changesGame: Bool {
         switch self {
-        case .day, .week, .levelUp, .alert, .reward, .decision, .tutorialDone, .setUpFinish, .setUpHalf, .setUpReady: return true
+        case .day, .week, .levelUp, .alert, .reward, .decision, .tutorialDone, .setUpFinish, .setUpHalf, .setUpReady, .seasonReady, .seasonPass, .seasonLastDays: return true
         default: return false
         }
     }
@@ -92,6 +95,9 @@ enum TestHookRunner {
         case .tutorialDone:
             store.tutorialFinish()
             store.noteTutorialDone()
+        case .seasonReady: SeasonModel.shared.stage(tiers: 14, premium: false)
+        case .seasonPass: SeasonModel.shared.stage(tiers: 14, premium: true)
+        case .seasonLastDays: SeasonModel.shared.stage(tiers: 40, premium: true, daysLeft: 5)
         }
         return true
     }
