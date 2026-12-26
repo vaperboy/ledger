@@ -108,6 +108,7 @@ Done: the Vans layer is off the map's sheet.
 
 ## Checked
 
-- Pages other than 36 compiled on macOS CI: run 51925806440, commit bb68c552.
+- All pages, page 36 and the merge of next-build included, compiled on macOS CI: run 51939652474, commit 87066eb3. Later commits change only notes.
+- `LaterFeaturesTests` after the merge: 16 tests passed.
 - `design-guard.py`, `parse-check.sh`, `file_map.py`, `keep-guard.py`: passed.
-- `LaterFeaturesTests` on Linux: 14 tests passed. No engine rule that moves money was changed.
+- No engine rule that moves money was changed in this part.
