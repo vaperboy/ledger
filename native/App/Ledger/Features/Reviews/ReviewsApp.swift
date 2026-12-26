@@ -92,8 +92,7 @@ struct ReviewsApp: View {
     }
 
     private func take() {
-        guard case .reviews(let companyID)? = store.appRequest else { return }
-        store.appRequest = nil
+        guard let companyID = store.takeReviewsRequest() else { return }
         wanted = companyID
     }
 

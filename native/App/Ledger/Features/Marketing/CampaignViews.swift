@@ -122,6 +122,8 @@ struct CampaignRunning: View {
 
     static func freshness(_ interest: Double) -> String { interest < 0.75 ? "This ad is getting old." : "People still like the ad." }
 
+    static func freshWord(_ interest: Double) -> String { interest < 0.75 ? "Worn" : "Fresh" }
+
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             CampaignStage(headline: campaign.headline, face: face, colour: campaign.colour, backdropID: backdropID)
@@ -133,10 +135,8 @@ struct CampaignRunning: View {
                     .mbText(.pageTitle, color: MB.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("That is after its price. " + campaign.reason(week: week)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                if let last = campaign.weeks.last {
-                    Text("\(Int(saturating: jsRound(last.newCustomers))) new customers in week \(campaign.weeks.count)").mbText(.cardTitle)
-                }
                 CampaignWeekBars(campaign: campaign)
+                CampaignFigures(campaign: campaign, currency: currency, third: (Self.freshWord(campaign.interest(week: week)), Self.freshness(campaign.interest(week: week))))
             }
             HStack(spacing: MB.Space.s) {
                 Button("Stop it") { MBHaptics.play(.tick); onStop() }
@@ -159,7 +159,7 @@ struct CampaignRunning: View {
             HStack {
                 Text("Week \(campaign.weekNumber(week: week)) of \(campaign.length)").mbText(.name)
                 Spacer(minLength: MB.Space.s)
-                Text("\(currency.amount(weekly * Double(campaign.length))) in all").mbText(.caption, color: MB.inkSoft)
+                Text("\(currency.amount(campaign.price)) in all").mbText(.caption, color: MB.inkSoft)
             }
             GeometryReader { (g: GeometryProxy) in
                 ZStack(alignment: .leading) {
@@ -196,14 +196,62 @@ struct CampaignResult: View {
                     .mbText(.pageTitle, color: MB.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("That is after its price. " + campaign.reason(week: last)).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                Text("\(Int(saturating: jsRound(campaign.newCustomers))) new customers in all").mbText(.cardTitle)
+                CampaignFigures(campaign: campaign, currency: currency, third: nil)
                 CampaignWeekBars(campaign: campaign)
+                CampaignInterest(interest: campaign.interest(week: last))
             }
-            CampaignStars(agency: campaign.agency, rating: campaign.rating, onRate: onRate)
+            if campaign.orderID != nil || campaign.ownCompanyID != nil {
+                CampaignStars(agency: campaign.agency, rating: campaign.rating, onRate: onRate)
+            }
             Button("Ask agencies for a new one") { MBHaptics.play(.tick); onNew() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("marketing-new")
         }
+    }
+}
+
+struct CampaignFigures: View {
+    var campaign: Agencies.Campaign
+    var currency: Currency
+    var third: (value: String, label: String)?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: MB.Space.m) {
+            figure("\(Int(saturating: jsRound(campaign.newCustomers)))", "new customers", tone: MB.ink)
+            figure((campaign.net >= 0 ? "+" : "\u{2212}") + currency.amount(abs(campaign.net)), "after the cost", tone: campaign.net >= 0 ? MB.gain : MB.loss)
+            if let third { figure(third.value, third.label, tone: MB.ink) }
+        }
+    }
+
+    private func figure(_ value: String, _ label: String, tone: Color) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(value).mbText(.cardFigure, color: tone).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct CampaignInterest: View {
+    var interest: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            GeometryReader { (g: GeometryProxy) in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(MBInk(MB.well))
+                    Capsule().fill(MB.brass).frame(width: g.size.width * min(1, max(0, interest)))
+                }
+            }
+            .frame(height: MB.Space.s)
+            HStack {
+                Text("Interest in this ad").mbText(.body)
+                Spacer(minLength: MB.Space.s)
+                Text(Figures.percent(interest, decimals: 0)).mbText(.rowFigure)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

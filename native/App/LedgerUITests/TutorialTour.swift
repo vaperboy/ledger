@@ -17,7 +17,7 @@ final class TutorialTour: LoopTourCase {
         "Tap Results to see your money.": "company-tab-results",
         "Tap Next day and see who buys.": "next-day",
         "Tell people about your shop. Tap Marketing.": "manage-marketing",
-        "Read your wish, then tap Ask three agencies.": "marketing-ask",
+        "Read your wish, then tap Ask agencies for ideas.": "marketing-ask",
         "Read the deal, then tap this button.": "contract-continue",
         "Tap this button to sign the deal.": "contract-sign",
         "Tap Reviews to see who buys.": "phone-app-Reviews",
@@ -51,7 +51,7 @@ final class TutorialTour: LoopTourCase {
     ]
     private static let order: [String] = [
         "Tap your business to open it.", "Tap what you sell to pick its price.", "Tap Next day and see who buys.",
-        "Read your wish, then tap Ask three agencies.", "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
+        "Read your wish, then tap Ask agencies for ideas.", "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
         "Tax: money you pay the country. Pay here.", "Goals give you prizes. Pick one to try.", "Here you rent or buy places in town.",
         "Now sell, earn and hire. Tap Next day.",
     ]

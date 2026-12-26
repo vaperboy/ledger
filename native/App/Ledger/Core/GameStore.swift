@@ -1200,6 +1200,12 @@ final class GameStore {
     }
 
 
+    func takeReviewsRequest() -> Int? {
+        guard case .reviews(let companyID)? = appRequest else { return nil }
+        appRequest = nil
+        return companyID
+    }
+
     func takeFriendsRequest() -> Bool {
         guard case .friends? = appRequest else { return false }
         appRequest = nil
