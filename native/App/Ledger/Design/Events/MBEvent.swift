@@ -91,6 +91,8 @@ struct MBMomentContent: Equatable, Sendable {
     struct Term: Equatable, Sendable {
         var done: Int
         var total: Int
+        var start: String = ""
+        var end: String = ""
     }
 
     var tag: String = ""

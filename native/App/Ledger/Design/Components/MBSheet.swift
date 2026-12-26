@@ -30,6 +30,11 @@ struct MBSheetLockKey: PreferenceKey {
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
+struct MBSheetCrossKey: PreferenceKey {
+    static var defaultValue: Bool = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
 struct MBSheetTitleKey: PreferenceKey {
     static var defaultValue: String = ""
     static func reduce(value: inout String, nextValue: () -> String) { if value.isEmpty { value = nextValue() } }
@@ -54,6 +59,7 @@ struct MBSheet<Content: View>: View {
     @State private var measured = false
     @State private var footerHeight: CGFloat = 0
     @State private var headerTall: CGFloat = 64
+    @State private var crossed = false
     @State private var drag: CGFloat = 0
     @State private var crossed = false
     @State private var atTop = true
@@ -93,6 +99,7 @@ struct MBSheet<Content: View>: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { (_: Notification) in keyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { (_: Notification) in keyboardUp = false }
         .onPreferenceChange(MBSheetTitleKey.self) { contentTitle = $0 }
+        .onPreferenceChange(MBSheetCrossKey.self) { crossed = $0 }
         .onPreferenceChange(MBSheetLockKey.self) { locked = $0 }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -200,7 +207,7 @@ struct MBSheet<Content: View>: View {
             Capsule().fill(palette.isPhone ? palette.edge : palette.onPage(MB.hairStrong)).frame(width: 36, height: 5).padding(.top, 8).allowsHitTesting(false).opacity(detent.drags ? 1 : 0)
             HStack {
                 if detent != .page { Spacer(minLength: 0) }
-                MBRoundButton(icon: detent == .page ? .back : .close, label: detent == .page ? "Back" : "Close") { onClose() }
+                MBRoundButton(icon: detent == .page && !crossed ? .back : .close, label: detent == .page && !crossed ? "Back" : "Close") { onClose() }
                     .coachAnchor(detent == .page ? CoachStop.sheetBack : CoachStop.sheetClose)
                     .accessibilityIdentifier("popup-close")
                 if detent == .page { Spacer(minLength: 0) }
@@ -351,6 +358,10 @@ extension View {
     func mbSheet<Item: Identifiable, C: View>(item: Binding<Item?>, title: @escaping (Item) -> String = { _ in "" }, detent: MBSheetDetent = .fit, bleed: Bool = false, paper: Bool = false,
                                               onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping (Item) -> C) -> some View {
         modifier(MBSheetItem(item: item, title: title, detent: detent, bleed: bleed, paper: paper, onDismiss: onDismiss, card: content))
+    }
+
+    func mbSheetCross() -> some View {
+        preference(key: MBSheetCrossKey.self, value: true)
     }
 
     func mbSheetTitle(_ title: String) -> some View {
