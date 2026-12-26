@@ -78,7 +78,10 @@ final class SeasonModel: ObservableObject {
         p.earned = tiers * SeasonPass.xpPerTier + 40
         p.claimed = []
         if p != pass { pass = p; persist() }
-        if premium { unlockPremium() }
+        if premium { unlockPremium() } else {
+            premiumSeason = nil
+            UserDefaults.standard.removeObject(forKey: Self.premiumKey)
+        }
     }
 
     func observe(_ state: GameState) {

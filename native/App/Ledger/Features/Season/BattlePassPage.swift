@@ -84,7 +84,7 @@ struct BattlePassPage: View {
     private func seasonTitle(_ s: SeasonSummary) -> some View {
         let days: String = RealTimeWords.daysLeft(s.daysLeft)
         return HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-            Text(s.name).mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+            Text(s.name).mbText(.cardTitle).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
             if s.lastDays { MBStatusPill(text: days, state: .tight) }
             else { Text(days).mbText(.caption, color: MB.inkSoft).monospacedDigit() }
         }
@@ -224,7 +224,7 @@ struct BattlePassPage: View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card * 0.6, style: .continuous)
         return VStack(spacing: MB.Space.s) {
             LazyVGrid(columns: columns, spacing: MB.Space.s) {
-                ForEach(s.readySlots) { (slot: PassSlot) in
+                ForEach(s.readySlots.prefix(columns.count)) { (slot: PassSlot) in
                     Button { open(slot) } label: {
                         VStack(spacing: MB.Space.xs) {
                             PassPicture(reward: slot.node.reward, size: 84)
@@ -241,6 +241,9 @@ struct BattlePassPage: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("season-reward-" + slot.id)
                 }
+            }
+            if s.ready > columns.count {
+                Text("and \(s.ready - columns.count) more").mbText(.caption, color: MB.inkSoft).monospacedDigit()
             }
             if let prize = s.grandPrize, prize.node.state != .claimed, prize.node.state != .ready {
                 MBRow(title: "Tier \(prize.tier) prize", subtitle: s.complete ? prize.node.title : "\(prize.tier - s.tier) tiers to go", leading: {

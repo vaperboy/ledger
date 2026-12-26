@@ -6,18 +6,31 @@ struct PassRewardPage: View {
     let tier: Int
     let premiumTrack: Bool
 
+    @State private var picked: PassPick?
+
+    var body: some View {
+        let pick: PassPick = picked ?? PassPick(tier: tier, premium: premiumTrack)
+        let grand: Bool = pick.premium && pick.tier == SeasonPass.tierCount
+        PassRewardContent(pick: pick, picked: $picked)
+            .mbScreen(title: grand ? "Grand prize" : "Tier \(pick.tier)",
+                      subtitle: grand ? "Tier \(pick.tier)" : (pick.premium ? "Pass reward" : "Free reward")) { MBGoldPill(id: "passReward") }
+    }
+}
+
+private struct PassRewardContent: View {
+    let pick: PassPick
+    @Binding var picked: PassPick?
+
     @Environment(GameStore.self) private var store
     @Environment(Entitlements.self) private var ent
     @Environment(PurchaseManager.self) private var purchases
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbAccent) private var accent
     @ObservedObject private var model = SeasonModel.shared
-    @State private var picked: PassPick?
     @State private var moment: ClaimMomentContent?
 
     private var premium: Bool { model.premiumClaimable(plus: ent.hasPlusPerks, founder: ent.isFounder) }
     private var premiumWaiting: Bool { model.premiumWaiting(plus: ent.hasPlusPerks, founder: ent.isFounder) }
-    private var pick: PassPick { picked ?? PassPick(tier: tier, premium: premiumTrack) }
 
     var body: some View {
         let s: SeasonSummary = SeasonSummary.make(pass: model.pass, premium: premium, today: model.today, settled: nil)
@@ -45,8 +58,6 @@ struct PassRewardPage: View {
             }
         }
         .accessibilityIdentifier("season-reward-page")
-        .mbScreen(title: grand ? "Grand prize" : "Tier \(pick.tier)",
-                  subtitle: grand ? "Tier \(pick.tier)" : (pick.premium ? "Pass reward" : "Free reward")) { MBGoldPill(id: "passReward") }
         .task { if !purchases.catalogLoaded { await purchases.loadProducts() } }
     }
 
