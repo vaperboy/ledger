@@ -77,7 +77,7 @@ enum CompanyLanding: String, Hashable, Identifiable {
 
 struct CompanyDetailView: View {
     private static let titleDepth: CGFloat = 120
-    private static let pictureAir: CGFloat = 128
+    private static let pictureAir: CGFloat = 64
 
     @Environment(GameStore.self) var store
     @Environment(\.mbTabActive) private var tabActive
