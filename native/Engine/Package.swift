@@ -5,11 +5,13 @@ let package = Package(
     name: "LedgerEngine",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
-        .library(name: "LedgerEngine", targets: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem", "Simulation", "OnlineLogic", "Property", "Production", "PlayerMarket", "ComputerPlayers", "Ventures", "LateGame"]),
+        .library(name: "LedgerEngine", targets: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem", "Simulation", "OnlineLogic", "Property", "Production", "PlayerMarket", "ComputerPlayers", "Ventures", "LateGame", "CharacterArt"]),
     ],
     targets: [
         .target(name: "GameCore"),
         .target(name: "OnlineLogic"),
+        .target(name: "CharacterArt"),
+        .testTarget(name: "CharacterArtTests", dependencies: ["CharacterArt", "Simulation"], resources: [.copy("reference.json")]),
         .target(name: "LateGame", dependencies: ["GameCore"], resources: [.copy("Resources")]),
         .target(name: "Countries", dependencies: ["GameCore"], resources: [.copy("Resources")]),
         .target(name: "Employees", dependencies: ["GameCore", "Countries"]),
