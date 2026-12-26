@@ -36,7 +36,19 @@ extension StartCompanyScreen {
                     priceBox("Today, for the papers", amount(q.total))
                     priceBox("Later, to open", "about \(amount(q.openingAbout))")
                 }
+                franchiseRow
             }
+        }
+    }
+
+    @ViewBuilder private var franchiseRow: some View {
+        if LaterFeatures.offers(.franchise), let brands = store.engine?.franchiseBrands().filter({ $0.tradeID == tradeID }).count, brands > 0 {
+            NavigationLink { FranchisesView() } label: {
+                MBRow(title: "Take a franchise", subtitle: "\(brands) \(brands == 1 ? "brand looks" : "brands look") for people to run this trade", chevron: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("new-company-franchise")
         }
     }
 
