@@ -67,6 +67,23 @@ final class DayTurnTests: XCTestCase {
         XCTAssertEqual(NextDayBarSummary.make(e, hold: nil).day, min(7, e.state.day + 1))
     }
 
+    func testTheReportOpenedAgainFromHomeCanBeClosedAgain() async throws {
+        let s = await makeStore()
+        s.nextDay()
+        let deadline = Date().addingTimeInterval(8)
+        while s.isDayTurning && Date() < deadline { try? await Task.sleep(nanoseconds: 50_000_000) }
+        let report: String = try XCTUnwrap(s.dayReport?.id)
+        XCTAssertEqual(s.leaveDayReport(), report)
+        XCTAssertNil(s.leaveDayReport())
+        s.finishDayReport()
+        s.reopenDayReport()
+        XCTAssertEqual(s.dayReport?.id, report)
+        XCTAssertNil(s.leavingReportID)
+        XCTAssertEqual(s.leaveDayReport(), report)
+        s.finishDayReport()
+        XCTAssertNil(s.dayReport)
+    }
+
     func testTheCoverPicksTheFilmBySeason() {
         XCTAssertEqual(DayCoverSeason.of(month: 0).filmName, "next-day-winter")
         XCTAssertEqual(DayCoverSeason.of(month: 3).filmName, "next-day-spring")

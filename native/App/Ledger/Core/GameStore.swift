@@ -115,6 +115,7 @@ final class GameStore {
     var isDayTurning = false
     var dayReport: DayReportSummary?
     var lastDayReport: DayReportSummary?
+    var leavingReportID: String?
     var dayCover: DayCover?
     var awayReport: WelcomeBackSummary?
     var decisionQueue: [DecisionPopupItem] = [] { didSet { if decisionQueue != oldValue { events.questionsChanged() } } }

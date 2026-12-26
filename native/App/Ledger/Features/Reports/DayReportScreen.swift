@@ -760,7 +760,6 @@ struct DayReportHost: ViewModifier {
     @Environment(GameStore.self) private var store
     @Environment(AdCoordinator.self) private var ads
     @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @State private var leavingID: String?
 
     private var current: DayReportSummary? { store.events.alarmPending ? nil : store.dayReport }
 
@@ -771,15 +770,15 @@ struct DayReportHost: ViewModifier {
                     if let s = current {
                         DayReportStage(summary: s, onFinish: { finish(nil) }, onStep: { (a: Suggestion.Action) in finish(a) },
                                        onRival: { (place: String?) in finish(nil, then: { if let place { store.openRivalPlace(place) } else { store.openApp(.market) } }) },
-                                       leaving: leavingID == s.id)
+                                       leaving: store.leavingReportID == s.id)
                             .mbPlayerStyle(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()))
                             .id(s.id)
-                            .opacity(leavingID == s.id ? 0 : 1)
-                            .mbRise(from: MBOrigin.nextDay, open: leavingID != s.id || reduceMotion)
-                            .animation(reduceMotion ? MBMotion.fade : MBMotion.exit, value: leavingID)
+                            .opacity(store.leavingReportID == s.id ? 0 : 1)
+                            .mbRise(from: MBOrigin.nextDay, open: store.leavingReportID != s.id || reduceMotion)
+                            .animation(reduceMotion ? MBMotion.fade : MBMotion.exit, value: store.leavingReportID)
                             .transition(.mbRise(from: MBOrigin.nextDay))
                             .task(id: s.id) { MBHaptics.play(.figureLand) }
-                        if leavingID == s.id {
+                        if store.leavingReportID == s.id {
                             Color.clear
                                 .contentShape(Rectangle())
                                 .ignoresSafeArea()
@@ -793,8 +792,7 @@ struct DayReportHost: ViewModifier {
     }
 
     private func finish(_ step: Suggestion.Action?, then after: (@MainActor () -> Void)? = nil) {
-        guard let id = store.dayReport?.id, leavingID != id else { return }
-        leavingID = id
+        guard store.leaveDayReport() != nil else { return }
         store.holdNextDay()
         MBHaptics.play(.close)
         Task { @MainActor in

@@ -76,10 +76,17 @@ struct DayTurnPayload: Sendable {
 }
 
 extension GameStore {
+    func leaveDayReport() -> String? {
+        guard let id = dayReport?.id, leavingReportID != id else { return nil }
+        leavingReportID = id
+        return id
+    }
+
     func finishDayReport(ads: AdCoordinator? = nil) {
         guard let report = dayReport else { return }
         let closed: Bool = report.closedWeek && !report.again
         dayReport = nil
+        leavingReportID = nil
         holdNextDay()
         events.setCovered(false)
         if report.again { return }
