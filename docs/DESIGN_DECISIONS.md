@@ -110,6 +110,11 @@ One line each. The number points to the dated entry below. Entries marked **[...
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see". **[Probably overtaken: the company pages were redrawn and approved on 24 Dec. Please confirm and close.]**
 
 ## Decided
+- **D134** 26 Dec 2026, owner, clickable answers on contradictions in their rules (docs/HOW_MAGNATE_MUST_BE.md):
+  - Goods from your own farm or factory to your own shop: "Only with a manager". Without a manager the player orders everything, also from their own companies. Replaces the automatic flow of D093.
+  - Changing a company's building, when it returns: "On the Map (Recommended)", on the building's card.
+  - Small tabs at the top of a page: "Yes, swipe too". The page and the highlight follow the finger. Replaces the no-swipe rule of D048 for tabs. The swipe back from the left edge must keep working, and rows or charts that scroll sideways keep their own swipe.
+  - Deliveries line on Home: asked to see it first; they thought page 62 was about the vans (it is).
 - **D133** 26 Dec 2026, owner, clickable answers:
   - Starting a company: "Yes, build it (Recommended)" for docs/mockups/review79/founding-1 and -2. Prices in the drawing are examples; the game uses its own.
   - Battle Pass: "A: The Road" (battlepass-1, with the shared pages of battlepass-3). Not B's compare page.

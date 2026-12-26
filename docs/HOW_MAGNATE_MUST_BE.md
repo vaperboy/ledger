@@ -60,7 +60,7 @@ These rules come from the owner's own words and answers. The newest answer wins.
 ## Movement
 
 - R41. The whole game moves the same way. What you tap grows into the next page and shrinks back when you return. [D115]
-- R42. When you switch tabs, the new page comes from the side you tapped and the highlight glides with it. Two pages never show through each other. [Requests 15 Dec, D048]
+- R42. When you switch tabs, the new page comes from the side you tapped and the highlight glides with it. Two pages never show through each other. You can tap the small tabs or swipe between them, and the page follows your finger. Swiping back from the left edge always works. [Requests 15 Dec, D134]
 - R43. Movement is quick and smooth, at 120 pictures a second. The game answers a tap at once. [Requests 14 and 24 Dec, Chat 25 Dec]
 - R44. Keep the animation where the date turns to the next day. [D115]
 
@@ -100,7 +100,7 @@ These rules come from the owner's own words and answers. The newest answer wins.
 - R67. A new company has nothing to sell until the player picks something. More products need the equipment or people they would need in real life. [Book 26, Requests 13 Dec]
 - R68. Another location works like the first. You rent or buy a real place, fit it out, staff it and equip it before it sells. [Requests 24 Dec]
 - R69. The company pages hold everything a manager could do. [D123]
-- R70. Sellers are listed with your own companies first, then other real players, then one Government import that always costs more. [Requests 16 Dec, D127]
+- R70. Sellers are listed with your own companies first, then other real players, then one Government import that always costs more. With a manager, goods are ordered by themselves. Without one you order them yourself, also from your own companies. [Requests 16 Dec, D127, D134]
 - R71. All hiring uses the same pages as hiring a manager. A manager always asks before letting someone go. [Book 54, D015]
 - R72. For ads, you see three player agencies and pick one. It starts at once. A dearer city print shop helps if there is no agency. No agency is promised a profit. [D131]
 - R73. The place page shows the building, one line on how it goes, three numbers and one main button. The rows Improve this place and Move or buy stay. So do Go inside and paying a late bill. [D131]
@@ -119,7 +119,7 @@ These rules come from the owner's own words and answers. The newest answer wins.
 - R80. The map is calm until you ask. Prices show only when you zoom in, tap or search. [D112]
 - R81. Cities are big and start in the capital. Each looks different, with uneven plots and many building shapes, rarely square boxes. [D062, D083, D096]
 - R82. Everything has its true size. A car that does not fit is refused with the reason, never made smaller. [D059, D064]
-- R83. Only ready made buildings for now. Changing walls, roof and style comes in the next update. [Book 69]
+- R83. Only ready made buildings for now. Changing walls, roof and style comes in the next update. You will do it on the Map, on the building's card. [Book 69, D134]
 - R84. The map is green and gold. Plot and place pages are cream by day and dark by night. [D115, D116, D118]
 
 ## Phone
