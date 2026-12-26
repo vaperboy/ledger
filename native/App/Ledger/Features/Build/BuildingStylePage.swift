@@ -35,12 +35,17 @@ struct BuildingStylePage: View {
         let now: String = store.ownBuildingStyle(read)
         let shown: CityTuning.Style? = styles.first { $0.id == (chosen ?? now) } ?? styles.first
         let country: String = store.engine?.data.countries.resolve(read.country, orHome: read.country).name ?? read.country
-        let special: [PremisesLookItem] = PremisesLooks.items.filter { (i: PremisesLookItem) -> Bool in i.isSpecial && i.fits(country: read.country) }
+        let everyStyle: Bool = store.engine?.showsBuildingStyles(of: read.ref) == true
+        let special: [PremisesLookItem] = PremisesLooks.items.filter { (i: PremisesLookItem) -> Bool in
+            i.isSpecial && i.fits(country: read.country) && (everyStyle || SeasonModel.shared.owns(i.id))
+        }
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             if let art = store.ownBuildingArt(read, floors: read.floors, style: shown?.id) { BuildingPicture(art: art, height: 170) }
-            heading("Typical for \(country)", "Free with the work")
-            LazyVGrid(columns: columns, alignment: .leading, spacing: MB.Space.s) {
-                ForEach(styles, id: \.id) { (s: CityTuning.Style) in tile(read, s, selected: s.id == shown?.id) }
+            if everyStyle {
+                heading("Typical for \(country)", "Free with the work")
+                LazyVGrid(columns: columns, alignment: .leading, spacing: MB.Space.s) {
+                    ForEach(styles, id: \.id) { (s: CityTuning.Style) in tile(read, s, selected: s.id == shown?.id) }
+                }
             }
             if !special.isEmpty {
                 heading("Architect styles, made for \(country)", "Gold")
@@ -54,7 +59,7 @@ struct BuildingStylePage: View {
                     .buttonStyle(BuildButtonStyle())
                     .disabled(state == .locked)
                     .accessibilityIdentifier("style-architect-use")
-            } else if let shown {
+            } else if everyStyle, let shown {
                 Button("Use \(shown.name)") { use(shown) }
                     .buttonStyle(BuildButtonStyle())
                     .disabled(sending || shown.id == now || (shown.floorsMax ?? 1000) < read.floors)
