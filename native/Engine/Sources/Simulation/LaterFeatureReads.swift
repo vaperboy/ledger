@@ -34,6 +34,8 @@ public extension GameEngine {
 extension GameState {
     mutating func closeHiddenOffers() {
         if !LaterFeatures.offers(.weeklyPlan) { closeQuestions { $0.actionID == WeeklyFocus.action } }
-        if !LaterFeatures.offers(.inventedDayOffers) && DayLoop.offer(self) != nil { DayOffers.skip(&self) }
+        guard !LaterFeatures.offers(.inventedDayOffers) else { return }
+        if DayLoop.offer(self) != nil { DayOffers.skip(&self) }
+        closeQuestions { $0.actionID == DailyOrders.action }
     }
 }
