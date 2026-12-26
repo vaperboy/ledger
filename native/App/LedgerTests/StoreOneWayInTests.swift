@@ -128,7 +128,7 @@ final class StoreOneWayInTests: XCTestCase {
     func testOneChancesPagePerBox() throws {
         let sources = try all()
         XCTAssertEqual(files(with: "StoreBoxChancesPage(", in: sources), ["CompanyRouteDestinations.swift"])
-        XCTAssertEqual(files(with: ".boxChances(", in: sources), ["BattlePassPage.swift", "BoxView.swift", "CompanyRouteDestinations.swift", "NavigationRoutes.swift"])
+        XCTAssertEqual(files(with: ".boxChances(", in: sources), ["BattlePassPage.swift", "BoxView.swift", "CompanyRouteDestinations.swift", "NavigationRoutes.swift", "PassBuyPage.swift", "PassRewardPage.swift"])
         let rules = try source("Features/Store/StoreRulesPage.swift")
         XCTAssertFalse(rules.contains("store.push("))
         XCTAssertTrue(rules.contains("identifier: \"store-rules-boxes\") { dismiss() }"))
