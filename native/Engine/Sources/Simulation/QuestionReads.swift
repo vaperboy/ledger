@@ -89,7 +89,7 @@ public extension GameEngine {
     func noAnswer(messageID: Int) -> NoAnswer? {
         guard let item = state.pendingEvents.first(where: { $0.message.id == messageID }), item.message.status == "open" else { return nil }
         let due = DueEvent(message: item.message, entry: item.event, outcome: EventQueueRunner.outcome(for: item.event))
-        if let index = EventQueueRunner.ignoredOption(state, due: due) { return .picks(item.message.options[index]["label"].string) }
+        if let index = EventQueueRunner.ignoredOption(state, due: due) { return .picks(item.message.options[index]["l"].string) }
         return .happens(NoAnswer.plain[item.event.eventID] ?? NoAnswer.nothing)
     }
 }

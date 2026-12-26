@@ -60,7 +60,7 @@ final class QuestionReadsTests: XCTestCase {
         var (e, company, person) = try shopWithWorker()
         e.update { s, d, _ in ContractTalk.employeeAsks(&s, companyIndex: s.companyIndex(company)!, staffID: person, topic: .payRise, data: d) }
         let message = try XCTUnwrap(e.state.messages.last { $0.actionID == "staffx" })
-        XCTAssertEqual(e.noAnswer(messageID: message.id), .picks(try XCTUnwrap(message.options.last)["label"].string))
+        XCTAssertEqual(e.noAnswer(messageID: message.id), .picks("Decline"))
         XCTAssertNil(e.noAnswer(messageID: -1))
     }
 
