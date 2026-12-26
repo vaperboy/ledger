@@ -102,6 +102,7 @@ final class GroupChainTests: XCTestCase {
         let good = try XCTUnwrap(needs.first { $0.good == flour }?.good)
         XCTAssertNil(e.chainGap(companyID: cafe, good: good)?.deal)
         let code = GroupChain.country(e.state, try XCTUnwrap(e.state.company(cafe)))
+        e.setPlayerDealsOpen(true)
         e.mirrorServerGoods([ServerGoodsListing(serverID: "s1", sellerName: "Ola Nordmann", mine: false, countryCode: code, good: good.rawValue, quantity: 100_000, unitPrice: 0.5, daysLeft: 5)])
         let deal = try XCTUnwrap(e.chainGap(companyID: cafe, good: good)?.deal)
         XCTAssertEqual(deal.sellerName, "Ola Nordmann")

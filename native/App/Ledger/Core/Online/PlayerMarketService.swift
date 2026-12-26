@@ -19,7 +19,7 @@ struct ServerListingWire: Decodable, Equatable, Sendable {
     func goodsListing(now: Date) -> ServerGoodsListing? {
         guard kind == "goods", let good, quantity > 0, unitPrice > 0 else { return nil }
         let days: Int = max(1, Int(((expiresAt - now.timeIntervalSince1970) / 86_400).rounded(.up)))
-        return ServerGoodsListing(serverID: id, sellerName: sellerName, mine: mine, countryCode: countryCode, good: good, quantity: quantity, unitPrice: unitPrice, daysLeft: days)
+        return ServerGoodsListing(serverID: id, sellerName: sellerName, mine: mine, countryCode: countryCode, good: good, quantity: quantity, unitPrice: unitPrice, daysLeft: days, computer: computer)
     }
 }
 

@@ -28,6 +28,9 @@ public struct SupplyDealTerm: Equatable, Sendable {
 
 extension GameState {
     static let playerSellerPrefix = "pl-"
+    static let dealsOpenKey = "pdo"
+
+    var playerDealsOpen: Bool { rest[Self.dealsOpenKey]?.bool == true }
     static let toldMissKey = "sdm"
 
     func playerSellerListing(sellerID: String) -> Listing? {
@@ -56,6 +59,7 @@ extension GameState {
                           packUnits: unit.map { SupplierPack.units($0, weekly: order) } ?? 1, packName: unit.map { SupplierPack.name($0, weekly: order) } ?? "1",
                           source: .otherPlayer, orderText: unit.map { SupplierPack.amount($0, deal.unitsPerWeek) } ?? "\(deal.unitsPerWeek)")
         }
+        guard playerDealsOpen else { return held }
         return held + serverGoodsMirror.localIDs.sorted { $0.key < $1.key }.compactMap { serverID, local -> SupplierOffer? in
             guard let listing = world.market.listing(local), listing.kind == .goods, listing.good == good, listing.countryCode == co.countryCode,
                   listing.seller != playerOwner, listing.quantity > 0, listing.unitPrice > 0, case .player(let name) = listing.seller,
@@ -71,6 +75,11 @@ extension GameState {
 }
 
 public extension GameEngine {
+    mutating func setPlayerDealsOpen(_ open: Bool) {
+        guard state.playerDealsOpen != open else { return }
+        update { s, _, _ in s.rest[GameState.dealsOpenKey] = open ? .bool(true) : nil }
+    }
+
     func supplierServerListing(sellerID: String) -> String? {
         state.playerSellerListing(sellerID: sellerID) == nil ? nil : String(sellerID.dropFirst(GameState.playerSellerPrefix.count))
     }

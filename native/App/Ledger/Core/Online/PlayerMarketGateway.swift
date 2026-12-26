@@ -88,6 +88,7 @@ final class PlayerMarketGateway {
         }
         let economy: WorldEconomyBoard? = try? await service.worldEconomy()
         store.act { (e: inout GameEngine) in e.useSharedEconomy(economy) }
+        await readDealSupport(store: store, service: service, country: countries.first)
         await sendWeek(store: store, service: service)
         await syncExports(store: store, service: service)
         var boards: [GoodsMarketBoard] = []
@@ -101,6 +102,18 @@ final class PlayerMarketGateway {
         apply(boards, store: store)
         feed.unread = false
         await readItemPrices(store: store, service: service)
+    }
+
+    private func readDealSupport(store: GameStore, service: SupabaseOnlineService, country: String?) async {
+        guard let country else { return }
+        do {
+            _ = try await service.publicGoodsPrices(country: country)
+            store.act { (e: inout GameEngine) in e.setPlayerDealsOpen(true) }
+        } catch OnlineError.notAvailable {
+            store.act { (e: inout GameEngine) in e.setPlayerDealsOpen(false) }
+        } catch {
+            return
+        }
     }
 
     private func syncPublicPrices(store: GameStore, service: SupabaseOnlineService) async {

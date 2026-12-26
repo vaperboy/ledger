@@ -69,6 +69,7 @@ final class ServicesSuppliersTests: XCTestCase {
 
     private func sellAsAPlayer(_ e: inout GameEngine, _ companyID: Int) {
         let goods = e.supplierGoods(companyID: companyID).filter { !$0.isService }.map(\.good)
+        e.setPlayerDealsOpen(true)
         e.mirrorServerGoods(goods.map { ServerGoodsListing(serverID: "s-" + $0.rawValue, sellerName: "Ola Nordmann", mine: false, countryCode: "NO", good: $0.rawValue, quantity: 100_000, unitPrice: 0.5, daysLeft: 5) })
     }
 

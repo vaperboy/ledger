@@ -175,7 +175,15 @@ final class SupplierRealSellersTests: XCTestCase {
     func testAPlayersGoodsAreOfferedAsThatPlayer() throws {
         var (e, id) = try cafe()
         let good = try firstGood(e, id)
-        e.mirrorServerGoods([ServerGoodsListing(serverID: "s1", sellerName: "Ola Nordmann", mine: false, countryCode: "UK", good: good.rawValue, quantity: 40, unitPrice: 3, daysLeft: 5)])
+        let listing = ServerGoodsListing(serverID: "s1", sellerName: "Ola Nordmann", mine: false, countryCode: "UK", good: good.rawValue, quantity: 40, unitPrice: 3, daysLeft: 5)
+        e.mirrorServerGoods([listing])
+        XCTAssertFalse(e.supplierOffers(companyID: id, good: good).contains { $0.source == .otherPlayer }, "offered before the server can take a deal")
+        e.setPlayerDealsOpen(true)
+        var computer = listing
+        computer.serverID = "s2"; computer.sellerName = "Nordic Supply"; computer.computer = true
+        e.mirrorServerGoods([listing, computer])
+        XCTAssertEqual(e.supplierOffers(companyID: id, good: good).filter { $0.source == .otherPlayer }.map(\.sellerName), ["Ola Nordmann"])
+        XCTAssertFalse(e.marketListings(kind: .goods, countryCode: "UK").contains { $0.sellerName == "Nordic Supply" })
         let offer = try XCTUnwrap(e.supplierOffers(companyID: id, good: good).first { $0.source == .otherPlayer })
         XCTAssertEqual(offer.sellerName, "Ola Nordmann")
         XCTAssertEqual(offer.listedPrice, 3, accuracy: 0.001)

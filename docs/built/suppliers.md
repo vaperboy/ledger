@@ -22,7 +22,7 @@ Server rules that touch goods but not the seller: 0419 (supply stops when the su
 
 ## What is true now
 
-- Sellers of a good are real players' listings, then one "Government import". The device creates no other seller.
+- Sellers of a good are real players' listings, then one "Government import". The device creates no other seller, and computer players' goods listings read from the server are thrown away.
 - A real player is chosen as supplier online (goods_deal_take): a standing deal at the listed price, first delivery at once. The game keeps it as the company's supplier, so daily use runs from it. A missed delivery or an ended deal falls back to the Government import with one message.
 - The import price is the server's import price when one has been read, and never below the server's market price plus 0.01. The amount taken is the amount shown.
 - Once a device has read server prices it never prices an import itself: a good without a server price has no import offer. Offline it shows the last prices with their age; running deals keep their agreed price.
@@ -30,12 +30,23 @@ Server rules that touch goods but not the seller: 0419 (supply stops when the su
 - Old saves: deals with invented sellers become Government import deals at the same price and amount. Stock, money paid and goods in transit are untouched.
 - Computer players list no goods on the device, and on the server after 0597.
 - "Remove the more": the More row and its page are gone. Use my own and feedback are on the seller list, Local or imported is on the supplier page.
-- Vans are hidden (LaterUpdate.deliveryVans). Their rules and data stay.
+- Vans and the harbour warehouse are on the one hidden list (LaterFeatures, deliveryVans and harbourWarehouse). Rules and data stay.
 - Harbour warehouse: the entrance shows only for a player who already has one or has rented space in or out, so the saving stays and rent can be stopped. Nothing is taken from them.
+
+## With the live server as it is today (0597 not applied)
+
+- Seller lists show the Government import (and a company's own production). No real player is offered as a new supplier: the app asks for goods_prices_public, finds it missing and keeps player sellers closed (setPlayerDealsOpen).
+- Computer traders are not shown, although the server still lists their goods.
+- Signed-in players get server prices from goods_market as before. Guests and new players without sign-in get the built-in estimate prices.
+- Standing deals made the old way (Deals with players, offered by the seller) still work and count as the company's supplier.
+- A save that already holds a computer trader's listing loses it at the first online reading; until then it can still show on the marketplace pages while offline.
+- After 0597 is applied the player sellers appear at the next online reading. Nothing else needs shipping.
+
+Proven: engine tests for the closed state and the thrown-away computer listings. Not tested: the app against the live server; the reading of the "function missing" answer is the existing SupabaseWire mapping.
 
 ## Migration to apply
 
-supabase/migrations/0597_suppliers_real_players.sql, before the app build that uses it. Nothing has been applied to the live server. It deletes and drops nothing; live computer goods offers are set to withdrawn.
+supabase/migrations/0597_suppliers_real_players.sql, at any time; the app works without it (above) and offers player sellers once it is there. Nothing has been applied to the live server. It deletes and drops nothing; live computer goods offers are set to withdrawn.
 
 supabase/admin/2026-12-world-reset.sql and its tests no longer require an offer for every essential good.
 

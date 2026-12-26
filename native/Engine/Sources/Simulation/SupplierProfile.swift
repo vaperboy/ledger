@@ -101,7 +101,7 @@ enum SupplierFunFact: CaseIterable {
             guard let gov = i.governmentPrice, gov > 0, i.price > 0 else { return nil }
             let percent = Int(((1 - i.price / gov) * 100).rounded())
             guard percent >= 1 else { return nil }
-            return "\(Figures.percentPoints(Double(percent), decimals: 0)) cheaper than Government imports."
+            return "\(Figures.percentPoints(Double(percent), decimals: 0)) cheaper than Government import."
         case .openForYears:
             let years = (i.week - i.foundedWeek) / 52
             guard years >= SupplierRules.factMinimumYears else { return nil }

@@ -148,7 +148,7 @@ struct SuppliesMoreScreen: View {
                     }
                 }
                 MBRowStack {
-                    if store.engine?.hasWarehouse == true {
+                    if LaterFeatures.offers(.harbourWarehouse) || store.engine?.hasWarehouse == true {
                         NavigationLink { WarehouseScreen().environment(\.mbCompanyBackdrop, nil).environment(\.mbPlaceGround, nil).environment(\.mbPlaceLook, nil) } label: { MBRow(title: "Harbour warehouse", subtitle: "Cheaper imports for all your companies", chevron: true) }
                             .buttonStyle(MBPressStyle())
                             .accessibilityIdentifier("suppliers-warehouse")
@@ -157,7 +157,7 @@ struct SuppliesMoreScreen: View {
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("suppliers-deals")
                 }
-                if LaterUpdate.deliveryVans { CompanyVansCard(companyID: companyID) }
+                if LaterFeatures.offers(.deliveryVans) { CompanyVansCard(companyID: companyID) }
                 MBFeedbackRow(place: "Supplies")
             }
             .padding(.bottom, MB.Space.l)
@@ -166,8 +166,4 @@ struct SuppliesMoreScreen: View {
         .mbScreen(title: "More", subtitle: "Supplies")
         .environment(\.mbFeedbackBelow, true)
     }
-}
-
-enum LaterUpdate {
-    static let deliveryVans = false
 }
