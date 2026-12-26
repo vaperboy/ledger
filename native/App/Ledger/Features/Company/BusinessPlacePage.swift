@@ -189,7 +189,7 @@ struct BusinessPlacePage: View {
         }
         .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
+        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBInk(MB.well)))
         .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(on ? MB.brass : .clear, lineWidth: MB.Stroke.rim))
         .accessibilityElement(children: .combine)
     }

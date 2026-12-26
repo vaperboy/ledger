@@ -98,7 +98,7 @@ struct CompanySettingsScreen: View {
                 }
                 .padding(MB.Space.m)
                 .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-                .background(shape.fill(MB.well))
+                .background(shape.fill(MBInk(MB.well)))
                 .overlay(shape.strokeBorder(here ? MB.brass : Color.clear, lineWidth: MB.Stroke.icon))
                 .contentShape(Rectangle())
             }

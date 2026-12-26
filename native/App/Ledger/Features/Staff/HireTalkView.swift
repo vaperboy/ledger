@@ -487,7 +487,7 @@ struct HireOfferPage: View {
             .padding(.vertical, MB.Space.m)
             .padding(.horizontal, MB.Space.xs)
             .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MBInk(MB.well)))
             .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(on ? MB.brass : MB.hair, lineWidth: MB.Stroke.hair))
             .contentShape(Rectangle())
         }

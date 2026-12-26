@@ -86,7 +86,7 @@ struct CityUseChangeScreen: View {
             stage(work.kind, title: work.kind.title, note: "in \(RealTimeWords.days(days))")
         }
         .padding(MB.Space.m)
-        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
+        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBInk(MB.well)))
         Text("Nobody can use the building until the work is done.").mbFace(15, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         backButton
     }

@@ -265,7 +265,7 @@ struct SupplierProfileScreen: View {
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.m)
-        .background(MB.ground)
+        .background(MBInk(MB.ground))
     }
 
     private func sign(_ o: SupplierOffer) {
@@ -332,7 +332,7 @@ struct SupplierHeaderBand: View {
         .overlay(shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("supplier-header")
-        .mbOverPicture()
+        .mbOverPicture(backdrop != nil)
     }
 
     @ViewBuilder private var logo: some View {
@@ -345,14 +345,15 @@ struct SupplierHeaderBand: View {
 
     private var picture: some View {
         ZStack {
-            MB.ground
             if let backdrop {
                 BackdropStill(reward: backdrop, scrim: 0)
                     .saturation(0.9)
                     .brightness(-0.3)
                     .accessibilityHidden(true)
+                MBTextScrim(edge: .leading, fade: MB.Space.xxl * 2)
+            } else {
+                Rectangle().fill(MBInk(MB.well))
             }
-            MBTextScrim(edge: .leading, fade: MB.Space.xxl * 2)
         }
     }
 }

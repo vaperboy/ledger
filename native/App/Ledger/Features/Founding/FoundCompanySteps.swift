@@ -136,7 +136,7 @@ extension FoundCompanyScreen {
                         Text("\(c.open.whole) in \(c.cityName) already").mbText(.name)
                         GeometryReader { (g: GeometryProxy) in
                             ZStack(alignment: .leading) {
-                                Capsule().fill(MB.well)
+                                Capsule().fill(MBInk(MB.well))
                                 Capsule().fill(c.room > 0 ? MB.gain : MB.caution).frame(width: g.size.width * c.share)
                             }
                         }
@@ -279,7 +279,7 @@ extension FoundCompanyScreen {
             }
             .padding(MB.Space.m)
         }
-        .background(MB.well)
+        .background(MBInk(MB.well))
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
         nameField
         VStack(alignment: .leading, spacing: MB.Space.xs) {

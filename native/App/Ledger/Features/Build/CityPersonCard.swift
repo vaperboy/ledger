@@ -309,7 +309,7 @@ struct CityResidentsPage: View {
                 CityFace(art: CityFaces.art(one.face), name: one.name, size: .hero)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, MB.Space.s)
-                    .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+                    .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MBInk(MB.well)))
                 Text("\(one.name), \(one.age)").mbFace(15, 700, MB.ink).fixedSize(horizontal: false, vertical: true)
                 Text(one.note).mbFace(13, 700, MB.gain).fixedSize(horizontal: false, vertical: true)
             }

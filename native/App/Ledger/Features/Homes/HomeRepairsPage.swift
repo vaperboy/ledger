@@ -62,7 +62,7 @@ struct HomeRepairsPage: View {
                 Text(p.id.title).mbFace(16, 700, MB.ink)
                 GeometryReader { (geo: GeometryProxy) in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(MB.well)
+                        Capsule().fill(MBInk(MB.well))
                         Capsule().fill(p.earned ? MB.brass : MB.gain)
                             .frame(width: geo.size.width * (p.earned ? 1 : CGFloat(p.have) / CGFloat(max(p.target, 1))))
                     }
@@ -80,7 +80,7 @@ struct HomeRepairsPage: View {
         if let source {
             ArtImage(source: source, size: CGSize(width: 58, height: 58), contentMode: id == .cellar || id == .garage ? .fit : .fill, shape: .rounded(0)) { MB.well }
         } else {
-            MBIconView(.home, size: MB.Icon.l, color: MB.inkSoft).frame(width: 58, height: 58).background(MB.well)
+            MBIconView(.home, size: MB.Icon.l, color: MB.inkSoft).frame(width: 58, height: 58).background(MBInk(MB.well))
         }
     }
 

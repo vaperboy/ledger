@@ -79,7 +79,7 @@ private struct SignInPlaceholder: View {
 
     var body: some View {
         Capsule()
-            .fill(MB.well)
+            .fill(MBInk(MB.well))
             .overlay(Capsule().strokeBorder(MB.hairFaint, lineWidth: MB.Stroke.hair))
             .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
             .opacity(lit ? 1.0 : 0.6)

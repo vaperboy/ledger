@@ -189,10 +189,10 @@ struct ProfileFront<Buttons: View, Rest: View>: View {
                     .frame(width: 80, height: 44)
                     .overlay { LogoTile(logoID: c.logoID, tradeID: c.tradeID, hue: c.hue, mark: c.mark, size: 32) }
                 Text(c.name).mbText(.caption, color: MB.ink).multilineTextAlignment(.center).lineLimit(2)
-                    .minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
+                    .fixedSize(horizontal: false, vertical: true)
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
-            .frame(width: min(tileTextWidth, 132))
+            .frame(width: min(max(tileTextWidth, 104), 132))
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())

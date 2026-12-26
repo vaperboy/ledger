@@ -406,7 +406,7 @@ struct HirePayoff: View {
                         .frame(width: Self.nameWidth, alignment: .leading)
                     GeometryReader { (g: GeometryProxy) in
                         ZStack(alignment: .leading) {
-                            RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous).fill(MB.well)
+                            RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous).fill(MBInk(MB.well))
                             RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous)
                                 .fill(MB.ink.opacity(c.id == talked.personID ? 1 : 0.4))
                                 .frame(width: g.size.width * CGFloat(c.to - c.from) / span)

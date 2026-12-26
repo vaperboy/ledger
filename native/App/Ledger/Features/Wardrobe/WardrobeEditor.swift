@@ -175,7 +175,7 @@ struct WardrobeItemArt: View {
         } else if let art = s.art {
             MBArt(art)
         } else {
-            Rectangle().fill(MB.ground)
+            Rectangle().fill(MBInk(MB.ground))
         }
     }
 }

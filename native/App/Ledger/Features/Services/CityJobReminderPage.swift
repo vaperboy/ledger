@@ -33,7 +33,7 @@ struct CityJobReminderPage: View {
         if let trade = job.trades.first {
             MBArt(EmpireArt.trade(trade), contentMode: .fit)
                 .frame(maxWidth: .infinity).frame(height: 120)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+                .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MBInk(MB.well)))
                 .accessibilityHidden(true)
         }
         VStack(alignment: .leading, spacing: MB.Space.xs) {

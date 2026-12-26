@@ -412,7 +412,7 @@ struct UnmappedPlacePage: View {
         }
         .padding(.horizontal, MB.Space.m)
         .padding(.vertical, MB.Space.s)
-        .background(Capsule().fill(MB.well))
+        .background(Capsule().fill(MBInk(MB.well)))
         .accessibilityElement(children: .combine)
     }
 

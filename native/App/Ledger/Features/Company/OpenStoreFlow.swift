@@ -131,7 +131,7 @@ struct OpenStoreFlow: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(MB.Space.l)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBInk(MB.well)))
             .overlay { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(on ? MB.ink : Color.clear, lineWidth: 2) }
         }
         .buttonStyle(MBPressStyle())
@@ -303,7 +303,7 @@ struct OpenStoreFlow: View {
             }
             .padding(MB.Space.m)
             .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBInk(MB.well)))
             .overlay { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(isChosen ? MB.ink : Color.clear, lineWidth: 2) }
         }
         .buttonStyle(MBPressStyle())

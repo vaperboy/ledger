@@ -163,7 +163,7 @@ struct CampaignRunning: View {
             }
             GeometryReader { (g: GeometryProxy) in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(MB.well)
+                    Capsule().fill(MBInk(MB.well))
                     Capsule().fill(MB.brass).frame(width: g.size.width * Double(campaign.weekNumber(week: week)) / Double(campaign.length))
                 }
             }

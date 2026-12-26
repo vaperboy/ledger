@@ -112,7 +112,7 @@ extension FoundCompanyScreen {
                 }
                 .padding(.horizontal, MB.Space.m)
                 .frame(minHeight: MB.Space.touch)
-                .background(Capsule().fill(MB.well))
+                .background(Capsule().fill(MBInk(MB.well)))
                 .contentShape(Rectangle())
             }
             .buttonStyle(MBPressStyle())

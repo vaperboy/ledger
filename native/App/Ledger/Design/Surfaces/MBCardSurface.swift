@@ -73,7 +73,7 @@ extension View {
 
     func mbSlotWell(radius: CGFloat) -> some View {
         frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(MB.well))
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(MBInk(MB.well)))
     }
 
     func mbWell(radius: CGFloat = MB.Radius.well) -> some View {

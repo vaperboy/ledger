@@ -423,7 +423,7 @@ struct HireWorkersView: View {
             }
             .padding(MB.Space.m)
             .frame(maxWidth: .infinity, minHeight: MB.Space.touch, maxHeight: .infinity, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBInk(MB.well)))
             .overlay { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(isOn ? MB.ink : Color.clear, lineWidth: 2) }
         }
         .buttonStyle(MBPressStyle())
@@ -524,7 +524,7 @@ struct CompanySwitchRow<T: Hashable>: View {
             }
         }
         .padding(MB.Space.xs)
-        .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+        .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MBInk(MB.well)))
     }
 }
 

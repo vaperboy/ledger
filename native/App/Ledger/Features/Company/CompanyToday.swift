@@ -262,7 +262,7 @@ struct CompanyToday: View {
                 }
             }
             .padding(MB.Space.l)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBInk(MB.well)))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("company-kpis")
         }
@@ -372,7 +372,7 @@ struct CompanyToday: View {
     private func slot<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
             .frame(width: 36, height: 36)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous).fill(MB.well))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous).fill(MBInk(MB.well)))
     }
 
     @ViewBuilder private func mainCard(_ main: CompanyTodaySummary.Main) -> some View {

@@ -247,7 +247,7 @@ struct CompanyStoppedToday: View {
             row(icon: .hourglass, title: "Work there yourself", detail: "Your own hours open it too", id: "company-work-here") { workHere() }
                 .padding(.horizontal, MB.Space.l)
         }
-        .background(MB.well)
+        .background(MBInk(MB.well))
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
     }
 
@@ -273,7 +273,7 @@ struct CompanyStoppedToday: View {
                 }
             row().padding(.horizontal, MB.Space.l)
         }
-        .background(MB.well)
+        .background(MBInk(MB.well))
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
     }
 
