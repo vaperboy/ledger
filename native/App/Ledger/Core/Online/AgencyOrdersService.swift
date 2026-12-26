@@ -9,10 +9,11 @@ struct AgencyBidWire: Decodable, Equatable, Sendable {
     var quality: Double
     var rating: Double?
     var ratings: Int
+    var jobs: Int?
 
     var bid: Agencies.Bid? {
-        guard let n = Agencies.Nerve(rawValue: nerve) else { return nil }
-        return Agencies.Bid(id: id, agency: agency, nerve: n, price: price, quality: quality, rating: rating, ratings: ratings)
+        guard let n = Agencies.Nerve(rawValue: nerve), let jobs else { return nil }
+        return Agencies.Bid(id: id, agency: agency, nerve: n, price: price, quality: quality, rating: rating, ratings: ratings, jobs: jobs)
     }
 }
 
@@ -21,9 +22,15 @@ struct AgencyBriefWire: Decodable, Equatable, Sendable {
 }
 
 extension SupabaseOnlineService {
-    func publishAgencies(_ list: [(key: String, name: String, quality: Double)]) async throws {
-        let rows: [[String: Any]] = list.prefix(10).map { (a: (key: String, name: String, quality: Double)) -> [String: Any] in
-            ["key": a.key, "name": String(a.name.prefix(60)), "quality": a.quality]
+    func publishAgencies(_ list: [(key: String, name: String, quality: Double, listing: Agencies.Listing?)]) async throws {
+        let rows: [[String: Any]] = list.prefix(10).map { (a: (key: String, name: String, quality: Double, listing: Agencies.Listing?)) -> [String: Any] in
+            var row: [String: Any] = ["key": a.key, "name": String(a.name.prefix(60)), "quality": a.quality]
+            if let l = a.listing {
+                row["nerve"] = l.nerve.rawValue
+                row["price"] = l.price
+                row["jobs"] = l.jobs
+            }
+            return row
         }
         _ = try await rpcData("agency_publish", ["p_agencies": rows])
     }

@@ -682,7 +682,6 @@ final class ScreenShotsTests: FeatureTourCase {
         page("company-marketing") { inCompany("no Marketing row") { openTile("manage-marketing") } }
         companyTab("company-results", "results")
         lower("company-results-lower", on: companyOpen, why: "the company page did not open")
-        page("company-sales-customers") { inCompany("no Customers tile") { openTile("manage-customers") } }
         screen("company-partners") {
             inCompany("no partners card on the overview of this company") {
                 tapInStrip("company-tab-dashboard", stripPrefix: "company-tab-") && bringIn({ (h: Hit) -> Bool in h.id == "empty-partners" }, wait: 4, search: true) != nil

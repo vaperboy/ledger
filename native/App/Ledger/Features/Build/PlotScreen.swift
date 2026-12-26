@@ -335,8 +335,10 @@ struct PlotMoreScreen: View {
         Text("More you can do with it.").mbFace(22, 800, MB.ink, .title).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
         VStack(spacing: 0) {
             if let spot {
-                action(.document, "Protect it", "Insurance, alarm and cameras", "plot-protect", off: false) {
-                    store.push(.cityMeasures(placeID: spot.placeID))
+                if LaterFeatures.offers(.placeProtection) {
+                    action(.document, "Protect it", "Insurance, alarm and cameras", "plot-protect", off: false) {
+                        store.push(.cityMeasures(placeID: spot.placeID))
+                    }
                 }
                 if plot.projectID == nil {
                     action(.team, "Build together", "A friend builds, a friend lends", "plot-together", off: false) {

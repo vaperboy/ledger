@@ -203,6 +203,10 @@ public extension GameEngine {
         MarketCatalog(state: state, data: data).production.good(good)?.name ?? good.rawValue
     }
 
+    func goodUnit(_ good: GoodID) -> String {
+        MarketCatalog(state: state, data: data).production.good(good)?.unit.marketName ?? ""
+    }
+
     var warehouseSavingShare: Double { GoodsMarket.rules.trade.warehouseSaving }
 
     var hasWarehouse: Bool {

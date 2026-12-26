@@ -12,7 +12,6 @@ enum NavRoute: Hashable {
     case ops(Int, String)
     case wardrobeBusiness(Int)
     case dealerAddons(Int)
-    case companySettings(Int)
     case hire(Int)
     case app(PhoneApp)
     case appTab(PhoneTab)
@@ -82,7 +81,6 @@ enum NavRoute: Hashable {
         case .ops(let id, let part): return "company.\(id).ops.\(part)"
         case .wardrobeBusiness(let id): return "company.\(id).wardrobe"
         case .dealerAddons(let id): return "company.\(id).addons"
-        case .companySettings(let id): return "company.\(id).settings"
         case .newCompany: return "newCompany"
         case .hire(let id): return "hire.\(id)"
         case .app(let app): return "app.\(app.rawValue)"
@@ -151,7 +149,7 @@ enum NavRoute: Hashable {
     var companyID: Int? {
         switch self {
         case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .abroad(let id),
-             .wardrobeBusiness(let id), .dealerAddons(let id), .companySettings(let id):
+             .wardrobeBusiness(let id), .dealerAddons(let id):
             return id
         default: return nil
         }

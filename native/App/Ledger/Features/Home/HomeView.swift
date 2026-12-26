@@ -17,6 +17,8 @@ struct HomeScreen: View {
     @State private var flashes: [Int: HomeCompanyTile.Flash] = [:]
     @State private var edge = MBScrollEdge()
     @State private var pageWidth: CGFloat = 390
+    @State private var pageHeight: CGFloat = 0
+    @State private var cardHeight: CGFloat = WorthCard.lowest
 
     private var backgroundID: String { MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]).id }
     private var cardID: String { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id }
@@ -29,15 +31,26 @@ struct HomeScreen: View {
         VStack(spacing: 0) {
             HomeTopBar(header: summary.header, waiting: summary.bell, openBell: { openBell() })
                 .zIndex(1)
-            MBScroll(lazy: false) {
+            ZStack(alignment: .top) {
                 worthCard
-                    .background(MBNoTopBounce().frame(width: 0, height: 0))
-                debtLine
-                if summary.isReady {
-                    LookPanel(look: look) { HomePanel(summary: summary, look: look, stepsLook: PlayerLook.forBackground(id: backgroundID), flashes: flashes) }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
+                    .padding(.top, MB.Space.m)
+                MBScroll(lazy: false) {
+                    Color.clear
+                        .frame(height: cardHeight)
+                        .background(MBNoTopBounce().frame(width: 0, height: 0))
+                        .accessibilityHidden(true)
+                    debtLine
+                    if summary.isReady {
+                        LookPanel(look: look) {
+                            HomePanel(summary: summary, look: look, flashes: flashes)
+                                .frame(minHeight: max(0, pageHeight - MB.Space.l * 2), alignment: .top)
+                        }
                         .padding(.horizontal, -MB.Space.page)
+                    }
                 }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
             .mask(alignment: .top) { LookHeaderEdge(soft: edge.passed).ignoresSafeArea(edges: [.bottom, .horizontal]) }
         }
         .frame(minWidth: 0, maxWidth: .infinity)
@@ -156,20 +169,16 @@ struct HomeScreen: View {
 private struct HomePanel: View {
     let summary: HomeSummary
     let look: PlayerLook
-    let stepsLook: PlayerLook
     let flashes: [Int: HomeCompanyTile.Flash]
 
-    private var firstDays: Bool {
-        guard summary.debt == nil else { return false }
-        return summary.firstSteps?.goal != nil || (summary.isReady && summary.companies.isEmpty)
-    }
+    private var noBusiness: Bool { summary.companies.isEmpty }
 
     var body: some View {
         VStack(spacing: MB.Space.m) {
             if let debt = summary.debt { HomeDebtCard(summary: debt, look: look) }
-            if firstDays { HomeFirstSteps(summary: summary.firstSteps, company: summary.companies.first, look: stepsLook) }
+            if noBusiness && summary.debt == nil { HomeFirstSteps(summary: summary.firstSteps, folded: false, look: look) }
             ForEach(summary.parts) { (part: HomePart) in section(part) }
-            if !firstDays, let steps = summary.firstSteps { HomeFirstSteps(summary: steps, company: summary.companies.first, look: look) }
+            if !noBusiness || summary.debt != nil, let steps = summary.firstSteps { HomeFirstSteps(summary: steps, folded: true, look: look) }
             HomeFeedbackLine(look: look)
         }
     }

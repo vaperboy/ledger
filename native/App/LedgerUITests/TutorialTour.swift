@@ -17,11 +17,11 @@ final class TutorialTour: LoopTourCase {
         "Tap Results to see your money.": "company-tab-results",
         "Tap Next day and see who buys.": "next-day",
         "Tell people about your shop. Tap Marketing.": "manage-marketing",
-        "Read your wish, then tap Ask three agencies.": "marketing-ask",
+        "Read your wish, then tap Ask agencies for ideas.": "marketing-ask",
         "Read the deal, then tap this button.": "contract-continue",
         "Tap this button to sign the deal.": "contract-sign",
-        "Tap Customers to see who buys.": "manage-customers",
-        "Tap Suppliers to see who sends your stock.": "manage-suppliers",
+        "Tap Reviews to see who buys.": "phone-app-Reviews",
+        "Tap Stock to see who sends your things.": "manage-suppliers",
         "Tap Stock: the things you have to sell.": "manage-stock",
         "Tap Team to hire a helper.": "company-tab-team",
         "Tap Team to see your people.": "company-tab-team",
@@ -35,7 +35,7 @@ final class TutorialTour: LoopTourCase {
         "Tap Home at the bottom.": "tab-Home",
         "Tap the X to close this.": "popup-close",
     ]
-    private static let prefixTaps: [String: String] = ["Tap your business to open it.": "home-company-", "Tap what you sell to pick its price.": "sales-item-"]
+    private static let prefixTaps: [String: String] = ["Tap your business to open it.": "home-company-", "Tap what you sell to pick its price.": "sales-item-", "Turn on one thing to sell.": "offer-item-"]
     private static let goBack: String = "Go back. Tap the arrow at the top."
     private static let sign: String = "Sign your name here with your finger."
     private static let price: String = "Pick a price, then tap Use this price."
@@ -51,7 +51,7 @@ final class TutorialTour: LoopTourCase {
     ]
     private static let order: [String] = [
         "Tap your business to open it.", "Tap what you sell to pick its price.", "Tap Next day and see who buys.",
-        "Read your wish, then tap Ask three agencies.", "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
+        "Read your wish, then tap Ask agencies for ideas.", "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
         "Tax: money you pay the country. Pay here.", "Goals give you prizes. Pick one to try.", "Here you rent or buy places in town.",
         "Now sell, earn and hire. Tap Next day.",
     ]

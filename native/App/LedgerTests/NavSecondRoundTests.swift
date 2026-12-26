@@ -125,8 +125,8 @@ final class NavSecondRoundTests: XCTestCase {
         store.push(.companyAt(1, .customers))
         XCTAssertEqual(store.path(for: .company), [.company(1), .companyAt(1, .marketing), .companyAt(1, .customers)])
         XCTAssertFalse(GameStore.linksBackToACompanyUnder([.company(1)], .companyAt(1, .staff)))
-        XCTAssertFalse(GameStore.linksBackToACompanyUnder([.company(1), .companySettings(1)], .company(1)))
-        XCTAssertFalse(GameStore.linksBackToACompanyUnder([.company(2), .companySettings(2)], .companyAt(1, .staff)))
+        XCTAssertFalse(GameStore.linksBackToACompanyUnder([.company(1), .ops(1, "licences")], .company(1)))
+        XCTAssertFalse(GameStore.linksBackToACompanyUnder([.company(2), .ops(2, "licences")], .companyAt(1, .staff)))
     }
 
     func testTheShadowStepsAreOnTheSwipeAsWellAsTheHeader() throws {

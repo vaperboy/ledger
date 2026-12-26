@@ -2,105 +2,9 @@ import SwiftUI
 import GameCore
 import Countries
 import Businesses
-import Finance
 import Property
 import Simulation
-
-struct BusinessPlaceSummary: ScreenSummary {
-    var exists = true
-    var companyName: String = ""
-    var tradeID: String = ""
-    var countryCode: String = ""
-    var cityID: String = ""
-    var line: BusinessLocations.Line?
-    var address: String = ""
-    var subtitle: String = ""
-    var floors: Int = 1
-    var placeID: String = ""
-    var rent: Double = 0
-    var deposit: Double = 0
-    var seats: Int?
-    var full = false
-    var monthsLeft: Int?
-    var profit: Double?
-    var isLast = true
-    var flagship = false
-    var noPlace: NoPlaceRead?
-    var canRent = true
-    var currency: Currency
-
-    static func make(_ e: GameEngine, companyID: Int, buildingID: Int?, towns: [String: CityTownState]) -> BusinessPlaceSummary {
-        guard let co = e.state.company(companyID) else { return BusinessPlaceSummary(exists: false, currency: e.homeCurrency) }
-        let lines: [BusinessLocations.Line] = e.locationLines(companyID: companyID)
-        var out = BusinessPlaceSummary(currency: e.homeCurrency)
-        out.companyName = co.name
-        out.tradeID = co.type
-        out.countryCode = co.countryCode
-        out.cityID = co.cityID
-        out.isLast = lines.count < 2
-        guard let line = lines.first(where: { (l: BusinessLocations.Line) -> Bool in buildingID.map { l.building.id == $0 } ?? l.isFlagship }) ?? lines.first else {
-            out.noPlace = e.noPlaceRead(companyID: companyID, towns: towns)
-            out.canRent = BuildingLookSummary.canRent(e, companyID: companyID)
-            return out
-        }
-        out.line = line
-        out.flagship = line.isFlagship
-        out.cityID = line.cityID
-        let record = e.state.locationRecords(ofBusiness: companyID).first { $0.ref == line.building }
-        if let record { out.countryCode = e.state.countryCode(ofBuilding: record, fallback: co.countryCode) }
-        let place: CityPlace? = e.cityPlace(of: line.building)
-        out.address = place?.address ?? line.title
-        out.floors = place?.floors ?? 1
-        out.placeID = e.state.cityPlaceID(of: line.building) ?? ""
-        let premises = record.map { e.state.premises(of: $0) }
-        let landlord: String = premises?.landlord.map { ComputerLandlords.shownName($0, role: .land, countries: e.data.countries) } ?? ""
-        if line.owned {
-            out.subtitle = "Yours"
-        } else if !landlord.isEmpty {
-            out.subtitle = "Rented from \(landlord)"
-        } else {
-            out.subtitle = out.placeID.isEmpty || line.cityName.isEmpty ? "Rented" : "Rented from the City of \(line.cityName)"
-        }
-        out.rent = line.owned ? 0 : line.monthlyRent
-        out.deposit = premises?.deposit ?? 0
-        let figures: PlaceFigures? = e.placeFigures(companyID: companyID)[line.id]
-        out.seats = figures?.seats
-        out.profit = figures?.profit
-        out.full = line.isFlagship && (e.operationsFigures(companyID: companyID)?.capacityUse ?? 0) >= 0.95
-        if !line.owned, let lease = PremisesLease.lease(e.state, building: line.building) {
-            out.monthsLeft = max(0, (lease.endsOnDay ?? lease.termEndDay) - PremisesLease.today(e.state)) / MarketCalendar.monthDays
-        }
-        return out
-    }
-
-    var headline: String {
-        guard let line else {
-            if noPlace?.atHome == true { return "It works from your home" }
-            return canRent ? "This business has no place yet" : "This business needs no place"
-        }
-        switch line.status {
-        case .fittingOut: return "This place is getting ready"
-        case .noStaff, .noEquipment: return "This place is closed"
-        case .trading: break
-        }
-        if let profit { return profit < 0 ? "This place loses money" : "This place earns money" }
-        return "Your business is here"
-    }
-
-    var sentence: String {
-        if let line {
-            switch line.status {
-            case .fittingOut(let weeks): return weeks == 1 ? "It opens in 1 week." : "It opens in \(weeks) weeks."
-            case .noStaff(let role): return "It needs a spare \(role.lowercased())."
-            case .noEquipment(let name): return "It needs a spare \(name.lowercased())."
-            case .trading: return ""
-            }
-        }
-        guard let noPlace else { return "" }
-        if noPlace.atHome { return "That costs nothing. With \(noPlace.crowdedFrom) people or more, the team gets unhappy until it moves out." }
-        return canRent ? "Find a place, or build your own." : ""
-    }
-}
+import Finance
 
 struct BusinessPlacePage: View {
     var companyID: Int
@@ -114,11 +18,12 @@ struct BusinessPlacePage: View {
         let summary: BusinessPlaceSummary? = store.summary("businessPlace.\(companyID).\(buildingID ?? -1)", stamp: "\(CityShared.shared.revision)") { (e: GameEngine) -> BusinessPlaceSummary in
             BusinessPlaceSummary.make(e, companyID: companyID, buildingID: buildingID, towns: towns)
         }
+        let key: CityKey? = summary.flatMap { s in s.placeID.isEmpty ? nil : CityKey(countryCode: s.countryCode, cityID: s.cityID) }
         VStack(spacing: 0) {
             MBScroll(lazy: false) {
                 if let summary, summary.exists {
                     VStack(alignment: .leading, spacing: MB.Space.l) {
-                        if summary.line != nil { rented(summary) } else { unplaced(summary) }
+                        if summary.line != nil { placed(summary, map: key.flatMap { store.cityMapSummary($0) }) } else { unplaced(summary) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
@@ -129,37 +34,30 @@ struct BusinessPlacePage: View {
         }
         .buildPage()
         .modifier(CompanyColours(companyID: companyID))
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("business-place-page")
+        .task(id: key?.text ?? "") { if let key { await CityShared.shared.load(key) } }
         .navigationDestination(isPresented: $improving) { PremisesImprovePage(companyID: companyID) }
         .navigationDestination(isPresented: $more) { BusinessPlaceMorePage(companyID: companyID, buildingID: buildingID) }
     }
 
-    @ViewBuilder private func rented(_ s: BusinessPlaceSummary) -> some View {
+    @ViewBuilder private func placed(_ s: BusinessPlaceSummary, map: CityMapSummary?) -> some View {
         PlacePageHeader(title: s.address, subtitle: s.subtitle, place: "Home")
             .padding(.horizontal, -MB.Space.page)
         picture(s)
         PlaceHeadline(title: s.headline, sentence: s.sentence)
-        PlaceFacts(facts: facts(s))
-        if s.flagship {
-            Button("Improve this place") { improving = true }
-                .buttonStyle(BuildButtonStyle())
-                .accessibilityIdentifier("place-improve")
-        }
-        VStack(spacing: 0) {
-            if canProtect(s.placeID) {
-                PlaceLinkRow(icon: .shield, title: "Protect it", detail: "Alarm, locks, cameras", identifier: "place-protect") {
-                    store.push(.cityMeasures(placeID: s.placeID))
-                }
+        if s.situation == .opening { checklist(s) } else { PlaceFacts(facts: facts(s, map: map)) }
+        if s.situation == .fine && s.line?.owned == true {
+            HStack(spacing: MB.Space.s) {
+                Text("Rent coming in a month").mbFace(15, 500, MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                Text(s.currency.amount(s.rentIn)).mbFace(15, 800, s.rentIn > 0 ? MB.gain : MB.ink, .figure)
             }
-            PlaceLinkRow(icon: .exchange, title: "Move or buy", detail: "Find another place, or ask to buy this one", identifier: "places-move") {
-                store.openAirStay(companyID: companyID)
-            }
-            PlaceLinkRow(icon: .info, title: "More about this place", detail: "Good and bad points, the contract, leaving", identifier: "place-more") { more = true }
+            .accessibilityElement(children: .combine)
         }
-    }
-
-    private func canProtect(_ placeID: String) -> Bool {
-        !placeID.isEmpty && store.engine?.areaRef(placeID: placeID).flatMap { (ref: AssetRef) -> AreaBuildingStatus? in store.engine?.areaStatus(ref) } != nil
+        if let line = s.line { FrozenNotice(asset: line.building) }
+        buttons(s)
+        rows(s)
     }
 
     private func picture(_ s: BusinessPlaceSummary) -> some View {
@@ -173,16 +71,24 @@ struct BusinessPlacePage: View {
                 .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                if s.floors > 1 {
-                    chip(s.floors == 2 ? "Floor 2" : "Floors 2 to \(s.floors)", "Not yours", on: false)
+                if s.floors > 1 && s.line?.owned == false {
+                    chip(s.floors == 2 ? "Floor 2" : "Floors 2 to \(s.floors)", "Not yours", edge: .clear)
                 }
-                chip(s.companyName, s.floors > 1 ? "Street floor" : "The whole place", on: true)
+                companyChip(s)
             }
             .frame(maxWidth: 150, alignment: .leading)
         }
     }
 
-    private func chip(_ title: String, _ detail: String, on: Bool) -> some View {
+    @ViewBuilder private func companyChip(_ s: BusinessPlaceSummary) -> some View {
+        switch s.situation {
+        case .closed: chip(s.companyName, "Closed", edge: MB.loss)
+        case .opening: chip(s.companyName, "Not open yet", edge: MB.brass)
+        case .late, .losing, .paying, .fine: chip(s.companyName, s.floors > 1 && s.line?.owned == false ? "Street floor" : "The whole place", edge: MB.brass)
+        }
+    }
+
+    private func chip(_ title: String, _ detail: String, edge: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title).mbFace(14, 700, MB.ink).lineLimit(2).minimumScaleFactor(0.7)
             Text(detail).mbFace(12, 500, MB.inkSoft).lineLimit(2)
@@ -190,26 +96,192 @@ struct BusinessPlacePage: View {
         .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBInk(MB.well)))
-        .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(on ? MB.brass : .clear, lineWidth: MB.Stroke.rim))
+        .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(edge, lineWidth: MB.Stroke.rim))
         .accessibilityElement(children: .combine)
     }
 
-    private func facts(_ s: BusinessPlaceSummary) -> [PlaceFact] {
-        var out: [PlaceFact] = []
-        if let line = s.line {
-            out.append(line.owned ? PlaceFact(value: "Yours", label: "no rent")
-                                  : PlaceFact(value: s.currency.compact(s.rent), label: "rent a month"))
-            let size: String = "\(Int(line.squareMetres.rounded())) m\u{00B2}"
-            if let seats = s.seats {
-                out.append(PlaceFact(value: "\(seats) seats", label: "in \(size)", note: s.full ? "Full" : "", tint: MB.loss))
-            } else {
-                out.append(PlaceFact(value: size, label: "of space", note: s.full ? "Full" : "", tint: MB.loss))
+    private func priceWord(_ map: CityMapSummary?, placeID: String) -> (word: String, tint: Color) {
+        guard let places = map?.read?.places, let value = CityInsight.heat(.prices, places: places)[placeID] else { return ("", MB.gain) }
+        let tone: Int = CityMapHeat.tone(value)
+        return (["cheap", "usual", "expensive"][tone], [MB.gain, MB.caution, MB.loss][tone])
+    }
+
+    private func facts(_ s: BusinessPlaceSummary, map: CityMapSummary?) -> [PlaceFact] {
+        guard let line = s.line else { return [] }
+        let size: String = "\(Int(line.squareMetres.rounded())) m\u{00B2}"
+        let room = PlaceFact(value: s.seats.map { "\($0) seats" } ?? size, label: s.seats == nil ? "of space" : "in \(size)",
+                             note: s.full ? "Full" : s.situation == .losing && s.halfEmpty ? "Half empty" : "", tint: MB.loss)
+        let price = priceWord(map, placeID: s.placeID)
+        let monthly = PlaceFact(value: s.currency.compact(s.rent), label: "rent a month", note: price.word, tint: price.tint)
+        let first: PlaceFact = line.owned ? PlaceFact(value: "Yours", label: "no rent") : monthly
+        let months: PlaceFact? = s.monthsLeft.map { PlaceFact(value: Figures.counted($0, "month", "months"), label: "left on the rent deal") }
+        switch s.situation {
+        case .late:
+            guard let debt = s.debt else { return [] }
+            return [PlaceFact(value: s.currency.compact(debt.owedNow), label: "is late",
+                              note: debt.daysLate > 0 ? Figures.counted(debt.daysLate, "day", "days") : "", tint: MB.loss),
+                    PlaceFact(value: s.currency.compact(debt.remaining), label: "left to pay"), room]
+        case .paying:
+            guard let debt = s.debt else { return [] }
+            return [PlaceFact(value: s.currency.compact(debt.remaining), label: "left to pay", note: "Paid on time"),
+                    PlaceFact(value: s.currency.compact(debt.daily), label: "a day"), room]
+        case .closed:
+            return [PlaceFact(value: s.currency.compact(0), label: "comes in while it is closed"),
+                    line.owned ? first : PlaceFact(value: s.currency.compact(s.rent), label: "rent a month", note: "You still pay it", tint: MB.loss), room]
+        case .losing:
+            return [first, room] + (months.map { [$0] } ?? [])
+        case .fine, .opening:
+            let place: CityPlaceRead? = map?.read?.place(s.placeID)
+            if line.owned {
+                let worth: Double = s.worth > 0 ? s.worth : place.map { Double($0.landValue + $0.buildingValue) } ?? 0
+                let district: String = place.map { $0.zoneName.isEmpty ? $0.place.area.name() : $0.zoneName } ?? s.cityName
+                return [PlaceFact(value: district, label: "the district"), PlaceFact(value: size, label: "floor space", note: s.full ? "Full" : "", tint: MB.loss)]
+                    + (worth > 0 ? [PlaceFact(value: s.currency.compact(worth), label: "worth now")] : [])
+            }
+            let floor = PlaceFact(value: size, label: s.floors > 1 ? "street floor of \(s.floors)" : "floor space", note: s.full ? "Full" : "", tint: MB.loss)
+            guard let place else { return [monthly, room] + (months.map { [$0] } ?? []) }
+            return [monthly, floor, PlaceFact(value: place.place.footfall.formatted(), label: "people pass a day")]
+        }
+    }
+
+    @ViewBuilder private func checklist(_ s: BusinessPlaceSummary) -> some View {
+        if let steps = s.steps, let line = s.line {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text("What it needs").mbFace(15, 800, MB.ink)
+                    Spacer(minLength: MB.Space.s)
+                    Text("\(steps.ready) of \(Stores.readySteps) ready").mbFace(13, 500, MB.inkSoft)
+                }
+                .padding(.bottom, MB.Space.xs)
+                need("Equipment", steps.equipment ? "The machines are in place" : "\(steps.kit.joined(separator: ", ")) still needed", done: steps.equipment, waiting: false)
+                need("The rooms", roomsLine(steps, line), done: steps.rooms, waiting: !steps.rooms)
+                need("The team", steps.team ? "The team is ready" : "One more \(steps.role?.lowercased() ?? "person") is needed", done: steps.team, waiting: false)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("place-needs")
+        }
+    }
+
+    private func roomsLine(_ steps: Stores.Steps, _ line: BusinessLocations.Line) -> String {
+        if steps.rooms { return "Fitted out" }
+        guard case .fittingOut(let weeks) = line.status, weeks > 0 else { return "Being fitted out" }
+        return "Being fitted out, \(Figures.counted(weeks, "week", "weeks")) left"
+    }
+
+    private func need(_ title: String, _ detail: String, done: Bool, waiting: Bool) -> some View {
+        VStack(spacing: 0) {
+            MBHairline()
+            HStack(alignment: .center, spacing: MB.Space.m) {
+                MBIconView(done ? .check : waiting ? .hourglass : .close, size: MB.Icon.m, color: done ? MB.gain : waiting ? MB.inkSoft : MB.loss)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).mbFace(15, 700, MB.ink)
+                    Text(detail).mbFace(13, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, MB.Space.s)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private enum Fix {
+        case pay(PlaceDebt)
+        case payOff(PlaceDebt)
+        case hire(String)
+        case buy(String)
+        case improve
+    }
+
+    private func fix(_ s: BusinessPlaceSummary) -> Fix? {
+        guard let line = s.line else { return nil }
+        switch s.situation {
+        case .late: return s.debt.map(Fix.pay)
+        case .paying: return s.debt.map(Fix.payOff)
+        case .closed:
+            if case .noStaff(let role) = line.status { return .hire(role.lowercased()) }
+            if case .noEquipment(let name) = line.status { return .buy(name.lowercased()) }
+            return nil
+        case .opening:
+            guard let steps = s.steps else { return nil }
+            if !steps.team { return .hire(steps.role?.lowercased() ?? "worker") }
+            if !steps.equipment { return .buy(steps.kit.first?.lowercased() ?? "machine") }
+            return nil
+        case .losing: return s.flagship ? .improve : nil
+        case .fine: return nil
+        }
+    }
+
+    @ViewBuilder private func buttons(_ s: BusinessPlaceSummary) -> some View {
+        let fix: Fix? = self.fix(s)
+        if let fix {
+            switch fix {
+            case .pay(let debt):
+                Button("Pay \(s.currency.amount(debt.owedNow)) now") { pay { $0.payContract(debt.id, amount: debt.owedNow) } }
+                    .buttonStyle(BuildButtonStyle())
+                    .accessibilityIdentifier("place-pay-late")
+            case .payOff(let debt):
+                MBConfirmButton(title: "Pay it off \u{00B7} \(s.currency.amount(debt.payoff))", doneTitle: "Paid off", identifier: "place-pay-off") {
+                    pay { $0.payContractInFull(debt.id) }
+                }
+            case .hire(let role):
+                Button("Hire \(BusinessPlaceSummary.a(role))") { store.push(.hire(companyID)) }
+                    .buttonStyle(BuildButtonStyle())
+                    .accessibilityIdentifier("place-hire")
+            case .buy(let thing):
+                Button("Buy \(BusinessPlaceSummary.a(thing))") { store.push(.ops(companyID, OpsPart.equipment.rawValue)) }
+                    .buttonStyle(BuildButtonStyle())
+                    .accessibilityIdentifier("place-buy")
+            case .improve:
+                Button("Improve this place") { improving = true }
+                    .buttonStyle(BuildButtonStyle())
+                    .accessibilityIdentifier("place-improve")
             }
         }
-        if let months = s.monthsLeft {
-            out.append(PlaceFact(value: Figures.counted(months, "month", "months"), label: "left on contract"))
+        Button("Go inside") { store.openCompany(companyID) }
+            .buttonStyle(BuildButtonStyle(kind: fix == nil ? .main : .outline))
+            .accessibilityIdentifier("city-open-company")
+    }
+
+    private func pay(_ order: @escaping (inout GameEngine) -> Result<Double, ContractRefusal>) {
+        switch store.act(order) {
+        case .success?:
+            MBHaptics.play(.outcomeGood)
+            store.show("Paid.", tone: "good")
+        case .failure(let refusal)?:
+            MBHaptics.play(.refuse)
+            store.show(refusal.message, tone: "warn")
+        case nil: break
         }
-        return out
+    }
+
+    @ViewBuilder private func rows(_ s: BusinessPlaceSummary) -> some View {
+        VStack(spacing: 0) {
+            if let debt = s.debt {
+                PlaceLinkRow(icon: .document, title: "The payments", detail: "What you have paid, and paying more a day", identifier: "place-payments") {
+                    store.push(.contract(debt.id))
+                }
+            }
+            if let property = s.propertyID {
+                PlaceLinkRow(icon: .building, title: "Open the property", detail: "Floors, who works here, sell it", identifier: "city-open-property") {
+                    store.push(.building(property))
+                }
+            }
+            if s.flagship && s.situation != .losing {
+                PlaceLinkRow(icon: .edit, title: "Improve this place", detail: store.engine?.showsBuildingLooks(companyID: companyID) == true ? "Walls, roof, tables and lights" : "Tables and lights", identifier: "place-improve") {
+                    improving = true
+                }
+            }
+            PlaceLinkRow(icon: .exchange, title: "Move or buy", detail: "Find another place, or ask to buy this one", identifier: "places-move") {
+                store.openAirStay(companyID: companyID)
+            }
+            PlaceLinkRow(icon: .info, title: "More about this place", detail: moreLine(s), identifier: "place-more") { more = true }
+        }
+    }
+
+    private func moreLine(_ s: BusinessPlaceSummary) -> String {
+        guard s.situation == .opening, let line = s.line else { return "Good and bad points, the contract, leaving" }
+        let rent: String = line.owned ? "Yours" : "Rent \(s.currency.compact(s.rent))"
+        return "\(rent), \(Int(line.squareMetres.rounded())) m\u{00B2}" + (s.seats.map { ", \($0) seats" } ?? "") + ", leaving"
     }
 
     @ViewBuilder private func unplaced(_ s: BusinessPlaceSummary) -> some View {
@@ -221,7 +293,7 @@ struct BusinessPlacePage: View {
         PlaceHeadline(title: s.headline, sentence: s.sentence)
         if let noPlace = s.noPlace { PlaceFacts(facts: homeFacts(noPlace, currency: s.currency)) }
         if s.canRent {
-            Button("Find a place in AirStay") { store.openAirStay(companyID: companyID) }
+            Button("Find a place on the map") { store.selectTab(.build, resetRoot: true) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("place-find")
         }
@@ -266,8 +338,12 @@ struct BusinessPlaceMorePage: View {
             MBScroll(lazy: false) {
                 if let summary, let line = summary.line {
                     VStack(alignment: .leading, spacing: MB.Space.l) {
-                        goodAndBad(summary)
-                        PlaceContractSection(companyID: companyID, buildingID: line.building.id, closed: { dismiss() })
+                        if summary.placeID.isEmpty {
+                            PlaceContractSection(companyID: companyID, buildingID: line.building.id, closed: { dismiss() })
+                        } else {
+                            CityPlaceMore(key: CityKey(countryCode: summary.countryCode, cityID: summary.cityID), placeID: summary.placeID,
+                                          business: (companyID, line.building.id), closed: { dismiss() })
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
@@ -277,12 +353,8 @@ struct BusinessPlaceMorePage: View {
         }
         .buildPage()
         .modifier(CompanyColours(companyID: companyID))
-    }
-
-    @ViewBuilder private func goodAndBad(_ s: BusinessPlaceSummary) -> some View {
-        if !s.placeID.isEmpty, let read = store.cityMapSummary(CityKey(countryCode: s.countryCode, cityID: s.cityID))?.read {
-            let reasons: [CityReason] = store.cityWhy(read, placeID: s.placeID)
-            if !reasons.isEmpty { CityReasonList(reasons: reasons) }
+        .task(id: summary?.placeID ?? "") {
+            if let summary, !summary.placeID.isEmpty { await CityShared.shared.load(CityKey(countryCode: summary.countryCode, cityID: summary.cityID)) }
         }
     }
 }
@@ -302,7 +374,7 @@ struct PlaceContractSection: View {
             if let summary, let line = summary.line {
                 MBFigureList(rows: contract(summary, line), identifier: "location-figures")
                 FrozenNotice(asset: line.building)
-                if !summary.isLast { closing(line.building) }
+                if summary.isLast { onlyPlace(summary) } else { closing(line.building) }
             }
         }
     }
@@ -316,6 +388,24 @@ struct PlaceContractSection: View {
         if s.deposit > 0 && !line.owned { rows.append(MBFigureItem(label: "Deposit", value: s.currency.compact(s.deposit))) }
         if let months = s.monthsLeft { rows.append(MBFigureItem(label: "Left on contract", value: Figures.counted(months, "month", "months"))) }
         return rows
+    }
+
+    private func onlyPlace(_ s: BusinessPlaceSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("This is your only \(s.tradeName)").mbText(.cardTitle, color: MB.inkBright)
+            Text("It cannot close on its own. Move it, or close or sell the company.").mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 0) {
+                PlaceLinkRow(icon: .exchange, title: "Move to another place", detail: "The business and the team come along", identifier: "place-only-move") {
+                    store.openAirStay(companyID: companyID)
+                }
+                PlaceLinkRow(icon: .building, title: "Close or sell the company", detail: "On the company's page in Group", identifier: "place-only-close") {
+                    store.openGroupEntity(companyID: companyID)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("place-only")
     }
 
     @ViewBuilder private func closing(_ building: AssetRef) -> some View {

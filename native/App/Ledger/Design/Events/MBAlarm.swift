@@ -73,6 +73,7 @@ struct MBAlarmCard: View {
     @State private var settled = false
     @State private var revealed = false
     @State private var sealed = false
+    @State private var opened: Int?
 
     private var alarm: MBAlarmContent {
         event.alarm ?? MBAlarmContent(glyph: event.family.glyph, paragraph: event.text)
@@ -94,7 +95,10 @@ struct MBAlarmCard: View {
                     header
                     happened
                     if !alarm.portraits.isEmpty { portraits }
-                    if alarm.cost != nil || alarm.ring != nil { costRow }
+                    if !alarm.figures.isEmpty { figures }
+                    if let weeks = alarm.weeks { weekBar(weeks) }
+                    if let proceeds = alarm.proceeds, let cur = currency { proceedsBlock(proceeds, cur) }
+                    if alarm.cost != nil { costRow }
                     if !alarm.votes.isEmpty { votes }
                     if let tally = alarm.tally { tallyBar(tally) }
                     if !alarm.rows.isEmpty { facts }
@@ -223,13 +227,53 @@ struct MBAlarmCard: View {
                 }
             }
             Spacer(minLength: 0)
-            if let ring = alarm.ring {
-                VStack(spacing: MB.Space.xxs) {
-                    MBRingGauge(value: revealed ? ring.fraction : 0, label: ring.label, tone: .caution, size: .s44)
-                    Text(ring.label).mbText(.micro, color: MB.alarmInk)
-                }
+        }
+    }
+
+    private var figures: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: MB.Space.gutter) {
+                ForEach(Array(alarm.figures.enumerated()), id: \.offset) { (_: Int, f: MBAlarmContent.Figure) in figure(f).frame(maxWidth: .infinity, alignment: .leading) }
+            }
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                ForEach(Array(alarm.figures.enumerated()), id: \.offset) { (_: Int, f: MBAlarmContent.Figure) in figure(f) }
             }
         }
+    }
+
+    private func figure(_ f: MBAlarmContent.Figure) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(f.label).mbText(.caption, color: MB.alarmInk)
+            Text(f.value).mbText(.dashFigure, color: f.hot ? MB.alarmHi : MB.alarmInk).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func weekBar(_ weeks: MBAlarmContent.Weeks) -> some View {
+        let now: Int = min(max(weeks.total - weeks.left, 0), weeks.total - 1)
+        return VStack(spacing: MB.Space.xs) {
+            HStack(spacing: MB.Space.xs) {
+                ForEach(0..<weeks.total, id: \.self) { (i: Int) in
+                    Capsule().fill(i == now ? MB.alarmHi : MB.alarmInk.opacity(0.2)).frame(height: 6)
+                }
+            }
+            HStack(spacing: MB.Space.s) {
+                Text("The bank gave you " + Figures.counted(weeks.total, "week", "weeks")).mbText(.micro, color: MB.alarmInk)
+                Spacer(minLength: MB.Space.s)
+                if weeks.left == 1 { Text("Last week").mbText(.micro, color: MB.alarmInk) }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Figures.counted(weeks.left, "week", "weeks") + " left of " + Figures.counted(weeks.total, "week", "weeks"))
+    }
+
+    private func proceedsBlock(_ proceeds: MBAlarmContent.Proceeds, _ cur: Currency) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(proceeds.label).mbText(.caption, color: MB.alarmInk)
+            Text(Self.text(proceeds.amount, cur)).mbText(.dashFigure, color: MB.alarmHi).lineLimit(1).minimumScaleFactor(0.6)
+            Text(proceeds.note).mbText(.caption, color: MB.alarmInk).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private var portraits: some View {
@@ -254,6 +298,14 @@ struct MBAlarmCard: View {
         let yes = revealed ? t.yes / total : 0
         let no = revealed ? t.no / total : 0
         return VStack(spacing: MB.Space.xs) {
+            if alarm.sides.count == 2 {
+                HStack(spacing: MB.Space.s) {
+                    Text(alarm.sides[0]).mbText(.caption, color: MB.alarmInk).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: MB.Space.s)
+                    Text(alarm.sides[1]).mbText(.caption, color: MB.alarmInk).multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             GeometryReader { proxy in
                 let w = proxy.size.width
                 ZStack(alignment: .leading) {
@@ -284,6 +336,10 @@ struct MBAlarmCard: View {
                 ForEach(Array(event.choices.enumerated()).filter { $0.element.amount == nil }, id: \.offset) { (i: Int, choice: MBEventChoice) in
                     choiceButton(choice, index: i)
                 }
+                if event.choices.allSatisfy({ $0.amount != nil }) {
+                    Text("Choose one to go on.").mbText(.caption, color: MB.alarmInk)
+                        .accessibilityIdentifier("alarm-choose-one")
+                }
             }
         }
     }
@@ -304,16 +360,53 @@ struct MBAlarmCard: View {
                 MBConfirmButton(title: choice.title, doneTitle: choice.title, tone: .danger, identifier: "alarm-choice-\(index)") {
                     run(choice.action)
                 }
+            } else if opened == index, let amount = choice.amount {
+                payStep(choice, amount: amount, index: index)
             } else {
-                Button("Choose") { run(choice.action) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
-                    .accessibilityLabel(spoken(choice))
-                    .accessibilityIdentifier("alarm-choice-\(index)")
+                Button("Choose") {
+                    MBHaptics.play(.press)
+                    if (choice.amount ?? 0) > 0 {
+                        withAnimation(MBMotion.enter) { opened = index }
+                    } else {
+                        run(choice.action)
+                    }
+                }
+                .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                .accessibilityLabel(spoken(choice))
+                .accessibilityIdentifier("alarm-choice-\(index)")
             }
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.alarmInk.opacity(0.08)))
+    }
+
+    @ViewBuilder
+    private func payStep(_ choice: MBEventChoice, amount: Double, index: Int) -> some View {
+        if let cur = currency, let cash = store.engine?.state.cash {
+            moneyLine("You have", Self.text(cash, cur))
+            moneyLine("Left after you pay", Self.text(cash - amount, cur))
+        }
+        HStack(spacing: MB.Space.s) {
+            Button("Back") { withAnimation(MBMotion.enter) { opened = nil } }
+                .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                .fixedSize()
+                .accessibilityIdentifier("alarm-back")
+            Button { run(choice.action) } label: {
+                Text(currency.map { "Pay " + Self.text(amount, $0) } ?? choice.title).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .accessibilityIdentifier("alarm-choice-\(index)")
+        }
+    }
+
+    private func moneyLine(_ label: String, _ value: String) -> some View {
+        HStack(spacing: MB.Space.s) {
+            Text(label).mbText(.body, color: MB.alarmInk)
+            Spacer(minLength: MB.Space.s)
+            Text(value).mbText(.name, color: MB.alarmInk).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder

@@ -32,11 +32,15 @@ struct CompanyStatePill: View {
     var companyID: Int
 
     var body: some View {
-        if let co = store.engine?.state.company(companyID), let pill = Self.pill(co) {
+        if let e = store.engine, let co = e.state.company(companyID), let pill = Self.pill(co) ?? Self.new(co, week: e.state.week) {
             MBStatusPill(text: pill.text, state: pill.state)
                 .background(Capsule().fill(MB.ground.opacity(0.72)))
                 .accessibilityIdentifier("company-state")
         }
+    }
+
+    static func new(_ co: Company, week: Int) -> (text: String, state: MBStatusPill.State)? {
+        co.status == .open && week - co.foundedWeek < 2 ? ("New", .live) : nil
     }
 
     static func pill(_ co: Company) -> (text: String, state: MBStatusPill.State)? {
@@ -55,7 +59,7 @@ struct CompanyStoppedToday: View {
     var engine: GameEngine
     var company: Company
     var others: Int
-    var openMore: () -> Void
+    var openManage: () -> Void
     @State private var record = false
     @State private var running = false
 
@@ -87,14 +91,30 @@ struct CompanyStoppedToday: View {
 
     @ViewBuilder private var sold: some View {
         let end: CompanyEnd? = company.end
-        CompanyHeadline(text: soldTitle(end), line: end == nil ? "" : "It is no longer yours.")
+        CompanyHeadline(text: soldTitle(end), line: soldLine(end))
         if let end { CompanyFacts(facts: history(end, verb: "you sold it")) }
         card {
             if let end, !end.buyer.isEmpty, end.buyer != "Dissolution", end.kind == .sold {
-                row(icon: .person, title: end.buyer.prefix(1).uppercased() + end.buyer.dropFirst(), detail: "Owns it now", id: "company-buyer", action: nil)
+                HStack(spacing: MB.Space.m) {
+                    OwnerFace(name: end.buyer, isYou: false)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(end.buyer.prefix(1).uppercased() + end.buyer.dropFirst()).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                        Text("Owns it now").mbText(.caption, color: MB.inkSoft)
+                    }
+                    Spacer(minLength: MB.Space.s)
+                }
+                .padding(.vertical, MB.Space.m)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("company-buyer")
             }
         }
         seeCompanies
+    }
+
+    private func soldLine(_ end: CompanyEnd?) -> String {
+        guard let end else { return "" }
+        guard end.kind == .sold, !end.buyer.isEmpty, end.buyer != "Dissolution" else { return "It is no longer yours." }
+        return "It is no longer yours. The \(engine.tradeName(company).lowercased()) is still open."
     }
 
     private func soldTitle(_ end: CompanyEnd?) -> String {
@@ -120,6 +140,11 @@ struct CompanyStoppedToday: View {
             CompanyFacts(facts: history(end, verb: "you closed it"))
             if let bill = end.bill { lastBill(bill) }
         }
+        if let auction = engine.closingAuction(companyID: company.id), !auction.settled {
+            CompanyRowLink(title: "Closing sale", detail: "Ends in \(RealTimeWords.wait(auction.secondsLeft(at: Date().timeIntervalSince1970)))", id: "company-closing-sale", leading: {
+                CompanySlot { MBIconView(.hourglass, size: MB.Icon.s, color: MB.brass) }
+            }, action: { store.push(.cityLife(.closingSale)) })
+        }
         seeCompanies
     }
 
@@ -128,7 +153,7 @@ struct CompanyStoppedToday: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("The last bill").mbText(.name)
             MBHairline()
-            billLine("Its things, sold", cur.amount(bill.things))
+            billLine("Its things, sold so far", cur.amount(bill.things))
             billLine("Its bills, paid", bill.bills > 0.5 ? "\u{2212}" + cur.amount(bill.bills) : "none")
             billLine("Loans", bill.loans > 0.5 ? "\u{2212}" + cur.amount(bill.loans) : "none")
             if bill.others > 0.5 { billLine("Other owners' share", "\u{2212}" + cur.amount(bill.others)) }
@@ -207,7 +232,7 @@ struct CompanyStoppedToday: View {
         if others > 0 {
             CompanyRowLink(title: others == 1 ? "1 thing needs you" : "\(others) things need you", detail: "", id: "company-more-needs", leading: {
                 CompanySlot { MBIconView(.inbox, size: MB.Icon.s, color: MB.caution) }
-            }, action: openMore)
+            }, action: openManage)
         }
         switch why {
         case .nobodyWorks:
@@ -354,7 +379,7 @@ struct CompanyClosedManage: View {
         }
         if company.managerID != nil { ManagerHomeRow(companyID: company.id).mbCard(lift: .flat) }
         CompanyManageGrid(tiles: tiles(why), open: open)
-        MBMoreRow(icon: .bell, title: "Marketing and customers", value: "No ads now", id: "company-reach") { reach = true }
+        MBMoreRow(icon: .bell, title: "Marketing", value: "No ads now", id: "company-reach") { reach = true }
             .navigationDestination(isPresented: $reach) { CompanyReachPage(companyID: company.id).environment(store) }
     }
 
@@ -369,7 +394,7 @@ struct CompanyClosedManage: View {
     private func tiles(_ why: ClosedReason) -> [ManageTile] {
         let pay = CompanyStoppedWords.staffPay(company)
         return ManageTilesSummary.make(engine, companyID: company.id).tiles
-            .filter { $0.id != "manage-marketing" && $0.id != "manage-customers" }
+            .filter { $0.id != "manage-marketing" }
             .map { (tile: ManageTile) -> ManageTile in
                 var t: ManageTile = tile
                 switch t.id {
@@ -394,10 +419,9 @@ struct CompanyReachPage: View {
     var companyID: Int
 
     var body: some View {
-        MBTaskPage(title: "Marketing and customers", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
+        MBTaskPage(title: "Marketing", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
             MBRowStack(inset: 0) {
                 MBMoreRow(icon: .bell, title: "Marketing", id: "company-reach-marketing") { store.openCompany(companyID, section: .marketing) }
-                MBMoreRow(icon: .star, title: "Customers", id: "company-reach-customers") { store.openCompany(companyID, section: .customers) }
             }
         }
         .modifier(CompanyColours(companyID: companyID))

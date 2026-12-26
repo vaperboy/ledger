@@ -54,6 +54,7 @@ enum AppRequest: Equatable {
     case marketLook(String)
     case marketMode(MarketMode)
     case privateOffers
+    case reviews(companyID: Int)
 
     var servesCompany: Bool {
         switch self {
@@ -219,7 +220,6 @@ final class GameStore {
     private(set) var tabRetaps: [AppTab: Int] = [:]
     private(set) var segmentRequest: SegmentRequest?
     @ObservationIgnored private var carriedSteps: CarriedSteps?
-    @ObservationIgnored var moreOrigin: CompanyMoreOrigin?
     @ObservationIgnored var coveredCompanies: Set<Int> = []
     var dayMemory: [String: String] = [:]
     @ObservationIgnored private var appPages: [PhoneApp: [NavRoute]] = [:]
@@ -944,21 +944,6 @@ final class GameStore {
         if let id = route.companyID { carriedSteps = CarriedSteps(companyID: id, steps: steps.fromTheTop) }
     }
 
-    func switchFromMore(to companyID: Int) {
-        let t = tab
-        var base = path(for: t)
-        if case .companySettings? = base.last { base.removeLast() }
-        let left: Int? = base.last?.companyID
-        if left != nil { base.removeLast() }
-        MBHaptics.play(.select)
-        var route: NavRoute = .company(companyID)
-        if let origin = moreOrigin, origin.companyID == left {
-            route = CompanyDetailView.switched(to: companyID, segment: origin.stop.tab, salesPart: origin.stop.part)
-            carriedSteps = CarriedSteps(companyID: companyID, steps: origin.steps.fromTheTop)
-        }
-        setStack(t, base + [route])
-    }
-
     func takeCarriedSteps(for companyID: Int) -> CompanyBackSteps? {
         guard let carried = carriedSteps, carried.companyID == companyID else { return nil }
         carriedSteps = nil
@@ -996,6 +981,7 @@ final class GameStore {
 
     func openCompany(_ id: Int, section: CompanySection? = nil, part: String? = nil) {
         if section == .market { openMarket(companyID: id); return }
+        if section == .customers { openReviews(companyID: id); return }
         if section == .growth { openGroupEntity(companyID: id); return }
         let route = NavRoute.make(id, section, part)
         let origin: AppTab = tab
@@ -1165,6 +1151,10 @@ final class GameStore {
         openApp(.market, request: .market(companyID: companyID ?? 0))
     }
 
+    func openReviews(companyID: Int) {
+        openApp(.reviews, request: .reviews(companyID: companyID))
+    }
+
     func openMarket(tab: MarketUI.Tab) {
         openApp(.market, request: .marketTab(tab))
     }
@@ -1193,6 +1183,12 @@ final class GameStore {
         return true
     }
 
+
+    func takeReviewsRequest() -> Int? {
+        guard case .reviews(let companyID)? = appRequest else { return nil }
+        appRequest = nil
+        return companyID
+    }
 
     func takeFriendsRequest() -> Bool {
         guard case .friends? = appRequest else { return false }

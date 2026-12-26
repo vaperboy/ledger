@@ -25,7 +25,7 @@ enum MBRivalEvents {
             e.text = ctx.engine.displayText(l.body, companyID: companyID)
             e.companyID = companyID
             e.lead = .crestPair(rival.flatMap { MBEventKit.rivalCrest($0) }, MBEventKit.companyCrest(ctx, companyID))
-            e.link = .companyAt(companyID, .customers)
+            e.link = .app(.reviews)
             return e
         case .rivalPriceCut:
             var e = MBEventKit.base(row, id: l.id, ctx)

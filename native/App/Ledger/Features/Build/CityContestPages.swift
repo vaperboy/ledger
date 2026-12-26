@@ -195,10 +195,12 @@ struct CityContestScreen: View {
             CityNeighbourFacts(icon: .star, title: "On the map", detail: "\(c.myCompany ?? "Your business") wears the sticker")
         }
         HStack(spacing: MB.Space.s) {
-            Button("Ask again") { again(c) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .large))
-                .disabled(working)
-                .accessibilityIdentifier("city-contest-again")
+            if LaterFeatures.offers(.placeContests) {
+                Button("Ask again") { again(c) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                    .disabled(working)
+                    .accessibilityIdentifier("city-contest-again")
+            }
             if let town = town(c) {
                 Button(store.isBehind(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: c.mine)) ? "Back to the place" : "See the place") { store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: c.mine)) }
                     .buttonStyle(MBPrimaryButtonStyle())

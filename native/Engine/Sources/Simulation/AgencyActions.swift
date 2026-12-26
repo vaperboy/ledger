@@ -40,8 +40,26 @@ public extension GameEngine {
         Agencies.offer(state, companyID: companyID, brief: brief, bid: bid, slot: slot, data: data, tables: marketing)
     }
 
-    func agencyListings() -> [(key: String, name: String, quality: Double)] {
-        Agencies.agencies(state).map { (key: "own.\($0.id)", name: $0.name, quality: jsRound(Agencies.quality(state, $0))) }
+    func agencyListings() -> [(key: String, name: String, quality: Double, listing: Agencies.Listing?)] {
+        Agencies.agencies(state).map { (co: Company) in
+            let listing: Agencies.Listing? = Agencies.listing(co).map { (l: Agencies.Listing) -> Agencies.Listing in
+                Agencies.Listing(nerve: l.nerve, price: l.price, jobs: min(l.jobs, Agencies.capacity(state, co)))
+            }
+            return (key: "own.\(co.id)", name: co.name, quality: jsRound(Agencies.quality(state, co)), listing: listing)
+        }
+    }
+
+    func agencyListing(agencyID: Int) -> Agencies.Listing? { state.company(agencyID).flatMap { Agencies.listing($0) } }
+
+    func agencyCapacity(agencyID: Int) -> Int { state.company(agencyID).map { Agencies.capacity(state, $0) } ?? 0 }
+
+    mutating func setAgencyListing(agencyID: Int, listing: Agencies.Listing?) -> ActionResult {
+        var result = ActionResult.done
+        update { s, _, _ in
+            if let why = Agencies.setListing(&s, agencyID: agencyID, listing: listing) { result = .refused(why) }
+        }
+        if result == .done { markOwnerAction(agencyID) }
+        return result
     }
 
     @discardableResult

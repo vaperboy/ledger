@@ -46,18 +46,6 @@ extension GameState {
         return held.filter { $0.owner == playerOwner && $0.detail[ClosingSaleRules.vehicleStock] == nil && $0.detail["mode"]?.string != "lease" }
     }
 
-    func keptMachineValue(of businessID: Int) -> Double {
-        keptMachines(of: businessID).reduce(0) { $0 + ($1.detail[$1.ref.kind == .vehicle ? "bv" : MachineDetail.bookValue]?.double ?? 0) }
-    }
-
-    mutating func keepMachines(of businessID: Int) {
-        for record in keptMachines(of: businessID) {
-            guard tagMachineModel(record.ref) != nil else { continue }
-            setBuildingDetail(record.ref, ClosingSaleRules.tag, .number(Double(businessID)))
-            try? holdings.unassign(record.ref)
-        }
-    }
-
     mutating func receiveMarketMachine(tradeID: String, model: String, kind: String, serverID: Int, ageYears: Int, price: Double) {
         var mirror = serverGoodsMirror
         let applied = "\(tradeID).\(serverID)"
@@ -100,8 +88,6 @@ extension GameState {
 }
 
 public extension GameEngine {
-    func hasKeepableMachines(companyID: Int) -> Bool { !state.keptMachines(of: companyID).isEmpty }
-
     func closingSaleMachines() -> [ClosingSaleMachine] {
         let catalog = MarketCatalog(state: state, data: data)
         let market = state.marketWorld.market

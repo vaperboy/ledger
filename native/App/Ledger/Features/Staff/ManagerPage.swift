@@ -393,14 +393,10 @@ struct ManagerPage: View {
                 PeopleLink(icon: .team, title: "Meet \(s.firstName)", note: store.engine.map { ManagerMeeting.detail($0, co.id) } ?? "", id: "manager-meet") {
                     if ManagerMeeting.hold(store, co.id, s.firstName) { page = .meeting }
                 }
-                managerDecidesRow(co.id)
+                ManagerDecidesRow(companyID: co.id)
             }
             if let e = store.engine { alsoHere(e, co) }
         }
-    }
-
-    @ViewBuilder private func managerDecidesRow(_ companyID: Int) -> some View {
-        EmptyView()
     }
 
     @ViewBuilder private func talk(_ desk: ManagerDesk, _ co: Company, _ cur: Currency) -> some View {

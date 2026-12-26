@@ -57,7 +57,7 @@ struct GroupAddMenu: View {
     var body: some View {
         VStack(spacing: MB.Space.m) {
             if only.contains(.newCompany) {
-                tile(.newCompany, painting: nil, base: 0xC9674A, title: "Start a new company", line: "Any trade. Own name or a known brand", id: "group-add-company")
+                tile(.newCompany, painting: nil, base: 0xC9674A, title: "Start a new company", line: "Any trade. Your own name", id: "group-add-company")
             }
             if only.contains(.market) {
                 tile(.market, painting: "moment.sold", base: 0xC08A3E, title: "Buy a company", line: GroupGrowSummary.buyLine(forSale), id: "group-add-buy")

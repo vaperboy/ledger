@@ -3,7 +3,7 @@ import Foundation
 extension NavRoute {
     var homeTab: AppTab {
         switch self {
-        case .company, .newCompany, .companyAt, .companyPart, .ops, .wardrobeBusiness, .dealerAddons, .companySettings,
+        case .company, .newCompany, .companyAt, .companyPart, .ops, .wardrobeBusiness, .dealerAddons,
              .hire, .companyShows, .businessPlace, .workerHome, .abroad, .hireTalk, .tenderTalk, .contractTalk, .franchising, .app(.goals), .homeResults:
             return .company
         case .entity, .entityOwners, .groupPage, .reviewTalk, .franchises:

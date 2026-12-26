@@ -148,7 +148,7 @@ extension FeatureToursTests {
             pause(1)
             guard let item = find(wait: 3, { $0.type == .button && $0.id.hasPrefix("equipment-item") }) ?? find({ $0.type == .button && $0.label.localizedCaseInsensitiveContains("good") }) else { return .skip("no machine to open") }
             touch(item)
-            guard tapID("equipment-to-marketplace", wait: 4, search: true) else { return .skip("no sell action") }
+            guard tapID("equipment-menu", wait: 4, search: true), tapID("equipment-to-marketplace", wait: 4, search: true) else { return .skip("no sell action") }
             guard let go = find(wait: 4, { $0.id == "confirm-go" }) else { return .skip("no confirm") }
             app.buttons["confirm-go"].press(forDuration: 2)
             _ = go

@@ -36,6 +36,9 @@ final class TutorialTests: XCTestCase {
             shown.append(step)
             switch step {
             case .chooseTrade, .setUpCompany, .signCompany: XCTFail("a company is open: \(step)")
+            case .pickProduct:
+                let item = try XCTUnwrap(e.tutorialCompany.flatMap { e.salesItemChoices(companyID: $0.id).first })
+                _ = e.setItemOffered(companyID: try XCTUnwrap(e.tutorialCompany).id, itemID: item.id, on: true)
             case .setPrice:
                 let item = try XCTUnwrap(e.salesItems(companyID: id).first { $0.priceSetter.isOwner }, trade)
                 XCTAssertFalse(e.setItemPrice(companyID: id, itemID: item.id, price: item.price).isRefused, trade)
@@ -58,15 +61,15 @@ final class TutorialTests: XCTestCase {
     }
 
     func testStepsTeachTheLoopInOrder() {
-        XCTAssertEqual(TutorialStep.allCases, [.chooseTrade, .setUpCompany, .signCompany, .setPrice, .nextDay, .marketing, .customers, .suppliers, .hire, .team,
+        XCTAssertEqual(TutorialStep.allCases, [.chooseTrade, .setUpCompany, .signCompany, .pickProduct, .setPrice, .nextDay, .marketing, .customers, .suppliers, .hire, .team,
                                                .money, .phone, .bank, .tax, .insurance, .goal, .map, .finish])
-        XCTAssertEqual(Tutorial.stepCount, 18)
+        XCTAssertEqual(Tutorial.stepCount, 19)
     }
 
     func testFreshGameStartsOnPricingAndOtherStartsHaveNone() throws {
         let e = try fresh()
         XCTAssertEqual(e.tutorialStep, .setPrice)
-        XCTAssertEqual(e.tutorialPosition, 4)
+        XCTAssertEqual(e.tutorialPosition, 5)
         let loan = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 11)
         XCTAssertTrue(loan.tutorialComplete)
     }
@@ -270,7 +273,7 @@ final class TutorialTests: XCTestCase {
             if walked >= 1 { e.tutorialSaw(.tradeList) }
             if walked >= 2 { e.tutorialSaw(.setupForm) }
             try found(&e)
-            XCTAssertEqual(e.tutorialStep, .setPrice, "after \(walked) founding steps")
+            XCTAssertEqual(e.tutorialStep, .pickProduct, "after \(walked) founding steps")
         }
     }
 
@@ -281,7 +284,7 @@ final class TutorialTests: XCTestCase {
         e.tutorialSaw(.setupForm)
         try found(&e)
         shown = try walk(&e, trade: "cafe")
-        XCTAssertEqual(shown.first, .setPrice)
+        XCTAssertEqual(Array(shown.prefix(2)), [.pickProduct, .setPrice])
         XCTAssertEqual(shown.last, .finish)
         XCTAssertTrue(shown.contains(.suppliers) && shown.contains(.nextDay))
         XCTAssertTrue(e.tutorialComplete)
@@ -351,7 +354,7 @@ final class TutorialTests: XCTestCase {
         e.tutorialFinish()
         e.tutorialRestart()
         XCTAssertEqual(e.tutorialStep, .setPrice)
-        XCTAssertEqual(e.tutorialPosition, 4)
+        XCTAssertEqual(e.tutorialPosition, 5)
     }
 
     func testAStepThatCanNoLongerBeDoneDoesNotTrapThePlayer() throws {

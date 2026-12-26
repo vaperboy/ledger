@@ -60,7 +60,7 @@
     "0013_accounts_admin_rules.sql",
     "0015_admin_code_hash.sql",
     "0044_admin_app.sql",
-        "0595_admin_trades_today.sql",
+    "0595_admin_trades_today.sql",
     "0049_grant_notices.sql",
     "0390_text_filter.sql",
     "0391_moderation.sql",
@@ -70,7 +70,7 @@
    ],
    "sqltests": [
     "admin_app.sql",
-        "admin_today.sql",
+    "admin_today.sql",
     "admin_reset.sql",
     "store_admin.sql",
     "feature_usage.sql",
@@ -394,7 +394,8 @@
     "Features/NextDay",
     "Features/Reports",
     "Features/Decisions/DecisionAnswerKit.swift",
-    "Features/Root"
+    "Features/Root",
+    "Features/Decisions/DecisionResult.swift"
    ],
    "migrations": [
     "0116_feature_levels.sql",
@@ -644,8 +645,9 @@
     "Features/Company/BreakRiskLine.swift",
     "Features/Company/ItemSourceWords.swift",
     "Features/Company/StoreForecastPanel.swift",
-    "Features/Company/CustomersRegulars.swift",
-    "Features/Company/CustomersNearby.swift"
+    "Features/Reviews/CustomersRegulars.swift",
+    "Features/Reviews/CustomersNearby.swift",
+    "Features/Company/BusinessPlace*.swift"
    ],
    "tours": [
     "CompanyBatchTourTests.swift",
@@ -654,6 +656,7 @@
    "migrations": [
     "0290_agencies.sql",
     "0291_agency_orders.sql",
+    "0598_agency_offers_set_ahead.sql",
     "0260_new_trade_equipment_prices.sql",
     "0261_city_trades_new.sql"
    ],

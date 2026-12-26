@@ -1,6 +1,7 @@
 import SwiftUI
 import Countries
 import GameCore
+import Businesses
 import Simulation
 
 struct MBFourPoint: Shape {
@@ -21,16 +22,14 @@ struct MBMomentRow: Identifiable {
     var title: String
     var detail: String
     var reward: Unlockable? = nil
+    var icon: MBIcon? = nil
     var id: String { title + detail }
 }
 
 enum MBMomentPage {
     static func rows(_ c: MBMomentContent) -> [MBMomentRow] {
         var out: [MBMomentRow] = []
-        if c.wellLeft == "Unlocks" {
-            out += c.wellRight.components(separatedBy: ", ").filter { !$0.isEmpty }.map { MBMomentRow(title: $0, detail: "Now open") }
-            if let card = c.perLine { out.append(MBMomentRow(title: card, detail: "A new card")) }
-        }
+        if c.wellLeft == "Unlocks" { out += unlockRows(c) }
         if let id = c.rewardOutfit, let outfit = GoldCosmetics.cosmetic(id) {
             out.append(MBMomentRow(title: outfit.item.title, detail: "New outfit", reward: Unlockable(outfit)))
         }
@@ -38,6 +37,39 @@ enum MBMomentPage {
             out.append(MBMomentRow(title: "\(gold) gold", detail: "Already added to your gold", reward: .gold(gold)))
         }
         return out
+    }
+
+    static func unlockRows(_ c: MBMomentContent) -> [MBMomentRow] {
+        var out: [MBMomentRow] = []
+        if case .level(let level) = c.figure {
+            out += FeatureUnlocks.unlocks(atLevel: level).map { (r: FeatureUnlocks.Row) -> MBMomentRow in
+                MBMomentRow(title: r.title, detail: r.gives.prefix(1).uppercased() + r.gives.dropFirst(), icon: icon(r.feature))
+            }
+            out += LevelRewards.skins(at: level).map { MBMomentRow(title: LevelRewards.skinName($0), detail: "A new look", reward: Unlockable($0)) }
+            out += LevelRewards.cards(at: level).map { (d: CardDef) -> MBMomentRow in
+                MBMomentRow(title: d.name, detail: d.kind == .profile ? "A new look for your player card" : "A new look for one of your companies", reward: .card(d))
+            }
+        }
+        if out.isEmpty {
+            out = c.wellRight.components(separatedBy: ", ").filter { !$0.isEmpty }.map { MBMomentRow(title: $0, detail: "Now open") }
+            if let card = c.perLine { out.append(MBMomentRow(title: card, detail: "A new card")) }
+        }
+        return out
+    }
+
+    static func icon(_ feature: LevelFeature) -> MBIcon {
+        switch feature {
+        case .store: return .store
+        case .rankings: return .trophy
+        case .group: return .group
+        case .rivals: return .team
+        case .abroad: return .globe
+        case .jointVentures: return .personPlus
+        case .luxury: return .diamond
+        case .newCompany, .chain: return .plus
+        case .bigTrades: return .crown
+        default: return .flag
+        }
     }
 
     static func showsLine(_ c: MBMomentContent) -> Bool { c.wellLeft != "Unlocks" && !(c.wellLeft.isEmpty && c.wellRight.isEmpty) }
@@ -179,7 +211,11 @@ private struct MBMomentScene: View {
                 Text(current.copy).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if MBMomentPage.showsLine(current) { line }
+            if let term = current.term, !term.start.isEmpty { timeline(term) }
+            else if MBMomentPage.showsLine(current) { line }
+            if current.wellLeft == "Unlocks" {
+                Text("Unlocks").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
+            }
             rows
         }
         .padding(.horizontal, MB.Space.page)
@@ -243,6 +279,34 @@ private struct MBMomentScene: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func timeline(_ term: MBMomentContent.Term) -> some View {
+        VStack(spacing: MB.Space.xs) {
+            HStack(spacing: MB.Space.s) {
+                dot
+                rule
+                Text(Figures.counted(term.total, "month", "months")).mbText(.name, color: MB.ink).fixedSize()
+                rule
+                dot
+            }
+            HStack(alignment: .top, spacing: MB.Space.s) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Starts").mbText(.caption, color: MB.inkSoft)
+                    Text(term.start).mbText(.bodyStrong, color: MB.ink)
+                }
+                Spacer(minLength: MB.Space.s)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("Ends").mbText(.caption, color: MB.inkSoft)
+                    Text(term.end).mbText(.bodyStrong, color: MB.ink)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Figures.counted(term.total, "month", "months") + ", from " + term.start + " to " + term.end)
+    }
+
+    private var dot: some View { Circle().strokeBorder(MB.gain, lineWidth: 2).frame(width: 10, height: 10) }
+    private var rule: some View { Capsule().fill(MB.gain).frame(height: 2) }
+
     private var rows: some View {
         let list: [MBMomentRow] = MBMomentPage.rows(current)
         return VStack(alignment: .leading, spacing: 0) {
@@ -252,11 +316,11 @@ private struct MBMomentScene: View {
                     if let reward = row.reward {
                         RewardThumb(item: reward, size: MB.Space.touch, opensPreview: false)
                     } else {
-                        MBIconView(.check, size: MB.Icon.m, color: MB.gain).frame(width: MB.Space.touch, height: MB.Space.touch)
+                        MBIconView(row.icon ?? .check, size: MB.Icon.m, color: MB.gain).frame(width: MB.Space.touch, height: MB.Space.touch)
                     }
                     VStack(alignment: .leading, spacing: 0) {
                         Text(row.title).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                        Text(row.detail).mbText(.caption, color: MB.inkSoft)
+                        Text(row.detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                 }

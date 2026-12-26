@@ -48,7 +48,7 @@ extension FeatureToursTests {
             guard openCompanyLook() else { return .skip("no company look") }
             dragPage(-900)
             dragPage(-900)
-            return clearOfBar(["company-card-share"])
+            return clearOfBar(["company-more-to-win"])
         }
         step("profile: no row opens the trophies page") {
             guard openProfile() else { return .skip("no Profile app") }

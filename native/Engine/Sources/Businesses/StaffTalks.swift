@@ -67,10 +67,7 @@ public enum StaffTalks {
         var staff = s[staffAt: i]
         var m = staff[k]
         let need = raiseNeeded(role: m.role, tables: data.catalog.tables)
-        m.monthlyWage = (m.weeklyHours ?? 0) != 0 ? m.monthlyWage * (1 + percent) : cur.roundedStep(m.monthlyWage * (1 + percent), about: 100)
-        if m.commissionMode == nil || m.commissionMode == "fix" {
-            m.monthlyWage = max(m.monthlyWage, w.minimumWage(s.companies[i], hours: m.weeklyHours ?? StaffModel.fullWeekHours))
-        }
+        m.monthlyWage = raisedWage(m, percent: percent, company: s.companies[i], world: w)
         m.set("denied", 0)
         if percent > 0 { noteRaise(&m, week: s.week) }
         if percent >= need {
@@ -87,6 +84,15 @@ public enum StaffTalks {
         staff[k] = m
         s[staffAt: i] = staff
         StaffPromises.noticeChange(&s, companyID: s.companies[i].id)
+    }
+
+    package static func raisedWage(_ m: StaffMember, percent: Double, company co: Company, world w: World) -> Double {
+        let cur = w.currency(co)
+        var wage = (m.weeklyHours ?? 0) != 0 ? m.monthlyWage * (1 + percent) : cur.roundedStep(m.monthlyWage * (1 + percent), about: 100)
+        if m.commissionMode == nil || m.commissionMode == "fix" {
+            wage = max(wage, w.minimumWage(co, hours: m.weeklyHours ?? StaffModel.fullWeekHours))
+        }
+        return wage
     }
 
     static func setFixedPay(_ s: inout GameState, companyIndex i: Int, staffID: Int, data: GameData) {
