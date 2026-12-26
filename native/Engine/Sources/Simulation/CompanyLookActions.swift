@@ -60,7 +60,8 @@ public extension GameEngine {
     func companyLogoID(companyID: Int) -> String {
         guard let co = state.company(companyID) else { return "" }
         let worn: String = co.value("logo").string
-        return LogoCatalogue.logo(worn) == nil ? LogoCatalogue.fitting(family: data.catalog[co.type]?.family ?? "") : worn
+        if LogoCatalogue.logo(worn) != nil { return worn }
+        return state.startingLogos()[companyID] ?? LogoCatalogue.fitting(family: data.catalog[co.type]?.family ?? "")
     }
 
     @discardableResult
@@ -71,9 +72,11 @@ public extension GameEngine {
             guard let c = choices.first(where: { (x: LogoChoice) -> Bool in x.id == logoID }) else { return "That logo does not exist." }
             return c.unlocked ? nil : "Not unlocked yet: " + c.how.lowercased() + "."
         }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in
+            s.giveStartingLogos()
             guard let i = s.companyIndex(companyID) else { return }
             for j in s.companies.indices where j != i && s.companies[j].value("logo").string == logoID { s.companies[j].set("logo", "") }
             s.companies[i].set("logo", logoID)
+            s.giveStartingLogos()
         }
     }
 
@@ -119,6 +122,31 @@ public extension GameEngine {
             var list: [JSONValue] = (s.rest["logos"] ?? .null).array
             list.append(.string(id))
             s.rest["logos"] = .array(list)
+        }
+    }
+}
+
+extension GameState {
+    func startingLogos() -> [Int: String] {
+        let free: [String] = LogoCatalogue.all.filter { $0.source == .free }.map(\.id)
+        guard !free.isEmpty else { return [:] }
+        let live = companies.filter { $0.status.isLive }.sorted { $0.id < $1.id }
+        var taken: [String: Int] = [:]
+        for co in live where LogoCatalogue.logo(co.value("logo").string) != nil { taken[co.value("logo").string, default: 0] += 1 }
+        var given: [Int: String] = [:]
+        for co in live where LogoCatalogue.logo(co.value("logo").string) == nil {
+            let start = (co.type.unicodeScalars.reduce(0) { $0 &* 31 &+ Int($1.value) } &+ co.id) & Int.max
+            let order = free.indices.map { free[(start % free.count + $0) % free.count] }
+            let pick = order.min { (taken[$0] ?? 0) < (taken[$1] ?? 0) } ?? free[0]
+            taken[pick, default: 0] += 1
+            given[co.id] = pick
+        }
+        return given
+    }
+
+    mutating func giveStartingLogos() {
+        for (id, logo) in startingLogos().sorted(by: { $0.key < $1.key }) {
+            if let i = companyIndex(id) { companies[i].set("logo", .string(logo)) }
         }
     }
 }

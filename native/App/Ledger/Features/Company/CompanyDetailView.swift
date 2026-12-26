@@ -187,6 +187,7 @@ struct CompanyDetailView: View {
         .onChange(of: store.segmentRequest) { _, request in applyRequest(request, co, e, tabs) }
         .environment(\.mbTrail, trail + [summary.title])
         .mbPhoneStyle(palette.appLook)
+        .environment(\.mbCompanyTabs, true)
         .onAppear { store.coveredCompanies.remove(companyID); applyPart(tabs); openSalesForGuide(tabs) }
         .onDisappear { store.coveredCompanies.insert(companyID) }
     }

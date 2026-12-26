@@ -66,3 +66,16 @@ Differs:
 Tests: `OwnGoodsByHandTests` (the no-manager test failed with 450 units before the change).
 
 Engine tests on Linux (golden, old save, supplier, market, manager and farm suites): 907 run, 8 skipped, 11 failures. The same 11 fail on `claude/w-80-join` without this change (GoldenSaveGenerator, MissionPace, PlayerMarketScreenReads, PricingDividendsDelegation, SalesRules, StoreOldSave). When the golden save is next written it also needs the new "mog" key.
+
+## Fixes after the coordinator's pictures
+- A company that never chose a logo gets a free one by trade and number, different from the player's other companies while free ones last. It is saved at the next day and when any logo is chosen; chosen logos never change. `StartingLogoTests` covers it; `CompanyLookTests` now expects a free logo, not the trade's fixed one.
+- The selected sign tile's frame hugs the sign; "more to win" shows three whole logos; the gold pill is on its own line under "Company look".
+- Tabs on company pages use the page's accent colour for the chosen part, as Today, Manage and Results do.
+- Engine tests (golden, old save, player save, look suites): 151 run, 4 failures, the GoldenSaveGenerator and StoreOldSave ones noted above. The golden save will also need the saved logo when next written.
+- Not seen in pictures.
+
+## Failing app tests and the car distributor
+- "No banner" first: already fixed by the company look work. The settings test: already removed by the join branch.
+- Profile pill: the page was wrong, it now has the extra 4 points at large text. My look and Store tests searched for old code and old words; the tests now name the current ones.
+- A car dealer without a brand contract now orders from the "Government import". Its margin is unchanged (10%), lower than every brand, so it stays dearer. Old saves keep money and stock (`CarImportTests`). The car brands themselves are still invented names.
+- `UsedCarDealerTests.testASaleShowsItsRealProfitInTheBooks` fails with and without these changes.

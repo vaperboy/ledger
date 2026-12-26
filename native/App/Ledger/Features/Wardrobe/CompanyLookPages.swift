@@ -82,13 +82,14 @@ struct CompanySignKindTile: View {
     var action: () -> Void
 
     private static let drawn: CGFloat = 220
+    private static let drawnHeight: CGFloat = 104
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous)
         Button(action: action) {
             VStack(spacing: MB.Space.xxs) {
                 Color.clear
-                    .aspectRatio(1.25, contentMode: .fit)
+                    .aspectRatio(Self.drawn / Self.drawnHeight, contentMode: .fit)
                     .overlay {
                         GeometryReader { (g: GeometryProxy) in
                             CompanySign(name: name, logoID: look.logo, tradeID: tradeID, hue: look.banner, mark: "", style: style, lettering: look.lettering)

@@ -85,6 +85,7 @@ struct CompanyTitle: View {
 struct CompanyPartsBar: View {
     var parts: [(id: String, title: String)]
     var selected: String
+    var identifier: (String) -> String = { "company-tab-" + $0 }
     var follow: MBPageProgress
     var pick: (String) -> Void
     @Environment(\.dynamicTypeSize) private var type
@@ -108,7 +109,7 @@ struct CompanyPartsBar: View {
 
     private func button(_ part: (id: String, title: String)) -> some View {
         CompanyPartButton(title: part.title, isOn: part.id == selected, filled: false) { pick(part.id) }
-            .accessibilityIdentifier("company-tab-" + part.id)
+            .accessibilityIdentifier(identifier(part.id))
             .mbTabMarked(part.id)
     }
 }

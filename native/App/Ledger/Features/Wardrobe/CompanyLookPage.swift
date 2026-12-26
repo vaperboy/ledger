@@ -69,9 +69,11 @@ struct CompanyLookPage: View {
                         .accessibilityIdentifier("wardrobe-business-preview")
                 }
                 if trying { tryingBar(head, co, now, shown, logos, banners) }
-                MBSegmented(selection: $tab, items: BusinessTab.allCases, title: { (t: BusinessTab) -> String in t.title }, style: .tabs, label: "Business look",
-                            identifier: { (t: BusinessTab) -> String in t.identifier })
-                    .editorTabSize()
+                CompanyPartsBar(parts: BusinessTab.allCases.map { (t: BusinessTab) -> (id: String, title: String) in (t.identifier, t.title) },
+                                selected: tab.identifier, identifier: { (id: String) -> String in id }, follow: MBPageProgress.channel(BusinessTab.self)) { (id: String) in
+                    if let t = BusinessTab.allCases.first(where: { (t: BusinessTab) -> Bool in t.identifier == id }) { withAnimation(MBMotion.pill) { tab = t } }
+                }
+                .editorTabSize()
                 MBTabPages(items: BusinessTab.allCases, selection: $tab, spacing: MB.Space.m) { (t: BusinessTab) in
                     switch t {
                     case .logo: logoPart(co, now, shown, logos)
@@ -84,7 +86,13 @@ struct CompanyLookPage: View {
             .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.width } action: { (w: CGFloat) in room = w }
         }
-        .mbScreen(title: "Company look", subtitle: co.name, trailing: { MBGoldPill(id: "wardrobe") })
+        .mbScreen(title: "Company look", subtitle: co.name, pinned: {
+            HStack {
+                Spacer(minLength: 0)
+                MBGoldPill(id: "wardrobe")
+            }
+            .padding(.horizontal, MB.Space.page)
+        }, trailing: { EmptyView() })
     }
 
     private func headline(_ head: (title: String, detail: String)) -> some View {
@@ -190,13 +198,24 @@ struct CompanyLookPage: View {
         if !locked.isEmpty {
             MBHairline()
             Button { MBHaptics.play(.tick); route = .allLogos } label: {
-                MBRow(title: "\(locked.count) more to win", subtitle: CompanyLookWords.waysToWin(locked.map(\.source)), chevron: true, leading: {
-                    HStack(spacing: -MB.Space.s) {
+                HStack(spacing: MB.Space.m) {
+                    HStack(spacing: MB.Space.xxs) {
                         ForEach(locked.prefix(3)) { (item: CompanyLogoItem) in
                             LogoTile(logoID: item.id, tradeID: co.type, hue: "", mark: "", size: MB.Space.xl)
                         }
                     }
-                }, trailing: { EmptyView() })
+                    .fixedSize()
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text("\(locked.count) more to win").mbText(.name, color: MB.ink)
+                        Text(CompanyLookWords.waysToWin(locked.map(\.source))).mbText(.caption, color: MB.inkSoft)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
+                }
+                .padding(.vertical, MB.Space.m)
+                .frame(minHeight: MB.Space.row)
+                .contentShape(Rectangle())
             }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("company-more-to-win")
