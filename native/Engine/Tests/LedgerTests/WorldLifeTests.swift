@@ -27,7 +27,7 @@ final class WorldLifeTests: XCTestCase {
                 e.update { s, data, _ in
                     s.week = w
                     s.day = d
-                    DailyOrders.runDay(&s, data: data)
+                    DailyOrders.make(&s, data: data)
                 }
                 if DailyOrders.hasOpenOffer(e.state) { return true }
             }

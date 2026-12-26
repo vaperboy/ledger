@@ -143,8 +143,7 @@ extension GameState {
         guard let base = marketBasePrice(of: listing, catalog: catalog) else { return nil }
         let reference = world.market.bandReference(for: listing, basePrice: base)
         let range = PriceBand.range(reference: reference)
-        let quote = DeliveryPlanner.quote(kind: listing.kind, units: 1, fromCountryCode: listing.countryCode, toCountryCode: homeCountryCode,
-                                          distance: catalog.regions.distance(from: listing.countryCode, to: homeCountryCode), logistics: logistics, tariff: catalog.tariff, good: listing.good, unitPrice: listing.unitPrice)
+        let quote = homeDelivery(of: listing, units: 1, catalog: catalog, logistics: logistics)
         return MarketListingRow(id: listing.id, kind: listing.kind, countryCode: listing.countryCode, title: marketTitle(listing, world: world, catalog: catalog), isMine: listing.seller == playerOwner,
                                 sellerName: listing.kind == .goods && ComputerLandlords.isComputerPlayer(listing.seller)
                                     ? ComputerLandlords.governmentImportsName
