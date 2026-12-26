@@ -1,0 +1,1 @@
+SKIPPED Z102-empty-season: not empty in a new game

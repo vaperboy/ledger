@@ -1,0 +1,1 @@
+SKIPPED R06-build-rent-place: the places to rent did not open

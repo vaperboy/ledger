@@ -1,0 +1,1 @@
+SKIPPED G05-store-shelf-boxes: no way to boxes

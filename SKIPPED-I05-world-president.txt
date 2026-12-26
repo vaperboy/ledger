@@ -1,0 +1,1 @@
+SKIPPED I05-world-president: the World app did not open

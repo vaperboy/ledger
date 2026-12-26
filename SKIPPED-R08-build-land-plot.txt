@@ -1,0 +1,1 @@
+SKIPPED R08-build-land-plot: the plot for sale did not open

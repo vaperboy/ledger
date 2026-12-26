@@ -1,0 +1,1 @@
+launch call 35 s, first screen shown after 40 s

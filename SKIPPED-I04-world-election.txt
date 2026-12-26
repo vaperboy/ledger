@@ -1,0 +1,1 @@
+SKIPPED I04-world-election: the World app did not open

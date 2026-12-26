@@ -1,0 +1,1 @@
+SKIPPED C49-managed-hire: no team-hire-workers button

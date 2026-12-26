@@ -1,0 +1,1 @@
+SKIPPED J04-contracts: no contract on the cafe

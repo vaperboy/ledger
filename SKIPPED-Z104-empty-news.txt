@@ -1,0 +1,1 @@
+SKIPPED Z104-empty-news: not empty in a new game
