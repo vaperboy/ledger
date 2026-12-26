@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 85 (tabs 5, phone apps 12, systems 64, screens 4).
 - Features with no files: 3.
-- Files read: app 1076, engine 1093, tours 89, migrations 322, server functions 12, SQL tests 222.
+- Files read: app 1076, engine 1093, tours 90, migrations 322, server functions 12, SQL tests 222.
 - Shared infrastructure files (design system, core, test kits; not a feature): 364.
 - Orphans (match no feature and no shared group): 1.
 
@@ -38,7 +38,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Run a business (sales, prices, products, customers, marketing) | system | 120 | 315 | 5 | 18 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
-| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 8 | 7 | 11 | 1 |
+| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 8 | 7 | 11 | 2 |
 | Hiring, staff, wages | system | 6 | 11 | 0 | 4 |
 | Shared job market per town (roles wanted by many players cost more; a place far from homes and without a tram stop costs more to staff); owner's town tools (next town, new street, tram stop, park, town tax, all logged) | system | 1 | 2 | 2 | 0 |
 | Managers | system | 2 | 21 | 0 | 0 |
@@ -374,7 +374,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/`: SupplierActions, SupplierFailure, SupplierMarket, SupplierPlayers, SupplierProfile
 - Server migrations: 0160_supplier_feature_level, 0175_suppliers_from_start_feature_levels_and_health_words, 0178_goods_market, 0195_goods_prices_match_the_game, 0198_farm_factory_goods, 0280_world_economy, 0281_trade_between_countries, 0282_trade_export_indexes, 0505_import_quotes, 0506_world_event_length, 0597_suppliers_real_players
 - Server SQL tests: cheat_follow_stop_listing_fee, cheat_follow_supply_price, cheat_follow_unbacked_supply, cheat_money_broke_buyer_supply, farm_factory_goods, goods_market, goods_prices_match_the_game, import_quotes, market_trades_move_prices, supplier_feature_level, suppliers_real_players, trade_between_countries, world_economy, world_event_length
-- Tours: FeatureToursCompany
+- Tours: FeatureToursCompany, FilmTests+Supplies
 - Server names in GAME_MAP found in no migration: none, yet
 
 ### Hiring, staff, wages (system)

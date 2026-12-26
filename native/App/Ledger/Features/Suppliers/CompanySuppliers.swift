@@ -24,20 +24,13 @@ struct CompanySuppliers: View {
             if let outlook, !lines.isEmpty || !hours.isEmpty {
                 header(outlook)
                 VStack(spacing: 0) {
-                    ForEach(hours.filter { !$0.isCovered }) { (r: SupplierGoodRow) in
-                        MBHairline()
-                        service(r)
-                    }
                     ForEach(lines) { (l: SupplyLine) in
                         MBHairline()
                         line(l, byHand: outlook.byHand)
                     }
-                    ForEach(hours.filter(\.isCovered)) { (r: SupplierGoodRow) in
-                        MBHairline()
-                        service(r)
-                    }
                 }
                 if !outlook.short.isEmpty { order(outlook) }
+                if !hours.isEmpty { services(hours) }
             } else if company.status != .setup {
                 MBEmptyState(drawing: .emptySupply, title: "This business buys no goods.")
                     .accessibilityIdentifier("empty-supply")
@@ -100,6 +93,19 @@ struct CompanySuppliers: View {
                 Text("Choose").mbText(.rowFigure, color: MB.ink)
             } else {
                 trailing(words.top, words.bottom, tint: l.isShort ? MB.caution : MB.gain)
+            }
+        }
+    }
+
+    private func services(_ hours: [SupplierGoodRow]) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Bought hours").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("supplies-hours")
+            VStack(spacing: 0) {
+                ForEach(hours) { (r: SupplierGoodRow) in
+                    MBHairline()
+                    service(r)
+                }
             }
         }
     }

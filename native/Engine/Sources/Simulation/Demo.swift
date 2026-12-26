@@ -123,3 +123,27 @@ public extension GameEngine {
         return missing
     }
 }
+
+public extension GameEngine {
+    mutating func seedShowcaseSupplies() {
+        guard let cafe = state.companies.first(where: { $0.type == "cafe" }) else { return }
+        let goods = supplierGoods(companyID: cafe.id).filter { !$0.isService }.map(\.good)
+        let sellers: [(name: String, share: Double)] = [("Showcase player Mia", 0.88), ("Showcase player Noah", 0.95)]
+        var listings: [ServerGoodsListing] = []
+        for good in goods {
+            guard let asked = supplierOffers(companyID: cafe.id, good: good).first(where: { $0.source == .government })?.listedPrice else { continue }
+            for (n, seller) in sellers.enumerated() {
+                listings.append(ServerGoodsListing(serverID: "showcase-\(good.rawValue)-\(n)", sellerName: seller.name, mine: false, countryCode: cafe.countryCode,
+                                                   good: good.rawValue, quantity: 100_000, unitPrice: asked * seller.share, daysLeft: 5))
+            }
+        }
+        setPlayerDealsOpen(true)
+        mirrorServerGoods(listings)
+        update { s, _, _ in
+            for lot in s.holdings.held(by: s.playerOwner, kind: .stockLot) where lot.detail[MarketStockDetail.business]?.int == cafe.id { _ = try? s.holdings.remove(lot.ref) }
+            var world = s.marketWorld
+            world.deliveries.removeAll { $0.forBusiness == cafe.id }
+            s.marketWorld = world
+        }
+    }
+}

@@ -153,7 +153,7 @@ struct SupplierListScreen: View {
                 SupplierGoodPicture(good: GoodID(rawValue: need.good), name: page.name)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Your own production").mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                    if mine { MBStatusPill(text: "Yours", state: .ok).accessibilityIdentifier("suppliers-yours") }
+                    if mine { MBStatusPill(text: "You buy here", state: .ok).accessibilityIdentifier("suppliers-yours") }
                     Text("You hold " + SupplierListModel.amountWords(held, unit: page.unit)).mbText(.caption, color: held > 0 ? MB.inkSoft : MB.caution)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -238,7 +238,7 @@ struct SupplierListScreen: View {
                 seller(page, o)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(page.title(o)).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                    if mine { MBStatusPill(text: "Yours", state: .ok).accessibilityIdentifier("suppliers-yours") }
+                    if mine { MBStatusPill(text: "You buy here", state: .ok).accessibilityIdentifier("suppliers-yours") }
                     if o.isFull && !mine { MBStatusPill(text: "Full", state: .closed) }
                     Text(page.about(o)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     Text(SupplyWords.record(o.history)).mbText(.caption, color: o.history.isEmpty ? MB.inkSoft : late == 0 ? MB.gain : MB.loss)
