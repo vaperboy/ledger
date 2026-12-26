@@ -112,6 +112,7 @@ final class FailureAndGrowthTests: XCTestCase {
                 var bust: Int? = nil
                 for day in 0..<364 {
                     if day % 7 == 0, day > 0 { tending.week(&e) }
+                    e.orderWhatIsShort()
                     e.ensureDayCard()
                     if let card = e.pendingDecision, !card.options.isEmpty { e.deferDecision(messageID: card.id) }
                     if e.dayOffer != nil { e.answerDayOffer(take: false) }

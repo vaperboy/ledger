@@ -82,3 +82,11 @@ Run 51985002089 (attempt 2): 143 of 145 passed. The two left:
 |---|---|---|
 | AirStayWords: the listing shows the premises | 702a58b72 put the building of the place on the cards, falling back to the premises photo (docs/built/review-home.md, "AirStay"). It replaces the photo-only card of item 245/246 | Test now expects that card line |
 | CityMapCalm: a search tags the matches | Game fault from c45685678: it removed price tags far away to make room for the district counts | Tags are back; the district counts are placed before them |
+
+## Two more cases from the coordinator
+
+| Test | Cause | Done | Proof |
+|---|---|---|---|
+| MileageAndCommissionFloor: commission only, mix and fix keep the minimum wage | Whether a worker accepts a pay basis depends on a hash of the person's id, and the ids changed | The test picks a worker who agrees; the rule is unchanged | Suite 3 of 3 on Linux |
+| FailureAndGrowth: a sensible active player grows but not too fast | The test's player never ordered goods, and D115 has goods ordered by hand without a manager. Hiding the weekly plan and day offers is not the cause: all six results are identical before and after | The player orders what is short each day; no bankruptcy | Passes on Linux |
+| FailureAndGrowth: careless play, taxIgnored | Open. It fails for NO as well as LT (the table above named only LT), also at 7df127419, so not from the later merges. NO first under the limit week 12, bankrupt week 21; LT week 8 and 17 | Nothing changed | Still fails |
