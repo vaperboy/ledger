@@ -34,7 +34,8 @@ Differs from the drawings:
 ## Checked
 - Engine tests run on Linux: the agency, marketing, golden, old save and tutorial suites. Four failures (`GoldenSaveGeneratorTests` current format, three in `StoreOldSaveTests`) happen the same way on `claude/next-build` without these changes.
 - SQL tests: all pass on a local Postgres 16 with all migrations.
-- App compile: see the last GitHub run on this branch.
+- App compile (Xcode 27): passed, run 51928949950 on commit 0376383f.
+- The test files are NOT compiled. The `which=check` run (51933813793, older Xcode) stops in `Features/Phone/PhoneHomeSummary.swift:48`, a file unchanged from `claude/next-build`.
 
 ## Not checked
 - No pictures or films were taken; no app or UI tests were run. The UI test steps that used the removed Customers box were changed to the new ways and have not been run.
