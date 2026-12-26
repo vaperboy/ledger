@@ -250,8 +250,10 @@ struct BusinessLocationsSection: View {
 
     private func locked(_ e: GameEngine) -> some View {
         let p: LevelGates.Progress = LevelGates.progress(.chain, e.state)
-        return MBLockedCard(title: "More locations", requirement: LevelGates.lockLine(.chain), progress: p.fraction, progressText: "\(p.xpToGo) XP to go") {
-            MBIconView(.store, size: 28, color: MB.inkFaint).padding(MB.Space.l)
-        }
+        return Self.moreLocationsCard(p)
+    }
+
+    static func moreLocationsCard(_ p: LevelGates.Progress) -> some View {
+        MBLockedCard(title: "More locations", requirement: LevelGates.lockLine(.chain), progress: p.fraction, progressText: "\(p.xpToGo) XP to go")
     }
 }
