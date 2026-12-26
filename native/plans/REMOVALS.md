@@ -509,3 +509,8 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testAChosenTabLeavesTheHelpersBoard`: owner, 25 Dec 2026 (D122). Rankings has one tab, so no tab can be left.
 - `test testCardCarriesEveryAnswerAndOneWaitingCount`: owner, 25 Dec 2026 (D123 Q6). Now testCardCarriesEveryAnswer; the card with the waiting count is gone.
 - `test testMarketRouteBecomesTheMarketApp`: owner, 25 Dec 2026 (D122). The route is gone. Now testMarketOpensOnce.
+
+## Build 78, Home (owner, 26 Dec 2026: put net worth back inside the card as in build 75)
+- The net worth lines above the bank card (HomeNetWorth) and the large card without them (HomeBankCard): one slim card, WorthCard, holds both. It opens nothing; Bank is the button under it (D122).
+- `test testTheBankCardIsAsLargeAsTheDrawnOne`: owner, 26 Dec 2026. Now testNetWorthSitsInsideOneSlimBankCard.
+- `native/App/Ledger/Design/Look/HomeBankCard.swift`: owner, 26 Dec 2026. Replaced by Design/Look/WorthCard.swift, one card for net worth and bank.

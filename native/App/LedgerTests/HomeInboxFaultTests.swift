@@ -51,7 +51,7 @@ final class HomeInboxFaultTests: XCTestCase {
     func testEveryHomeFeatureHasOneWayIn() throws {
         let cards = try source("Features/Home/HomeCards.swift")
         let today = try source("Features/Home/HomeToday.swift")
-        XCTAssertFalse(try source("Design/Look/HomeBankCard.swift").contains("Button("))
+        XCTAssertFalse(try source("Design/Look/WorthCard.swift").contains("Button("))
         for gone in ["home-all-apps", "home-more", "home-records", "home-look", "home-gold", "show-all-companies", "request: .stats", "push(.customise)", "openStore()"] {
             XCTAssertFalse(cards.contains(gone), gone)
         }
@@ -187,7 +187,7 @@ final class HomeInboxFaultTests: XCTestCase {
         XCTAssertTrue(try source("Features/Home/HomeFirstSteps.swift").contains(".frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)"))
         XCTAssertTrue(try source("Features/Goals/MissionsPage.swift").contains("centre: \"\\(info.level)\""))
         XCTAssertTrue(try source("Design/Components/MBRow.swift").contains("leadingSize.width"))
-        XCTAssertTrue(try source("Design/Look/HomeBankCard.swift").contains("type.isAccessibilitySize"))
+        XCTAssertTrue(try source("Design/Look/WorthCard.swift").contains("type.isAccessibilitySize"))
     }
 
     func testHomeSaysWhatToOrderAndWhen() {

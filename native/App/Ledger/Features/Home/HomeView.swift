@@ -39,9 +39,9 @@ struct HomeScreen: View {
                 }
                 .zIndex(1)
             MBScroll(lazy: false) {
-                opening
+                worthCard
                     .background(MBNoTopBounce().frame(width: 0, height: 0))
-                bankCard
+                debtLine
                 if summary.isReady {
                     LookPanel(look: look) { HomePanel(summary: summary, look: look, stepsLook: PlayerLook.forBackground(id: backgroundID), flashes: flashes) }
                         .padding(.horizontal, -MB.Space.page)
@@ -85,26 +85,21 @@ struct HomeScreen: View {
         }
     }
 
-    private var bankCard: some View {
-        HomeBankCard(cardID: cardID, summary: summary.card, width: cardWidth)
+    private var worthCard: some View {
+        WorthCard(cardID: cardID, summary: summary.card, width: cardWidth, ready: summary.isReady) { (frame: CGRect) in store.events.heroFrame = frame }
     }
 
-    @ViewBuilder private var opening: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            if let debt = summary.debt {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(debt.title).mbText(.momentTitle, color: .white).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(debt.because).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbPictureText()
-                .padding(MB.Space.s)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(LookTone.scrimColour.color.opacity(0.4)))
+    @ViewBuilder private var debtLine: some View {
+        if let debt = summary.debt {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(debt.title).mbText(.momentTitle, color: .white).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(debt.because).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true)
             }
-            if summary.isReady {
-                HomeNetWorth(summary: summary.card) { (frame: CGRect) in store.events.heroFrame = frame }
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbPictureText()
+            .padding(MB.Space.s)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(LookTone.scrimColour.color.opacity(0.4)))
         }
     }
 

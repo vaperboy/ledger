@@ -131,7 +131,7 @@ final class PageWidthTests: XCTestCase {
         card.change = 9_876_543_210
         assertFits(hosted(HomeTopBar(header: summary.header, waiting: 99, openBell: {}), store), "home header")
         for width in widths {
-            let worth = HomeBankCard(cardID: MBSkinCatalog.skin(nil).id, summary: card, width: HomeScreen.cardWidth(page: width))
+            let worth = WorthCard(cardID: MBSkinCatalog.skin(nil).id, summary: card, width: HomeScreen.cardWidth(page: width))
             let size = UIHostingController(rootView: hosted(page(worth), store)).sizeThatFits(in: CGSize(width: width, height: 10_000))
             XCTAssertLessThanOrEqual(size.width, width + 0.5, "net worth card at \(width)")
         }
