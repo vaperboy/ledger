@@ -146,8 +146,8 @@ struct TradeListingEditor: View {
                 if let note = spec.loanNote { Text(note).marketType(14, 600, MB.caution).fixedSize(horizontal: false, vertical: true) }
                 if isBusiness || spec.sharePercent < 100 {
                     if onSalePage {
-                        saleSafety
-                        saleFacts(total: total, fee: fee, tax: gainsTax(spec, total: total))
+                        saleSafety(whole: spec.sharePercent >= 100)
+                        saleFacts(whole: spec.sharePercent >= 100, total: total, fee: fee, tax: gainsTax(spec, total: total))
                     }
                     businessFigures(spec: spec, each: each, total: total, fee: fee)
                 } else {
@@ -233,20 +233,22 @@ struct TradeListingEditor: View {
 
     private var onSalePage: Bool { isBusiness && !heading }
 
-    private var saleSafety: some View {
+    private func saleSafety(whole: Bool) -> some View {
         MBRowStack {
-            MBRow(title: "Your team is safe", subtitle: "They keep their jobs for 90 days in the buyer's game", leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+            if whole {
+                MBRow(title: "Your team is safe", subtitle: "They keep their jobs for 90 days in the buyer's game", leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+            }
             MBRow(title: "Money is held safely", subtitle: "Held from the buyer's bid until you sign or refuse", leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
         }
     }
 
-    private func saleFacts(total: Double, fee: Double, tax: Double) -> some View {
+    private func saleFacts(whole: Bool, total: Double, fee: Double, tax: Double) -> some View {
         var loan: Double = 0
         if case .business(let id) = target {
             loan = store.summary("trade.sell") { TradeSellSummary.make($0) }?.businesses.first { $0.companyID == id }?.loanBalance ?? 0
         }
         var facts: [MBPageFact] = [MBPageFact(value: store.unitPrice(fee), label: "fee")]
-        if loan > 0 { facts.append(MBPageFact(value: store.unitPrice(loan), label: "loan goes along")) }
+        if whole && loan > 0 { facts.append(MBPageFact(value: store.unitPrice(loan), label: "loan goes along")) }
         if tax > 0 { facts.append(MBPageFact(value: store.unitPrice(tax), label: "capital gains tax")) }
         facts.append(MBPageFact(value: store.unitPrice(total - fee - tax), label: "you get"))
         return MBFactRow(facts: facts).mbCard()
