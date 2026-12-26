@@ -2,7 +2,7 @@
 
 The owner called build 77 garbage because pages were guessed, half made and drawn twice. They reviewed the game page by page. You build exactly what they picked, in your part only.
 
-Read first: CLAUDE.md, docs/DESIGN_DECISIONS.md D121 to D132 (git show origin/claude/ecstatic-brahmagupta-454xy4:docs/DESIGN_DECISIONS.md), native/plans/GAME_MAP.md, native/plans/FILE_MAP.md for your files.
+Read first: docs/HOW_MAGNATE_MUST_BE.md (the owner's rules on one page: they win over drawings and code), CLAUDE.md, docs/DESIGN_DECISIONS.md D121 to D132 (git show origin/claude/ecstatic-brahmagupta-454xy4:docs/DESIGN_DECISIONS.md), native/plans/GAME_MAP.md, native/plans/FILE_MAP.md for your files.
 From the branch claude/ecstatic-brahmagupta-454xy4 (git fetch it, read with git show, or check the folders out without committing them): docs/qa/OWNER_BOOK_ANSWERS.md, docs/qa/REVIEW_GAPS.md (differences and work per page), docs/mockups/owner-review/ (the picked drawings: open every one of your pages and look at it).
 
 Order of truth: the owner's words, then their pick, then D131/D132, then REVIEW_GAPS. Where a drawing shows something the owner removed, leave it out.

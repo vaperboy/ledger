@@ -839,3 +839,4 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - 26 Dec 2026, owner: join all progress when the night's tasks are done, hide what the picture book says to hide, test, and send to TestFlight (D130). Answers so far are copied in docs/qa/OWNER_BOOK_ANSWERS.md. In no build yet.
 - 26 Dec: "Go through my review and try fixing it a lil bit put some gas on it with multiple users. Ask before". Eight answers in D131; build 78 first, the review becomes build 79; starting a company and Battle Pass are drawn first.
 - 26 Dec: chose the new way to start a company (built as drawn), Battle Pass direction A, factory page with bars, price page without a right price, today's five perks in the new look (D133).
+- 26 Dec: "maybe you want me to go through the whole game myself ... so I can stop repeating myself?" Answer: their rules are collected on one page, docs/HOW_MAGNATE_MUST_BE.md, for them to correct; every coder follows it.
