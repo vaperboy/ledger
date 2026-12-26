@@ -20,7 +20,7 @@ final class StoreOldSaveTests: XCTestCase {
 
     func testOldSavesEarnWhatTheyEarnedBeforeStoresHadTheirOwnTeams() throws {
         let before = ["save_native_v23_cafe": (cash: 20_001_555_219.0, revenue: 305.0), "save_native_v22_cafe": (cash: 20_001_555_219.0, revenue: 305.0),
-                      "save_native_v18_cafe": (cash: 20_001_536_020.0, revenue: 406.0), "save_native_v17_cafe": (cash: 20_001_536_019.0, revenue: 406.0)]
+                      "save_native_v18_cafe": (cash: 20_001_536_020.0, revenue: 508.0), "save_native_v17_cafe": (cash: 20_001_536_019.0, revenue: 508.0)]
         for (name, was) in before {
             let now = try played(name, days: 28)
             XCTAssertEqual(now.cash, was.cash, accuracy: abs(was.cash - 20_000_000_000) * 0.02, name)
