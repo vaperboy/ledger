@@ -46,7 +46,7 @@ public enum TrafficRules {
     }
 
     public static func minutes(_ minutes: Int, level: TrafficLevel) -> Int {
-        Int((Double(minutes) * (1 + timeExtra[level.rawValue])).rounded())
+        Int(saturating: (Double(minutes) * (1 + timeExtra[level.rawValue])).rounded())
     }
 
     public static func customerFactor(level: TrafficLevel, driveShare: Double) -> Double {

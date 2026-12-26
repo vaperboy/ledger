@@ -74,7 +74,7 @@ public enum CompanyFigures {
 
     public static func runwayText(weeks: Double) -> String {
         if weeks >= runwayCapWeeks { return "5+ years" }
-        let n = Int(weeks.rounded(.down))
+        let n = Int(saturating: weeks.rounded(.down))
         if n >= 104 { return "\(n / 52) years" }
         return n == 1 ? "1 week" : "\(n) weeks"
     }
@@ -83,7 +83,7 @@ public enum CompanyFigures {
 
     public static func runwayWithinYear(_ weeks: Double?) -> Int? {
         guard let weeks, weeks.isFinite, weeks <= runwayHorizonWeeks else { return nil }
-        return Int(weeks.rounded(.down))
+        return Int(saturating: weeks.rounded(.down))
     }
 
     public static func overdraftRoom(weeklyCost: Double) -> Double { max(0, weeklyCost * 3) }

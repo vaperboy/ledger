@@ -68,7 +68,7 @@ private struct Reading {
 }
 
 private func percent(_ f: Double) -> String { "\(Figures.percent(min(1, max(0, f.isFinite ? f : 0)), decimals: 0))" }
-private func count(_ x: Double) -> String { "\(Int(x.rounded()))" }
+private func count(_ x: Double) -> String { "\(Int(saturating: x.rounded()))" }
 
 private extension GameEngine {
     func venueGauge(_ co: Company, _ bd: Trade, lw: WeekResult, share: Double, weekly: Bool) -> Reading {

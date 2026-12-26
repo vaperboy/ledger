@@ -175,7 +175,7 @@ public extension GameEngine {
         return ids.compactMap { state.people[$0] }.filter { $0.employerID == 0 }.map { p in
             let claimed = p.claimedSkill > 0 ? p.claimedSkill : p.skill
             return DirectorCandidateRead(id: p.id, name: p.name, faceKey: p.faceKey, age: p.age, experienceYears: Int(p.num("exp")),
-                                         stars: max(1, min(5, Int((claimed / 20).rounded()))), wage: p.askingMonthlyWage,
+                                         stars: max(1, min(5, Int(saturating: (claimed / 20).rounded()))), wage: p.askingMonthlyWage,
                                          saves: GroupOfficeRules.savings(state, role: role, skill: min(1, max(0, claimed / 100)), data: data))
         }
     }

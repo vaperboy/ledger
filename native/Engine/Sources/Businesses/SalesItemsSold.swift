@@ -16,7 +16,7 @@ extension SalesItems {
         let total = weights.reduce(0, +)
         guard units > 0, total > 0 else { return weights.map { _ in 0 } }
         let exact = weights.map { Double(units) * $0 / total }
-        var whole = exact.map { Int($0.rounded(.down)) }
+        var whole = exact.map { Int(saturating: $0.rounded(.down)) }
         var left = units - whole.reduce(0, +)
         let order = exact.indices.sorted { (exact[$0] - Double(whole[$0]), -Double($0)) > (exact[$1] - Double(whole[$1]), -Double($1)) }
         for k in order where left > 0 { whole[k] += 1; left -= 1 }
@@ -30,7 +30,7 @@ extension SalesItems {
         let market = marketTicket(co, bd, w)
         let sh = shape(co, bd, w)
         let weights = list.map { $0.unitShare * demandMultiplier(priceRatio: $0.effectiveMultiplier, shape: sh) }
-        let counts = allocateUnits(Int(units.rounded()), weights: weights)
+        let counts = allocateUnits(Int(saturating: units.rounded()), weights: weights)
         var sold: [String: JSONValue] = [:]
         for (k, item) in list.enumerated() {
             let price = CentRounding.cents(market * item.ratio * item.effectiveMultiplier)
@@ -52,7 +52,7 @@ extension SalesItems {
         let stamp = (week + (day < GameCalendar.slot(ofCompany: co.id) ? 1 : 0)) * 7 + day
         let hidden = hiddenIDs(co)
         let list = items(co, bd).filter { !hidden.contains($0.id) }
-        let n = Int(units.rounded())
+        let n = Int(saturating: units.rounded())
         var counts = Array(repeating: 0, count: list.count)
         if n > 0, !list.isEmpty {
             let market = marketTicket(co, bd, w)

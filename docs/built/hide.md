@@ -59,6 +59,16 @@ One list: `native/Engine/Sources/GameCore/LaterFeatures.swift`, `LaterFeatures.h
 - `Company/CompanySettingsScreen.swift:20` "Switch company" cards and "See all".
 - `Company/CompanyDetailView.swift:167` the line no longer says "Switch company".
 
+### `weeklyPlan`
+- `Businesses/WeeklyFocus.swift` the weekly tick posts no "Weekly plan" question. A plan already picked still ends with its result.
+- `Businesses/Unlocks.swift` the level 14 row is left out of the listed rows (level up, roadmap, rewards).
+- `Features/Root/LoadingBackdrop.swift` the loading tip.
+- No mission, goal, tutorial step or notification named it.
+
+### `inventedDayOffers`
+- `Simulation/DayLoop.swift` a day's drop never makes a bulk order, press story or cheaper rent offer. A day that rolls "offer" drops nothing; every other roll is as before.
+- The pages that show an offer (day report, Home "Needs you", company Today, popup) only show one that exists, so none appears.
+
 ## The settings page is still there
 Its entrance ("More" on Manage, the line on Today, a stopped company's "needs you") is kept, because these have no other way in or only a partial one:
 
@@ -91,6 +101,7 @@ Its entrance ("More" on Manage, the line on Today, a stopped company's "needs yo
 | Company discount running | Shown until it ends (there never was an end button). No new one. | `testADiscountAlreadySetRunsItsWeeksAndEnds` |
 | Item promotion running | Shown on the item; can be changed or ended. | not tested in the app |
 | Owned building style | Stays owned. An owned architect roof style can be put on (Company look "Styles", and "Change style" on your building, showing owned ones only). | `testStoreAndBoxesOfferNoBuildingStyleButOwnedOnesStay`, `CompanyLookTests.testAnOwnedRoofStyleCanStillBePutOn` |
+| Open weekly plan, open day offer | Closed on load; nothing is paid or given. A cheaper rent or press story already paid for runs until it ends. | `testAnOpenWeeklyPlanAndOfferAreClosedOnLoad` |
 | Open franchise question | Closed on load; the message stays in the Inbox, no money moves. | `testAnOpenFranchiseQuestionIsClosedOnLoad` |
 
 ## Goals
@@ -103,6 +114,8 @@ App compile: run 51890738841 on `5c778dbb4`, success. After it only `Businesses/
 The suites that touch these features were run, not the whole engine suite (the balance simulations were not finished).
 Still failing, also in `docs/qa/ENGINE_TESTS_77.md`: `CountedOneWayTests`, `FailureAndGrowthTests` (2), `PricingTests` (3), `StoreOldSaveTests` (2), `StoreForecastTests` (2), `MoneyLiteralLintTests`, `GoldenSaveGeneratorTests`, `ScenarioTests.testFranchisorGetsUnitsAndRoyalties`.
 Failing and not on that list, in files this branch does not touch: `SupplierProfileTests.testCheaperThanGovernmentFactNeedsALowerPrice` ("20 %" against "20%"), `TypedMoneyTests.testEveryPlaceThatTakesATypedAmountChangesItIntoTheGamesMoney` (`Marketplace/MarketplacePlayers.swift`).
+
+Weekly plan and day offers (26 Dec): `testHalfAYearBringsNoWeeklyPlanAndNoInventedOffer` (43 days with an offer and weekly plans before, none after). Tests of the offers and the plan now call `DayOffers.make` and `WeeklyFocus.offer` themselves.
 
 ## Not tested
 The app was not run; no screen was looked at. App unit tests and UI tours were not run. Tour and screenshot steps that used a hidden entrance were moved to "What is in it" or dropped.
@@ -119,5 +132,6 @@ How it works today: `Businesses/CompanySetup.swift:184` calls `SalesItems.startN
 - The player card may still draw trophy art.
 
 ## Noticed, not decided
+- The press interview question ("A reporter wants an interview") and the random inbox events are also made up by the game. Not touched: only the weekly plan and the day offers were named.
 - Closing a company is only on the settings page.
 - A trade with no catalogue items left to add now shows "Nothing new to add right now." with no own-name field.

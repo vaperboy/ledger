@@ -189,7 +189,7 @@ extension GameEngine {
 
     private func metres(_ from: CitySite, _ to: CitySite, view: CityTownView?) -> Int? {
         guard range(from, to) == .sameCity else {
-            return CityPoints.kilometres(country: from.countryCode, city: from.cityID, toCountry: to.countryCode, toCity: to.cityID).map { Int(($0 * 1000).rounded()) }
+            return CityPoints.kilometres(country: from.countryCode, city: from.cityID, toCountry: to.countryCode, toCity: to.cityID).map { Int(saturating: ($0 * 1000).rounded()) }
         }
         let middle = from.placeID == nil || to.placeID == nil ? centrePlaceID(from) : nil
         guard let first = from.placeID ?? middle, let second = to.placeID ?? middle else { return nil }

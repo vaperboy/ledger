@@ -134,7 +134,7 @@ public enum FarmFactory {
     public static func machineCapacity(_ s: GameState, line: ProductionLineRecord, recipe: ProductionRecipe) -> Int {
         guard let catalogue = GoodsUse.catalogue, recipe.hoursPerBatch > 0 else { return 0 }
         let working = s.machines(inLine: line.id).filter { $0.kind == recipe.machine && $0.isWorking }.count
-        return Int((Double(working) * catalogue.machineHoursPerWeek / recipe.hoursPerBatch).rounded(.down))
+        return Int(saturating: (Double(working) * catalogue.machineHoursPerWeek / recipe.hoursPerBatch).rounded(.down))
     }
 
     public static func weeklyInputs(_ s: GameState, _ co: Company) -> [(good: GoodID, quantity: Double)] {
@@ -148,7 +148,7 @@ public enum FarmFactory {
         return out.map { (good: $0.key, quantity: $0.value) }.sorted { $0.good.rawValue < $1.good.rawValue }
     }
 
-    public static func machinesForSize(_ size: Double) -> Int { max(1, Int((size * 2).rounded())) }
+    public static func machinesForSize(_ size: Double) -> Int { max(1, Int(saturating: (size * 2).rounded())) }
 
     @discardableResult
     public static func addLine(_ s: inout GameState, companyID: Int, site: ProductionSite, recipeID: String) -> Int {
@@ -197,8 +197,8 @@ public enum FarmFactory {
             let wanted = recipes(for: co)
             let workers = s.staff(ofBusiness: co.id).filter { productionRoles.contains($0.role) }.count + (co.ownerHours >= ownerHoursForAWorker ? 1 : 0)
             for recipe in wanted {
-                let perMachine = max(1, Int((catalogue.machineHoursPerWeek / catalogue.workerHoursPerWeek).rounded()) * recipe.workers)
-                let staffed = Int((Double(workers) / Double(perMachine * wanted.count)).rounded(.up))
+                let perMachine = max(1, Int(saturating: (catalogue.machineHoursPerWeek / catalogue.workerHoursPerWeek).rounded()) * recipe.workers)
+                let staffed = Int(saturating: (Double(workers) / Double(perMachine * wanted.count)).rounded(.up))
                 let count = max(machinesForSize(co.size), staffed)
                 let line = addLine(&s, companyID: co.id, site: site, recipeID: recipe.id)
                 for _ in 0..<count { s.addMachine(kind: recipe.machine, lineID: line, buildingID: site.ref.id, value: 0) }

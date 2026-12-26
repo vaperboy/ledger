@@ -93,7 +93,7 @@ public struct GovMoneySupply: Codable, Equatable, Sendable {
     func check(_ amount: Double, week: Int, rules: WorldRules = WorldRules.defaults) throws {
         guard amount > 0, amount.isFinite else { throw GovError.badAmount("An amount above zero is needed.") }
         let t = total
-        let single = Int((rules.printSingleLimit * 100).rounded()), window = Int((rules.printWindowLimit * 100).rounded())
+        let single = Int(saturating: (rules.printSingleLimit * 100).rounded()), window = Int(saturating: (rules.printWindowLimit * 100).rounded())
         if amount > t * rules.printSingleLimit { throw GovError.overLimit("One addition of new money may not exceed \(Figures.percentPoints(Double(single), decimals: 0)) of the money supply.") }
         let recent = mints.filter { week - $0.week < rules.printWindowWeeks }.reduce(0) { $0 + $1.amount }
         if recent + amount > t * rules.printWindowLimit { throw GovError.overLimit("No more than \(Figures.percentPoints(Double(window), decimals: 0)) of the money supply may be added in \(rules.printWindowWeeks) weeks.") }

@@ -59,7 +59,10 @@ final class DayChoiceTests: XCTestCase {
 
     func testAnUnansweredOfferStaysUntilItsEndDayAndThenSaysSo() throws {
         var (e, _) = try world(56)
-        for _ in 0..<200 where e.dayOffer == nil { e.nextDay() }
+        for _ in 0..<200 where e.dayOffer == nil {
+            e.nextDay()
+            e.rollDayOffer()
+        }
         let offer = try XCTUnwrap(e.dayOffer)
         let arrived = today(e)
         while today(e) < arrived + 6 {
@@ -142,7 +145,10 @@ final class DayChoiceTests: XCTestCase {
 
     func testAnOfferSaysHowLongItIsOpenAndHowToTakeIt() throws {
         var (e, _) = try world(56)
-        for _ in 0..<200 where e.dayOffer == nil { e.nextDay() }
+        for _ in 0..<200 where e.dayOffer == nil {
+            e.nextDay()
+            e.rollDayOffer()
+        }
         let offer = try XCTUnwrap(e.dayOffer)
         XCTAssertEqual(e.dayOfferDaysLeft, 7)
         XCTAssertTrue(e.dayOfferArrivedToday)

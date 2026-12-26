@@ -85,7 +85,7 @@ public enum BusinessHealth: String, CaseIterable, Equatable, Sendable {
 
     static func sellsInLumps(_ year: [Period]) -> Bool {
         guard year.count >= longViewMonths else { return false }
-        let best = Int((Double(year.count) * lumpMonthShare).rounded(.up))
+        let best = Int(saturating: (Double(year.count) * lumpMonthShare).rounded(.up))
         let inBest = year.map(\.sales).sorted(by: >).prefix(best).reduce(0, +)
         return inBest > year.reduce(0) { $0 + $1.sales } * lumpSalesShare
     }

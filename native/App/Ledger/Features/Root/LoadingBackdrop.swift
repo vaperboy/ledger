@@ -119,7 +119,8 @@ struct LoadingProgressLine: View {
 
 enum LoadingTips {
     static let all: [String] = tips.filter { (tip: String) -> Bool in
-        LaterFeatures.offers(.marketResearch) || !tip.hasPrefix("Market research")
+        (LaterFeatures.offers(.marketResearch) || !tip.hasPrefix("Market research"))
+            && (LaterFeatures.offers(.weeklyPlan) || !tip.hasPrefix("The weekly plan"))
     }
 
     private static let tips: [String] = [

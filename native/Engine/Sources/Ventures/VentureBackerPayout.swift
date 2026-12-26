@@ -32,7 +32,7 @@ public struct VentureBackerPayout: Codable, Equatable, Sendable {
 
 public enum VentureBackerPayouts {
     public static func lines(venture: Venture, runner: OwnerRef, profit: Double) -> [VenturePayoutLine] {
-        let whole = Int(profit.rounded(.down))
+        let whole = Int(saturating: profit.rounded(.down))
         guard whole > 0, venture.status == .active else { return [] }
         let holders = venture.capTable.holdings
         let parts = VentureCents.split(total: whole, weights: holders.map(\.shares))
@@ -48,7 +48,7 @@ public enum VentureBackerPayouts {
         var updated = venture
         let before = venture.backerPayout?.paidToDate ?? 0
         let paid = lines.reduce(0) { $0 + VentureCents.cents($1.amount) }
-        updated.backerPayout = VentureBackerPayout(week: week, profit: max(0, Double(Int(profit.rounded(.down)))), lines: lines, paidToDate: VentureCents.amount(VentureCents.cents(before) + paid))
+        updated.backerPayout = VentureBackerPayout(week: week, profit: max(0, Double(Int(saturating: profit.rounded(.down)))), lines: lines, paidToDate: VentureCents.amount(VentureCents.cents(before) + paid))
         return updated
     }
 }

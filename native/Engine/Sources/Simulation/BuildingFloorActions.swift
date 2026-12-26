@@ -250,7 +250,7 @@ public extension GameEngine {
         stopWholeTownRent(placeID: placeID)
         return editFloor(placeID: placeID, level: level, part: part) { (site: FloorSite, unit: inout StoredFloor) -> FloorRefusal? in
             if let holder = unit.holder, case .town = holder {} else if unit.holder != nil { return .floorTaken }
-            guard FloorRules.rentRange(fair: site.fair(level: level, part: part)).contains(Int(rent.rounded())) else { return .rentOutOfRange }
+            guard FloorRules.rentRange(fair: site.fair(level: level, part: part)).contains(Int(saturating: rent.rounded())) else { return .rentOutOfRange }
             unit.holder = .town(rent: rent.rounded())
             unit.emptyWeek = nil
             unit.noticeWeek = nil

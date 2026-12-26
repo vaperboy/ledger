@@ -13,7 +13,13 @@ Includes claude/w-79-join (merged 26 Dec).
 ## Proof
 - `CharacterArtTests` (Linux, 12 tests, passed): stacking order, hair colours and placement numbers for all 18 people against `reference.json` from compose.py; every old id resolves; mood and work hat rules.
 - 18 full characters composed by the Swift code against compose.py: mean colour difference 1.3 to 3.7 of 255 at 0.75 and 1.3 to 3.5 at 0.25.
-- Mac: see the run numbers in the final report. `CharacterPictureTests` compares 8 characters drawn by the app with the reference pictures.
+- Mac compile (`which=build`): run 51909549802, success. Later commits change tests only; their proof runs compiled the app.
+- Mac tests: `CharacterPictureTests` (8 characters drawn by the app against the reference, run 51909552401), `IdentityTests`, `PageWidthTests`, `LookMarketTests` (run 51916422982, 44 tests, 0 failures), `CharacterScreenTests` (run 51926873239).
+- Pictures from the Mac: Home, Profile, My look with each of the four choices (runs 51893841635 rerun, 51909552401, 51916422982); Extras worn, a friend's profile and ranking rows are the app's own views hosted by `CharacterScreenTests` with sample players (run 51926873239), not a signed-in account.
+- SQL: every file in `supabase/tests` against all migrations including 0596 passed on a local database except `admin_reset.sql`, which fails the same way without 0596. `look_market.sql`, `look_market_race.sql` now trade a drawn outfit.
+- Not filmed to the end: tapping "Wear it" in Extras on the running app; the UI test runs past the 10 minute limit of one film.
+- App tests that fail on claude/w-79-join's own code and were not changed: `OneWayLookTests` testCompanySettingsLeadsToTheLookOnlyWhenTheBrushIsGone and testMyLookHoldsEveryPartOfThePlayer (the `cosmeticTryOn` line), `StoreOneWayInTests` testClothesAreWordsAndTheRaceIsInRankings.
+- In My look the small clothes tiles cut the top of a tall hat.
 
 ## Outfits without a drawing (217 ids)
 The list: `Engine/Sources/Simulation/Resources/Content/cosmetics/undrawn.json`, written by `native/tools/art/character_undrawn.py`. Run it again when outfits are drawn, then regenerate or add a migration.
