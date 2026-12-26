@@ -94,10 +94,7 @@ enum TestHookRunner {
             store.noteTutorialDone()
         case .seasonReady: SeasonModel.shared.stage(tiers: 14, premium: false)
         case .seasonPass: SeasonModel.shared.stage(tiers: 14, premium: true)
-        case .seasonLastDays:
-            let lastWeek: Int = SeasonModel.shared.pass.endDay - SeasonModel.shared.today - 5
-            TrustedClock.sync(serverTime: Date().timeIntervalSince1970 + Double(max(0, lastWeek)) * 86_400)
-            SeasonModel.shared.stage(tiers: 40, premium: true)
+        case .seasonLastDays: SeasonModel.shared.stage(tiers: 40, premium: true, daysLeft: 5)
         }
         return true
     }

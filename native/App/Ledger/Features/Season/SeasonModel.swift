@@ -13,6 +13,7 @@ final class SeasonModel: ObservableObject {
     @Published private(set) var settledNote: String?
     @Published private(set) var serverPremium: Bool?
     @Published private(set) var refusal: SeasonRefusal?
+    @Published private var stagedDay: Int?
     var plus: Bool? { didSet { if plus != oldValue { refreshSeason() } } }
 
     private init() {
@@ -69,9 +70,10 @@ final class SeasonModel: ObservableObject {
         if p != pass { pass = p; persist() }
     }
 
-    var today: Int { SeasonCatalog.today() }
+    var today: Int { stagedDay ?? SeasonCatalog.today() }
 
-    func stage(tiers: Int, premium: Bool) {
+    func stage(tiers: Int, premium: Bool, daysLeft: Int? = nil) {
+        stagedDay = daysLeft.map { pass.endDay - $0 }
         var p: SeasonPass = pass
         p.earned = tiers * SeasonPass.xpPerTier + 40
         p.claimed = []

@@ -774,7 +774,7 @@ final class FilmTests: XCTestCase {
     func testF95b_SeasonRoad() {
         season("season.ready")
         picture("road-free")
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'season-reward-pass-'")).firstMatch.tap()
+        app.buttons["season-next"].tap()
         hold(3)
         picture("reward-page")
         app.buttons["back-button"].firstMatch.tap()

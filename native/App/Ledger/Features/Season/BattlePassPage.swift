@@ -19,7 +19,7 @@ struct BattlePassPage: View {
 
     private var premium: Bool { model.premiumClaimable(plus: ent.hasPlusPerks, founder: ent.isFounder) }
     private var premiumWaiting: Bool { model.premiumWaiting(plus: ent.hasPlusPerks, founder: ent.isFounder) }
-    private var buildKey: SeasonBuildKey { SeasonBuildKey(pass: model.pass, premium: premium, settled: model.settledNote) }
+    private var buildKey: SeasonBuildKey { SeasonBuildKey(pass: model.pass, day: model.today, premium: premium, settled: model.settledNote) }
     private var tint: Color { palette.ink(MB.brass, accent) }
     private var playXPToday: Int { store.engine.map { (e: GameEngine) -> Int in PlayerLevel.passPlayXPUsed(e.state) } ?? 0 }
 
@@ -350,6 +350,7 @@ struct BattlePassPage: View {
 
 private struct SeasonBuildKey: Equatable {
     let pass: SeasonPass
+    let day: Int
     let premium: Bool
     let settled: String?
 }
