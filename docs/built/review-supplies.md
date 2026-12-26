@@ -51,3 +51,6 @@ Not checked: whether the clipped banner letters are gone, and the three sign til
 
 ## Engine tests on Linux
 LaterFeaturesTests, ClockScanTests, LegacySaveTests, StoreOldSaveTests and SaveRoundTripTests: 29 tests, only the three failures above.
+
+## What compiled
+GitHub run 51925377673 (which=build) passed design-guard and app-build on commit 1f7a7e50. Later commits change only this file. The app's own tests and the screen tours were not run.
