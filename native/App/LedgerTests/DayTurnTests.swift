@@ -1,5 +1,6 @@
 import AVFoundation
 import XCTest
+import UIKit
 import GameCore
 import Simulation
 @testable import Ledger
@@ -129,6 +130,35 @@ final class DayTurnTests: XCTestCase {
         let film = NextDayFilmPlayer(item: AVPlayerItem(asset: AVMutableComposition()))
         XCTAssertFalse(film.player is AVQueuePlayer)
         XCTAssertEqual(film.player.actionAtItemEnd, .pause)
+    }
+
+    func testTheDayFilmKeepsMovingWhenTheDayTakesLong() async throws {
+        let url: URL = try XCTUnwrap(NextDayFilmFiles.url(for: .spring))
+        let view = NextDayFilmView(frame: CGRect(x: 0, y: 0, width: 360, height: 640))
+        let first = NextDayFilmPlayer(item: AVPlayerItem(url: url))
+        view.play(first, from: url)
+        defer { view.stop() }
+        try await Task.sleep(for: .seconds(4.5))
+        let now: NextDayFilmPlayer = try XCTUnwrap(view.film)
+        XCTAssertFalse(now === first)
+        XCTAssertGreaterThan(now.player.rate, 0)
+    }
+
+    func testTheDayFilmDissolvesBeforeItsEndAndRecovers() {
+        XCTAssertEqual(NextDayFilmPlan.step(time: 1, duration: 2.625, rate: 1, stuck: 0, failed: false), .carryOn)
+        XCTAssertEqual(NextDayFilmPlan.step(time: 2.1, duration: 2.625, rate: 1, stuck: 0, failed: false), .dissolve)
+        XCTAssertEqual(NextDayFilmPlan.step(time: 2.625, duration: 2.625, rate: 0, stuck: 0, failed: false), .dissolve)
+        XCTAssertEqual(NextDayFilmPlan.step(time: 1, duration: 2.625, rate: 0, stuck: 0, failed: false), .resume)
+        XCTAssertEqual(NextDayFilmPlan.step(time: 1, duration: 2.625, rate: 1, stuck: NextDayFilmPlan.patience, failed: false), .restart)
+        XCTAssertEqual(NextDayFilmPlan.step(time: 0, duration: 0, rate: 0, stuck: 0, failed: true), .restart)
+    }
+
+    func testTheSkyWithoutAFilmNeverComesToRest() {
+        XCTAssertEqual(NextDayFilmPlan.sky(at: 0), 0)
+        for second in stride(from: 2.5, through: 12.5, by: 1.0) {
+            XCTAssertNotEqual(NextDayFilmPlan.sky(at: second), NextDayFilmPlan.sky(at: second + 0.3))
+            XCTAssertLessThanOrEqual(NextDayFilmPlan.sky(at: second), 1)
+        }
     }
 
     private func absoluteDay(_ s: GameStore) -> Int {

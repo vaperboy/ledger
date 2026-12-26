@@ -8,7 +8,7 @@ public enum SpecialFamilies {
         bd.family == "energy" || bd.family == "club" || bd.id == "salmon"
     }
 
-    public static let retiredTrades: Set<String> = ["bank", "insco", "fund", "casino", "club"]
+    public static let retiredTrades: Set<String> = Set(["bank", "insco", "fund", "casino"]).union(LaterFeatures.offers(.footballClub) ? [] : ["club"])
     public static func isRetired(_ bd: Trade) -> Bool { retiredTrades.contains(bd.id) }
 
     public static func isStartable(_ bd: Trade) -> Bool {

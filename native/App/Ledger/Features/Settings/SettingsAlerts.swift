@@ -1,4 +1,6 @@
 import SwiftUI
+import GameCore
+import Simulation
 
 struct SettingsAlerts: View {
     @Environment(GameStore.self) private var store
@@ -19,10 +21,15 @@ struct SettingsAlerts: View {
                 .padding(.horizontal, MB.Space.l)
             ForEach(SettingsAlertSection.allCases) { (section: SettingsAlertSection) in
                 SettingsGroup(title: section.rawValue, inset: 0) {
-                    ForEach(section.categories) { (c: PushCategory) in row(c) }
+                    ForEach(shown(section)) { (c: PushCategory) in row(c) }
                 }
             }
         }
+    }
+
+    private func shown(_ section: SettingsAlertSection) -> [PushCategory] {
+        let franchise: Bool = store.engine?.showsFranchiseAlerts ?? LaterFeatures.offers(.franchise)
+        return section.categories.filter { (c: PushCategory) -> Bool in c != .franchise || franchise }
     }
 
     private func fact(_ title: String, _ value: String) -> some View {

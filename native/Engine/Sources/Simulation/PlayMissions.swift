@@ -366,6 +366,7 @@ public extension GameEngine {
         let day: Int = TrustedClock.today()
         update { s, d, ctx in
             PlayMissions.sync(&s, data: d, currency: ctx.homeCurrency(s), today: day, key: key)
+            FirstSteps.payLeftovers(&s)
             FirstSteps.sync(&s)
         }
     }

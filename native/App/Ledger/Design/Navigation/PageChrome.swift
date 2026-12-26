@@ -14,7 +14,7 @@ enum PageChrome {
     static func floor(path: [NavRoute], offSheet: Bool = false) -> Color? {
         guard let look = look(path) else { return nil }
         if look.id == MBAppLook.contractPaper.id { return MBPaperTone.desk }
-        if case .findLand = path.last { return MBAppLook.land.raised }
+        if case .findLand = path.last { return MBAppLook.place().raised }
         guard look.id == MBAppLook.bank.id, !offSheet else { return nil }
         if case .loanTalk = path.last { return MBAppLook.bankSheet.well }
         return MBAppLook.bankSheet.ground

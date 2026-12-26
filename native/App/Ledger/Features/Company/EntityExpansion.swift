@@ -9,6 +9,7 @@ struct ExpansionSummary: ScreenSummary {
     var title: String
     var current: Int
     var open: [Bool]
+    var franchising: Bool
 
     @MainActor static func make(_ e: GameEngine, co: Company) -> ExpansionSummary {
         let places: Int = e.state.locationCount(ofBusiness: co.id)
@@ -28,7 +29,8 @@ struct ExpansionSummary: ScreenSummary {
         if places > 1 { current = 1 }
         if franchisor { current = 2 }
         if !Abroad.foreignCountries(e.state).isEmpty { current = 3 }
-        return ExpansionSummary(title: title, current: current, open: [true, e.levelOpen(.chain), e.levelOpen(.franchise), e.levelOpen(.abroad)])
+        return ExpansionSummary(title: title, current: current, open: [true, e.levelOpen(.chain), e.levelOpen(.franchise), e.levelOpen(.abroad)],
+                                franchising: franchisor || LaterFeatures.offers(.franchise))
     }
 }
 
@@ -38,9 +40,11 @@ private struct GrowthLadder: View {
 
     private let names: [String] = ["One location", "Locations", "Franchisor", "Abroad"]
 
+    private var steps: [Int] { summary.franchising ? [0, 1, 2, 3] : [0, 1, 3] }
+
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            ForEach(0..<names.count, id: \.self) { (i: Int) in
+            ForEach(steps, id: \.self) { (i: Int) in
                 if i > 0 {
                     Rectangle().fill(MBPageInk(i <= summary.current ? MB.brassHi : MB.hairStrong)).frame(height: 2).padding(.top, MB.Space.m)
                 }

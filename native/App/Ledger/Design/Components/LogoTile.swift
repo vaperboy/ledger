@@ -25,7 +25,11 @@ struct LogoTile: View {
 
     @ViewBuilder private var art: some View {
         if let key = TradeArt.logo(Self.drawn(logoID: logoID, tradeID: tradeID)) {
-            PictureContain(source: MBArt.source(key), side: inner, still: still)
+            if still {
+                PictureContain(source: MBArt.source(key), side: inner, still: true)
+            } else {
+                ReadyPicture(source: MBArt.source(key), side: inner)
+            }
         }
     }
 }

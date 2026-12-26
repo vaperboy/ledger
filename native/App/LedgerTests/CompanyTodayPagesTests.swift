@@ -39,6 +39,13 @@ final class CompanyTodayPagesTests: XCTestCase {
         XCTAssertEqual(CompanyTodaySummary.main(offer: nil, issues: [], shortage: nil, growth: nil), .none)
     }
 
+    func testTheIssueOnTheCardIsNotListedAgainBelowIt() {
+        let loss = CompanyDashboardSummary.Issue(id: "a", icon: .warning, tone: .loss, title: "a", sub: "", action: "Go", target: .results)
+        let ask = CompanyDashboardSummary.Issue(id: "b", icon: .inbox, tone: .caution, title: "b", sub: "", action: "Go", target: .results)
+        XCTAssertEqual(CompanyTodaySummary.rest([loss, ask], after: .issue(loss)), [ask])
+        XCTAssertEqual(CompanyTodaySummary.rest([loss, ask], after: .none), [loss, ask])
+    }
+
     func testEveryKindOfBusinessGetsAPricesRowThatFitsIt() throws {
         let e = try showcase()
         for co in e.state.liveCompanies where co.status == .open && !FarmFactory.handles(co.type) {

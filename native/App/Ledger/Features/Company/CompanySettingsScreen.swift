@@ -17,7 +17,7 @@ struct CompanySettingsScreen: View {
                 CompanyPageArt(height: 200) { CompanyBackdrop(backdropID: e.companyBackdrop(companyID: co.id), tradeID: co.type) }
                 CompanySettings(engine: e, company: co, open: { (p: CompanySettingsPage) in page = p })
                 if co.status.isLive { grow(e, co) }
-                switcher(e, co)
+                if LaterFeatures.offers(.companySwitching) { switcher(e, co) }
                 MBFeedbackRow(place: co.name, oneLine: true)
             }
             .mbScreen(title: "Settings", subtitle: co.name)
@@ -177,7 +177,6 @@ struct CompanySettingsScreen: View {
         case .owners: CompanyOwnersPage(companyID: companyID)
         case .manager: ManagerPage(companyID: companyID)
         case .closing: CompanyClosingPage(companyID: companyID)
-        case .sale: CompanySalePage(companyID: companyID)
         case .closeForGood: CompanyCloseForGoodPage(companyID: companyID)
         case .companies: CompanySwitchPage(companyID: companyID)
         case .running: CompanyRunningPage(companyID: companyID)

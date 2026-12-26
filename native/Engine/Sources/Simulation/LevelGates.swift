@@ -90,7 +90,7 @@ public enum UnlockNotices {
         guard Gates.ladderOn(s) else { return [] }
         let seen: Set<String> = Set(PlayerLevel.seenIDs(s) ?? [])
         let level: Int = PlayerLevel.info(s).level
-        return FeatureUnlocks.table.filter { (r: FeatureUnlocks.Row) -> Bool in r.level <= level && !seen.contains(LevelGates.noticeID(r.feature)) }
+        return FeatureUnlocks.listed.filter { (r: FeatureUnlocks.Row) -> Bool in r.level <= level && !seen.contains(LevelGates.noticeID(r.feature)) }
             .map { (r: FeatureUnlocks.Row) -> Item in
                 Item(id: LevelGates.noticeID(r.feature), title: r.title, line: "Level \(r.level) lets you " + r.gives + ".", hint: r.hint, target: r.feature.rawValue)
             }

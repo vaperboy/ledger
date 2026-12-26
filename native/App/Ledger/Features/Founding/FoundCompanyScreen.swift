@@ -100,6 +100,9 @@ struct FoundCompanyScreen: View {
             estimator.warm(e, cityID: draft.cityID, chosen: draft.tradeID)
         }
         .task(id: key) { await rebuild() }
+        .task(id: mapNeed) {
+            if let need = mapNeed { await store.prepareCityScene(need: need) }
+        }
         .task(id: draft.cityID.isEmpty) { await chooseStarts() }
         .onChange(of: draft) { _, _ in if signature.isReal { signature = SignatureInk() } }
         .onChange(of: draft.cityID, initial: true) { _, _ in openAskedTrade() }

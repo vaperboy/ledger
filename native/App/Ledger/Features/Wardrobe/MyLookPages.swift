@@ -355,7 +355,7 @@ struct LookStagePage: View {
             HomeLookPreview(backgroundID: PlayerLook.equippedBackgroundID(), cardID: picked?.id ?? wornCard)
         case (.home, .home):
             if let e = store.engine {
-                HomeBankCard(cardID: wornCard, summary: worth(e), width: min(room, 360))
+                WorthCard(cardID: wornCard, summary: worth(e), width: min(room, 360))
                     .allowsHitTesting(false)
                     .padding(.vertical, MB.Space.xxl)
                     .accessibilityIdentifier("skin-preview")

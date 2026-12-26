@@ -81,7 +81,7 @@ struct ProfileShelfSection: View {
             }
             YearTrophyStrip()
             MBRowStack {
-                if let summary, !summary.collections.isEmpty {
+                if LaterFeatures.offers(.trophiesAndCollections), let summary, !summary.collections.isEmpty {
                     Button { MBHaptics.play(.tick); showCollections = true } label: {
                         MBRow(title: "Collections", chevron: true, leading: { MBIconView(.diamond, size: 24, color: MB.brass) }, trailing: {
                             HStack(spacing: MB.Space.xxs) {

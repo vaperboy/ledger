@@ -18,6 +18,7 @@ struct GroupBlock: Equatable, Identifiable {
 
 struct GroupTreemap: View {
     let blocks: [GroupBlock]
+    let look: PlayerLook
     let open: (GroupBlock) -> Void
     let openRest: ([Int]) -> Void
     @Environment(\.dynamicTypeSize) private var type
@@ -92,7 +93,7 @@ struct GroupTreemap: View {
         let tall: Bool = size.map { $0.height >= 132 } ?? false
         return VStack(alignment: .leading, spacing: 0) {
             name(b, size: size)
-            Text(b.valueText).mbText(.smallFigure, color: TradeTint.ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(b.valueText).mbText(.smallFigure, color: look.ink).lineLimit(1).minimumScaleFactor(0.7)
             if tall {
                 Color.clear
                     .overlay(alignment: .center) { picture(b) }
@@ -123,11 +124,11 @@ struct GroupTreemap: View {
             }
             Text(fit.text)
                 .font(MBFont.fixed(size: fit.size, weight: 700))
-                .foregroundStyle(TradeTint.ink)
+                .foregroundStyle(look.ink)
                 .lineLimit(fit.lines)
                 .minimumScaleFactor(0.9)
         } else {
-            Text(b.name).mbText(.name, color: TradeTint.ink).fixedSize(horizontal: false, vertical: true)
+            Text(b.name).mbText(.name, color: look.ink).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -152,10 +153,10 @@ struct GroupTreemap: View {
         let tone: Int = Self.profitTone(b.profit)
         return VStack(alignment: .leading, spacing: 0) {
             Text(b.profitText)
-                .mbText(.smallFigure, color: tone < 0 ? TradeTint.loss : (tone > 0 ? TradeTint.gain : TradeTint.ink))
+                .mbText(.smallFigure, color: tone < 0 ? look.loss : (tone > 0 ? look.gain : look.ink))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text("last 30 days").mbText(.micro, color: TradeTint.soft).lineLimit(1).minimumScaleFactor(0.6)
+            Text("last 30 days").mbText(.micro, color: look.soft).lineLimit(1).minimumScaleFactor(0.6)
         }
     }
 
@@ -165,14 +166,14 @@ struct GroupTreemap: View {
             openRest(t.ids)
         } label: {
             VStack(spacing: MB.Space.xxs) {
-                Text("\(t.ids.count) more").mbText(.name, color: TradeTint.ink)
-                Text("See all").mbText(.caption, color: TradeTint.soft)
+                Text("\(t.ids.count) more").mbText(.name, color: look.ink)
+                Text("See all").mbText(.caption, color: look.soft)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .padding(MB.Space.xs)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(TradeTint.pale(0x8A93A0).color)
+            .background(look.tile)
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
             .contentShape(Rectangle())
         }

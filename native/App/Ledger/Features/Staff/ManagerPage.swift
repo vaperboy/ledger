@@ -202,8 +202,10 @@ struct ManagerPage: View {
         let assistant: Person? = e.state.people[co.value("asst")["npc"].int]
         let works: Bool = OwnerHours.works(co)
         MBRowStack(inset: 0) {
-            PeopleLink(icon: nil, title: "Assistant manager", note: assistant?.name ?? "Optional: takes up to two jobs off your plate", id: "manager-assistant") {
-                assistantOpen = true
+            if e.showsAssistantManager(companyID: cid) {
+                PeopleLink(icon: nil, title: "Assistant manager", note: assistant?.name ?? "Optional: takes up to two jobs off your plate", id: "manager-assistant") {
+                    assistantOpen = true
+                }
             }
             if co.managerID == nil && !OwnerHours.crewRuns(co) {
                 PeopleLink(icon: nil, title: "You work here", value: works ? "Yes" : "No", note: works ? "Tap to step out" : "Tap to step in", id: "manager-works-here") {

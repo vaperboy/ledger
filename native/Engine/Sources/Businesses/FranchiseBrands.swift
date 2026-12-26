@@ -447,13 +447,17 @@ public enum FranchiseBrands {
                 if p < b.flex - 28 && s.random.chance(0.55) {
                     s.rest[StateKey.franchiseApplications, default: .object([:])][id]["st"] = "refused"
                     var lock = s.rest["fbLock"] ?? .object([:]); lock[id] = .number(Double(s.week + 26)); s.rest["fbLock"] = lock
-                    s.addMessage(kind: "info", from: b.name, title: "\(b.name) declines your application",
-                                 body: "They are not looking for a partner with your background right now. Build a record and try again later.", tone: "bad")
+                    if LaterFeatures.offers(.franchise) {
+                        s.addMessage(kind: "info", from: b.name, title: "\(b.name) declines your application",
+                                     body: "They are not looking for a partner with your background right now. Build a record and try again later.", tone: "bad")
+                    }
                 } else {
                     s.rest[StateKey.franchiseApplications, default: .object([:])][id]["st"] = "invited"
                     s.rest[StateKey.franchiseApplications, default: .object([:])][id]["exp"] = .number(Double(s.week + 8))
-                    s.addMessage(kind: "info", from: b.name, title: "\(b.name) wants to talk",
-                                 body: "\(String(b.who.dropLast())) invites you to discuss terms. The invitation stands for eight weeks.", tone: "good")
+                    if LaterFeatures.offers(.franchise) {
+                        s.addMessage(kind: "info", from: b.name, title: "\(b.name) wants to talk",
+                                     body: "\(String(b.who.dropLast())) invites you to discuss terms. The invitation stands for eight weeks.", tone: "good")
+                    }
                 }
             } else if (st == "invited" || st == "agreed") && s.week > a["exp"].int {
                 var m = s.rest[StateKey.franchiseApplications]?.object ?? [:]

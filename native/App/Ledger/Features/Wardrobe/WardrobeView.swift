@@ -122,6 +122,27 @@ struct LookFigure: View {
     }
 }
 
+struct LookStage: View {
+    var look: AvatarLook
+
+    static let widest: CGFloat = 420
+    static let spill: CGFloat = 1.04
+
+    static func figureWidth(column: CGFloat) -> CGFloat { min(column * spill, widest) }
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(1 / (Self.spill * LookFigure.height(1)), contentMode: .fit)
+            .frame(maxWidth: Self.widest / Self.spill)
+            .overlay {
+                GeometryReader { (g: GeometryProxy) in
+                    LookFigure(look: look, width: Self.figureWidth(column: g.size.width))
+                        .frame(width: g.size.width, height: g.size.height)
+                }
+            }
+    }
+}
+
 struct LookStageGround: View {
     var backgroundID: String
 
@@ -158,7 +179,6 @@ struct WardrobeView: View {
     @State private var trial = LookTrial()
     @State private var route: MyLookRoute?
     @State private var selling: String?
-    @State private var room: CGFloat = 320
 
     private static let tabs: [WardrobeTab] = [.outfit, .hair, .face]
 
@@ -174,7 +194,7 @@ struct WardrobeView: View {
     var body: some View {
         MBScroll(lazy: false) {
             VStack(spacing: MB.Space.m) {
-                LookFigure(look: shownLook, width: min(room * 1.04, 420))
+                LookStage(look: shownLook)
                     .accessibilityIdentifier("wardrobe-you-stage")
                 nameRow
                 MBSegmented(selection: $tab, items: Self.tabs, title: { (t: WardrobeTab) -> String in Self.tabTitle(t) }, style: .tabs, label: "Your look",
@@ -191,7 +211,6 @@ struct WardrobeView: View {
                 .accessibilityIdentifier("wardrobe-more")
             }
             .frame(maxWidth: .infinity)
-            .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.width } action: { (w: CGFloat) in room = w }
         }
         .background { LookStageGround(backgroundID: PlayerLook.equippedBackgroundID()) }
         .mbScreen(title: "My look", accent: PhoneApp.profile.mbAccent, trailing: { MBGoldPill(id: "wardrobe") })

@@ -539,7 +539,7 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         screen("tutorial-price") {
             inCompany("no product row on Sales") {
-                tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && tapPrefix("sales-item-", wait: 4) && has("item-price-all", wait: 5)
+                tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && tapPrefix("sales-item-", wait: 4) && has("item-price-parts", wait: 5)
             }
         }
         act {
@@ -685,7 +685,7 @@ final class ScreenShotsTests: FeatureTourCase {
         page("company-sales-customers") { inCompany("no Customers tile") { openTile("manage-customers") } }
         screen("company-partners") {
             inCompany("no partners card on the overview of this company") {
-                tapInStrip("company-tab-dashboard", stripPrefix: "company-tab-") && bringIn({ (h: Hit) -> Bool in h.id == "empty-partners" || h.id == "jv-invite" }, wait: 4, search: true) != nil
+                tapInStrip("company-tab-dashboard", stripPrefix: "company-tab-") && bringIn({ (h: Hit) -> Bool in h.id == "empty-partners" }, wait: 4, search: true) != nil
             }
         }
         var look = false

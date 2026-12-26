@@ -53,7 +53,7 @@ enum CityMapOpening {
     static func place(last: String?, home: String?, mine: [String]) -> String? {
         if let last, mine.contains(last) { return last }
         if let home, mine.contains(home) { return home }
-        return nil
+        return mine.first
     }
 }
 
@@ -226,7 +226,8 @@ struct CityMapView: View {
             if Task.isCancelled { return }
             if entry.aims(key) {
                 selection = focus ?? selection
-                aim = CityMapAim(placeID: focus ?? openingPlace(), serial: aim.serial + 1, fresh: true)
+                aim = CityMapAim(placeID: focus ?? openingPlace(), serial: aim.serial + 1, fresh: true,
+                                 height: open == .places ? CityMapAim.abovePanel : CityMapAim.middle)
             }
             store.act { (e: inout GameEngine) in e.settleCity() }
             guard entry.fetches(fetchStamp) else { return }
@@ -347,6 +348,7 @@ struct CityMapView: View {
                         selection = nil
                         vanTrip = nil
                         open = open == .places ? nil : .places
+                        if open == .places { standOnMyPlace() }
                     }
                 }
                 let words: String = line(held)
@@ -555,6 +557,11 @@ struct CityMapView: View {
         selection = id
         remember(id)
         aim = CityMapAim(placeID: id, serial: aim.serial + 1)
+    }
+
+    private func standOnMyPlace() {
+        guard let id = openingPlace() else { return }
+        aim = CityMapAim(placeID: id, serial: aim.serial + 1, height: CityMapAim.abovePanel)
     }
 
     private func remember(_ id: String?) {

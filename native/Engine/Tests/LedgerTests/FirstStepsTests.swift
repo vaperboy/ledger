@@ -148,6 +148,58 @@ final class FirstStepsTests: XCTestCase {
         XCTAssertTrue(e.firstStepsVisible)
     }
 
+    func testAPlayerWithSeveralCompaniesSeesNoFirstSteps() throws {
+        var e = try fresh()
+        e.update { s, data, ctx in
+            _ = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx)
+            for i in s.companies.indices { s.companies[i].status = .open }
+        }
+        XCTAssertGreaterThanOrEqual(e.state.companies.count, FirstSteps.experiencedCompanies)
+        XCTAssertFalse(e.firstStepsVisible)
+    }
+
+    func testAHighLevelPlayerSeesNoFirstSteps() throws {
+        var e = try fresh()
+        e.update { s, _, _ in
+            for i in s.companies.indices { s.companies[i].status = .open }
+            PlayerLevel.award(&s, PlayerLevel.threshold(FirstSteps.experiencedLevel))
+        }
+        XCTAssertFalse(e.firstStepsVisible)
+    }
+
+    func testDoneStepsAreStillPaidOnceWhenTheListGoesAway() throws {
+        var e = try fresh()
+        e.update { s, _, _ in
+            for i in s.companies.indices { s.companies[i].status = .open }
+            s.day = 1
+            PlayerLevel.award(&s, PlayerLevel.threshold(FirstSteps.experiencedLevel))
+        }
+        XCTAssertFalse(e.firstStepsVisible)
+        let before = e.state
+        let xp = PlayerLevel.info(e.state).xp
+        e.syncMissions()
+        XCTAssertEqual(PlayerLevel.info(e.state).xp, xp + 2 * FirstSteps.xp)
+        XCTAssertEqual(FirstSteps.goldNewlyPaid(from: before, to: e.state), [.openBusiness, .nextDay])
+        XCTAssertTrue(e.firstStepsReady.isEmpty)
+        XCTAssertFalse(e.owesFirstStepLeftovers)
+        let loaded = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
+        var reloaded = GameEngine(state: loaded, data: e.data, events: e.events, marketing: e.marketing)
+        let paid = reloaded.state
+        reloaded.syncMissions()
+        XCTAssertEqual(PlayerLevel.info(reloaded.state).xp, xp + 2 * FirstSteps.xp)
+        XCTAssertTrue(FirstSteps.goldNewlyPaid(from: paid, to: reloaded.state).isEmpty)
+    }
+
+    func testAnOldSaveThatAlreadyClaimedIsNotPaidAgain() throws {
+        var e = try fresh()
+        e.update { s, _, _ in for i in s.companies.indices { s.companies[i].status = .open } }
+        e.claimFirstStep(.openBusiness)
+        e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(FirstSteps.experiencedLevel)) }
+        let xp = PlayerLevel.info(e.state).xp
+        e.syncMissions()
+        XCTAssertEqual(PlayerLevel.info(e.state).xp, xp)
+    }
+
     func testSyncDoesNotWriteWhenNothingChanged() throws {
         var e = try fresh()
         e.update { s, _, _ in s.rest[FirstSteps.storeKey] = nil; FirstSteps.sync(&s) }

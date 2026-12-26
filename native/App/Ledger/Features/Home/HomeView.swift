@@ -22,32 +22,23 @@ struct HomeScreen: View {
     private var cardID: String { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id }
     private var cardWidth: CGFloat { Self.cardWidth(page: pageWidth) }
 
-    static let headerShown: Double = 1
-
     static func cardWidth(page: CGFloat) -> CGFloat { max(200, min(page, 560) - MB.Space.page * 2) }
 
     var body: some View {
         let look: PlayerLook = PlayerLook.forBackground(id: backgroundID)
         VStack(spacing: 0) {
             HomeTopBar(header: summary.header, waiting: summary.bell, openBell: { openBell() })
-                .background(alignment: .top) {
-                    headerFade(look)
-                        .padding(.bottom, -MB.Space.xl)
-                        .ignoresSafeArea(edges: .top)
-                        .allowsHitTesting(false)
-                        .modifier(MBScrollEdgeReveal(edge: edge, shown: Self.headerShown))
-                }
                 .zIndex(1)
             MBScroll(lazy: false) {
-                opening
+                worthCard
                     .background(MBNoTopBounce().frame(width: 0, height: 0))
-                bankCard
+                debtLine
                 if summary.isReady {
                     LookPanel(look: look) { HomePanel(summary: summary, look: look, stepsLook: PlayerLook.forBackground(id: backgroundID), flashes: flashes) }
                         .padding(.horizontal, -MB.Space.page)
                 }
             }
-            .mask { Rectangle().ignoresSafeArea(edges: [.bottom, .horizontal]) }
+            .mask(alignment: .top) { LookHeaderEdge(soft: edge.passed).ignoresSafeArea(edges: [.bottom, .horizontal]) }
         }
         .frame(minWidth: 0, maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
@@ -56,7 +47,10 @@ struct HomeScreen: View {
         }
         .mbClearsTabBar { LookBackdrop(backgroundID: backgroundID) }
         .environment(\.mbSheetLook, look)
-        .task(id: tabActive ? store.revision : -1) { if tabActive || !summary.isReady { refresh() } }
+        .task(id: tabActive ? store.revision : -1) {
+            if tabActive, store.engine?.owesFirstStepLeftovers == true { store.syncMissions() }
+            if tabActive || !summary.isReady { refresh() }
+        }
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
         .onChange(of: store.dayTurn.gate) { _, _ in post() }
         .task(id: ready && scenePhase == .active) {
@@ -76,35 +70,21 @@ struct HomeScreen: View {
         }
     }
 
-    private func headerFade(_ look: PlayerLook) -> some View {
-        let tone: Color = look.isDark ? look.solid : LookTone.scrimColour.color
-        return VStack(spacing: 0) {
-            tone
-            LinearGradient(colors: [tone, tone.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: MB.Space.xl)
-        }
+    private var worthCard: some View {
+        WorthCard(cardID: cardID, summary: summary.card, width: cardWidth, ready: summary.isReady) { (frame: CGRect) in store.events.heroFrame = frame }
     }
 
-    private var bankCard: some View {
-        HomeBankCard(cardID: cardID, summary: summary.card, width: cardWidth)
-    }
-
-    @ViewBuilder private var opening: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            if let debt = summary.debt {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(debt.title).mbText(.momentTitle, color: .white).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(debt.because).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbPictureText()
-                .padding(MB.Space.s)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(LookTone.scrimColour.color.opacity(0.4)))
+    @ViewBuilder private var debtLine: some View {
+        if let debt = summary.debt {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(debt.title).mbText(.momentTitle, color: .white).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(debt.because).mbText(.body, color: .white).fixedSize(horizontal: false, vertical: true)
             }
-            if summary.isReady {
-                HomeNetWorth(summary: summary.card) { (frame: CGRect) in store.events.heroFrame = frame }
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbPictureText()
+            .padding(MB.Space.s)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(LookTone.scrimColour.color.opacity(0.4)))
         }
     }
 

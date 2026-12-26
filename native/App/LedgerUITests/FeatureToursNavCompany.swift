@@ -26,9 +26,9 @@ extension FeatureToursTests {
         }
         step("back: a sub-page of the price page goes back to the price") {
             guard openCompany("Caf"), tapID("company-tab-manage"), tapID("company-tab-sales", search: true), tapPrefix("sales-item-") else { return .skip("no item on sale") }
-            guard tapID("item-price-all", wait: 4, search: true) else { return .skip("the price is set by someone else") }
-            guard tapBack() else { return .fail("no Back on All prices") }
-            return has("item-price-all", wait: 4) ? .pass() : .fail("Back left the item: \(signature().text)")
+            guard tapID("item-price-parts", wait: 4, search: true) else { return .skip("the price is set by someone else") }
+            guard tapBack() else { return .fail("no Back on What is in it") }
+            return has("item-price-parts", wait: 4) ? .pass() : .fail("Back left the item: \(signature().text)")
         }
         step("back: the agency offers go back to the request") {
             guard openCompany("Caf"), tapID("company-tab-manage"), tapID("manage-marketing", search: true), tapID("marketing-ask", wait: 4) else { return .skip("no marketing request") }

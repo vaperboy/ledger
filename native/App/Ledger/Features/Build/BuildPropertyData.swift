@@ -32,6 +32,10 @@ enum PropertyFilter: String, CaseIterable, Sendable {
         case .business, .livedIn, .empty: return self == .all || self == .buildings
         }
     }
+
+    static func offered(_ things: [PropertyThing]) -> [PropertyFilter] {
+        allCases.filter { (f: PropertyFilter) -> Bool in things.contains { f.keeps($0) } }
+    }
 }
 
 struct PropertyThing: Equatable, Sendable, Identifiable {

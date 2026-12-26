@@ -73,7 +73,7 @@ struct FranchisingEntry: View {
     var companyID: Int
 
     var body: some View {
-        if let e = store.engine, e.isFranchisor(companyID: companyID) || e.canFranchise(companyID: companyID) {
+        if let e = store.engine, e.showsFranchising(companyID: companyID) {
             let on: Bool = e.isFranchisor(companyID: companyID)
             let units: Int = e.franchiseSystem(companyID: companyID)["units"].array.count
             let waiting: Int = e.franchiseApplicants(companyID: companyID).count

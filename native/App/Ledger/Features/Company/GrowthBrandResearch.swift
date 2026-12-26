@@ -10,7 +10,7 @@ struct GroupBrandLine: View {
     var body: some View {
         let b: BrandValue = engine.groupBrandValue()
         let parts: String = "Reputation: \(BrandWords.level(value: b.reputation, of: 40))\nYears trading: \(BrandWords.level(value: b.yearsTrading, of: 15))\nReach: \(BrandWords.level(value: b.reach, of: 25))\nAwards: \(BrandWords.level(value: b.awards, of: 20))"
-        let help: String = "How well people know and trust the group's name. It lifts sale offers and franchise fees, and grows with reputation, years trading, reach and awards.\n" + parts
+        let help: String = "How well people know and trust the group's name. It lifts \(LaterFeatures.offers(.franchise) ? "sale offers and franchise fees" : "sale offers"), and grows with reputation, years trading, reach and awards.\n" + parts
         return HStack(spacing: MB.Space.s) {
             Text("Brand").mbText(.caption)
             Text(BrandWords.label(score: b.score)).mbText(.caption, color: MB.brass)
@@ -28,7 +28,9 @@ struct ResearchRow: View {
     @State private var open = false
 
     var body: some View {
-        if let lock = engine.unlockItem("research", companyID: company.id), !lock.unlocked {
+        if !engine.showsMarketResearch(companyID: company.id) {
+            EmptyView()
+        } else if let lock = engine.unlockItem("research", companyID: company.id), !lock.unlocked {
             let why: String = lock.reason == LevelGates.lockLine(.research) ? LevelGates.explained(.research) : lock.reason
             Button { store.show(why, tone: "n") } label: {
                 MBRow(title: "Research", subtitle: why, leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.inkFaint) }, trailing: { Text("Locked").mbText(.caption, color: MB.inkFaint) })
@@ -142,10 +144,12 @@ struct GrowthPage: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 CompanyPageArt(height: 220) { CompanyBackdrop(backdropID: e.companyBackdrop(companyID: co.id), tradeID: co.type) }
                 Text(co.name).mbText(.caption, color: MB.inkSoft)
-                MBSegmented(selection: $tab, items: GrowthTab.allCases, title: { (t: GrowthTab) -> String in t.rawValue }, style: .tabs,
-                            label: "Growth sections", identifier: { (t: GrowthTab) -> String in "growth-tab-" + t.rawValue.lowercased() })
+                if e.showsMarketResearch(companyID: companyID) {
+                    MBSegmented(selection: $tab, items: GrowthTab.allCases, title: { (t: GrowthTab) -> String in t.rawValue }, style: .tabs,
+                                label: "Growth sections", identifier: { (t: GrowthTab) -> String in "growth-tab-" + t.rawValue.lowercased() })
+                }
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    switch tab {
+                    switch e.showsMarketResearch(companyID: companyID) ? tab : .brand {
                     case .brand: brand(e)
                     case .research: research(e, co)
                     }
@@ -193,7 +197,7 @@ struct GrowthPage: View {
     }
 
     @ViewBuilder private func surveyRow(_ e: GameEngine) -> some View {
-        if let co = e.state.company(companyID), e.unlockItem("research", companyID: companyID)?.unlocked != false,
+        if LaterFeatures.offers(.marketResearch), let co = e.state.company(companyID), e.unlockItem("research", companyID: companyID)?.unlocked != false,
            let o = e.researchOptions(companyID: companyID).first,
            !MarketResearch.pending(co).contains(where: { (x: (optionID: String, dueWeek: Int)) -> Bool in x.optionID == o.id }) {
             let cur: Currency = e.currency(for: co)
@@ -277,14 +281,16 @@ struct GrowthPage: View {
                 .fixedSize(horizontal: false, vertical: true)
         } else {
             let cur: Currency = e.currency(for: co)
-            let options: [ResearchOption] = e.researchOptions(companyID: companyID)
-            let reports: [ResearchReport] = Array(e.research(companyID: companyID).reversed())
             let waiting: [(optionID: String, dueWeek: Int)] = MarketResearch.pending(co)
+            let options: [ResearchOption] = e.researchOptions(companyID: companyID).filter { (o: ResearchOption) -> Bool in
+                LaterFeatures.offers(.marketResearch) || waiting.contains { (x: (optionID: String, dueWeek: Int)) -> Bool in x.optionID == o.id }
+            }
+            let reports: [ResearchReport] = Array(e.research(companyID: companyID).reversed())
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 ForEach(options) { (o: ResearchOption) -> AnyView in
                     AnyView(optionRow(o, cur, waiting.first { (x: (optionID: String, dueWeek: Int)) -> Bool in x.optionID == o.id }?.dueWeek))
                 }
-                Text("A market advisor halves cost and time.").mbText(.caption, color: MB.inkSoft)
+                if LaterFeatures.offers(.marketResearch) { Text("A market advisor halves cost and time.").mbText(.caption, color: MB.inkSoft) }
                 reportList(reports)
             }
         }

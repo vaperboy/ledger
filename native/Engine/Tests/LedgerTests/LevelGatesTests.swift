@@ -23,7 +23,7 @@ final class LevelGatesTests: XCTestCase {
         for r in FeatureUnlocks.table {
             XCTAssertFalse(r.title.isEmpty, r.feature.rawValue)
             XCTAssertFalse(r.gives.isEmpty, r.feature.rawValue)
-            XCTAssertEqual(LevelGates.unlocks(atLevel: r.level).map { $0.feature }, FeatureUnlocks.table.filter { $0.level == r.level }.map { $0.feature })
+            XCTAssertEqual(LevelGates.unlocks(atLevel: r.level).map { $0.feature }, FeatureUnlocks.listed.filter { $0.level == r.level }.map { $0.feature })
         }
     }
 
@@ -146,7 +146,7 @@ final class LevelGatesTests: XCTestCase {
         for f in LevelFeature.allCases where !FeatureUnlocks.opensAtStart(f) { XCTAssertFalse(LevelGates.isOpen(f, e.state), f.rawValue) }
         let rungs: [LevelGates.Rung] = LevelGates.ladder()
         XCTAssertTrue(rungs[0].unlocks.isEmpty, "level 1 unlocks nothing: Home, Next day and one company are the start")
-        for r in rungs.dropFirst().prefix(FeatureUnlocks.highestLevel - 1) { XCTAssertEqual(r.unlocks.count, [2, 3, 4, 5, 6, 7, 9, 11, 14, 16, 18, 19, 21, 22].contains(r.level) ? 1 : 0, "level \(r.level)") }
+        for r in rungs.dropFirst().prefix(FeatureUnlocks.highestLevel - 1) { XCTAssertEqual(r.unlocks.count, FeatureUnlocks.listed.contains { $0.level == r.level } ? 1 : 0, "level \(r.level)") }
     }
 
     func testALevelThatOpensNothingStaysOnTheLadderAndAnnouncesNothing() throws {
@@ -227,7 +227,7 @@ final class LevelGatesTests: XCTestCase {
         give(&e, xp: PlayerLevel.threshold(4))
         let road = e.unlockRoadmap()
         XCTAssertEqual(road.first?.id, "gate.newCompany")
-        XCTAssertEqual(road.count, FeatureUnlocks.table.filter { $0.level > 4 }.count)
+        XCTAssertEqual(road.count, FeatureUnlocks.listed.filter { $0.level > 4 }.count)
         XCTAssertEqual(road.first?.condition, "Unlocks at level 5")
         XCTAssertEqual(road.first?.detail, "\(PlayerLevel.threshold(5) - PlayerLevel.threshold(4)) XP to go")
     }
@@ -240,8 +240,8 @@ final class LevelGatesTests: XCTestCase {
             if r.level > 1 { XCTAssertEqual(r.xpFromPrevious, r.xpRequired - rungs[r.level - 2].xpRequired) }
         }
         let listed: [LevelFeature] = rungs.flatMap { $0.unlocks.map { $0.feature } }
-        XCTAssertEqual(listed.count, FeatureUnlocks.table.count)
-        XCTAssertEqual(Set(listed), Set(LevelFeature.allCases).subtracting(FeatureUnlocks.startingFeatures))
+        XCTAssertEqual(listed.count, FeatureUnlocks.listed.count)
+        XCTAssertEqual(Set(listed), Set(LevelFeature.allCases).subtracting(FeatureUnlocks.startingFeatures).subtracting(FeatureUnlocks.laterRows.keys))
     }
 
     func testANewPlayerStartsWithNothingOpenAndOnlyTheNextUnlockShowsALock() throws {

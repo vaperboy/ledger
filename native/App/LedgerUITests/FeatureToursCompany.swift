@@ -266,7 +266,7 @@ extension FeatureToursTests {
     }
 
     private func openFirstItem() -> Bool {
-        let open: () -> Bool = { self.tapWhere(wait: 4, search: true) { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" } && self.has("item-price-all", wait: 3) }
+        let open: () -> Bool = { self.tapWhere(wait: 4, search: true) { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" } && self.has("item-price-parts", wait: 3) }
         if open() { return true }
         guard tapWhere(wait: 3, search: true, { ($0.type == .switch || $0.type == .button) && $0.id.hasPrefix("offer-item-") }) else { return false }
         pause(1)
@@ -395,7 +395,7 @@ extension FeatureToursTests {
     func testT14_CompanyPopups() {
         step("company sales: a product's price page goes back to the factory") {
             guard openCompany("Fact"), tapID("company-tab-sales"), tapPrefix("sales-item-") else { return .skip("no factory product to open") }
-            guard has("item-price-all", wait: 4) else { return .fail("no price page: \(signature().text)") }
+            guard has("item-price-parts", wait: 4) else { return .fail("no price page: \(signature().text)") }
             guard tapBack() else { return .fail("no Back on the price page") }
             return onSection("sales") ? .pass() : .fail("Back did not return to Sales: \(signature().text)")
         }
