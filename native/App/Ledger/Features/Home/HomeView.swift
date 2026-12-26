@@ -47,7 +47,10 @@ struct HomeScreen: View {
         }
         .mbClearsTabBar { LookBackdrop(backgroundID: backgroundID) }
         .environment(\.mbSheetLook, look)
-        .task(id: tabActive ? store.revision : -1) { if tabActive || !summary.isReady { refresh() } }
+        .task(id: tabActive ? store.revision : -1) {
+            if tabActive, store.engine?.owesFirstStepLeftovers == true { store.syncMissions() }
+            if tabActive || !summary.isReady { refresh() }
+        }
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
         .onChange(of: store.dayTurn.gate) { _, _ in post() }
         .task(id: ready && scenePhase == .active) {

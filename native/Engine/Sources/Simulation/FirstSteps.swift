@@ -115,6 +115,22 @@ public enum FirstSteps {
         return s.week < giveUpWeek || Step.allCases.contains { (st: Step) -> Bool in st.keepsCardOpen && !claimed.contains(st.rawValue) && isDone(st, s) }
     }
 
+    public static func owesLeftovers(_ s: GameState) -> Bool {
+        claimedIDs(s).count < Step.allCases.count && isExperienced(s) && !ready(s).isEmpty
+    }
+
+    public static func payLeftovers(_ s: inout GameState) {
+        guard owesLeftovers(s) else { return }
+        for line in ready(s) { claim(&s, step: line.step) }
+    }
+
+    public static func goldNewlyPaid(from before: GameState, to after: GameState) -> [Step] {
+        Step.allCases.filter { (st: Step) -> Bool in
+            st.gold > 0 && !RewardLedger.isPaid(before, source: .firstStep, key: st.rawValue)
+                && RewardLedger.isPaid(after, source: .firstStep, key: st.rawValue)
+        }
+    }
+
     public static func sync(_ s: inout GameState) {
         guard Tutorial.isComplete(s) else { return }
         guard s.rest[storeKey]?["off"].int != 1, Step.allCases.allSatisfy({ (st: Step) -> Bool in claimedIDs(s).contains(st.rawValue) }) else { return }
@@ -140,6 +156,7 @@ public extension GameEngine {
     var firstSteps: [FirstSteps.Line] { FirstSteps.lines(state) }
     var firstStepsVisible: Bool { FirstSteps.isVisible(state) }
     var firstStepsReady: [FirstSteps.Line] { FirstSteps.ready(state) }
+    var owesFirstStepLeftovers: Bool { FirstSteps.owesLeftovers(state) }
 
     @discardableResult
     mutating func claimFirstStep(_ step: FirstSteps.Step) -> FirstSteps.Result {
