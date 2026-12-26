@@ -119,10 +119,15 @@ extension SalesRulesTests {
                 let wasSetup = e.state.company(id)?.status == .setup
                 _ = e.nextDay()
                 guard wasSetup, e.state.company(id)?.status == .setup else { break }
+                XCTAssertEqual(e.state.company(id)?.activity.total["rev", default: 0] ?? 0, 0, trade)
                 earned += e.state.statement.prefix(max(0, e.state.statement.count - before)).filter { $0.amount > 0 }.map { "\($0.label) \($0.amount)" }
             }
             XCTAssertTrue(earned.isEmpty, "\(trade): \(earned)")
-            XCTAssertEqual(e.state.company(id)?.activity.total["rev", default: 0] ?? 0, 0, trade)
+            var waiting = try engine(seed: 47)
+            guard case .success(let shut) = waiting.startCompany(tradeID: trade, cityID: waiting.state.player.cityID, quickSetup: false) else { continue }
+            for _ in 0..<14 { _ = waiting.nextDay() }
+            XCTAssertEqual(waiting.state.company(shut)?.status, .setup, trade)
+            XCTAssertEqual(waiting.state.company(shut)?.activity.total["rev", default: 0] ?? 0, 0, trade)
         }
     }
 }
