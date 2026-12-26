@@ -326,6 +326,23 @@ public extension GameEngine {
         return signed
     }
 
+    @discardableResult
+    internal static func pickOwn(_ s: inout GameState, data d: GameData, companyID: Int, replacing: Bool = false) -> Int {
+        guard let co = s.company(companyID), co.status.isLive, SupplyOrders.byHand(co), !FarmFactory.handles(co.type), GoodsFlow.plan(co) != nil else { return 0 }
+        let code = GroupChain.country(s, co)
+        var signed = 0
+        for need in s.supplierNeeds(of: co, data: d) where !ServiceHelp.isService(need.good) && GroupChain.isOn(s, companyID: co.id, good: need.good)
+            && !GroupChain.makers(s, good: need.good, countryCode: code, excluding: co.id).isEmpty {
+            let held = SupplierBook.contracts(s, companyID: co.id, good: need.good)
+            let keeps = held.contains { $0.isOwn || $0.isPlayerDeal || $0.sellerID.map(s.supplierIsExternal) == true }
+            if !held.isEmpty && (!replacing || keeps) { continue }
+            for contract in held { SupplierBook.remove(&s, companyID: co.id, good: need.good, key: contract.key) }
+            if sign(&s, company: co, good: need.good, source: .ownProduction, sellerName: "Your own production", price: 0,
+                    order: SupplierRules.weeklyOrder(need: need.weekly), coverage: 1) != nil { signed += 1 }
+        }
+        return signed
+    }
+
     internal static func offersFor(_ s: GameState, data: GameData, company co: Company, good: GoodID, need: Double, catalog: MarketCatalog) -> [SupplierOffer] {
         let market = s.supplierOfferListings(good: good, countryCode: co.countryCode, world: s.marketWorld).map { s.supplierOffer(listing: $0, company: co, need: need, catalog: catalog) }
         let external = s.supplierExternalOffers(good: good, buyer: co, data: data).map { s.supplierExternalOffer($0.seller, $0.offer, company: co, need: need, catalog: catalog) }

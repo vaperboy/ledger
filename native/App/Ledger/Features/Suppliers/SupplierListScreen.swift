@@ -70,30 +70,36 @@ struct SupplierListScreen: View {
     @State private var selected: String?
     @State private var refusal: String?
 
+    private static let ownID = "own"
+
     var body: some View {
         if let e = store.engine, let page = read(e) {
-            let models: [SupplierRowModel] = SupplierListModel.sorted(SupplierListModel.rows(offers: page.offers, current: page.current, cur: page.currency, places: page.places.lines, metres: page.places.metres),
+            let sorted: [SupplierRowModel] = SupplierListModel.sorted(SupplierListModel.rows(offers: page.offers, current: page.current, cur: page.currency, places: page.places.lines, metres: page.places.metres),
                                                                       by: sort, offers: page.offers)
-            let chosen: SupplierOffer? = page.offers.first { $0.sellerID == selected } ?? best(page)
+            let models: [SupplierRowModel] = sorted.filter { $0.source == .ownCompany } + sorted.filter { $0.source != .ownCompany }
+            let pick: String? = selected ?? (ownFirst(page) ? Self.ownID : best(page)?.sellerID)
+            let ownPicked: Bool = pick == Self.ownID && hasOwn(page)
+            let chosen: SupplierOffer? = ownPicked ? nil : page.offers.first { $0.sellerID == pick } ?? best(page)
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     header(page)
                     notice(page)
                     PriceAgeLine()
-                    if models.isEmpty {
+                    if models.isEmpty && !hasOwn(page) {
                         MBEmptyState.nothingYet(title: "Nobody is selling this right now.")
                             .accessibilityIdentifier("suppliers-empty")
                     } else {
                         MBSegmented(selection: $sort, items: SupplierSort.offered(isService: page.isService), title: \.title, label: "Sort suppliers", identifier: { "suppliers-sort-\($0.title)" })
                         VStack(spacing: MB.Space.xs) {
+                            if hasOwn(page) { ownLine(page, on: ownPicked) }
                             ForEach(models) { (m: SupplierRowModel) in
                                 if let o = page.offers.first(where: { $0.sellerID == m.id }) { line(page, o, on: o.sellerID == chosen?.sellerID) }
                             }
                         }
                         .animation(MBMotion.enter, value: sort)
                     }
-                    action(page, chosen)
-                    own(page)
+                    action(page, chosen, ownPicked: ownPicked)
+                    stopOwn(page)
                 }
                 .padding(.bottom, MB.Space.l)
             }
@@ -123,8 +129,45 @@ struct SupplierListScreen: View {
                             line: outlook?.lines.first { $0.good == good }, byHand: outlook?.byHand ?? false)
     }
 
+    private func hasOwn(_ page: SupplierPage) -> Bool { !page.isService && (page.current?.isOwn == true || (page.row?.ownStock ?? 0) > 0) }
+
+    private func ownFirst(_ page: SupplierPage) -> Bool { page.current?.isOwn == true || (page.byHand && hasOwn(page)) }
+
     private func best(_ page: SupplierPage) -> SupplierOffer? {
-        page.offers.filter { !$0.isFull && $0.listedPrice > 0 }.min { (a: SupplierOffer, b: SupplierOffer) -> Bool in a.listedPrice < b.listedPrice } ?? page.currentOffer ?? page.offers.first
+        let open: [SupplierOffer] = page.offers.filter { !$0.isFull && $0.listedPrice > 0 }
+        let cheapest: ([SupplierOffer]) -> SupplierOffer? = { (list: [SupplierOffer]) -> SupplierOffer? in list.min { (a: SupplierOffer, b: SupplierOffer) -> Bool in a.listedPrice < b.listedPrice } }
+        let mine: [SupplierOffer] = page.byHand ? open.filter { $0.source == .ownCompany } : []
+        return cheapest(mine) ?? cheapest(open) ?? page.currentOffer ?? page.offers.first
+    }
+
+    private func ownLine(_ page: SupplierPage, on: Bool) -> some View {
+        let mine: Bool = page.current?.isOwn == true
+        let held: Int = page.row?.ownStock ?? 0
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+        return Button {
+            MBHaptics.play(.select)
+            refusal = nil
+            selected = Self.ownID
+        } label: {
+            HStack(spacing: MB.Space.m) {
+                SupplierGoodPicture(good: GoodID(rawValue: need.good), name: page.name)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text("Your own production").mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    if mine { MBStatusPill(text: "Yours", state: .ok).accessibilityIdentifier("suppliers-yours") }
+                    Text("You hold " + SupplierListModel.amountWords(held, unit: page.unit)).mbText(.caption, color: held > 0 ? MB.inkSoft : MB.caution)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text("No charge").mbText(.rowFigure, color: MB.inkBright).lineLimit(1).layoutPriority(1)
+            }
+            .padding(MB.Space.s)
+            .frame(minHeight: MB.Space.row)
+            .overlay { shape.strokeBorder(on ? MB.brass : Color.clear, lineWidth: MB.Stroke.icon) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("suppliers-own-\(need.good)")
     }
 
     private func header(_ page: SupplierPage) -> some View {
@@ -239,15 +282,11 @@ struct SupplierListScreen: View {
         }
     }
 
-    @ViewBuilder private func own(_ page: SupplierPage) -> some View {
+    @ViewBuilder private func stopOwn(_ page: SupplierPage) -> some View {
         if page.current?.isOwn == true {
             Button { endOwn() } label: { MBRow(title: "Stop using my own", subtitle: "It stops at once", chevron: true) }
                 .buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("supplier-cancel")
-        } else if let row = page.row, row.ownStock > 0 {
-            Button { useOwn() } label: { MBRow(title: "Use my own", subtitle: "From your farms and factories", chevron: true) }
-                .buttonStyle(MBPressStyle())
-                .accessibilityIdentifier("suppliers-own-\(need.good)")
         }
     }
 
@@ -255,7 +294,12 @@ struct SupplierListScreen: View {
         let id: Int = companyID
         let good = GoodID(rawValue: need.good)
         let result: SupplierResult? = store.act { (e: inout GameEngine) -> SupplierResult in e.supplierSetOwn(companyID: id, good: good) }
-        if case .refused(let why)? = result { store.show(why, tone: "warn") } else { store.show("Your own production now supplies this.", tone: "good") }
+        if case .refused(let why)? = result {
+            refusal = why
+        } else {
+            selected = nil
+            store.show("Your own production now supplies this.", tone: "good")
+        }
     }
 
     private func endOwn() {
@@ -265,13 +309,18 @@ struct SupplierListScreen: View {
         if case .refused(let why)? = result { store.show(why, tone: "warn") }
     }
 
-    @ViewBuilder private func action(_ page: SupplierPage, _ chosen: SupplierOffer?) -> some View {
+    @ViewBuilder private func action(_ page: SupplierPage, _ chosen: SupplierOffer?, ownPicked: Bool) -> some View {
         VStack(spacing: MB.Space.s) {
             if let refusal {
                 Text(refusal).mbText(.caption, color: MB.caution).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("supplier-refusal")
             }
-            if let chosen, chosen.sellerID != page.current?.sellerID {
+            if ownPicked && page.current?.isOwn != true {
+                Button { refusal = nil; useOwn() } label: { Text("Use my own").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("supplier-sign")
+                order(page, main: false)
+            } else if let chosen, chosen.sellerID != page.current?.sellerID {
                 Button { sign(chosen, page) } label: { Text(chosen.isFull ? "Full" : "Buy from " + page.title(chosen)).frame(maxWidth: .infinity) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .disabled(chosen.isFull)
@@ -317,10 +366,12 @@ struct SupplierListScreen: View {
 
     @ViewBuilder private func order(_ page: SupplierPage, main: Bool) -> some View {
         let good = GoodID(rawValue: need.good)
-        if page.byHand, !page.isService, let line = page.line, let current = page.current, line.onTheWay == 0 || line.isShort {
+        if page.byHand, !page.isService, let line = page.line, let current = page.current, current.isOwn || line.onTheWay == 0 || line.isShort {
             let id: Int = companyID
             let read: SupplyCostSummary? = store.summary("supplyCost.\(id).\(need.good)") { (e: GameEngine) -> SupplyCostSummary in SupplyCostSummary(cost: e.supplyOrderCost(companyID: id, good: good)) }
-            let words: String = "Order \(SupplierListModel.amountWords(line.orderUnits, unit: page.unit)), \(SupplierWords.money(read?.cost ?? 0, page.currency))"
+            let amount: String = "Order \(SupplierListModel.amountWords(line.orderUnits, unit: page.unit))"
+            let words: String = current.isOwn ? amount : amount + ", " + SupplierWords.money(read?.cost ?? 0, page.currency)
+            let from: String = current.isOwn ? "your own production" : current.sellerName
             if main {
                 Button { place(good) } label: { Text(words).frame(maxWidth: .infinity) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
@@ -329,7 +380,7 @@ struct SupplierListScreen: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Button { place(good) } label: { Text(words + " from " + current.sellerName).frame(maxWidth: .infinity) }
+                Button { place(good) } label: { Text(words + " from " + from).frame(maxWidth: .infinity) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .large))
                     .accessibilityIdentifier("supplier-order")
             }
