@@ -189,7 +189,8 @@ final class CityMapMenuTests: XCTestCase {
     func testTheMapOpensByYourLastPlaceThenYourHomeThenTheCentre() {
         XCTAssertEqual(CityMapOpening.place(last: "a", home: "h", mine: ["a", "h"]), "a")
         XCTAssertEqual(CityMapOpening.place(last: "sold", home: "h", mine: ["a", "h"]), "h")
-        XCTAssertNil(CityMapOpening.place(last: nil, home: nil, mine: ["a"]))
+        XCTAssertEqual(CityMapOpening.place(last: nil, home: nil, mine: ["a", "b"]), "a", "Without a home here the map still stands on a place that is yours")
+        XCTAssertNil(CityMapOpening.place(last: "sold", home: "h", mine: []))
         XCTAssertGreaterThanOrEqual(CityMapCalm.bundled.openZoom, CityMapCalm.bundled.closeFrom)
     }
 

@@ -24,4 +24,9 @@ final class PropertyFilterTests: XCTestCase {
             XCTAssertEqual(TowerDrawing.upperFloors(floors) + 1, floors)
         }
     }
+
+    func testOnlyFiltersWithSomethingInThemAreOffered() {
+        XCTAssertEqual(PropertyFilter.offered([]), [])
+        XCTAssertEqual(PropertyFilter.offered([thing(.emptyPlot, frozen: false)]), [.all, .land])
+    }
 }
