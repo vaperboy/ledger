@@ -55,6 +55,17 @@ Page 27 (price of one item) was left alone.
 3. Posting a sale to Bargains was not tried against the server. If the server refuses a lot, the city buys it at the end.
 4. A player offline at the end gets the city price; if another player had bought in the last minutes, only the difference is added later.
 
+## Engine tests (Linux)
+
+- Every test group was run one by one. After the fixes, no test was found that fails with these changes and passes without them.
+- These fail both with and without them (already broken on the base commit 1744e8b5, not touched here): CountedOneWay, Employment, FailureAndGrowth, GoldenSaveGenerator, HireOnePath, FoodRecipes, ItemModels, MileageAndCommissionFloor, MissionPace, MoneyLiteralLint, MoneyLoopMarket (crashes), PlayerMarketScreenReads, PricingDividendsDelegation, Pricing, PrimeTimeChannel, ProductArt, SalesRules, Scenario, StoreOldSave, OwnerAttention, StoreForecast, UsedCarDealer, TransportItems, VenueItems. Compared by test name, not by each assertion.
+- Not finished within 55 minutes, with or without the changes, so not checked: BalanceGuard, BalanceGuardCityTrades, Playtest (2 tests passed), PriceCeiling. BalanceProbe was skipped.
+
+## Tests changed because the rule changed
+
+Closing: CompanyEnd, DayAccrual, TogetherPhone, WindUpAndFigures, OneAccountLimitedCompany now settle the closing sale before checking money. Nothing on sale: FirstDaySale, MacShotFault, Tutorial, FoundingPlace now pick a product first. Settings page: the app tests that named it were pointed at the new places; its own tests are logged in REMOVALS.md.
+
 ## Not checked
 
+- The app compiles (CI run 51928283061). App unit tests were edited but not run.
 - No screen pictures, films or UI tests. UI tours that used the removed settings page or the old switches on goods on sale were only partly updated (`FeatureToursCompany`, `FeatureToursNavCompany`).
