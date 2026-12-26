@@ -691,9 +691,11 @@ final class ScreenShotsTests: FeatureTourCase {
             look = companyRoot() && seekID("company-customise") && buttonUp(prefix: "company-look-", wait: 4)
             return ok(look, "no company-customise button, or its page did not open")
         }
-        for part in ["logo", "banner", "name"] {
-            page("company-customise-" + part) {
-                when(look, off: "the company customise page did not open", "no company-look-\(part) tile") { seekID("company-look-" + part) }
+        for (part, shows) in [("logo", "company-all-logos"), ("banner", "company-all-banners"), ("name", "company-rename")] {
+            screen("company-customise-" + part) {
+                guard look else { return "the company customise page did not open" }
+                guard seekID("company-look-" + part) else { return "no \(part) tab" }
+                return ok(bringIn({ (h: Hit) -> Bool in h.id == shows }, wait: 4, search: true) != nil, "the \(part) tab did not show its part")
             }
         }
         act { if look { _ = tapBack() } }

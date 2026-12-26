@@ -263,6 +263,7 @@ final class GameStore {
     private static func makeShowcase() -> GameEngine? {
         guard var e = buildShowcase() else { return nil }
         if has("-showcase-unlock-all") { e.update { s, _, _ in FeatureUnlocks.setAllOpen(&s, true) } }
+        if has("-showcase-supplies") { e.seedShowcaseSupplies() }
         return e
     }
 

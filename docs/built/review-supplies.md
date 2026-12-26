@@ -83,3 +83,15 @@ Engine tests on Linux (golden, old save, supplier, market, manager and farm suit
 GitHub run 51951558647 (which=build) passed design-guard and app-build on 18513f4a. The app's own tests and pictures were not run.
 
 For the coordinator: `claude/w-80-join` fails keep-guard since f70e2e35 renamed `testAShopWithNoStockStillSellsAndPaysTheOpenMarketForItsGoods`. a7d2bc08 adds the line to `native/plans/REMOVALS.md`; merge it before compiling the join branch.
+
+## Coordinator's list after joining
+- Harbour at dusk is card-only again, as the server has it (d3c7fadb had made it "both", which left the night set with no card piece). `ItemModelsTests` wears another company backdrop instead. No server change.
+- A current seller reads "You buy here", not "Yours".
+- Bought hours are their own part at the end of Supplies.
+- Name tab has "Save the sign" again; "Use it" shows in the bar while trying. The screen tour treated the three tabs as pages; it now checks that each tab shows its part.
+- Film `testF90_SuppliesRunOut` with `-showcase-supplies`: the café's shelves are empty, no manager, two "Showcase player" sellers beside the Government import (`ShowcaseSuppliesTests`).
+
+## Film run 51973311743
+`testF90_SuppliesRunOut` passed, so the Order button and the seller list were reached, but the recording was empty. The same job ran the app tests: 34 failed. No other branch ran them since `claude/next-build` (5 listed), so there is no like-for-like baseline. From the messages none points at this part's changes, except the known `testTheContractSaysWhatAndHowMuchInOneLine` (reads a file that does not exist); this was judged by reading, not by a test run without the changes.
+
+Two re-runs of the film job ended without a new recording (no Mac runner took the job the first time). The film still has to be shot: `which=proof`, `only=testF90_SuppliesRunOut`.

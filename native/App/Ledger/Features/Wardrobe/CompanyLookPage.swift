@@ -276,6 +276,10 @@ struct CompanyLookPage: View {
                     items: SignLettering.allCases, title: { (l: SignLettering) -> String in l.rawValue.capitalized }, style: .tabs, label: "Lettering",
                     identifier: { (l: SignLettering) -> String in "company-lettering-" + l.rawValue })
             .editorTabSize()
+        Button { commit(co, now, shown) } label: { Text("Save the sign").frame(maxWidth: .infinity) }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .disabled(shown == now)
+            .accessibilityIdentifier("company-look-use")
     }
 
     @ViewBuilder private func otherRows(_ e: GameEngine, _ co: Company, _ look: BusinessLook) -> some View {

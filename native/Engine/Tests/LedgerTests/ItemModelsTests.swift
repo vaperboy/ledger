@@ -236,7 +236,7 @@ final class ItemModelsTests: XCTestCase {
         XCTAssertEqual(e.companyStyle(companyID: a).badge, "")
         XCTAssertEqual(e.setCompanyBackdrop(companyID: a, id: "gold.backdrop.cafeterrace"), .applied)
         XCTAssertEqual(e.companyStyle(companyID: a).theme, "gold.backdrop.cafeterrace")
-        XCTAssertEqual(e.setCompanyBackdrop(companyID: a, id: "gold.backdrop.harbourdusk"), .applied)
+        XCTAssertEqual(e.setCompanyBackdrop(companyID: a, id: "gold.backdrop.skyline"), .applied)
     }
 
     func testEveryCompanyWearsADrawnLogo() throws {
