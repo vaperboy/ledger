@@ -88,7 +88,7 @@ struct PassBuyContent: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("season-premium-how")
         StoreAppStoreButton(item: item, title: purchases.price(item).map { "Buy for " + $0 } ?? "Buy",
-                            identifier: "purchase-pass-buy", style: .regular, buysNow: true)
+                            identifier: "purchase-pass-buy", style: .large, buysNow: true)
         Text(Self.termsLine(bundle))
             .mbText(.micro, color: MB.inkSoft)
             .multilineTextAlignment(.center)
