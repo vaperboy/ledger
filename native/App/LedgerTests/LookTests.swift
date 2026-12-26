@@ -274,3 +274,14 @@ final class GroupBlockTests: XCTestCase {
         }
     }
 }
+
+@MainActor final class PeopleHeaderTests: XCTestCase {
+    func testTheScrolledHeaderTakesThePageColourSoItsTitleStaysReadable() throws {
+        func picture(_ view: some View) throws -> Data {
+            let renderer = ImageRenderer(content: view.frame(width: 20, height: 20))
+            return try XCTUnwrap(renderer.uiImage?.pngData())
+        }
+        let header = try picture(PeopleHeaderGround().environment(\.mbPalette, MBPalette.inside(.inbox)))
+        XCTAssertEqual(header, try picture(MBAppLook.inbox.ground))
+    }
+}

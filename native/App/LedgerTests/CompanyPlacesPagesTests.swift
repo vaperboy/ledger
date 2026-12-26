@@ -1,4 +1,5 @@
 import XCTest
+import SwiftUI
 import GameCore
 import Countries
 import Businesses
@@ -57,5 +58,17 @@ final class CompanyPlacesPagesTests: XCTestCase {
         XCTAssertTrue(summary.more.contains { (t: ManageTile) -> Bool in t.id == "manage-places" })
         XCTAssertEqual(summary.more.first { (t: ManageTile) -> Bool in t.id == "manage-growth" }?.target, .growth)
         XCTAssertFalse(summary.tiles.contains { (t: ManageTile) -> Bool in ManageTilesSummary.moreIDs.contains(t.id) })
+    }
+
+    private func picture(_ view: some View) throws -> Data {
+        let renderer = ImageRenderer(content: view.frame(width: 361))
+        renderer.scale = 2
+        return try XCTUnwrap(renderer.uiImage?.pngData())
+    }
+
+    func testNothingIsDrawnBehindTheMoreLocationsWords() throws {
+        let p = LevelGates.Progress(fraction: 0.25, xpToGo: 750)
+        let plain = MBLockedCard(title: "More locations", requirement: LevelGates.lockLine(.chain), progress: p.fraction, progressText: "\(p.xpToGo) XP to go")
+        XCTAssertEqual(try picture(BusinessLocationsSection.moreLocationsCard(p)), try picture(plain))
     }
 }

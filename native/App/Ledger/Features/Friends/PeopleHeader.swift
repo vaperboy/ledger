@@ -24,6 +24,14 @@ struct PeopleHeader: View {
     }
 }
 
+struct PeopleHeaderGround: View {
+    @Environment(\.mbPalette) private var palette
+
+    var body: some View {
+        palette.ground.ignoresSafeArea(edges: .top)
+    }
+}
+
 private struct PeoplePage<Header: View>: ViewModifier {
     let title: String
     let header: Header
@@ -33,7 +41,7 @@ private struct PeoplePage<Header: View>: ViewModifier {
     func body(content: Content) -> some View {
         VStack(spacing: 0) {
             header
-                .background { if scrolled { MB.ground.ignoresSafeArea(edges: .top) } }
+                .background { if scrolled { PeopleHeaderGround() } }
                 .zIndex(1)
             content
                 .environment(\.mbBack, nil)
