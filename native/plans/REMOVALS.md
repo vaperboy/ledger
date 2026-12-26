@@ -608,3 +608,5 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - Alarm cards: the small ring gauge, review page 15. The time left is now a large figure with a week bar.
 - Opening a question from the Inbox list no longer shows the after-Next-day pop-up, review page 14. It opens the Message page.
 - `test testSwitchingCompanyKeepsTheSection`: owner, 26 Dec 2026 (D131, review page 25), there is no company switcher left. Now testTheCompanyPageOffersNoCompanySwitcher.
+- `native/App/Ledger/Features/Bank/MoneyTroublePage.swift:BankLoansPage` and its route: coordinator, 26 Dec 2026, no door led to it once "Your loans" left Money trouble (review page 16). Loans live in the Bank app.
+- `test testYourLoansKeepsTheMoneyPageUnderneath`: same request; the page it opened is gone.
