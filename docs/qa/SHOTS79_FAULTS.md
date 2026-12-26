@@ -138,6 +138,15 @@ All of them: still there, the Home tab is lit where the drawings light Group. Fi
 
 - Pictured (`luxury-page*`, `airstay*`). I found no picked drawing for them under `owner-review`, so they are not compared.
 
+### Small tabs swiped sideways (film `shots79/tab-swipe.mp4`)
+
+- The four swipe tests passed: a swipe moves to the next tab and back, the left edge still goes back, the logo row and the Battle Pass road keep their own swipe. In frames taken twice a second the company header stays still while the page under it slides.
+- On the Goals page in the film, the "13 more updates" and news bars cover the lower reward row.
+
+### Factory, closing a company, agencies
+
+- Not reached. The older tours stop on the new pages: "factory Sales not reachable", "no Close for good in Group", "Marketing not reachable". "Close for good" is on the company's Owners page (`p42-sell-company.jpg`).
+
 ## Older build `22f596f00`
 
 App: `claude/w-80-join` `22f596f00`. Pictures: `docs/qa/shots79/`. Drawings: `docs/mockups/owner-review/` on `claude/ecstatic-brahmagupta-454xy4`. Only what can be seen in the pictures is listed; no button was pressed to check behaviour. A page not listed here has not been compared yet.
