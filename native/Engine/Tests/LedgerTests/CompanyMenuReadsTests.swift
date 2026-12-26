@@ -169,4 +169,23 @@ final class CompanyMenuReadsTests: XCTestCase {
         XCTAssertTrue(causes.allSatisfy { $0.count > 0 })
         XCTAssertEqual(Set(causes.map(\.kind)).count, causes.count)
     }
+
+    private func priced(_ factor: Double) throws -> (GameEngine, Int) {
+        var (e, id) = try cafe()
+        for it in e.salesItems(companyID: id) { _ = e.setItemPrice(companyID: id, itemID: it.id, price: it.marketPrice * factor) }
+        for _ in 0..<14 { e.nextDay() }
+        return (e, id)
+    }
+
+    func testAFairPriceIsNeverCalledTheReasonPeopleLeave() throws {
+        let (e, id) = try priced(1)
+        XCTAssertEqual(e.priceJudgement(companyID: id), .fair)
+        XCTAssertFalse(e.lostCauses(companyID: id).contains { $0.kind == .price })
+    }
+
+    func testAPremiumPriceIsCalledTheReasonPeopleLeave() throws {
+        let (e, id) = try priced(1.4)
+        XCTAssertEqual(e.priceJudgement(companyID: id), .premium)
+        XCTAssertTrue(e.lostCauses(companyID: id).contains { $0.kind == .price })
+    }
 }

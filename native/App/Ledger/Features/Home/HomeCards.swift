@@ -20,35 +20,6 @@ struct HomeDateSight: Equatable {
     }
 }
 
-struct HomeNetWorth: View {
-    let summary: MBGlossCardSummary
-    var frame: (CGRect) -> Void = { (_: CGRect) in }
-    @Environment(\.dynamicTypeSize) private var type
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(summary.label).mbText(.body, color: .white)
-            Text(summary.currency.amount(summary.amount))
-                .font(MBFont.custom(size: 46, weight: 400, figure: true, relativeTo: .largeTitle, type: type))
-                .foregroundStyle(LookTone.white.color)
-                .contentTransition(.numericText())
-                .lineLimit(1)
-                .minimumScaleFactor(0.4)
-            if let change = summary.change, summary.changeDays > 0 {
-                Text(ChangeWords.worth(summary.currency.amount(abs(change)), amount: change, days: summary.changeDays))
-                    .mbText(.body, color: .white)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbPictureText()
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame($0) }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(summary.spoken)
-        .accessibilityIdentifier("home-networth")
-    }
-}
-
 struct HomeTopBar: View {
     let header: HomeHeaderSummary
     let waiting: Int

@@ -16,6 +16,24 @@ final class PageChromeTests: XCTestCase {
         XCTAssertEqual(PageChrome.darkStatusText(tab: .phone, path: [.findLand(nil)]), MBAppLook.land.isLight)
     }
 
+    func testPagesThatFollowDayAndNightDrawTheirPanelsInTheSameColours() throws {
+        let app: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger/Features")
+        let walker = try XCTUnwrap(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil))
+        var wrong: [String] = []
+        for case let url as URL in walker where url.pathExtension == "swift" {
+            let text: String = try String(contentsOf: url, encoding: .utf8)
+            for part in text.components(separatedBy: "\nstruct ") + text.components(separatedBy: "\nprivate struct ") {
+                let own: String = part.components(separatedBy: "\n}\n").first ?? part
+                guard own.contains(".buildPage()") || own.contains(".mbDayNightLook()") else { continue }
+                if own.contains("MBAppLook.land.") { wrong.append("\(url.lastPathComponent): a light panel") }
+                if own.contains("\\.mbPalette") && (own.contains("palette.surface") || own.contains("palette.look.raised")) {
+                    wrong.append("\(url.lastPathComponent): the panel is read from outside the page look")
+                }
+            }
+        }
+        XCTAssertEqual(wrong, [])
+    }
+
     func testTheWindowTakesTheStatusTextStyleAgainAfterEveryChange() {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
         let view = WindowStyleView()
@@ -29,7 +47,7 @@ final class PageChromeTests: XCTestCase {
 
     func testBarFadeTakesThePageBottomColour() {
         XCTAssertNil(PageChrome.floor(path: []))
-        XCTAssertEqual(PageChrome.floor(path: [.findLand(nil)]), MBAppLook.land.raised)
+        XCTAssertEqual(PageChrome.floor(path: [.findLand(nil)]), MBAppLook.place().raised)
         XCTAssertEqual(PageChrome.floor(path: [.app(.bank)]), MBAppLook.bankSheet.ground)
         XCTAssertNil(PageChrome.floor(path: [.app(.bank)], offSheet: true))
         XCTAssertEqual(PageChrome.floor(path: [.app(.bank), .loanTalk(nil)]), MBAppLook.bankSheet.well)

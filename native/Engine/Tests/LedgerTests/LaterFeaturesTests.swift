@@ -1,0 +1,194 @@
+import XCTest
+import Foundation
+import GameCore
+import Countries
+import Finance
+@testable import Businesses
+@testable import Simulation
+
+final class LaterFeaturesTests: XCTestCase {
+    private var app: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../App/Ledger").standardizedFileURL
+    }
+
+    private func game(ladder: Bool = false) throws -> GameEngine { try ScenarioTests.engine("UK", ladder: ladder) }
+
+    private func pass(_ e: inout GameEngine, weeks: Int) {
+        ScenarioTests.play(&e, days: weeks * 7)
+    }
+
+    private func openCafe(_ e: inout GameEngine) -> Int {
+        let cafe = ScenarioTests.start(&e, "cafe")
+        e.update { s, _, _ in s.companies[s.companyIndex(cafe)!].status = .open }
+        return cafe
+    }
+
+    private let entrances: [(file: String, entrance: String, guardedBy: String)] = [
+        ("Features/Profile/ProfileBento.swift", "{ trophies }", "offers(.trophiesAndCollections)"),
+        ("Features/Group/GroupHome.swift", "group-trophies", "offers(.trophiesAndCollections)"),
+        ("Features/Trophies/TrophyShowcase.swift", "Text(\"Year trophies\")", "offers(.trophiesAndCollections)"),
+        ("Features/Trophies/ProfileShelf.swift", "profile-collections", "offers(.trophiesAndCollections)"),
+        ("Features/Luxury/MuseumPages.swift", "items: rooms(read)", ""),
+        ("Features/Staff/ManagerPage.swift", "manager-assistant", "showsAssistantManager"),
+        ("Features/Company/CompanyManagement.swift", "OrgNode(id: \"a\"", "showsAssistantManager"),
+        ("Features/Founding/FoundCompanySteps.swift", "new-company-franchise", "offers(.franchise)"),
+        ("Features/Franchise/CompanyFranchise.swift", "store.push(.franchising(companyID))", "showsFranchising"),
+        ("Features/Company/GrowthBrandResearch.swift", "growth-tab-", "showsMarketResearch"),
+        ("Features/Company/GrowthBrandResearch.swift", "growth-survey", "offers(.marketResearch)"),
+        ("Features/Company/GrowthBrandResearch.swift", "openRow\n", "showsMarketResearch"),
+        ("Features/Company/CompanySales.swift", "allPrices(words) }", "offers(.allPrices)"),
+        ("Features/Company/CompanySales.swift", "CompanyDiscountCard(", "offers(.discounts)"),
+        ("Features/Company/ItemPriceSheet.swift", "item-price-all", "offers(.allPrices)"),
+        ("Features/Company/ItemPriceSheet.swift", "promotion(promotions(pg.item)", ""),
+        ("Features/Company/NewItemSheet.swift", "{ ownName }", "offers(.ownProducts)"),
+        ("Features/Company/CompanySettingsScreen.swift", "{ switcher(e, co) }", "offers(.companySwitching)"),
+        ("Features/Company/PremisesUpgradePage.swift", "premises-looks", "showsBuildingLooks"),
+        ("Features/Build/BuildingFloorsPage.swift", "building-change-style", "showsBuildingStyles"),
+        ("Features/Build/BuildHereScreen.swift", "HouseLookPicker(plotID", "offers(.buildingCustomising)"),
+        ("Features/Build/BuildHereScreen.swift", "identifier: \"build-style\"", "offers(.buildingCustomising)"),
+        ("Features/Wardrobe/CompanyLookModel.swift", "var parts: [BuildingLookPart]", "showsBuildingLooks"),
+    ]
+
+    func testEveryWayInAsksTheOneList() throws {
+        for way in entrances {
+            let source = try String(contentsOf: app.appendingPathComponent(way.file), encoding: .utf8)
+            let found = try XCTUnwrap(source.range(of: way.entrance), "\(way.file): \(way.entrance)")
+            guard !way.guardedBy.isEmpty else { continue }
+            XCTAssertTrue(source[..<found.upperBound].suffix(1000).contains(way.guardedBy), "\(way.file): \(way.entrance) is not behind \(way.guardedBy)")
+        }
+    }
+
+    func testEveryFeatureTheOwnerNamedIsOnTheList() {
+        XCTAssertEqual(LaterFeatures.hidden, Set(LaterFeature.allCases))
+    }
+
+    func testLevelListsAndNewAtLevelPromiseNothingHidden() throws {
+        let gone: [LevelFeature] = [.research, .franchise]
+        for level in 1...60 {
+            XCTAssertFalse(FeatureUnlocks.unlocks(atLevel: level).contains { gone.contains($0.feature) })
+        }
+        XCTAssertFalse(LevelGates.ladder().flatMap(\.unlocks).contains { gone.contains($0.feature) })
+        var e = try game(ladder: true)
+        e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(40)) }
+        XCTAssertFalse(e.pendingNotices().contains { $0.id == "level.research" || $0.id == "level.franchise" })
+        e = try game(ladder: true)
+        while let next = FeatureUnlocks.nextUnlock(e.state) {
+            XCTAssertFalse(gone.contains(next.feature))
+            e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(next.level) - PlayerLevel.info(s).xp) }
+        }
+    }
+
+    func testGoalsAskForNothingHidden() throws {
+        let e = try game()
+        let words = ["franchis", "research", "assistant", "trophy", "trophies", "collection", "football", "discount"]
+        for path in Ambitions.paths {
+            for tier in 0..<6 {
+                for goal in Ambitions.milestones(e.state, e.data, path: path.id, tier: tier) {
+                    let line = String(describing: goal).lowercased()
+                    XCTAssertFalse(words.contains { line.contains($0) }, "\(path.id) \(tier): \(line)")
+                }
+            }
+        }
+    }
+
+    func testStoreAndBoxesOfferNoBuildingStyleButOwnedOnesStay() {
+        XCTAssertFalse(GoldCosmetics.storeItems.contains { $0.item.kind == .buildingStyle })
+        for rarity in BoxRarity.allCases {
+            XCTAssertFalse(GoldCosmetics.boxPool(rarity, owned: []).contains { $0.item.kind == .buildingStyle })
+        }
+        XCTAssertNotNil(GoldCosmetics.cosmetic("style.paris"))
+    }
+
+    func testAFootballClubCannotBeStartedAndOneOwnedKeepsRunning() throws {
+        var e = try game()
+        let club = try XCTUnwrap(e.data.catalog["club"])
+        XCTAssertTrue(SpecialFamilies.isRetired(club))
+        guard case .ok(let id) = e.foundClub(countryCode: "UK", allowRetired: true) else { return XCTFail("no club") }
+        pass(&e, weeks: 4)
+        XCTAssertEqual(e.state.company(id)?.status.isLive, true)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+    }
+
+    func testAnAssistantAlreadyHiredStaysAndCanBeReached() throws {
+        var e = try game()
+        let cafe = ScenarioTests.start(&e, "cafe")
+        XCTAssertFalse(e.showsAssistantManager(companyID: cafe))
+        e.update { s, _, _ in
+            let i = s.companyIndex(cafe)!
+            s.companies[i].set(CompanyKey.assistant, .object(["npc": 900002, "wage": 2500]))
+        }
+        XCTAssertTrue(e.showsAssistantManager(companyID: cafe))
+    }
+
+    func testARunningFranchiseStaysAndANewOneIsNotOffered() throws {
+        var e = try game()
+        let cafe = ScenarioTests.start(&e, "cafe")
+        XCTAssertFalse(e.showsFranchising(companyID: cafe))
+        XCTAssertFalse(e.showsFranchiseAlerts)
+        e.update { s, _, _ in
+            let i = s.companyIndex(cafe)!
+            s.companies[i].status = .open
+            PlayerLevel.award(&s, PlayerLevel.threshold(LevelGates.level(.franchise)))
+        }
+        XCTAssertEqual(e.startFranchise(companyID: cafe), .ok)
+        pass(&e, weeks: 4)
+        XCTAssertTrue(e.showsFranchising(companyID: cafe))
+        XCTAssertTrue(e.showsFranchiseAlerts)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+    }
+
+    func testAFranchiseShopKeepsItsAlerts() throws {
+        var e = try game()
+        let cafe = ScenarioTests.start(&e, "cafe")
+        e.update { s, _, _ in
+            let i = s.companyIndex(cafe)!
+            s.companies[i].status = .open
+            s.companies[i].set(CompanyKey.franchisee, .object(["brandId": "x", "brandName": "X"]))
+        }
+        XCTAssertTrue(e.showsFranchiseAlerts)
+    }
+
+    func testAPaidResearchOrderStillArrives() throws {
+        var e = try game()
+        let cafe = openCafe(&e)
+        XCTAssertFalse(e.showsMarketResearch(companyID: cafe))
+        let option = try XCTUnwrap(e.researchOptions(companyID: cafe).first)
+        XCTAssertEqual(e.buyResearch(companyID: cafe, optionID: option.id), .applied)
+        XCTAssertTrue(e.showsMarketResearch(companyID: cafe))
+        pass(&e, weeks: option.weeks + 1)
+        XCTAssertEqual(e.research(companyID: cafe).count, 1)
+        XCTAssertTrue(e.showsMarketResearch(companyID: cafe))
+    }
+
+    func testADecoratedBuildingKeepsItsLookPages() throws {
+        var e = try game()
+        guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: e.state.player.cityID, size: 1, name: nil, pick: .init(listingIndex: 2, buy: false)) else { return XCTFail("not started") }
+        let id = out.companyID
+        XCTAssertFalse(e.showsBuildingLooks(companyID: id))
+        let building = try XCTUnwrap(e.premisesLookRead(companyID: id)?.building)
+        XCTAssertFalse(e.showsBuildingStyles(of: building))
+        XCTAssertEqual(e.usePremisesLook(companyID: id, itemID: "wall.plaster.1"), .applied)
+        XCTAssertTrue(e.showsBuildingLooks(companyID: id))
+        XCTAssertTrue(e.showsBuildingStyles(of: building))
+        XCTAssertEqual(e.premisesLookRead(companyID: id)?.look.chosen["wall"], "wall.plaster.1")
+    }
+
+    func testAnOwnProductStaysOnSale() throws {
+        var e = try game()
+        let cafe = openCafe(&e)
+        for item in e.salesItems(companyID: cafe).prefix(3) { _ = e.setItemOffered(companyID: cafe, itemID: item.id, on: false) }
+        XCTAssertEqual(e.addSalesItem(companyID: cafe, name: "Plum tart", isService: false), .applied)
+        pass(&e, weeks: 2)
+        XCTAssertTrue(e.salesItems(companyID: cafe).contains { $0.name == "Plum tart" })
+    }
+
+    func testADiscountAlreadySetRunsItsWeeksAndEnds() throws {
+        var e = try game()
+        let cafe = openCafe(&e)
+        let percent = try XCTUnwrap(e.discountRead(companyID: cafe)?.options.first)
+        XCTAssertEqual(e.startDiscount(companyID: cafe, percent: percent, weeks: 2), .applied)
+        XCTAssertEqual(e.discountRead(companyID: cafe)?.percent, percent)
+        pass(&e, weeks: 4)
+        XCTAssertEqual(e.discountRead(companyID: cafe)?.percent, 0)
+    }
+}

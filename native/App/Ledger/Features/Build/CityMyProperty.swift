@@ -35,10 +35,13 @@ struct CityPropertyTop: View {
                 .accessibilityIdentifier("city-property-worth")
             MBHScroll {
                 HStack(spacing: MB.Space.s) {
-                    ForEach(PropertyFilter.allCases, id: \.self) { (f: PropertyFilter) in
+                    ForEach(PropertyFilter.offered(property.things), id: \.self) { (f: PropertyFilter) in
                         BuildChip(title: "\(f.rawValue) \(property.things.filter { f.keeps($0) }.count)", selected: f == filter, identifier: "build-filter-\(f.rawValue)") { filter = f }
                     }
                 }
+            }
+            .onChange(of: PropertyFilter.offered(property.things)) { _, now in
+                if !now.contains(filter) { filter = .all }
             }
         }
     }

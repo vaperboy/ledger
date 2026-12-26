@@ -77,7 +77,7 @@ enum CompanyLanding: String, Hashable, Identifiable {
 
 struct CompanyDetailView: View {
     private static let titleDepth: CGFloat = 120
-    private static let pictureAir: CGFloat = 128
+    private static let pictureAir: CGFloat = 64
 
     @Environment(GameStore.self) var store
     @Environment(\.mbTabActive) private var tabActive
@@ -164,7 +164,7 @@ struct CompanyDetailView: View {
                 }
                 .mbSectionSlide(current, in: tabs, spacing: MB.Space.gutter)
                 if current == .dashboard && !tabs.contains(.manage) {
-                    MBMoreLine(hint: co.status.isLive ? "Switch company, settings, feedback" : "Switch company, papers, feedback", id: "company-settings") { openMore() }
+                    MBMoreLine(hint: Self.moreHint(live: co.status.isLive), id: "company-settings") { openMore() }
                 }
             }
             .padding(.horizontal, MB.Space.page)
@@ -337,6 +337,11 @@ struct CompanyDetailView: View {
             case .work: return .companyPart(id, .projects, CompanyLanding.work.rawValue)
             }
         }
+    }
+
+    static func moreHint(live: Bool) -> String {
+        let words: String = live ? "settings, feedback" : "papers, feedback"
+        return LaterFeatures.offers(.companySwitching) ? "Switch company, " + words : words.prefix(1).uppercased() + words.dropFirst()
     }
 
     private func openMore() {

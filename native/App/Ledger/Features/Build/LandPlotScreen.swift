@@ -133,7 +133,7 @@ struct LandPlotScreen: View {
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBAppLook.land.surface))
+        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBInk(MB.cardFill)))
         .accessibilityElement(children: .combine)
     }
 }

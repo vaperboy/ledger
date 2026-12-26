@@ -3,105 +3,109 @@ import GameCore
 import Countries
 import Businesses
 import Events
+import PlayerMarket
 import Simulation
 
-struct SellPartPage: View {
+struct SellCompanyPage: View {
     @Environment(GameStore.self) var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
     var companyID: Int
+    @State private var whole = false
     @State private var percent: Double = 10
-    @State private var toPlayers = false
+    @State private var toFriend = false
     @State private var toPublic = false
-    @State private var onExchange = false
+    @State private var friendsOpen = false
 
     var body: some View {
-        let co: Company? = store.engine?.state.company(companyID)
-        LookPage(title: "Sell a part", detail: co?.name ?? "", sky: 180) {
-            if let e = store.engine, let co {
-                content(e, co)
+        MBTaskPage(title: "Sell", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
+            if let e = store.engine, let co = e.state.company(companyID), let s = SaleSummary.make(e, companyID: companyID) {
+                content(e, co, s)
             } else {
-                MBEmptyState.nothingYet(title: "This company is no longer yours.", action: nil)
+                Text("This company cannot be sold now.").mbText(.body, color: MB.inkSoft)
             }
         }
-        .navigationDestination(isPresented: $toPlayers) {
-            MBTaskPage(title: "Sell to players", subtitle: co?.name ?? "") {
-                TradeListingEditor(target: .business(companyID), listed: { toPlayers = false }, startShare: chosen).environment(store)
-            }
-        }
+        .modifier(CompanyColours(companyID: companyID))
         .navigationDestination(isPresented: $toPublic) { GoPublicPage(companyID: companyID).environment(store) }
-        .navigationDestination(isPresented: $onExchange) { PublicCompanyPage(companyID: companyID).environment(store) }
+        .navigationDestination(isPresented: $friendsOpen) { FriendsScreen().environment(store).environment(online) }
     }
 
-    private var largest: Int {
-        store.engine.map { (e: GameEngine) -> Int in CompanySale.largestShareSold(e.state, companyID: companyID) } ?? 0
-    }
-
-    private var chosen: Int { min(max(Int(percent.rounded()), 1), max(largest, 1)) }
-
-    private func content(_ e: GameEngine, _ co: Company) -> some View {
+    @ViewBuilder private func content(_ e: GameEngine, _ co: Company, _ s: SaleSummary) -> some View {
         let cur: Currency = e.currency(for: co)
-        let most: Int = largest
-        let pct: Int = chosen
-        let block: String? = e.businessShareBlock(companyID: companyID, percent: pct)
-        let price: Double? = e.businessShareBand(companyID: companyID, percent: pct)?.referencePrice
-        let gets: Double? = price.flatMap { (p: Double) -> Double? in e.businessSaleQuote(companyID: companyID, percent: pct, price: p)?.youKeepAfterTax }
-        let after: Double = max(0, co.ownership - Double(pct))
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(headline(after: after, gets: most > 0 ? gets : nil, cur: cur)).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-            Text(after > PublicRules.controlAbove ? "You still decide. At \(Figures.percentPoints(PublicRules.controlAbove, decimals: 0)) or less others could outvote you." : "Others could outvote you.")
-                .mbText(.body, color: after > PublicRules.controlAbove ? MB.inkSoft : MB.caution)
-                .fixedSize(horizontal: false, vertical: true)
-            if most > 0 {
-                HStack {
-                    Text("Part you sell").mbText(.name, color: MB.ink)
-                    Spacer(minLength: MB.Space.s)
-                    Text(Figures.percentPoints(Double(pct), decimals: 0)).mbText(.rowFigure, color: MB.inkSoft).monospacedDigit()
-                }
-                MBSlider(value: $percent, range: 1...Double(max(most, 2)), step: 1, marks: [], label: "Part you sell")
-                    .accessibilityIdentifier("sell-part-percent")
-                HStack {
-                    Text(Figures.percentPoints(1, decimals: 0)).mbText(.caption, color: MB.inkSoft)
-                    Spacer(minLength: MB.Space.s)
-                    Text(Figures.percentPoints(Double(most), decimals: 0)).mbText(.caption, color: MB.inkSoft)
-                }
-                OwnershipBar(segments: segments(e, co, sold: Double(pct)), highlight: "new", labelled: true)
+        if s.isListedInMarketplace && !s.isListedPublic {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                Text("For sale in Marketplace. Bids arrive there.").mbText(.body, color: MB.inkSoft)
+                if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
+                Button("Open Marketplace") { MBHaptics.play(.tick); store.openApp(.marketplace) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("sell-open-marketplace")
             }
-            if let block { Text(block).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
-            MBRowStack {
-                if e.jvCanStart(companyID: companyID) {
-                    OwnerInviteRow(companyID: companyID, title: "Offer it to a friend", detail: "New shares. The company gets the money")
+        } else {
+            form(e, co, s, cur)
+        }
+    }
+
+    private func form(_ e: GameEngine, _ co: Company, _ s: SaleSummary, _ cur: Currency) -> some View {
+        let offer: MarketSellableBusiness? = store.summary("trade.sell") { TradeSellSummary.make($0) }?.businesses.first { $0.companyID == companyID }
+        let largest: Int = offer?.largestShare ?? 0
+        let friendPossible: Bool = online != nil && store.levelOpen(.jointVentures) && e.jvCanStart(companyID: companyID)
+        let canPart: Bool = largest >= 1 || friendPossible
+        let canAll: Bool = offer?.canSellWhole ?? false
+        let all: Bool = canAll && (whole || !canPart)
+        let friend: Bool = !all && friendPossible && (toFriend || largest < 1)
+        let lowest: Double = friend ? JVRules.smallestStakePercent : 1
+        let highest: Double = friend ? JVRules.largestInvitePercent : Double(max(largest, 2))
+        let pct: Double = min(max(percent.rounded(), lowest), highest)
+        let after: Double = friend ? co.ownership * (1 - pct / 100) : max(0, co.ownership - pct)
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("Worth about \(cur.amount(s.value))").mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                if s.ownership < 99.99 {
+                    Text("Your \(Figures.percentPoints(s.ownership, decimals: 0)) is worth about \(cur.amount(s.yourPartWorth)).").mbText(.caption, color: MB.inkSoft)
                 }
-                row(icon: .cart, title: "Sell to players", detail: "Price limits keep it fair", identifier: "sell-part-players") { toPlayers = true }
-                    .disabled(block != nil)
-                if e.isListed(companyID: companyID) {
-                    row(icon: .chartUp, title: "On the stock exchange", detail: "Share price and results", identifier: "sell-part-exchange") { onExchange = true }
-                } else {
-                    row(icon: .chartUp, title: "Go public", detail: "Needs \(e.homeCurrency.compact(e.goingPublicMinimum)) value", identifier: "sell-open-public") { toPublic = true }
+                if s.isListedPublic { Text("Its shares are on the stock exchange.").mbText(.caption, color: MB.inkSoft) }
+            }
+            if canPart && canAll {
+                MBSegmented(selection: $whole, items: [false, true], title: { (w: Bool) -> String in w ? "All of it" : "A part" }, label: "How much",
+                            identifier: { (w: Bool) -> String in w ? "sell-all" : "sell-some" })
+            }
+            if !all && canPart {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    HStack {
+                        Text("Part you sell").mbText(.name, color: MB.ink)
+                        Spacer(minLength: MB.Space.s)
+                        Text(Figures.percentPoints(pct, decimals: 0)).mbText(.rowFigure, color: MB.inkSoft).monospacedDigit()
+                    }
+                    MBSlider(value: $percent, range: lowest...highest, step: 1, marks: [], label: "Part you sell")
+                        .accessibilityIdentifier("sell-part-percent")
+                    Text(after > PublicRules.controlAbove ? "You still decide. At \(Figures.percentPoints(PublicRules.controlAbove, decimals: 0)) or less others could outvote you." : "Others could outvote you.")
+                        .mbText(.caption, color: after > PublicRules.controlAbove ? MB.inkSoft : MB.caution)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if friendPossible && !all && largest >= 1 {
+                MBSegmented(selection: $toFriend, items: [true, false], title: { (f: Bool) -> String in f ? "A friend" : "Everyone on Marketplace" }, label: "To whom",
+                            identifier: { (f: Bool) -> String in f ? "sell-to-friend" : "sell-to-everyone" })
+            } else if friendPossible && all {
+                Text("A friend can only get a part.").mbText(.caption, color: MB.inkSoft)
+            }
+            if friend, let online {
+                Text("New shares. The company gets the money.").mbText(.caption, color: MB.inkSoft)
+                JVInviteSheet(companyID: companyID, onFindFriends: { friendsOpen = true }, fixedPercent: pct)
+                    .environment(store)
+                    .environment(online)
+            } else {
+                let share: Int = all ? 100 : Int(saturating: pct)
+                TradeListingEditor(target: .business(companyID), listed: {}, heading: false, share: share)
+                    .environment(store)
+                    .id(share)
+                if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
+                if !s.isListedPublic {
+                    Button("Or put it on the stock exchange") { MBHaptics.play(.tick); toPublic = true }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .accessibilityIdentifier("sell-open-public")
                 }
             }
         }
-    }
-
-    private func headline(after: Double, gets: Double?, cur: Currency) -> String {
-        let kept: String = "Keep \(Figures.percentPoints(after, decimals: 0))"
-        guard let gets else { return kept }
-        return "\(kept), get about \(cur.compact(gets))"
-    }
-
-    private func segments(_ e: GameEngine, _ co: Company, sold: Double) -> [OwnershipBar.Segment] {
-        var out: [OwnershipBar.Segment] = [OwnershipBar.Segment(id: "you", label: "You", percent: max(0, co.ownership - sold), isYou: true, text: "You \(Figures.percentPoints(max(0, co.ownership - sold), decimals: 0))")]
-        for h in e.owners(companyID: co.id).sorted(by: { $0.pct > $1.pct }) {
-            out.append(OwnershipBar.Segment(id: h.name, label: h.name, percent: h.pct, isYou: false))
-        }
-        out.append(OwnershipBar.Segment(id: "new", label: "New", percent: sold, isYou: false, color: MB.gain))
-        return out
-    }
-
-    private func row(icon: MBIcon, title: String, detail: String, identifier: String, action: @escaping () -> Void) -> some View {
-        Button { MBHaptics.play(.tick); action() } label: {
-            OwnerActionRow(icon: icon, title: title, detail: detail)
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier(identifier)
     }
 }
 

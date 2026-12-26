@@ -1,4 +1,5 @@
 import SwiftUI
+import GameCore
 import AVFoundation
 import UIKit
 import Businesses
@@ -117,7 +118,11 @@ struct LoadingProgressLine: View {
 }
 
 enum LoadingTips {
-    static let all: [String] = [
+    static let all: [String] = tips.filter { (tip: String) -> Bool in
+        LaterFeatures.offers(.marketResearch) || !tip.hasPrefix("Market research")
+    }
+
+    private static let tips: [String] = [
         "Tap Next day on Home to play the day. Week by week, your companies grow.",
         "Run a small ad on a company's Marketing page to bring in more customers.",
         "Hire a manager on a company's Manage page to run it day to day.",

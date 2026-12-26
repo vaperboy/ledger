@@ -89,7 +89,7 @@ struct NewItemSheet: View {
                 Text("Nothing new to add right now.").mbText(.body, color: MB.inkSoft)
             }
             if !e.hasMarketAdvisor(companyID: companyID) { lockedRow }
-            ownName
+            if LaterFeatures.offers(.ownProducts) { ownName }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbConfirm($pending)

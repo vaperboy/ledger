@@ -102,7 +102,6 @@ struct BoardSoleRoom: View {
     @Environment(OnlineSession.self) private var online
     var engine: GameEngine
     var company: Company
-    @State private var inviteOpen = false
     @State private var meetingsOpen = false
     @State private var rulesOpen = false
     @State private var syncedRevision = -1
@@ -121,22 +120,17 @@ struct BoardSoleRoom: View {
                         BoardHeadline(title: "\(first.name) has your invitation.",
                                       line: "\(Figures.percentPoints(first.pct, decimals: 0)) for \(engine.currency(for: company).amount(first.price)). \(ends(first))")
                     } else {
-                        BoardHeadline(title: "You decide everything alone.", line: "Invite a friend to own a part. Then you vote together.")
+                        BoardHeadline(title: "You decide everything alone.", line: "Nobody else owns a part of it.")
                     }
                     MBRoundButton(icon: .info, label: "How partners work", size: 32) { rulesOpen = true }
                 }
-                if sent.isEmpty {
-                    Button { MBHaptics.play(.tick); inviteOpen = true } label: { Text("Invite a friend").frame(maxWidth: .infinity) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                        .accessibilityIdentifier("jv-invite-first")
-                } else {
+                if !sent.isEmpty {
                     invited(sent)
                 }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("empty-partners")
-        .navigationDestination(isPresented: $inviteOpen) { JVInvitePage(companyID: company.id).environment(store).environment(online) }
         .navigationDestination(isPresented: $meetingsOpen) { JointVentureMeetingsView(companyID: company.id) }
         .mbSheet(isPresented: $rulesOpen, title: "How partners work", detent: .card) {
             PartnerRulesText()
@@ -168,14 +162,6 @@ struct BoardSoleRoom: View {
             ForEach(Array(sent.dropFirst())) { (inv: JointVenture.Invite) in
                 MBRow(title: inv.name, subtitle: "Offered \(Figures.percentPoints(inv.pct, decimals: 0)) for \(engine.currency(for: company).amount(inv.price)). \(ends(inv))",
                       trailing: { MBStatusPill(text: "Invited", state: .live) })
-            }
-            if sent.count < JVRules.maxPartners {
-                Button { MBHaptics.play(.tick); inviteOpen = true } label: {
-                    MBRow(title: "Invite another friend", subtitle: "Up to \(JVRules.maxPartners) can join", chevron: true,
-                          leading: { MBIconView(.personPlus, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
-                }
-                .buttonStyle(MBRowButtonStyle())
-                .accessibilityIdentifier("jv-invite")
             }
             if let first = sent.first {
                 Button { MBHaptics.play(.tick); meetingsOpen = true } label: {

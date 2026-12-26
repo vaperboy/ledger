@@ -261,6 +261,13 @@ extension GameStore {
 
     func cityMapKept(_ key: CityKey) -> CityMapSummary? { keptSummaries["city.map.\(key.text)"] as? CityMapSummary }
 
+    func prepareCityScene(need: CityPlaceNeed) async {
+        let key = CityKey(countryCode: need.countryCode, cityID: need.cityID)
+        guard CitySceneKeep.scene(key) == nil, let summary = await cityMapReady(key),
+              let job = citySceneJob(key, summary: summary, need: need, hour: Calendar.current.component(.hour, from: Date())) else { return }
+        _ = await CitySceneKeep.refresh(key, job: job)
+    }
+
     func prepareMapScreens() {
         guard let e = engine else { return }
         let towns: [String: CityTownState] = CityShared.shared.states

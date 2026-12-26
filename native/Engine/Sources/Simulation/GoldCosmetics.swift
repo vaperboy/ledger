@@ -64,7 +64,7 @@ public enum GoldCosmetics {
 
     public static func visible(today: Int = SeasonCatalog.today()) -> [GoldCosmetic] {
         let hidden: Set<String> = SeasonCatalog.hiddenThemes(today: today)
-        return everything.filter { !hidden.contains($0.item.theme) }
+        return everything.filter { !hidden.contains($0.item.theme) && (LaterFeatures.offers(.buildingCustomising) || $0.item.kind != .buildingStyle) }
     }
 
     public static func cosmetic(_ id: String) -> GoldCosmetic? { everything.first { $0.id == id } ?? retired.first { $0.id == id } }

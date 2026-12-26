@@ -72,13 +72,13 @@ struct CarDealerSummary {
         }
         let sold: [Sold] = month.recent.enumerated().map { (i: Int, c: CarDealerSale) -> Sold in
             Sold(id: i, title: c.title, photo: VehiclePhotos.car(family: c.body), subtitle: soldWhen(weeksAgo: e.state.week - c.week),
-                 value: (c.profit >= 0 ? "+" : "-") + usedCarMoney(c.profit, cur), note: c.profit >= 0 ? "you keep" : "you lose", profit: c.profit)
+                 value: (c.profit >= 0 ? "+" : "-") + usedCarMoney(abs(c.profit), cur), note: c.profit >= 0 ? "you keep" : "you lose", profit: c.profit)
         }
         let people: Int = Int(saturating: e.carDealerShoppers(companyID: co.id).rounded())
         let facts: [MBFigureItem] = [
             MBFigureItem(label: "sold this month", value: "\(month.sold)"),
             MBFigureItem(label: "people looking", value: "\(people)"),
-            MBFigureItem(label: month.profit >= 0 ? "profit" : "loss", value: usedCarMoney(month.profit, cur), tint: month.profit >= 0 ? MB.ink : MB.loss),
+            MBFigureItem(label: month.profit >= 0 ? "profit" : "loss", value: usedCarMoney(abs(month.profit), cur), tint: month.profit >= 0 ? MB.ink : MB.loss),
         ]
         return CarDealerSummary(currency: cur, picture: CompanyPictures.premises(e, co), entries: entries, sold: sold, facts: facts, used: sp.used, total: sp.total,
                                 headline: "\(sp.used) of \(sp.total) places full", supplier: e.carDealerSupplier(companyID: co.id),

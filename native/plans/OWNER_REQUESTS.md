@@ -2,6 +2,11 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 26 Dec: hidden for later (picture book), branch claude/w-79-hide
+App compiles (run 51890738841), app tests and tours not run, not seen on a screen, in no build. Every way in, old saves and choices to confirm: docs/built/hide.md.
+- Hidden through one list (LaterFeatures): trophies and collections, market research, assistant manager, franchise, football club, building customising, all prices, discounts, own products, company switcher.
+- Page 26 (a new company opens with nothing to sell) is not built; how it works today is in the same file.
+
 ## 25 Dec: one page and one way in, the Store (D122, D123)
 On claude/w-m-store (app not compiled, app tests and tours not run, in no build). Row by row: docs/built/store.md. Removals with their new home: native/plans/REMOVALS.md.
 - One item page, one price and one purchase code for the Store, My look and box prizes. The second premium page, the paywall and the odds sheet are gone.
@@ -1836,3 +1841,9 @@ On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI te
 - 25 Dec 2026, owner (D122, D123): one way into My look (Profile) and Company look (the brush on the company page). Built on claude/w-m-looks: second entrances removed, what they held moved first, Company look follows the 24 December sheet without a Colour tab. Not compiled, not in a build yet. Row by row in docs/built/looks.md.
 - 25 Dec 2026, one way in, phone part, second reading: three losses put back on claude/w-m-phone (borrowing from the cash warning opens the Bank's loans, last week's race prize survives a failed connection, reviews show the customer's age). Tests in PhoneOneWayInTests. Not compiled, not in a build yet.
 - 26 Dec 2026, characters (D108, D119) put into the game on claude/w-79-characters: new layered characters everywhere, moods, free extras and earned work hats in My look, old pictures removed. Sold hats and masks and about 70 outfit drawings are not done (docs/built/characters.md). Not on main, not in a build.
+||||||| 99cd42ad8
+- 26 Dec 2026, build 78 work (claude/w-78-home, not compiled): net worth is back inside one slim bank card at the top of Home, with the chosen card's artwork; its figures show only once worked out, so no 0 on start.
+- 26 Dec 2026, build 78 work (claude/w-78-home, not compiled): the day film now dissolves into itself while the day is still being worked out, starts even when none was warmed, restarts after a stall or a return from the background; a moving sky stands in if no picture shows within 0.35 s. Likely causes of the frozen picture on the phone, not reproduced.
+- 26 Dec 2026, build 78 work (claude/w-78-home, not compiled): a company tapped on Home now tells the shared zoom before it opens, so the page should grow from the card (cause found by reading the code and the film: the press was noted only after the tap had already opened the page); the logo and the Phone icons are drawn on the first frame; the bottom bar changes straight between a light and a dark page without passing through grey. Needs films.
+- 26 Dec 2026, build 78 work (claude/w-78-home, not compiled): no band is painted at the top of Home any more, the chosen backdrop stays and the list fades under the profile row; First steps is gone for a player at level 10 or with two open companies (both thresholds are the coordinator's, not the owner's). Rewards for steps done but not claimed are then paid once (engine FirstStepsTests pass).
+- 26 Dec 2026, owner approved the growing transition for the whole game. Build 78 work (claude/w-78-home, not compiled): the shared zoom now takes what the finger is on, so every button and card with a press style grows from it, without a note per card; Build buttons (map cards) joined. Needs films.

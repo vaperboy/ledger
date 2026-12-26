@@ -146,7 +146,7 @@ extension FoundCompanyScreen {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .combine)
                 }
-                if s.brands > 0 {
+                if LaterFeatures.offers(.franchise) && s.brands > 0 {
                     NavigationLink { FranchisesView() } label: {
                         MBRow(title: "Take a franchise", subtitle: "\(s.brands) \(s.brands == 1 ? "brand looks" : "brands look") for people to run this trade", chevron: true)
                             .frame(maxWidth: .infinity, alignment: .leading)

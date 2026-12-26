@@ -173,6 +173,7 @@ struct CityPlaceCard: View {
         .task(id: place.id) {
             details = false
             nearHomes = false
+            Task { _ = await store.placeArt(.city(place.id)) }
             if case .loaded(let found) = await store.sharedBuildCity(key, cached: true) { shared = found }
             guard let online, online.isSignedIn else { return }
             await CityNeighbours.shared.load(key, service: online.service)

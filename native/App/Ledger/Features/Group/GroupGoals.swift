@@ -95,7 +95,7 @@ struct GroupGoalsPage: View {
     private func card(_ option: YearGoalOption, _ look: PlayerLook) -> some View {
         let on: Bool = picked.contains(option.kind)
         let words: String = GoalWords.detail(option) { (v: Double) -> String in engine.homeCurrency.compact(v) }
-        let reward: String = "Good name +\(option.kind.points)" + (option.trophyWon ? "" : ", a trophy")
+        let reward: String = "Good name +\(option.kind.points)" + (option.trophyWon || !LaterFeatures.offers(.trophiesAndCollections) ? "" : ", a trophy")
             + (option.unlockName.map { (n: String) -> String in ", \(n) logo" } ?? "")
         return Button {
             MBHaptics.play(.select)

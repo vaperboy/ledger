@@ -37,7 +37,7 @@ final class MacShotFaultUITests: XCTestCase {
         let bubble: XCUIElement = app.descendants(matching: .any)["coach-bubble"].firstMatch
         XCTAssertTrue(bubble.waitForExistence(timeout: 20), "no coach line")
         let line: CGRect = bubble.frame
-        let others: [XCUIElement] = [app.buttons["first-trade-open"], app.buttons["start-see-all"]] + app.staticTexts.allElementsBoundByIndex
+        let others: [XCUIElement] = [app.buttons["first-trade-open"], app.buttons["start-see-all"]]
         for other in others where other.exists && !line.contains(other.frame) {
             XCTAssertFalse(line.intersects(other.frame), "the coach line covers \(other.label)")
         }

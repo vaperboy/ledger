@@ -61,7 +61,7 @@ struct MBAppIcon: View {
         let shape = RoundedRectangle(cornerRadius: Self.corner(size), style: .continuous)
         ZStack {
             if ArtIndex.has(Self.picture(app)) {
-                MBArt(.file(Self.picture(app)))
+                ReadyPicture(source: MBArt.source(.file(Self.picture(app))), side: size)
             } else {
                 shape.fill(Self.fill(app))
                 shape.fill(LinearGradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0)], startPoint: .top, endPoint: .bottom))

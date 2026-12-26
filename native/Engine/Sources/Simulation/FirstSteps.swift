@@ -53,6 +53,8 @@ public enum FirstSteps {
 
     public static let storeKey = "first"
     public static let giveUpWeek = 26
+    public static let experiencedLevel = 10
+    public static let experiencedCompanies = 2
     public static let xp: Int = PlayMissions.rewardXP(.day, .hard)
     public static let gold: Int = PlayMissions.rewardGold(.day, .easy)
 
@@ -102,11 +104,31 @@ public enum FirstSteps {
 
     public static func ready(_ s: GameState) -> [Line] { lines(s).filter { (l: Line) -> Bool in l.ready } }
 
+    public static func isExperienced(_ s: GameState) -> Bool {
+        PlayerLevel.info(s).level >= experiencedLevel || s.companies.filter { (c: Company) -> Bool in c.status == .open }.count >= experiencedCompanies
+    }
+
     public static func isVisible(_ s: GameState) -> Bool {
-        guard s.rest[storeKey]?["off"].int != 1 else { return false }
+        guard s.rest[storeKey]?["off"].int != 1, !isExperienced(s) else { return false }
         let claimed: Set<String> = claimedIDs(s)
         if Step.allCases.allSatisfy({ (st: Step) -> Bool in claimed.contains(st.rawValue) }) { return false }
         return s.week < giveUpWeek || Step.allCases.contains { (st: Step) -> Bool in st.keepsCardOpen && !claimed.contains(st.rawValue) && isDone(st, s) }
+    }
+
+    public static func owesLeftovers(_ s: GameState) -> Bool {
+        claimedIDs(s).count < Step.allCases.count && isExperienced(s) && !ready(s).isEmpty
+    }
+
+    public static func payLeftovers(_ s: inout GameState) {
+        guard owesLeftovers(s) else { return }
+        for line in ready(s) { claim(&s, step: line.step) }
+    }
+
+    public static func goldNewlyPaid(from before: GameState, to after: GameState) -> [Step] {
+        Step.allCases.filter { (st: Step) -> Bool in
+            st.gold > 0 && !RewardLedger.isPaid(before, source: .firstStep, key: st.rawValue)
+                && RewardLedger.isPaid(after, source: .firstStep, key: st.rawValue)
+        }
     }
 
     public static func sync(_ s: inout GameState) {
@@ -134,6 +156,7 @@ public extension GameEngine {
     var firstSteps: [FirstSteps.Line] { FirstSteps.lines(state) }
     var firstStepsVisible: Bool { FirstSteps.isVisible(state) }
     var firstStepsReady: [FirstSteps.Line] { FirstSteps.ready(state) }
+    var owesFirstStepLeftovers: Bool { FirstSteps.owesLeftovers(state) }
 
     @discardableResult
     mutating func claimFirstStep(_ step: FirstSteps.Step) -> FirstSteps.Result {

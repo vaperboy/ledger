@@ -20,13 +20,11 @@ struct MBSpotlight: View {
     var skip: MBSpotlightStep?
     var help: CoachHelp
     var arrow: MBSpotlightArrow?
-    var room: (CGFloat) -> Void = { _ in }
 
     @Environment(\.mbMotion) private var motion
     @Environment(\.dynamicTypeSize) private var type
     @State private var breathe = false
     @State private var bubbleHeight: CGFloat = 96
-    @State private var given: CGFloat = 0
 
     private let grow: CGFloat = 6
     private let halo: CGFloat = 16
@@ -45,14 +43,6 @@ struct MBSpotlight: View {
         return shown
     }
 
-    static func sitsLow(hole: CGRect?, room: CGFloat, height: CGFloat) -> Bool {
-        hole.map { (r: CGRect) -> Bool in r.minY - room > height * 0.7 } ?? false
-    }
-
-    static func band(bubble: CGFloat, top: CGFloat, visible: Bool) -> CGFloat {
-        visible ? top + bubble + MB.Space.s : 0
-    }
-
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in
             let bounds: CGRect = CGRect(origin: .zero, size: geo.size).insetBy(dx: MB.Space.xs, dy: MB.Space.xs)
@@ -60,25 +50,23 @@ struct MBSpotlight: View {
             let bottom: CGFloat = geo.size.height - MBTabBarMetrics.height - MB.Space.s
             let wanted: CGRect? = hole.flatMap { (r: CGRect) -> CGRect? in Self.clipped(r, grow: grow, to: bounds) }
             let tallest: CGFloat = max(MB.Space.touch, (bottom - top) / 2)
-            let low: Bool = Self.sitsLow(hole: wanted, room: given, height: geo.size.height)
-            let band: CGFloat = Self.band(bubble: min(bubbleHeight, tallest), top: top, visible: visible && !low)
-            let place: CoachPlacement = CoachPlacement.fit(hole: wanted, bubble: help == .arrow ? pointer : 0, top: band, bottom: bottom, gap: halo)
+            let shown: CGFloat = min(bubbleHeight, tallest)
+            let gap: CGFloat = halo + (help == .arrow ? pointer : 0)
+            let place: CoachPlacement = CoachPlacement.fit(hole: wanted, bubble: shown, top: top, bottom: bottom, gap: gap)
             let lit: CGRect? = place.hole
+            let y: CGFloat = lit != nil && place.atBottom ? max(top, bottom - shown)
+                : Self.bubbleTop(hole: lit, atBottom: false, bubble: shown, top: top, height: geo.size.height, gap: gap)
             ZStack {
                 if let lit { ZStack { light(lit, atBottom: place.atBottom) }.accessibilityHidden(true) }
                 bubble(maxHeight: tallest)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .padding(.top, Self.bubbleTop(hole: low ? lit : nil, atBottom: place.atBottom, bubble: min(bubbleHeight, tallest), top: top, height: geo.size.height,
-                                                  gap: halo + (help == .arrow ? pointer : 0)))
+                    .padding(.top, y)
             }
             .opacity(visible ? 1 : 0)
             .offset(y: visible || motion.reduceMotion ? 0 : -MB.Space.s)
             .animation(MBMotion.fade, value: visible)
             .animation(motion.reduceMotion ? nil : MBMotion.enter, value: lit)
-            .onChange(of: band, initial: true) { _, new in
-                given = new
-                room(new)
-            }
+            .animation(motion.reduceMotion ? nil : MBMotion.enter, value: y)
         }
         .allowsHitTesting(visible)
         .accessibilityHidden(true, isEnabled: !visible)

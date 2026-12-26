@@ -28,9 +28,11 @@ struct CompanyLookTile: Identifiable, Equatable {
 
     @MainActor static func of(_ e: GameEngine, companyID: Int) -> [CompanyLookTile] {
         guard let read = e.premisesLookRead(companyID: companyID) else {
+            guard LaterFeatures.offers(.buildingCustomising) else { return all(parts: []) }
             let note: String = BuildingLookText.tileNote(e, companyID: companyID)
             return all(parts: BuildingLookPart.allCases, notes: Dictionary(uniqueKeysWithValues: BuildingLookPart.allCases.map { (p: BuildingLookPart) -> (BuildingLookPart, String) in (p, note) }))
         }
+        guard e.showsBuildingLooks(companyID: companyID) else { return all(parts: []) }
         var parts: [BuildingLookPart] = BuildingLookPart.allCases
         if let composer = BuildingComposer.bundled,
            let base = PremisesArt.base(e, companyID: companyID, building: read.building, country: read.country),

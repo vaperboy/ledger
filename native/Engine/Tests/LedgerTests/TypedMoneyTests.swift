@@ -69,7 +69,8 @@ final class TypedMoneyTests: XCTestCase {
             "Company/UsedCarPageView.swift": ["PriceInput.parse(typed, currency:"],
             "Company/ItemPriceSheet.swift": ["PriceInput.parse(typed, currency:"],
             "JointVentures/JointVenturePartners.swift": ["PriceInput.parse(priceText, currency:"],
-            "Marketplace/MarketplacePlayers.swift": ["MarketPriceField(symbol: e.homeCurrency"],
+            "Marketplace/MarketplacePlayers.swift": ["currency.typed(new)", "currency.fieldText(value)"],
+            "Marketplace/DealScreen.swift": ["MarketPriceField(currency: e.homeCurrency"],
             "Auctions/AuctionsApp.swift": ["Double(value) * currency.rate"],
             "Admin/AdminApp.swift": []
         ]
@@ -78,11 +79,11 @@ final class TypedMoneyTests: XCTestCase {
         for case let url as URL in files where url.pathExtension == "swift" {
             let text = try String(contentsOf: url, encoding: .utf8)
             let takesMoney = text.components(separatedBy: "\n").contains { line in
-                (line.contains("MBField(") && line.contains("isAmount: true")) || line.contains("MarketPriceField(symbol")
+                (line.contains("MBField(") && line.contains("isAmount: true")) || line.contains("MarketPriceField(")
             }
             if takesMoney { found.insert(url.pathComponents.suffix(2).joined(separator: "/")) }
         }
-        let others = found.subtracting(places.keys).subtracting(["Marketplace/DealScreen.swift"])
+        let others = found.subtracting(places.keys)
         XCTAssertEqual(others, [], "a new place takes a typed amount: change it into the game's money and add it here")
         for (file, marks) in places {
             let text = try String(contentsOf: features.appendingPathComponent(file), encoding: .utf8)

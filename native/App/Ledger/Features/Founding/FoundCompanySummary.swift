@@ -105,7 +105,6 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
             return CityChoice(id: town.id, name: town.name, detail: people, choosable: town.canSettle, rentWord: word.word, rentLevel: word.level)
         }
         let rows: [TradePickerRow] = e.tradePickerRows(cityID: draft.cityID)
-        let tiers: StartCostTiers = e.startCostTiers(cityID: draft.cityID)
         var trades: [TradeChoice] = []
         var sectors: [String] = []
         var ranked: [StartEstimate] = []
@@ -121,8 +120,13 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
                 reason: reason(r, price: price, cash: cash, currency: currency), demand: r.demand,
                 payback: est.map { StartText.weeks($0.paybackLow, $0.paybackHigh) }, paybackHigh: est?.paybackHigh,
                 pill: est?.pill, handsOff: bd?.isHandsOff ?? false, needsSkill: bd?.needsOwnerSkill ?? false,
-                lowCost: r.startUpCost.map { tiers.budget(for: $0) == .small } ?? false,
+                lowCost: false,
                 premisesKey: ArtLibrary.premisesKey(kind: bd?.premisesKind, squareMetres: bd?.premisesM2, variant: 0)))
+        }
+        let prices: [Double] = trades.filter(\.choosable).compactMap(\.cost).sorted()
+        if !prices.isEmpty {
+            let lowTop: Double = prices[(prices.count - 1) / 3]
+            for i in trades.indices { trades[i].lowCost = trades[i].choosable && (trades[i].cost ?? .infinity) <= lowTop }
         }
         let suggested: [String] = StartWarm.suggested(ranked.sorted { $0.facts.tradeID < $1.facts.tradeID })
         let plan: NewCompanyPlan? = draft.plan(e)

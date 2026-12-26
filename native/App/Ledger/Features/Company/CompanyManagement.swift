@@ -117,7 +117,9 @@ struct CompanyManagement: View {
         out.append(OrgNode(id: "you", row: ManagementRow(name: ProfileLocal.shared.shown(engine.state.player.name), role: "Owner", scope: "company", line: youLine), level: nil, isOwner: true,
                            ownerNote: ownerNote, works: canWork ? working : nil, toggleWorks: canWork ? toggle : nil))
         out.append(OrgNode(id: "m", row: ManagementRow(name: nil, role: "Manager", scope: "store", line: ""), level: nil))
-        out.append(OrgNode(id: "a", row: assistantRow(cur), level: nil, assistant: true))
+        if engine.showsAssistantManager(companyID: company.id) {
+            out.append(OrgNode(id: "a", row: assistantRow(cur), level: nil, assistant: true))
+        }
         return out
     }
 

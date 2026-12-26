@@ -16,7 +16,6 @@ struct TradeEditorSpec: Equatable {
     var block: String?
     var loanNote: String?
     var sharePercent: Int = 100
-    var shareCeiling: Int = 0
     var businessID: Int = 0
     var paidTo: String? = nil
 }
@@ -25,13 +24,12 @@ struct TradeListingEditor: View {
     let target: TradeSellTarget
     var listed: () -> Void
     var heading = true
-    var startShare: Int? = nil
+    var share = 100
     @Environment(GameStore.self) var store
     @Environment(\.popupClose) var popupClose
     @Environment(\.dynamicTypeSize) var type
     @State var price: Double?
     @State private var quantity: Double?
-    @State private var sharePercentValue: Double?
     @State var term = 12
     @State var refusal: String?
     @State var sending = false
@@ -93,16 +91,16 @@ struct TradeListingEditor: View {
         case .business(let id):
             return s.businesses.first { $0.companyID == id }.map { (business: MarketSellableBusiness) -> TradeEditorSpec in
                 let ceiling: Int = business.percentCeiling
-                let percent: Int = min(max(Int(sharePercentValue ?? Double(startShare ?? ceiling)), 1), ceiling)
+                let percent: Int = min(max(share, 1), ceiling)
                 guard percent < 100 else {
                     return TradeEditorSpec(title: business.name, detail: "\(Figures.counted(business.buildingCount, "building", "buildings")), \(Figures.counted(business.machineCount, "machine", "machines")), \(business.staffCount) staff", band: business.band, maxQuantity: 1, unitName: "", isRent: false, isBusiness: true,
                                            block: business.block, loanNote: business.loanCount > 0 ? "Loans of \(store.unitPrice(business.loanBalance)) go to the buyer." : nil,
-                                           sharePercent: 100, shareCeiling: business.largestShare >= 1 ? ceiling : 0, businessID: id)
+                                           sharePercent: 100, businessID: id)
                 }
                 let band: MarketReferenceBand = store.engine?.businessShareBand(companyID: id, percent: percent) ?? business.band
                 let block: String? = store.engine?.businessShareBlock(companyID: id, percent: percent)
                 return TradeEditorSpec(title: "\(TradeWords.share(percent)) of \(business.name)", detail: "You sell part of the business and keep the rest. The buyer joins its owners and shares in its profit.", band: band, maxQuantity: 1, unitName: "",
-                                       isRent: false, isBusiness: false, block: block, loanNote: nil, sharePercent: percent, shareCeiling: ceiling, businessID: id)
+                                       isRent: false, isBusiness: false, block: block, loanNote: nil, sharePercent: percent, businessID: id)
             }
         }
     }
@@ -132,19 +130,15 @@ struct TradeListingEditor: View {
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             if unreached { MBEmptyState.error(title: CityWords.unreachable, retry: { refusal = nil; submit(spec, each: each, count: count) }) }
             if heading { head(spec) }
-            if case .business = target, spec.shareCeiling >= 100 { shareTabs(spec) }
             if blocked {
                 MarketPageTitle(title: "You cannot sell it now")
                 Text(spec.block ?? "").marketType(14, 600, MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("trade-why-not")
-                if isBusiness, spec.shareCeiling > 1 { sharePicker(spec) }
             } else {
-                if spec.shareCeiling > 1 && spec.sharePercent < 100 {
+                if spec.sharePercent < 100 {
                     MarketPageTitle(title: "You sell \(TradeWords.share(spec.sharePercent)) and keep \(TradeWords.share(100 - spec.sharePercent))", line: "The buyer shares in the profit.")
-                    sharePicker(spec)
                     Text("Your price for the " + TradeWords.share(spec.sharePercent)).marketType(14, 700).frame(maxWidth: .infinity)
                 } else {
                     MarketPageTitle(title: asking(spec), line: isBusiness ? "The buyer gets all of it, with the staff." : "")
-                    if spec.shareCeiling > 1 && spec.shareCeiling < 100 { sharePicker(spec) }
                 }
                 priceControls(spec, each: each, range: range)
                 if !hasMarketStrip { AveragePriceLine(read: average, money: { (v: Double) -> String in store.unitPrice(v) }) }
@@ -173,11 +167,7 @@ struct TradeListingEditor: View {
     }
 
     @ViewBuilder private func head(_ spec: TradeEditorSpec) -> some View {
-        if case .business(let id) = target, let e = store.engine, let company = e.state.company(id) {
-            CompanyBanner(identity: CompanyIdentity.make(e, company, ownerName: ""))
-        } else {
-            MarketThingHead(source: photo, icon: .cart, title: spec.title, lines: [spec.detail])
-        }
+        MarketThingHead(source: photo, icon: .cart, title: spec.title, lines: [spec.detail])
     }
 
     private func asking(_ spec: TradeEditorSpec) -> String {
@@ -293,28 +283,6 @@ struct TradeListingEditor: View {
             }
         case .good, .machine:
             EmptyView()
-        }
-    }
-
-    private func shareTabs(_ spec: TradeEditorSpec) -> some View {
-        MBSegmented(selection: Binding(get: { spec.sharePercent >= 100 }, set: { (whole: Bool) in sharePercentValue = whole ? 100 : 30; price = nil }),
-                    items: [true, false], title: { (whole: Bool) -> String in whole ? "Whole business" : "A part of it" }, label: "How much to sell",
-                    identifier: { (whole: Bool) -> String in whole ? "trade-share-whole" : "trade-share-part" })
-    }
-
-    private func sharePicker(_ spec: TradeEditorSpec) -> some View {
-        let most: Int = min(spec.shareCeiling, 99)
-        return VStack(spacing: MB.Space.xxs) {
-            MBSlider(value: Binding(get: { Double(min(spec.sharePercent, most)) }, set: { (v: Double) in sharePercentValue = v.rounded(); price = nil }), range: 1...Double(max(2, most)), step: 1, marks: [], label: "Share to sell")
-                .accessibilityIdentifier("trade-share-percent")
-            HStack(alignment: .top) {
-                Text(TradeWords.share(1)).marketType(13, 700)
-                Spacer(minLength: MB.Space.s)
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text(TradeWords.share(max(2, most))).marketType(13, 700)
-                    Text("you always keep 1%").marketType(12, 400, MB.inkSoft)
-                }
-            }
         }
     }
 

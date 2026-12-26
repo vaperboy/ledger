@@ -12,7 +12,7 @@ struct HomeLookPreview: View {
     var cardID: String
     @Environment(GameStore.self) private var store
 
-    private static let panelTop: CGFloat = 156
+    private static let panelTop: CGFloat = 120
     private static let cardFull: CGFloat = 362
     private static let cardShown: CGFloat = 216
 
@@ -23,7 +23,7 @@ struct HomeLookPreview: View {
                                       digits: e.map { (g: GameEngine) -> String in HomeSummary.cardDigits(g) } ?? "0000", spoken: "Net worth")
         return ZStack(alignment: .top) {
             LookBackdrop(backgroundID: backgroundID)
-            HomeBankCard(cardID: cardID, summary: card, width: Self.cardFull)
+            WorthCard(cardID: cardID, summary: card, width: Self.cardFull)
                 .fixedSize(horizontal: false, vertical: true)
                 .scaleEffect(Self.cardShown / Self.cardFull, anchor: .top)
                 .frame(width: Self.cardShown, alignment: .top)

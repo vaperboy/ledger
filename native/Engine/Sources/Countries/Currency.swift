@@ -202,7 +202,8 @@ public struct NumberStyle: Equatable, Sendable {
             if i > 0 && i % 3 == 0 { out.append(contentsOf: group.reversed()) }
             out.append(ch)
         }
-        return String(out.reversed())
+        let negative: Bool = x < 0 && jsRound(abs(x)) != 0
+        return (negative ? "\u{2212}" : "") + String(out.reversed())
     }
 
     public func trimmed(_ d: Double, _ digits: Int) -> String {
