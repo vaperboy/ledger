@@ -17,7 +17,7 @@ extension ScreenShotsTests {
         screen("empty-customers") {
             openFromHome("company:cafe:customers")
             guard pressButton("customers-business", wait: 4) else { return "no Business customers row" }
-            return ok(has("empty-customers", wait: 4), "not empty in a new game")
+            return ok(has("empty-contracts", wait: 4), "not empty in a new game")
         }
     }
 

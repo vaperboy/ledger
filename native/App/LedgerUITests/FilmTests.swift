@@ -76,9 +76,20 @@ final class FilmTests: XCTestCase {
         expect(app.buttons["home-decision-option-0"].firstMatch, 20)
         hold(1.5)
         still("pay-request")
+        app.swipeUp()
+        hold(1.5)
+        still("pay-request-footer")
         tapped("home-decision-option-0")
         hold(1.5)
-        still("pay-confirm")
+        still("pay-answered")
+        url("open?route=app:bank")
+        url("open?route=app:inbox")
+        tapped("inbox-row")
+        hold(1.5)
+        still("other-question")
+        app.swipeUp()
+        hold(1.5)
+        still("other-question-footer")
     }
 
     func testF01_DayTurn() {
