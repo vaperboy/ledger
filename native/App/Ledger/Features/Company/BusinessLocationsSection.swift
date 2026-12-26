@@ -116,9 +116,8 @@ struct BusinessLocationsSection: View {
             layout(summary, e)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("business-locations")
-                .mbSheet(isPresented: $adding, title: "Add a location" + (store.engine?.state.company(companyID).map { " \u{00B7} \($0.name)" } ?? ""), detent: .page) {
+                .navigationDestination(isPresented: $adding) {
                     OpenStoreFlow(companyID: companyID, done: { adding = false })
-                        .environment(store)
                         .modifier(CompanyColours(companyID: companyID))
                 }
         }

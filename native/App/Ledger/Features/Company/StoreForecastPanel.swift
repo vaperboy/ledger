@@ -18,7 +18,9 @@ enum StoreForecastWords {
         return "You have your money back after \(month == 1 ? "1 month" : "\(month) months")."
     }
 
-    static func after(_ month: Int) -> String { "after \(month == 1 ? "1 month" : "\(month) months") if team, menu, prices and ads stay as they are. An estimate." }
+    static func after(_ month: Int) -> String { "after \(month == 1 ? "1 month" : "\(month) months")" }
+
+    static let estimate = "An estimate, if team, menu, prices and ads stay as they are."
 
     static func readiness(machines: Bool, team: Bool, knownAfter weeks: Int) -> String {
         let first: String
@@ -84,9 +86,6 @@ struct StoreForecastPanel: View {
                 .accessibilityIdentifier("store-forecast-months")
             MBSegmented(selection: $year, items: StoreForecast.Year.allCases, title: { (y: StoreForecast.Year) -> String in StoreForecastWords.title(y) }, style: .range, label: "Kind of year",
                         identifier: { (y: StoreForecast.Year) -> String in "store-year-\(y.rawValue)" })
-            Text(StoreForecastWords.spread(at, low: signed(forecast.balance(.bad, month: at)), high: signed(forecast.balance(.good, month: at))))
-                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("store-forecast-spread")
             Text(StoreForecastWords.moneyBack(forecast.monthsToMoneyBack(year))).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
     }

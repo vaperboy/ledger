@@ -34,7 +34,7 @@ final class LaterFeaturesTests: XCTestCase {
         ("Features/Founding/FoundCompanySteps.swift", "new-company-franchise", "offers(.franchise)"),
         ("Features/Franchise/CompanyFranchise.swift", "store.push(.franchising(companyID))", "showsFranchising"),
         ("Features/Company/EntityExpansion.swift", "FranchiseeCard(engine: e", "offers(.franchise)"),
-        ("Features/Group/GroupHome.swift", "FranchisingEntry(companyID: g.companyID)", "offers(.franchise)"),
+        ("Features/Group/GroupHome.swift", "engine.isFranchisor(companyID: g.companyID)", "offers(.franchise)"),
         ("Features/Company/GrowthBrandResearch.swift", "growth-tab-", "showsMarketResearch"),
         ("Features/Company/GrowthBrandResearch.swift", "growth-survey", "offers(.marketResearch)"),
         ("Features/Company/GrowthBrandResearch.swift", "openRow\n", "showsMarketResearch"),
