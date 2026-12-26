@@ -33,7 +33,7 @@ enum MBBoardEvents {
                 e.painting = "moment.board"
                 e.row = .emergencyBoard
                 e.lead = .glyph(.boardTable)
-                e.alarm = MBAlarmContent(glyph: .boardTable, paragraph: "The board meets today. Cash is gone, and the board must choose how to raise it.", figures: [MBAlarmContent.Figure(label: "Time left to vote", value: "24 hours"), MBAlarmContent.Figure(label: "Your vote counts", value: "49%")])
+                e.alarm = MBAlarmContent(glyph: .boardTable, paragraph: "The board meets today. Cash is gone, and the board must choose how to raise it.", figures: [MBAlarmContent.Figure(label: "Time left to vote", value: "6 days"), MBAlarmContent.Figure(label: "Your vote counts", value: "49%")])
                 e.choices = [
                     MBEventChoice(title: "Vote now", style: .primary, action: .groupEntity(companyID: 1, section: "boardroom")),
                     MBEventChoice(title: "Later", style: .secondary, action: .dismiss),
@@ -94,7 +94,9 @@ enum MBBoardEvents {
         e.companyID = m.companyID
         e.crest = MBEventKit.companyCrest(ctx, m.companyID)
         var content = MBAlarmContent(glyph: .boardTable, paragraph: text)
-        content.figures = [MBAlarmContent.Figure(label: "Time left to vote", value: "24 hours")]
+        if let until = m.expiresWeek {
+            content.figures.append(MBAlarmContent.Figure(label: "Time left to vote", value: Figures.counted(max(0, until * 7 - ctx.absoluteDay), "day", "days")))
+        }
         if let own = ctx.engine.state.company(m.companyID)?.ownership {
             content.figures.append(MBAlarmContent.Figure(label: "Your vote counts", value: Figures.percentPoints(own, decimals: 0)))
         }
