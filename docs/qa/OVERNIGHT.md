@@ -54,3 +54,8 @@ Films and result bundles stay on the Mac in ~/ledger-live/night-1798238679.
 - film FilmTests.testF119_StaleStamp: passed
 - film FilmTests.testF11_PrimaryPress: failed
 - film FilmTests.testF120_FirstLaunchCold: passed
+- film FilmTests.testF121_OpenWithSave: passed
+- film FilmTests.testF122_WhatsNew: passed
+- film FilmTests.testF12_ChartDraw: failed
+- film FilmTests.testF130_StartMenu: passed
+- film FilmTests.testF131_StartMenuNotAfterBackground: passed
