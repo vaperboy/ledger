@@ -71,6 +71,11 @@ final class PhoneStayWordsTests: XCTestCase {
         XCTAssertEqual(StayWords.needsCompany(type: "Office", city: "Oslo"), "This is an office in Oslo. None of your companies can use it.")
     }
 
+    func testOnePlaceIsYoursAndTwoAre() {
+        XCTAssertEqual(CityMapText.mineCount(1), "1 is yours")
+        XCTAssertEqual(CityMapText.mineCount(2), "2 are yours")
+    }
+
     func testTwoNeighbouringPlacesDoNotShowTheSamePicture() throws {
         let currency = try GameEngine.newGame(countryCode: "NO", playerName: "Tester", seed: 7, story: .fresh, tradeID: "cafe").homeCurrency
         func card(_ id: String, _ picture: String) -> StayCard {

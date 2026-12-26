@@ -330,7 +330,7 @@ struct CityMapView: View {
         let mine: Int = places.filter { $0.status == .mine }.count
         if listed {
             let others: Int = places.filter { $0.shows(.rent) || $0.shows(.buy) }.count
-            return "\(mine) are yours. \(others) more to rent or buy."
+            return "\(CityMapText.mineCount(mine)). \(others) more to rent or buy."
         }
         let day: String = home?.day ?? ""
         if selection != nil { return CityMapText.dayLine(day, "") }
