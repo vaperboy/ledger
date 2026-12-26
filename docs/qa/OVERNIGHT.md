@@ -94,3 +94,8 @@ Films and result bundles stay on the Mac in ~/ledger-live/night-1798238679.
 - film FilmTests.testF8A_02_OpenBankReduced: passed
 - film FilmTests.testF8A_03_PhoneWake: passed
 - film FilmTests.testF8A_04_Unlock: passed
+- film FilmTests.testF8A_05_PayPart: failed
+- film FilmTests.testF8A_06_LoanApproved: failed
+- film FilmTests.testF8A_07_LoanApprovedReduced: passed
+- film FilmTests.testF8A_08_StatementEarlier: failed
+- film FilmTests.testF8A_11_NewsEdition: passed
