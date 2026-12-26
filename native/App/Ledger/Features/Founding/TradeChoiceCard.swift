@@ -3,11 +3,10 @@ import Countries
 import Simulation
 
 enum TradeCardWords {
-    static func tag(_ pill: StartEstimate.Pill?) -> String? {
-        switch pill {
+    static func tag(_ choice: TradeChoice) -> String? {
+        switch choice.pill {
         case .easier?: return "Easier start"
-        case .care?: return "Needs care"
-        case .lowCost?: return "Low cost"
+        case .care?, .lowCost?: return choice.lowCost ? "Low cost" : "Needs care"
         case nil: return nil
         }
     }
@@ -47,7 +46,7 @@ struct SuggestedTradeCard: View {
                     .frame(maxWidth: .infinity)
                     .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
                     .overlay(alignment: .bottomLeading) {
-                        if let tag = TradeCardWords.tag(choice.pill) {
+                        if let tag = TradeCardWords.tag(choice) {
                             Text(tag).mbText(.caption, color: MB.ink)
                                 .padding(.horizontal, MB.Space.s)
                                 .padding(.vertical, MB.Space.xxs)
