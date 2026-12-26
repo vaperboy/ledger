@@ -20,7 +20,7 @@ For a: my earlier guess (`heading` not observed) was wrong. A log showed the rig
 ### Not checked
 
 - No real iPhone, and no Release build.
-- After the last changes to b and e, `MotionFlowTests` was not run again, and tabs, company and box were not filmed again.
+- `MotionFlowTests` passed again after the last changes to b and e; tabs, company and box were not filmed again after them.
 - b was seen on the two report closes that lead to a question. A close back to Home by Continue did not occur.
 - On the first of three days no report was visible before Home. I could not tell whether the recorder dropped it or the app did.
 - e was checked on one rented building. Other places that use the same art slot were not looked at.
