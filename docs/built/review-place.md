@@ -143,5 +143,5 @@ Done: the Vans layer is off the map's sheet.
 
 ## Compile and film results (26 Dec)
 - Commit 744f26ae: app and tests compiled; `testF90_PlaceStates` passed and saved a picture of each state (run 51983423847, marked failed because the simulator recorded an empty video). Rented, full and late rent showed as intended. Doing well looked the same as rented. The owned page showed a £0 rent line and two numbers.
-- Commit 7a884204 fixes those two. Not compiled or pictured yet: run 51991386282 was cancelled twice because GitHub assigned no Mac.
+- Commit 7a884204 fixes those two. It compiled, the test passed, and all five pictures were checked (run 52002706504, marked failed only for the empty video). The tour café already earns £551 a month, so "rented" and "doing well" show the same page. The owned page shows £0 rent, seats and district.
 - The own-building page (no company) has compiled but has not been pictured, and the tours have not been run.
