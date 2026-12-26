@@ -11,7 +11,7 @@ final class NavigationRoutingTests: XCTestCase {
             .entity("co1", .overview), .franchising(1),
             .galleryEmpire("e"), .customise, .gallery, .galleryStates,
             .abroad(1), .loanTalk(nil), .box(.cabinet), .trophies, .franchises, .plot(1), .buildProject(1), .building(1), .companyShows(1), .goldPacks,
-            .storePage(.pass), .storeLook("card.navy"), .boxChances(.cabinet)
+            .passBuy, .passReward(12, true), .passRewards, .storeLook("card.navy"), .boxChances(.cabinet)
 
         ]
     }
