@@ -822,3 +822,12 @@ Owner: the lead must RECOMMEND things (realism without making it too difficult),
 - Uploaded to TestFlight 23:36 UTC, run 51857603664, commit 3c541a4f8. Compiled; 39 chosen app tests passed; three new-player runs passed on the code just before the tutorial fix.
 - Known: 34 engine test failures not looked into yet (docs/qa/ENGINE_TESTS_77.md). No full app test result; it is timed to run on the rented Mac tonight. Not proven: films, 120 fps, the tutorial Map step seen on screen, house styles changing the look, sign-in and test purchases on a real phone.
 - Still has the scripted events, invented firms and old offers; D127 removes them in the next build. The new characters are not in it.
+
+## Owner's first look at build 77 (26 Dec 2026). None of it fixed yet; comes before everything else
+- "broken transitions on main screens": seen in the Mac's films. Opening a company slides Home off sideways instead of growing from the card, the logo starts as a blank white square, the bottom bar flashes grey. The tab film passed without showing one tab change, so its pass proves nothing.
+- "Networth jumped out of the card again wasting a lot of space": put it back inside the card as in build 75 (WorthCard, replaced by HomeBankCard on 25 Dec after the D121 answer). This wins over D121 for Home's top.
+- "Frozen day animation not looping now but just frozen": likely the film stops on its last picture while the day is still being worked out, or no film is ready when the page opens (NextDayFilm.swift). Not proven.
+- "I don't like the new price picker should be reverted to 75 you overcomplicated it and split it into multiple screens": the build 75 picker returns, on one page. This wins over the 25 Dec price pages.
+- "Dashboard in company looks cheap and only one thing inside".
+- "you have returned so much unnecessary shit we removed long time ago": the scripted events and old offers were in the code since 14 Dec and in build 75; build 77 gave them full pages after Next day (DecisionPopup, 25 Dec), so they became much more visible. The owner was not told this before. D127 deletes them.
+- Rule from now on: a page the owner liked in a build is not redrawn without showing the old and the new side by side and getting a yes for that page.
