@@ -11,6 +11,7 @@ Built:
 Differs from the drawings:
 - The ring shows people against businesses, not office people, neighbours and tourists: the game does not record what kind of person each sale was. Who lives nearby is on the Regulars page.
 - Ring, sales and how busy the place is are one row down (Who buys), so the first page stays short.
+- Happy, neutral and unhappy shares are gone; "Stars given" shows the same numbers.
 
 Left for the company coder: `SalesPart.customers`, `CompanyLanding.customers`, `CompanyDashboardSummary.Page.customers` and `ManageTile.Target.customers` are no longer reachable and can go when the company pages are redrawn.
 
@@ -31,14 +32,28 @@ Differs from the drawings:
 - No "came back" figure: the engine does not track it.
 - The button on a finished ad says "Ask agencies for a new one", not "Ask <agency> for a new version": there is no direct request to one agency.
 
+## Second round (asked by the coordinating session)
+Done:
+- Header buttons on Reviews are round. The second ring on "..." is the normal first-visit hint every Phone app shows until its help has been opened.
+- The rating is the big number of the page, with filled stars and "Stars given".
+- Reviews are built from what is true for the business that week: sold out, long wait, no wait, price, quality, staff, a late job. Each shows its reason. A review with no real cause says nothing about a cause. No sentence repeats in the list, also for old saves. Star numbers are drawn as before.
+- Business customers with none says it once.
+- Questions: the footer says which answer is chosen if nobody answers, in the words on the buttons. The choice cards no longer have a gap between name and line.
+- Pictured: Regulars, Business customers, a pay request and its answer, the rent question.
+
+Seen and not changed:
+- A raise is given with one tap. There is no confirm step before it, and the result says "Agree".
+- Regulars says "0 are happy." with one regular.
+
 ## Checked
-- Engine tests run on Linux: the agency, marketing, golden, old save and tutorial suites. Four failures (`GoldenSaveGeneratorTests` current format, three in `StoreOldSaveTests`) happen the same way on `claude/next-build` without these changes.
-- SQL tests: all pass on a local Postgres 16 with all migrations.
-- App compile (Xcode 27): passed, run 51928949950 on commit 0376383f.
-- The test files are NOT compiled. The `which=check` run (51933813793, older Xcode) stops in `Features/Phone/PhoneHomeSummary.swift:48`, a file unchanged from `claude/next-build`.
+- Film run 51990359007: the Reviews pictures (both films passed). Film run 51991463473: the question pictures, after the footer fix. Both on the rented Mac, commit on this branch.
+- App unit tests: the one failure in the last run is `CoachDirectorTests.testEveryTargetIsAnchoredInTheApp` (setUp stops, company setup, not this part). An earlier wider run also failed `AppLookTests.testEveryAppRouteWearsItsOwnLook` (goals) and `RouteHitTests.testCompanyTopBarButtonsAllHaveDifferentIcons`, neither changed here.
+- Engine tests on Linux: all 720 classes finished. 17 tests fail beyond the known list; 16 of them fail the same way on `claude/w-80-join` without the second round. The last one, `BalanceGuardTests.testCapitalHeavyTradesEarnModestReturns`, did not finish on that branch in 20 minutes; a longer run is not finished, so whether it also fails there is not known.
+- SQL tests: all pass on a local Postgres 16 (first round; no SQL changed since).
 
 ## Not checked
-- No pictures or films were taken; no app or UI tests were run. The UI test steps that used the removed Customers box were changed to the new ways and have not been run.
+- No full screenshot set and no UI tour was run.
+- Rankings has the same square header buttons the Reviews app had; not changed.
 
 ## Open questions
 1. Is 30 % dearer the right mark-up for the City print shop?
