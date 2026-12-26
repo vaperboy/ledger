@@ -27,3 +27,14 @@ public enum LaterFeatures {
 
     public static func offers(_ feature: LaterFeature) -> Bool { !hidden.contains(feature) }
 }
+
+public extension GameState {
+    mutating func closeHiddenQuestions() {
+        guard !LaterFeatures.offers(.franchise) else { return }
+        for i in messages.indices where messages[i].status == "open" && messages[i].value("data")["id"].string == "g_franinq" {
+            messages[i].status = "done"
+            messages[i].isRead = true
+            dequeueEvent(messages[i].id)
+        }
+    }
+}

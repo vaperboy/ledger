@@ -173,6 +173,22 @@ final class LaterFeaturesTests: XCTestCase {
         XCTAssertEqual(e.premisesLookRead(companyID: id)?.look.chosen["wall"], "wall.plaster.1")
     }
 
+    func testAnOpenFranchiseQuestionIsClosedOnLoad() throws {
+        var e = try game()
+        let cafe = openCafe(&e)
+        var id = 0
+        e.update { s, _, _ in
+            id = s.postEvent(kind: "ask", from: "Investor", title: "An investor wants one", body: "", companyID: cafe,
+                             options: [JSONValue.option("Look at franchising", ""), JSONValue.option("Not yet", "")],
+                             data: .object(["id": .string("g_franinq")]), event: "g_franinq")
+        }
+        XCTAssertTrue(e.openDecisions.contains { $0.id == id })
+        let loaded = GameEngine(state: e.state, data: e.data, events: e.events, marketing: e.marketing)
+        XCTAssertFalse(loaded.openDecisions.contains { $0.id == id })
+        XCTAssertTrue(loaded.state.messages.contains { $0.id == id })
+        XCTAssertEqual(loaded.state.cash, e.state.cash)
+    }
+
     func testAnOwnProductStaysOnSale() throws {
         var e = try game()
         let cafe = openCafe(&e)

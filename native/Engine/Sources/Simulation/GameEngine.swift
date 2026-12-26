@@ -32,6 +32,7 @@ public struct GameEngine: Sendable {
         MarketBook.backfillCostBases(&state)
         CashWatch.adopt(&state, data: data)
         state.shortenRunningPermits()
+        state.closeHiddenQuestions()
         FaceBook.sweep(&state, data: data)
         NumberStyle.home = NumberStyle(home: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         self.state = state
