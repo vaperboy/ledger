@@ -103,14 +103,17 @@ final class MotionFlowTests: XCTestCase {
         XCTAssertNil(MBZoomTaps.shared.source(named: "worker.8", in: space))
     }
 
-    func testATappedTabNeverLeavesAnEmptyMoment() {
+    func testATappedTabCrossesOverWhicheverPageIsOnTop() {
         for step in 0...20 {
-            let lane = CGFloat(step) / 20
-            XCTAssertEqual(MBTabStep.opacity(lane: lane, incoming: false), 1)
+            let travelled = CGFloat(step) / 20
+            let old = MBTabStep.opacity(lane: -travelled, incoming: false)
+            let new = MBTabStep.opacity(lane: 1 - travelled, incoming: true)
+            XCTAssertGreaterThan(max(old, new), 0.3)
         }
+        XCTAssertEqual(MBTabStep.opacity(lane: 0, incoming: false), 1, accuracy: 0.001)
+        XCTAssertEqual(MBTabStep.opacity(lane: -0.8, incoming: false), 0, accuracy: 0.001)
         XCTAssertEqual(MBTabStep.opacity(lane: 1, incoming: true), 0, accuracy: 0.001)
         XCTAssertEqual(MBTabStep.opacity(lane: 0, incoming: true), 1, accuracy: 0.001)
-        XCTAssertEqual(MBTabStep.opacity(lane: -0.4, incoming: true), 1, accuracy: 0.001)
     }
 
     func testTheReportGrowsFromTheButtonToTheWholeScreen() {
