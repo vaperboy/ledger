@@ -159,4 +159,36 @@ final class CompanyRegistrationTests: XCTestCase {
         XCTAssertEqual(e.openDoors(companyID: id), .ok)
         XCTAssertEqual(e.tutorialStep, .setPrice)
     }
+
+    func testAnEmptyCompanyRaisesNoSupplyWarnings() throws {
+        var e = try newPlayer()
+        let id = try register(&e)
+        XCTAssertEqual(e.supplyOutlook(companyID: id)?.lines.count, 0)
+        XCTAssertTrue(e.supplyAlerts().isEmpty, "\(e.supplyAlerts().flatMap(\.short).map(\.name))")
+        let choice = try XCTUnwrap(e.salesItemChoices(companyID: id).first { $0.reason == nil })
+        _ = e.setItemOffered(companyID: id, itemID: choice.id, on: true)
+        XCTAssertGreaterThan(e.supplyOutlook(companyID: id)?.lines.count ?? 0, 0)
+    }
+
+    func testThePlayerAwaitsTheFirstOpeningUntilTheDoorsOpen() throws {
+        var e = try newPlayer()
+        XCTAssertFalse(e.awaitsFirstOpening)
+        let id = try register(&e)
+        XCTAssertTrue(e.awaitsFirstOpening)
+        try finish(&e, id, label: "NO cafe")
+        XCTAssertEqual(e.openDoors(companyID: id), .ok)
+        XCTAssertFalse(e.awaitsFirstOpening)
+    }
+
+    func testTheReminderNamesOnlyWhatIsMissingAndItsNextStep() throws {
+        var e = try newPlayer()
+        let id = try register(&e)
+        let first = try XCTUnwrap(e.suggestions(limit: 8).first { $0.id == "setup\(id)" })
+        XCTAssertFalse(first.detail.contains("documents"), first.detail)
+        XCTAssertTrue(first.detail.contains("a place"), first.detail)
+        XCTAssertEqual(first.actionLabel, "Find a place")
+        try finish(&e, id, label: "NO cafe")
+        let ready = try XCTUnwrap(e.suggestions(limit: 8).first { $0.id == "setup\(id)" })
+        XCTAssertEqual(ready.actionLabel, "Open the doors")
+    }
 }

@@ -81,6 +81,7 @@ enum SupplyOrders {
     static func outlook(_ s: GameState, _ co: Company, data: GameData) -> SupplyOutlook {
         let empty = SupplyOutlook(companyID: co.id, companyName: co.name, byHand: byHand(co), lines: [])
         guard co.status.isLive, GoodsFlow.plan(co) != nil, let bd = data.catalog[co.type] else { return empty }
+        if co.status == .setup && SalesItems.listedCount(co, bd) == 0 { return empty }
         let catalog = MarketCatalog(state: s, data: data)
         let world = s.marketWorld
         let today = s.marketToday
