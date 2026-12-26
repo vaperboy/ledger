@@ -99,7 +99,7 @@ struct SellCompanyPage: View {
                     .environment(store)
                     .id(share)
                 if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
-                if !s.isListedPublic && s.value >= e.goingPublicMinimum {
+                if !s.isListedPublic {
                     Button("Or put it on the stock exchange") { MBHaptics.play(.tick); toPublic = true }
                         .buttonStyle(MBQuietButtonStyle())
                         .accessibilityIdentifier("sell-open-public")
