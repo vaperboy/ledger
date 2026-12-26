@@ -219,6 +219,10 @@ struct NextDayFilm: UIViewRepresentable {
     let season: DayCoverSeason
     var shown: () -> Void = {}
 
+    final class Coordinator {}
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeUIView(context: Context) -> NextDayFilmView {
         let view = NextDayFilmView()
         view.isUserInteractionEnabled = false
@@ -232,7 +236,7 @@ struct NextDayFilm: UIViewRepresentable {
 
     func updateUIView(_ uiView: NextDayFilmView, context: Context) {}
 
-    static func dismantleUIView(_ uiView: NextDayFilmView, coordinator: ()) {
+    static func dismantleUIView(_ uiView: NextDayFilmView, coordinator: Coordinator) {
         uiView.stop()
     }
 }
