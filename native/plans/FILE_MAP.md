@@ -7,9 +7,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Summary
 
-- Features mapped: 84 (tabs 5, phone apps 11, systems 64, screens 4).
-- Features with no files: 2.
-- Files read: app 1055, engine 1089, tours 88, migrations 321, server functions 12, SQL tests 222.
+- Features mapped: 85 (tabs 5, phone apps 12, systems 64, screens 4).
+- Features with no files: 3.
+- Files read: app 1060, engine 1089, tours 88, migrations 322, server functions 12, SQL tests 222.
 - Shared infrastructure files (design system, core, test kits; not a feature): 363.
 - Orphans (match no feature and no shared group): 1.
 
@@ -27,14 +27,15 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Marketplace | phone app | 42 | 35 | 39 | 3 |
 | AirStay | phone app | 5 | 1 | 1 | 2 |
 | Rankings | phone app | 13 | 0 | 14 | 1 |
+| Reviews | phone app | 0 | 0 | 0 | 0 |
 | Inbox | phone app | 19 | 0 | 1 | 3 |
 | Profile | phone app | 18 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 26 | 0 | 10 | 1 |
 | Found a business, trades (72) | system | 21 | 280 | 11 | 12 |
-| Run a business (sales, prices, products, customers, marketing) | system | 109 | 313 | 4 | 13 |
-| Run a business (sales, prices, products, customers, marketing) | system | 109 | 313 | 4 | 13 |
-| Run a business (sales, prices, products, customers, marketing) | system | 109 | 313 | 4 | 13 |
+| Run a business (sales, prices, products, customers, marketing) | system | 115 | 313 | 5 | 12 |
+| Run a business (sales, prices, products, customers, marketing) | system | 115 | 313 | 5 | 12 |
+| Run a business (sales, prices, products, customers, marketing) | system | 115 | 313 | 5 | 12 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 7 | 7 | 11 | 1 |
@@ -70,7 +71,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Pitch and ventures (replaces Startups) | system | 7 | 40 | 6 | 2 |
 | Stock exchange, funds, prices | system | 1 | 4 | 6 | 0 |
 | Bank, loans, tax | system | 10 | 19 | 3 | 4 |
-| Rankings, friend race | system | 2 | 2 | 4 | 0 |
+| Rankings, friend race | system | 1 | 2 | 4 | 0 |
 | Private offers | system | 2 | 1 | 2 | 0 |
 | Market research | system | 0 | 1 | 0 | 0 |
 | Weekly plan | system | 0 | 1 | 0 | 0 |
@@ -213,6 +214,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Server SQL tests: board_history, board_join_distance, board_own_earnings, cheat_follow_growth_ceiling, company_real_days, fair_boards, fair_friends, fair_money, fair_pass, fair_time, friend_weeks_engine, net_worth_company_records, profile_extras, race_needs_weeks, rankings_waiting_and_stake
 - Tours: FeatureToursWorld
 
+### Reviews (phone app)
+- No files.
+
 ### Inbox (phone app)
 - Screens and app logic:
   - `A:Core/Online/`: LiveFeedClient, MockNewsFeedService, NewsFeedService
@@ -265,14 +269,15 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
-  - `A:Features/Company/`: BreakRiskLine, BusinessPlacePage, CarDealerBrand, CarDealerSection, CompanyAddOns, CompanyCloseForGood, CompanyComplaints, CompanyCostsCard, CompanyCustomers, CompanyDashboard, CompanyDetailView, CompanyDiscountCard, CompanyEnergy, CompanyEquipment, CompanyHours, CompanyInventorySection, CompanyManageTiles, CompanyManagement, CompanyOfferedItems, CompanyOperations, CompanyOperationsSheets, CompanyOwnership, CompanyPageSummary, CompanyPerformance, CompanyProjects, CompanyProperties, CompanyPublic, CompanyRename, CompanySales, CompanySectionScreen, CompanySellSheet, CompanySettings, CompanySetupScreen, CompanySoftware, CompanyStopped, CustomersNearby, CustomersRegulars, DealerAddonsView, DividendPolicySheet, DocumentSignSheet, EntityAbroad, EntityExpansion, EquipmentDetailScreen, EquipmentKit, GivingView, GrowthBrandResearch, ItemPriceControls, ItemPricePages, ItemPriceSheet, ItemSourceWords, NewItemSheet, PaperSignSheet, PremisesUpgradePage, ProjectTimelineViews, ProjectsTabs, PromiseMaker, ResearchReportPaper, StoreForecastPanel, UsedCarPageView, UsedCarYardView, VehiclePhotos
+  - `A:Features/Company/`: BreakRiskLine, BusinessPlacePage, CarDealerBrand, CarDealerSection, CompanyAddOns, CompanyCloseForGood, CompanyCostsCard, CompanyDashboard, CompanyDetailView, CompanyDiscountCard, CompanyEnergy, CompanyEquipment, CompanyHours, CompanyInventorySection, CompanyManageTiles, CompanyManagement, CompanyOfferedItems, CompanyOperations, CompanyOperationsSheets, CompanyOwnership, CompanyPageSummary, CompanyProjects, CompanyProperties, CompanyPublic, CompanyRename, CompanySales, CompanySectionScreen, CompanySellSheet, CompanySettings, CompanySetupScreen, CompanySoftware, CompanyStopped, DealerAddonsView, DividendPolicySheet, DocumentSignSheet, EntityAbroad, EntityExpansion, EquipmentDetailScreen, EquipmentKit, GivingView, GrowthBrandResearch, ItemPriceControls, ItemPricePages, ItemPriceSheet, ItemSourceWords, NewItemSheet, PaperSignSheet, PremisesUpgradePage, ProjectTimelineViews, ProjectsTabs, PromiseMaker, ResearchReportPaper, StoreForecastPanel, UsedCarPageView, UsedCarYardView, VehiclePhotos
   - `A:Features/Contracts/`: ChainSupplyContract, SignedDeeds
   - `A:Features/Franchise/`: CompanyFranchise
   - `A:Features/Group/`: CompaniesView, EmpireKit, OneNameCard, OwnerStakes, TreemapLayout
   - `A:Features/JointVentures/`: PartnersPage
-  - `A:Features/Marketing/`: CampaignViews, MarketingPage
+  - `A:Features/Marketing/`: AgencyOfferPage, CampaignViews, MarketingPage
   - `A:Features/Marketplace/`: PlayerDealsViews
   - `A:Features/PlayerGroups/`: PlayerGroupJoin, PlayerGroupPage, PlayerGroupsScreen
+  - `A:Features/Reviews/`: BusinessCustomersPage, CompanyComplaints, CompanyPerformance, CustomerCharts, CustomersNearby, CustomersRegulars, CustomersSummary, ReviewMarks, ReviewsApp, ReviewsPages
   - `A:Features/Staff/`: CompanyLabourCard, CompanyPeopleActions, CompanyStaffRoster, CompanyTeam, HiringApplicantCard, JobMarketBlock, ManagerAuthorityBlock, ManagerDecidesRow, ManagerGains, ManagerHomeRow, ManagerMeetingViews, ManagerPage, OpenPostRow, PeopleKit, PeoplePageKit, PersonReportPage, StaffFlatOfferPage, StaffingPlanView, TeamPayPage, TeamRosterParts, TeamThankYous, TeamThinRow, TeamWords, WorkerHomeBlock, WorkerProfileSheet
   - `A:Features/Suppliers/`: CompanyVans, DeliveryKit, DeliverySpeedScreen, DeliveryVanCard, LocalImportScreen, SupplyDealScreens, SupplyWords, WarehouseScreen
 - Engine rules:
@@ -285,20 +290,21 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
+- Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders, 0598_agency_offers_set_ahead
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, FeatureToursTests, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, TutorialTour, FeatureToursNavCompany, FilmTests7CC, FilmTests7CF, MotionFilmTests (+3 more)
+- Tours: FeatureToursCompany, FeatureToursTests, ScreenShotsTests, FeatureToursLayout, FeatureToursNavCompany, FeatureToursUx, TutorialTour, FilmTests7CC, FilmTests7CF, MotionFilmTests (+2 more)
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
-  - `A:Features/Company/`: BreakRiskLine, BusinessPlacePage, CarDealerBrand, CarDealerSection, CompanyAddOns, CompanyCloseForGood, CompanyComplaints, CompanyCostsCard, CompanyCustomers, CompanyDashboard, CompanyDetailView, CompanyDiscountCard, CompanyEnergy, CompanyEquipment, CompanyHours, CompanyInventorySection, CompanyManageTiles, CompanyManagement, CompanyOfferedItems, CompanyOperations, CompanyOperationsSheets, CompanyOwnership, CompanyPageSummary, CompanyPerformance, CompanyProjects, CompanyProperties, CompanyPublic, CompanyRename, CompanySales, CompanySectionScreen, CompanySellSheet, CompanySettings, CompanySetupScreen, CompanySoftware, CompanyStopped, CustomersNearby, CustomersRegulars, DealerAddonsView, DividendPolicySheet, DocumentSignSheet, EntityAbroad, EntityExpansion, EquipmentDetailScreen, EquipmentKit, GivingView, GrowthBrandResearch, ItemPriceControls, ItemPricePages, ItemPriceSheet, ItemSourceWords, NewItemSheet, PaperSignSheet, PremisesUpgradePage, ProjectTimelineViews, ProjectsTabs, PromiseMaker, ResearchReportPaper, StoreForecastPanel, UsedCarPageView, UsedCarYardView, VehiclePhotos
+  - `A:Features/Company/`: BreakRiskLine, BusinessPlacePage, CarDealerBrand, CarDealerSection, CompanyAddOns, CompanyCloseForGood, CompanyCostsCard, CompanyDashboard, CompanyDetailView, CompanyDiscountCard, CompanyEnergy, CompanyEquipment, CompanyHours, CompanyInventorySection, CompanyManageTiles, CompanyManagement, CompanyOfferedItems, CompanyOperations, CompanyOperationsSheets, CompanyOwnership, CompanyPageSummary, CompanyProjects, CompanyProperties, CompanyPublic, CompanyRename, CompanySales, CompanySectionScreen, CompanySellSheet, CompanySettings, CompanySetupScreen, CompanySoftware, CompanyStopped, DealerAddonsView, DividendPolicySheet, DocumentSignSheet, EntityAbroad, EntityExpansion, EquipmentDetailScreen, EquipmentKit, GivingView, GrowthBrandResearch, ItemPriceControls, ItemPricePages, ItemPriceSheet, ItemSourceWords, NewItemSheet, PaperSignSheet, PremisesUpgradePage, ProjectTimelineViews, ProjectsTabs, PromiseMaker, ResearchReportPaper, StoreForecastPanel, UsedCarPageView, UsedCarYardView, VehiclePhotos
   - `A:Features/Contracts/`: ChainSupplyContract, SignedDeeds
   - `A:Features/Franchise/`: CompanyFranchise
   - `A:Features/Group/`: CompaniesView, EmpireKit, OneNameCard, OwnerStakes, TreemapLayout
   - `A:Features/JointVentures/`: PartnersPage
-  - `A:Features/Marketing/`: CampaignViews, MarketingPage
+  - `A:Features/Marketing/`: AgencyOfferPage, CampaignViews, MarketingPage
   - `A:Features/Marketplace/`: PlayerDealsViews
   - `A:Features/PlayerGroups/`: PlayerGroupJoin, PlayerGroupPage, PlayerGroupsScreen
+  - `A:Features/Reviews/`: BusinessCustomersPage, CompanyComplaints, CompanyPerformance, CustomerCharts, CustomersNearby, CustomersRegulars, CustomersSummary, ReviewMarks, ReviewsApp, ReviewsPages
   - `A:Features/Staff/`: CompanyLabourCard, CompanyPeopleActions, CompanyStaffRoster, CompanyTeam, HiringApplicantCard, JobMarketBlock, ManagerAuthorityBlock, ManagerDecidesRow, ManagerGains, ManagerHomeRow, ManagerMeetingViews, ManagerPage, OpenPostRow, PeopleKit, PeoplePageKit, PersonReportPage, StaffFlatOfferPage, StaffingPlanView, TeamPayPage, TeamRosterParts, TeamThankYous, TeamThinRow, TeamWords, WorkerHomeBlock, WorkerProfileSheet
   - `A:Features/Suppliers/`: CompanyVans, DeliveryKit, DeliverySpeedScreen, DeliveryVanCard, LocalImportScreen, SupplyDealScreens, SupplyWords, WarehouseScreen
 - Engine rules:
@@ -311,20 +317,21 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
+- Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders, 0598_agency_offers_set_ahead
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, FeatureToursTests, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, TutorialTour, FeatureToursNavCompany, FilmTests7CC, FilmTests7CF, MotionFilmTests (+3 more)
+- Tours: FeatureToursCompany, FeatureToursTests, ScreenShotsTests, FeatureToursLayout, FeatureToursNavCompany, FeatureToursUx, TutorialTour, FilmTests7CC, FilmTests7CF, MotionFilmTests (+2 more)
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
-  - `A:Features/Company/`: BreakRiskLine, BusinessPlacePage, CarDealerBrand, CarDealerSection, CompanyAddOns, CompanyCloseForGood, CompanyComplaints, CompanyCostsCard, CompanyCustomers, CompanyDashboard, CompanyDetailView, CompanyDiscountCard, CompanyEnergy, CompanyEquipment, CompanyHours, CompanyInventorySection, CompanyManageTiles, CompanyManagement, CompanyOfferedItems, CompanyOperations, CompanyOperationsSheets, CompanyOwnership, CompanyPageSummary, CompanyPerformance, CompanyProjects, CompanyProperties, CompanyPublic, CompanyRename, CompanySales, CompanySectionScreen, CompanySellSheet, CompanySettings, CompanySetupScreen, CompanySoftware, CompanyStopped, CustomersNearby, CustomersRegulars, DealerAddonsView, DividendPolicySheet, DocumentSignSheet, EntityAbroad, EntityExpansion, EquipmentDetailScreen, EquipmentKit, GivingView, GrowthBrandResearch, ItemPriceControls, ItemPricePages, ItemPriceSheet, ItemSourceWords, NewItemSheet, PaperSignSheet, PremisesUpgradePage, ProjectTimelineViews, ProjectsTabs, PromiseMaker, ResearchReportPaper, StoreForecastPanel, UsedCarPageView, UsedCarYardView, VehiclePhotos
+  - `A:Features/Company/`: BreakRiskLine, BusinessPlacePage, CarDealerBrand, CarDealerSection, CompanyAddOns, CompanyCloseForGood, CompanyCostsCard, CompanyDashboard, CompanyDetailView, CompanyDiscountCard, CompanyEnergy, CompanyEquipment, CompanyHours, CompanyInventorySection, CompanyManageTiles, CompanyManagement, CompanyOfferedItems, CompanyOperations, CompanyOperationsSheets, CompanyOwnership, CompanyPageSummary, CompanyProjects, CompanyProperties, CompanyPublic, CompanyRename, CompanySales, CompanySectionScreen, CompanySellSheet, CompanySettings, CompanySetupScreen, CompanySoftware, CompanyStopped, DealerAddonsView, DividendPolicySheet, DocumentSignSheet, EntityAbroad, EntityExpansion, EquipmentDetailScreen, EquipmentKit, GivingView, GrowthBrandResearch, ItemPriceControls, ItemPricePages, ItemPriceSheet, ItemSourceWords, NewItemSheet, PaperSignSheet, PremisesUpgradePage, ProjectTimelineViews, ProjectsTabs, PromiseMaker, ResearchReportPaper, StoreForecastPanel, UsedCarPageView, UsedCarYardView, VehiclePhotos
   - `A:Features/Contracts/`: ChainSupplyContract, SignedDeeds
   - `A:Features/Franchise/`: CompanyFranchise
   - `A:Features/Group/`: CompaniesView, EmpireKit, OneNameCard, OwnerStakes, TreemapLayout
   - `A:Features/JointVentures/`: PartnersPage
-  - `A:Features/Marketing/`: CampaignViews, MarketingPage
+  - `A:Features/Marketing/`: AgencyOfferPage, CampaignViews, MarketingPage
   - `A:Features/Marketplace/`: PlayerDealsViews
   - `A:Features/PlayerGroups/`: PlayerGroupJoin, PlayerGroupPage, PlayerGroupsScreen
+  - `A:Features/Reviews/`: BusinessCustomersPage, CompanyComplaints, CompanyPerformance, CustomerCharts, CustomersNearby, CustomersRegulars, CustomersSummary, ReviewMarks, ReviewsApp, ReviewsPages
   - `A:Features/Staff/`: CompanyLabourCard, CompanyPeopleActions, CompanyStaffRoster, CompanyTeam, HiringApplicantCard, JobMarketBlock, ManagerAuthorityBlock, ManagerDecidesRow, ManagerGains, ManagerHomeRow, ManagerMeetingViews, ManagerPage, OpenPostRow, PeopleKit, PeoplePageKit, PersonReportPage, StaffFlatOfferPage, StaffingPlanView, TeamPayPage, TeamRosterParts, TeamThankYous, TeamThinRow, TeamWords, WorkerHomeBlock, WorkerProfileSheet
   - `A:Features/Suppliers/`: CompanyVans, DeliveryKit, DeliverySpeedScreen, DeliveryVanCard, LocalImportScreen, SupplyDealScreens, SupplyWords, WarehouseScreen
 - Engine rules:
@@ -337,9 +344,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
+- Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders, 0598_agency_offers_set_ahead
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, FeatureToursTests, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, TutorialTour, FeatureToursNavCompany, FilmTests7CC, FilmTests7CF, MotionFilmTests (+3 more)
+- Tours: FeatureToursCompany, FeatureToursTests, ScreenShotsTests, FeatureToursLayout, FeatureToursNavCompany, FeatureToursUx, TutorialTour, FilmTests7CC, FilmTests7CF, MotionFilmTests (+2 more)
 
 ### Set prices and marketing (system)
 - Screens and app logic:
@@ -616,7 +623,6 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Rankings, friend race (system)
 - Screens and app logic:
-  - `A:Features/Company/`: ReviewMarks
   - `A:Features/Rankings/`: FriendRaceBoard
 - Engine rules:
   - `E:Businesses/`: CompanyRanking, Competition
@@ -826,6 +832,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Features with no files
 
+- Reviews
 - Country economy page
 - Trade between countries
 

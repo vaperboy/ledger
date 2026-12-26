@@ -578,3 +578,9 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testMoreShowsAtMostTwoCompanyCards` and the Company look Switch company page: D131, review page 25.
 - The locked "Profit and market figures" row on the new item page, and the on or off switch on goods already on sale (switching off is Stop selling on the price page): owner, 26 Dec 2026 (review page 26).
 - "Or put it on the stock exchange" on the sell page, the second and third showing of the company's worth, the two safety rows and the fee card: owner, 26 Dec 2026 (review page 42). Go public is in Owners > More.
+- `native/App/Ledger/Features/Company/CompanyCustomers.swift`: owner, 26 Dec 2026 (D131): customers, regulars and reviews are one Phone app for all companies. The Customers box on Manage, the Customers row on Today, the Customers row on the closed company page and on the Brand page, and the separate Reviews page are gone. Replaced by Features/Reviews.
+- `native/App/Ledger/Features/Company/CompanyComplaints.swift`: owner, 26 Dec 2026 (D131), moved, not dropped: answering complaints is in Features/Reviews/CompanyComplaints.swift, inside the Reviews app.
+- Invented marketing agencies and your own agency among the three offers: owner, 26 Dec 2026 (D131, D127): other players' agencies and the city print shop only; nobody sees their own agency. A campaign already running keeps running and can still be rated.
+- `test testThreeAgenciesAnswerWithinTheBudget`: same request. Now testTheCityPrintShopFillsAllThreePlacesWithinTheBudget.
+- `test testAnOwnAgencyAnswersWithItsRealSkill`: same request. Now testNobodySeesTheirOwnAgency.
+- `test testAnAgencyIsRatedOnceAfterTheCampaign`: same request, only campaigns from before have an own agency. Now testAnAgencyFromAnOldSaveIsRatedOnceAfterTheCampaign.

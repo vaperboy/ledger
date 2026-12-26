@@ -88,6 +88,8 @@ enum UpdateFeed {
             return (messages[app] ?? 0) + (TaxBills.hasBill(e.state) ? 1 : 0)
         case .airStay, .atlas:
             return (messages[app] ?? 0)
+        case .reviews:
+            return e.state.companies.filter { $0.status == .open }.reduce(0) { (n: Int, co: Company) -> Int in n + e.complaintItems(companyID: co.id).count }
         default:
             return 0
         }

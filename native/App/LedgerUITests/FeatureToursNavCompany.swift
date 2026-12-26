@@ -13,16 +13,10 @@ extension FeatureToursTests {
             swipeBackFromEdge()
             return onManage() ? .pass() : .fail("swipe from Sales did not land on Manage: \(signature().text)")
         }
-        step("back: Customers opened from Manage goes back to Manage") {
-            guard openCompany("Caf"), tapID("company-tab-manage"), tapID("manage-customers", search: true) else { return .skip("no Customers tile") }
-            guard tapBack() else { return .fail("no Back on Customers") }
-            return onManage() ? .pass() : .fail("Back from Customers did not land on Manage: \(signature().text)")
-        }
-        step("back: Growth, then Customers, goes back to Manage") {
-            guard openCompany("Caf"), tapID("company-tab-manage"), tapID("manage-growth", search: true), tapID("growth-customers", wait: 4, search: true) else { return .skip("no Growth page") }
-            guard find(wait: 4, { (h: Hit) -> Bool in h.id == "sales-part-customers" }) != nil else { return .fail("Customers did not open: \(signature().text)") }
-            guard tapBack() else { return .fail("no Back on Customers") }
-            return onManage() ? .pass() : .fail("Back did not land on Manage: \(signature().text)")
+        step("back: Regulars opened from Reviews goes back to Reviews") {
+            guard goTab("Phone"), tapID("phone-app-Reviews", search: true), tapID("reviews-regulars", wait: 4, search: true) else { return .skip("no Reviews app") }
+            guard tapBack() else { return .fail("no Back on Regulars") }
+            return has("reviews-app", wait: 4) ? .pass() : .fail("Back from Regulars did not land on Reviews: \(signature().text)")
         }
         step("back: a sub-page of the price page goes back to the price") {
             guard openCompany("Caf"), tapID("company-tab-manage"), tapID("company-tab-sales", search: true), tapPrefix("sales-item-") else { return .skip("no item on sale") }
@@ -60,5 +54,5 @@ extension FeatureToursTests {
         }
     }
 
-    private func onManage() -> Bool { find(wait: 4, { (h: Hit) -> Bool in h.id == "manage-customers" }) != nil }
+    private func onManage() -> Bool { find(wait: 4, { (h: Hit) -> Bool in h.id == "manage-marketing" }) != nil }
 }
