@@ -110,6 +110,15 @@ One line each. The number points to the dated entry below. Entries marked **[...
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see". **[Probably overtaken: the company pages were redrawn and approved on 24 Dec. Please confirm and close.]**
 
 ## Decided
+- **D131** 26 Dec 2026, owner: "Go through my review and try fixing it a lil bit put some gas on it with multiple users. Ask before". Asked, answered:
+  - Order: tonight's version goes to TestFlight first (build 78); the review fixes are build 79, built by several coders at the same time.
+  - Marketing (page 29): player agencies set their offers ahead: ad style, price, how many jobs their team can do a week. The buyer sees three ads and picks one; it starts at once, nobody has to accept. Agencies take turns being shown, better rated ones a bit more often. They pay staff either way, so profit is not guaranteed. With no player agency a dearer city print shop fills in.
+  - Customers, regulars and reviews (page 28): an app on the Phone for all companies. The reviews tab in Rankings and other ways in go.
+  - The place your business is in (page 32): one page: building, one line on how it goes, three numbers, one main button that fits the situation. Rows that stay: Improve this place, Move or buy. Go inside and paying a late bill always stay. Protect it and the contest are hidden.
+  - Closing a company (page 43): machines, stock and vehicles go on auction for 3 real days; the city buys the rest for about a fifth of its value; debts are paid first; the owner gets what is left.
+  - Company settings (page 25) go. Close for good moves next to Sell the company in Group; Licences gets its own box on Manage; Let the manager decide moves to the manager's page. Close for a while is hidden.
+  - Starting a company: "Empty company guided first time make mockups first of this". Only papers and registration are paid. Not built before the drawing is approved.
+  - Battle Pass (page 20): "Take inspiration from other online games and draw a mockup". Not built before the drawing is approved.
 - **D130** 26 Dec 2026, owner, during the night: "Fix some bugs and compile all progress you have until now after tasks are done hide what I asked to hide and send to TestFlight with testing".
   - Lifts the stop on joining and uploading (D128) for one TestFlight build. It holds the finished repairs, the night's characters, suppliers, movement and fault fixes, and the hidden features. Nothing goes to Apple's review.
   - Before the upload: it compiles, the tests run and every failure is looked at, an old save opens, and every page is photographed and looked at. A part that fails stays out and is named to the owner.
