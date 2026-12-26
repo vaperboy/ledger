@@ -48,7 +48,7 @@ struct CompanyBannerTile: View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous)
         Button(action: action) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                CompanyBackdrop(backdropID: item.id, tradeID: tradeID, still: true)
+                CompanyBackdrop(backdropID: item.id, tradeID: tradeID)
                     .frame(width: width, height: width * 0.62)
                     .clipShape(shape)
                     .overlay(shape.strokeBorder(on ? MB.brass : .clear, lineWidth: MB.Stroke.icon))

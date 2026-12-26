@@ -39,10 +39,10 @@ final class MarketPagesTests: XCTestCase {
 
     func testOnlySmallPickersAndConfirmationsStayAsCards() throws {
         let small: [String: Int] = [
-            "BattlePassPage.swift": 1, "ExpandAbroadView.swift": 1, "FounderSetupScreen.swift": 1,
+            "BattlePassPage.swift": 1, "FounderSetupScreen.swift": 1, "GroupBoardStates.swift": 1,
             "JointVenturePartners.swift": 1, "MBInfoButton.swift": 1, "MBScreen.swift": 1, "MarketCompanies.swift": 1,
             "PartnersPage.swift": 1, "PitchPageView.swift": 1, "PlayerProfileView.swift": 1, "ProfileBadge.swift": 1,
-            "PurchaseUI.swift": 2, "RewardThumb.swift": 1, "RootView.swift": 2
+            "PurchaseUI.swift": 2, "RootView.swift": 1
         ]
         let app: URL = sources.deletingLastPathComponent()
         let files: [URL] = (FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil)?.allObjects as? [URL]) ?? []

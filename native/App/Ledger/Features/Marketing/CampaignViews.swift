@@ -28,7 +28,7 @@ struct CampaignPoster: View {
             .padding(MB.Space.l)
             Spacer(minLength: 0)
             HStack(spacing: MB.Space.s) {
-                LogoTile(logoID: face.logoID, tradeID: face.tradeID, hue: "", mark: "", size: 28, still: true)
+                LogoTile(logoID: face.logoID, tradeID: face.tradeID, hue: "", mark: "", size: 28)
                 Text(face.name).mbText(.caption, color: .white).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
             }
@@ -77,7 +77,7 @@ struct CampaignStage: View {
             .padding(MB.Space.m)
             .frame(maxWidth: .infinity)
             .background {
-                CompanyBackdrop(backdropID: backdropID, tradeID: face.tradeID, still: true)
+                CompanyBackdrop(backdropID: backdropID, tradeID: face.tradeID)
                     .accessibilityHidden(true)
             }
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))

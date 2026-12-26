@@ -87,8 +87,8 @@ struct DecisionPicture: View {
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID) {
             let style = e.companyStyle(companyID: co.id)
-            let logo = LogoTile(logoID: e.companyLogoID(companyID: co.id), tradeID: co.type, hue: style.theme, mark: style.badge, size: MB.Space.touch, still: true)
-            CompanyBackdrop(backdropID: e.companyBackdrop(companyID: co.id), tradeID: co.type, still: true)
+            let logo = LogoTile(logoID: e.companyLogoID(companyID: co.id), tradeID: co.type, hue: style.theme, mark: style.badge, size: MB.Space.touch)
+            CompanyBackdrop(backdropID: e.companyBackdrop(companyID: co.id), tradeID: co.type)
                 .frame(maxWidth: .infinity)
                 .frame(height: DecisionPage.pictureHeight)
                 .overlay {

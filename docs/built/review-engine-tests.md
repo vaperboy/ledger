@@ -54,3 +54,24 @@ Proof is `swift test` on Linux unless said otherwise. "Cause" is the commit that
 ## Not checked
 
 The app was not run and no screen was looked at. BalanceGuard was run once, at the start, not after the changes.
+
+## App tests (17 failures on 5cfea6859)
+
+Proof: the targeted GitHub run on this branch; see its result before trusting any line here.
+
+| Test | Verdict | What was done |
+|---|---|---|
+| NavigationStack: market opens once | Game fault | Opening the market while it is already open keeps the asked company |
+| TeamPages: missing people | Game fault | "Salespeople", not "SalesPeople" |
+| CityMapCalm: far district says how many match | Game fault | No price tags when zoomed right out, so district counts show |
+| PictureLoad: nothing decoded while drawing | Game fault | Eight screens decoded pictures on the main thread; they use the normal loader |
+| MarketPages: short sheets (3) | Game fault and stale list | Map city picker, map person, inbox message menu and AirStay search are full pages. Card list follows the code: rules card added, two removed |
+| HomeSummary: company in trouble moves up | Test out of date | Companies have no cash of their own (one account); the test raises an alert for the company |
+| InboxSummary: unread count | Test out of date | A handled info message goes to News, not the Inbox; the test counts an unread document and checks the info one is in News |
+| RouteHit: top bar icons | Test out of date | Feedback moved into the header menu, so two picture buttons |
+| AirStayWords: search stays on top | Test out of date | `explorePage` is a function |
+| ManagerHiring: saved shortlist | Test out of date | The one binding left belongs to the hidden assistant manager |
+| CityMapCalm: street names | Test set-up | Its made-up districts were packed so tightly no street name could fit |
+| UnfinishedFounding | Test set-up | Uses story `.fresh`, as the app does |
+| OneFloorHouse | Test set-up | "UK", not "GB" (the mock server already turns GB into UK) |
+| CityMapMenu and TeamPages: percent words | Test set-up | Number style pinned to English |

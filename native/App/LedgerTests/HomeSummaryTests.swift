@@ -15,8 +15,16 @@ final class HomeSummaryTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(live.count, 2)
         guard live.count >= 2 else { return }
         let last: Int = try XCTUnwrap(live.last)
-        e.update { (s: inout GameState, _, _) -> Void in s.companies[last].raw["cash"] = .number(-500) }
         let troubled: Int = e.state.companies[last].id
+        e.update { (s: inout GameState, _, _) -> Void in
+            var alert = Message(raw: [:])
+            alert.id = 99_001
+            alert.companyID = troubled
+            alert.title = "Cash is running out"
+            alert.status = "open"
+            alert.isAlert = true
+            s.messages.append(alert)
+        }
         let s = HomeSummary.make(e, cards: [], seasonReady: 0)
         XCTAssertEqual(s.companies.first?.id, troubled)
     }

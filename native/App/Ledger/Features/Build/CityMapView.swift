@@ -609,7 +609,7 @@ struct CityMyPlacesPill: View {
                 HStack(spacing: -MB.Space.s) {
                     if marks.isEmpty { face { MBIconView(.home, size: MB.Icon.m, color: CityMapGlass.sign) } }
                     ForEach(Array(marks.enumerated()), id: \.offset) { (_: Int, mark: CityVanMark) in
-                        face { LogoTile(logoID: mark.logoID, tradeID: mark.trade, hue: mark.hue, mark: mark.mark, size: 30, still: true) }
+                        face { LogoTile(logoID: mark.logoID, tradeID: mark.trade, hue: mark.hue, mark: mark.mark, size: 30) }
                     }
                 }
                 Text("My places").mbFace(14, 800, on ? CityMapGlass.dark : CityMapGlass.ink).lineLimit(1).minimumScaleFactor(0.7)

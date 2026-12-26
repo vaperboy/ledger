@@ -148,9 +148,14 @@ final class InboxSummaryTests: XCTestCase {
         var e = try GameEngine.showcase(wealthy: false)
         var note = question(id: 905)
         note.status = "done"
-        note.kind = "info"
+        note.kind = "doc"
         note.raw["opts"] = .array([])
-        let messages: [Message] = [note]
+        var handled = question(id: 906)
+        handled.status = "done"
+        handled.kind = "info"
+        handled.raw["opts"] = .array([])
+        XCTAssertEqual(handled.list, .news)
+        let messages: [Message] = [note, handled]
         e.update { s, _, _ in s.messages = messages }
         XCTAssertEqual(summary(e).unread, 1)
         XCTAssertEqual(summary(e).waiting, e.pendingDecisionCount)

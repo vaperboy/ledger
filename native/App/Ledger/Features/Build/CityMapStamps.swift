@@ -194,7 +194,7 @@ struct CityOwnBubble: View {
 
     @ViewBuilder private var face: some View {
         if case .business(let company?) = own {
-            LogoTile(logoID: company.logoID, tradeID: company.trade, hue: company.hue, mark: company.mark, size: 24, still: true)
+            LogoTile(logoID: company.logoID, tradeID: company.trade, hue: company.hue, mark: company.mark, size: 24)
         } else if own == .home {
             MBIconView(.home, size: MB.Icon.m, color: CityMapGlass.sign)
         }

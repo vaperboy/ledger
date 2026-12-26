@@ -225,7 +225,7 @@ struct CityMapContent: Sendable {
         if ask.mode == .jobs || plain && !searching && layer == nil && step.detail != .city {
             for job in jobs where ask.mode == .jobs || mine.contains(job.placeID) { _ = add(Self.job(job), gap: calm.gap) }
         }
-        if plain && (searching || layer == .prices) {
+        if plain && (searching && step.detail != .city || layer == .prices) {
             for pin in pins where pin.own == nil && pin.rank <= step.rank && !pin.text.isEmpty && (layer != .prices || pin.tone != nil) { _ = add(Self.price(pin, chosen: false), gap: calm.tagGap) }
         }
         if plain && layer == nil && close && searching {

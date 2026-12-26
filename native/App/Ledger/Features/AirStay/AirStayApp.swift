@@ -704,7 +704,17 @@ struct AirStayApp: View {
     private var feed: some View {
         let d: AirStayDirectory? = directory
         let s: AirStayExploreSummary? = d.map { (d: AirStayDirectory) -> AirStayExploreSummary in AirStayExploreSummary.make(d, category: category, query: query, city: city, fromCity: fromCity) }
-        return VStack(spacing: 0) {
+        return Group {
+            if searching {
+                searchPage(d, count: (s?.shownCount ?? 0) + shownRentals.count)
+            } else {
+                browse(d, s)
+            }
+        }
+    }
+
+    private func browse(_ d: AirStayDirectory?, _ s: AirStayExploreSummary?) -> some View {
+        VStack(spacing: 0) {
             AirStayHeader(title: "AirStay")
             if tab == .explore, let s { headline(s) }
             sections(rented: d?.rented ?? 0)
@@ -717,8 +727,20 @@ struct AirStayApp: View {
                 }
             }
         }
-        .mbSheet(isPresented: $searching, title: "Search", detent: .page) {
-            searchSheet(d, count: (s?.shownCount ?? 0) + shownRentals.count)
+    }
+
+    private func searchPage(_ d: AirStayDirectory?, count: Int) -> some View {
+        VStack(spacing: 0) {
+            AirStayHeader(title: "Search")
+                .mbBack { searching = false }
+            ScrollView {
+                searchForm(d).padding(MB.Space.page)
+            }
+            Button(count == 1 ? "Show 1 place" : "Show \(count) places") { searching = false }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("stay-search-show")
+                .padding(.horizontal, MB.Space.page)
+                .padding(.vertical, MB.Space.s)
         }
     }
 
@@ -772,7 +794,7 @@ struct AirStayApp: View {
         .accessibilityIdentifier("stay-search-button")
     }
 
-    private func searchSheet(_ d: AirStayDirectory?, count: Int) -> some View {
+    private func searchForm(_ d: AirStayDirectory?) -> some View {
         let cities: [String] = Array(Set((d?.rows ?? []).map { (r: AirStayDirectory.Row) -> String in r.city })).sorted()
         let companies: [AirStayDirectory.Owner] = d?.companies ?? []
         return VStack(alignment: .leading, spacing: MB.Space.l) {
@@ -807,11 +829,6 @@ struct AirStayApp: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbSheetFooter {
-            Button(count == 1 ? "Show 1 place" : "Show \(count) places") { searching = false }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("stay-search-show")
-        }
     }
 
     private func logo(_ id: Int) -> MBArtKey? {

@@ -4,7 +4,7 @@ import Property
 
 final class OneFloorHouseTests: XCTestCase {
     func testAOneFloorHouseIsNeverDrawnWithAnUpperFloor() {
-        for country in ["NO", "GB", "US", "ES"] {
+        for country in ["NO", "UK", "US", "ES"] {
             for floorM2 in [60, 120, 180, 250, 400] {
                 let picks: [CityHomePictures.Choice] = CityHomePictures.ranked(country: country, floorM2: floorM2, floors: 1, id: "\(country).a.1")
                 XCTAssertFalse(picks.isEmpty)
@@ -14,7 +14,7 @@ final class OneFloorHouseTests: XCTestCase {
     }
 
     func testEveryHouseStyleTurnsToAnotherPicture() {
-        for country in ["NO", "GB", "US", "ES"] {
+        for country in ["NO", "UK", "US", "ES"] {
             let styles: [String] = CityTuning.bundled.styles(country: country).map(\.id)
             let picks: [CityHomePictures.Choice] = CityHomePictures.ranked(country: country, floorM2: 180, floors: 2, id: "\(country).a.1")
             XCTAssertGreaterThan(styles.count, 1, country)
@@ -51,7 +51,7 @@ final class OneFloorHouseTests: XCTestCase {
     }
 
     func testAHouseIsNeverDrawnMuchLargerThanItIs() {
-        for country in ["NO", "GB", "US", "ES"] {
+        for country in ["NO", "UK", "US", "ES"] {
             for index in 0..<40 {
                 let first: CityHomePictures.Choice? = CityHomePictures.ranked(country: country, floorM2: 200, floors: 2, id: "\(country).a.\(index)").first
                 XCTAssertLessThanOrEqual(first?.level ?? 0, 4, "\(country) \(index)")

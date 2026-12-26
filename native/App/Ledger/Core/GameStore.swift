@@ -1095,7 +1095,10 @@ final class GameStore {
         }
         if case .airStayListing(let id)? = request { stayPayers[id] = nil; push(.stayListing(id), hereWhenLocked: true); return }
         let target: NavRoute = tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app)
-        if pushIsRepeat(target) { return }
+        if pushIsRepeat(target) {
+            if let request, path(for: self.tab).last == target { appRequest = request }
+            return
+        }
         if app == .settings { FeedbackScreenMemory.shared.remember() }
         appRequest = request
         if !above, tab == nil, request == nil, self.tab == .phone, phonePath.isEmpty, let kept = appPages[app] {

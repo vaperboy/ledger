@@ -254,7 +254,7 @@ struct PresidentSeatCard: View, Equatable {
     }
 
     private var emptySeat: some View {
-        PictureFill(source: ArtAsset.source("premises.office-medium.1"), still: true)
+        PictureFill(source: ArtAsset.source("premises.office-medium.1"))
             .frame(width: 56, height: 56)
             .clipShape(Circle())
             .accessibilityHidden(true)

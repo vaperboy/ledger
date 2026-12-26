@@ -18,7 +18,7 @@ final class UnfinishedFoundingLaunchTests: XCTestCase {
 
     private func savedGame() throws -> URL {
         let folder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("unfinished-" + UUID().uuidString, isDirectory: true)
-        let engine: GameEngine = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, tutorial: true)
+        let engine: GameEngine = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, story: .fresh, tutorial: true)
         let saves: SaveStore = try SaveStore(directory: folder)
         try saves.save(engine.state, summary: saves.summary(of: engine.state, trades: engine.data.catalog))
         return folder

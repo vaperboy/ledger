@@ -49,7 +49,7 @@ final class AirStayWordsTests: XCTestCase {
         let app = try source("Features/AirStay/AirStayApp.swift")
         XCTAssertFalse(app.contains("place: .offer("))
         XCTAssertTrue(app.contains("stay-show-on-map"))
-        let page = try XCTUnwrap(app.range(of: "private var explorePage"))
+        let page = try XCTUnwrap(app.range(of: "private func explorePage"))
         let end = try XCTUnwrap(app.range(of: "private var categoryTabs"))
         XCTAssertFalse(app[page.lowerBound..<end.lowerBound].contains("AirStayCategoryTabs"))
         let chrome = try source("Features/AirStay/AirStayChrome.swift")

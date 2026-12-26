@@ -5,7 +5,7 @@ import Countries
 enum TeamWords {
     static func plural(_ name: String) -> String {
         let lower = name.lowercased()
-        if lower.hasSuffix("person") { return String(name.dropLast(6)) + (name.dropLast(5).last == "p" ? "People" : "people") }
+        if lower.hasSuffix("person") { return String(name.dropLast(6)) + (name.dropLast(5).last == "P" ? "People" : "people") }
         if ["s", "x", "ch", "sh"].contains(where: { lower.hasSuffix($0) }) { return name + "es" }
         if lower.hasSuffix("y"), let before = lower.dropLast().last, !"aeiou".contains(before) { return String(name.dropLast()) + "ies" }
         return name + "s"

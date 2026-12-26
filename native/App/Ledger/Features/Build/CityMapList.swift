@@ -59,7 +59,7 @@ struct CityPlaceThumb: View {
         .clipShape(shape)
         .overlay(alignment: .bottomTrailing) {
             if let mark {
-                LogoTile(logoID: mark.logoID, tradeID: mark.trade, hue: mark.hue, mark: mark.mark, size: 26, still: true)
+                LogoTile(logoID: mark.logoID, tradeID: mark.trade, hue: mark.hue, mark: mark.mark, size: 26)
                     .offset(x: MB.Space.xs, y: MB.Space.xs)
             }
         }

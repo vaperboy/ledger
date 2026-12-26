@@ -144,6 +144,7 @@ final class CityMapCalmTests: XCTestCase {
         let names = CityMapStreetNames.find(spots + [(address: "Lone 1", at: .zero)])
         XCTAssertEqual(names.map(\.name), ["Strandgata"])
         var made = content()
+        made.labels = []
         made.streets = names
         XCTAssertFalse(ids(made, far).contains { $0.hasPrefix("street.") })
         XCTAssertTrue(ids(made, middle).contains("street.Strandgata"))

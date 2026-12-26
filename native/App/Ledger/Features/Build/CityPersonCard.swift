@@ -293,7 +293,7 @@ struct CityResidentsPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .mbScreen(title: "Who lives here", subtitle: place?.place.address ?? "")
-        .mbSheet(item: $person, title: { (_: CityPersonRoute) -> String in "" }, detent: .fit) { (route: CityPersonRoute) in
+        .mbSheet(item: $person, title: { (_: CityPersonRoute) -> String in "" }, detent: .page) { (route: CityPersonRoute) in
             CityPersonCard(personID: route.id)
         }
     }

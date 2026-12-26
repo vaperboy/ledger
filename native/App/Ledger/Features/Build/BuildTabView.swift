@@ -68,7 +68,7 @@ struct BuildRootScreen: View {
         .task(id: "\(countries.joined(separator: "."))|\(tabActive)|\(sheet == .city)") { await CityTowns.shared.load(countries) }
         .onChange(of: summary.places.count) { _, _ in takeFocus(summary) }
         .onChange(of: store.mapFocus) { _, _ in takeFocus(summary) }
-        .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: sheet == .city ? .fit : .page) { (s: BuildRootSheet) in
+        .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .page) { (s: BuildRootSheet) in
             if s == .crew {
                 BuilderCrewSheet()
             } else {

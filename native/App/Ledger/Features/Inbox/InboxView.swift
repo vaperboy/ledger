@@ -356,7 +356,7 @@ struct InboxView: View {
         }
         .mbAppPage()
         .mbPhoneStyle(PhoneApp.inbox.look)
-        .mbSheet(isPresented: $messageOptions, title: pageName, detent: .fit, onDismiss: sendFeedback) { messageMenu }
+        .mbSheet(isPresented: $messageOptions, title: pageName, detent: .page, onDismiss: sendFeedback) { messageMenu }
     }
 
     private var openedDocument: InboxDocument? {

@@ -1,6 +1,7 @@
 import XCTest
 import GameCore
 import Property
+import Countries
 import Simulation
 @testable import Ledger
 
@@ -139,6 +140,9 @@ final class CityMapMenuTests: XCTestCase {
     }
 
     func testTheCardUsesTheWordsOfTheSheet() {
+        let kept: NumberStyle = NumberStyle.home
+        defer { NumberStyle.home = kept }
+        NumberStyle.home = .english
         XCTAssertEqual(CityCardWords.offered(.shopBuilding, floorM2: 260, buying: false, address: "Sagveien 22"), "Shop to rent, Sagveien 22")
         XCTAssertEqual(CityCardWords.offer(buying: false, hard: false), "Empty now. The city rents it out.")
         XCTAssertEqual(CityCardWords.offer(buying: false, hard: true), "Hard to staff. The city rents it out.")

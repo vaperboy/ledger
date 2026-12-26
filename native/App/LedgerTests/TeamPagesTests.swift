@@ -35,6 +35,9 @@ final class TeamPagesTests: XCTestCase {
     }
 
     func testPerkAndLayoffWords() {
+        let kept: NumberStyle = NumberStyle.home
+        defer { NumberStyle.home = kept }
+        NumberStyle.home = .english
         XCTAssertEqual(PerksSummary.signedPercent(-0.31), "\u{2212}31%")
         XCTAssertEqual(PerksSummary.signedPercent(0), "0%")
         XCTAssertEqual(LayoffPage.letGoTitle(1), "Let them go")

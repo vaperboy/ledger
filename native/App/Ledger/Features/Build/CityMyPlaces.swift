@@ -167,7 +167,7 @@ struct CityMyPlacesCard: View {
                 if let placeID = row.placeID, let place = summary.read?.place(placeID) { CityPlaceThumb(place: place, mark: row.mark) }
                 else {
                     ZStack {
-                        if let mark = row.mark { LogoTile(logoID: mark.logoID, tradeID: mark.trade, hue: mark.hue, mark: mark.mark, size: 44, still: true) }
+                        if let mark = row.mark { LogoTile(logoID: mark.logoID, tradeID: mark.trade, hue: mark.hue, mark: mark.mark, size: 44) }
                         else { MBIconView(.home, size: MB.Icon.l, color: CityMapGlass.sign) }
                     }
                     .frame(width: 56, height: 56)
