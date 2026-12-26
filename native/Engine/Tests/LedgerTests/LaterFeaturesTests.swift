@@ -31,7 +31,7 @@ final class LaterFeaturesTests: XCTestCase {
         ("Features/Luxury/MuseumPages.swift", "items: rooms(read)", ""),
         ("Features/Staff/ManagerPage.swift", "manager-assistant", "showsAssistantManager"),
         ("Features/Company/CompanyManagement.swift", "OrgNode(id: \"a\"", "showsAssistantManager"),
-        ("Features/Founding/FoundCompanySteps.swift", "new-company-franchise", "offers(.franchise)"),
+        ("Features/Founding/StartCompanyPages.swift", "new-company-franchise", "offers(.franchise)"),
         ("Features/Franchise/CompanyFranchise.swift", "store.push(.franchising(companyID))", "showsFranchising"),
         ("Features/Company/EntityExpansion.swift", "FranchiseeCard(engine: e", "offers(.franchise)"),
         ("Features/Group/GroupHome.swift", "Figures.counted(units, \"franchise unit\"", "offers(.franchise)"),
