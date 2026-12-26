@@ -71,7 +71,6 @@ extension MarketUI.Tab {
 
 struct InvestTabs: View {
     @Binding var selection: MarketUI.Tab
-    @Namespace private var space
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.mbPalette) private var palette
@@ -93,9 +92,12 @@ struct InvestTabs: View {
     private func row(spread: Bool) -> some View {
         HStack(spacing: spread ? 0 : MB.Space.l) {
             ForEach(MarketGroup.allCases, id: \.self) { (g: MarketGroup) in
-                button(g)
+                button(g).mbTabMarked(g)
                 if spread && g != MarketGroup.allCases.last { Spacer(minLength: MB.Space.m) }
             }
+        }
+        .mbTabHighlight(pages: MarketUI.Tab.allCases.map { $0.group }, selected: selection.group, progress: MBPageProgress.channel(MarketUI.Tab.self)) {
+            Rectangle().fill(accent.color).frame(height: MarketMetrics.underline).frame(maxHeight: .infinity, alignment: .bottom)
         }
         .padding(.horizontal, MB.Space.page)
     }
@@ -131,14 +133,6 @@ struct InvestTabs: View {
             pick(g.first)
         } label: {
             words(g.label, on: on)
-                .overlay(alignment: .bottom) {
-                    if on {
-                        Rectangle()
-                            .fill(accent.color)
-                            .frame(height: MarketMetrics.underline)
-                            .matchedGeometryEffect(id: "market-tab-mark", in: space)
-                    }
-                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle())

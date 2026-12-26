@@ -122,7 +122,9 @@ struct GroupEntityPage: View {
                     identity(sum, e)
                     MBSegmented(selection: $section, items: GroupSection.allCases, title: { (s: GroupSection) -> String in s == .board && sum.waiting > 0 ? "\(s.rawValue) \u{00B7} \(sum.waiting)" : s.rawValue }, style: .tabs,
                                 label: "Company sections", identifier: { (s: GroupSection) -> String in "group-tab-" + s.rawValue })
-                    content(e, section, sum)
+                    MBTabPages(items: GroupSection.allCases, selection: $section, spacing: MB.Space.m) { (s: GroupSection) in
+                        content(e, s, sum)
+                    }
                 }
             }
         }

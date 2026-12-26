@@ -72,10 +72,12 @@ struct CompanyLookPage: View {
                 MBSegmented(selection: $tab, items: BusinessTab.allCases, title: { (t: BusinessTab) -> String in t.title }, style: .tabs, label: "Business look",
                             identifier: { (t: BusinessTab) -> String in t.identifier })
                     .editorTabSize()
-                switch tab {
-                case .logo: logoPart(co, now, shown, logos)
-                case .banner: bannerPart(co, now, shown, banners)
-                case .name: namePart(e, co, now, shown, wait)
+                MBTabPages(items: BusinessTab.allCases, selection: $tab, spacing: MB.Space.m) { (t: BusinessTab) in
+                    switch t {
+                    case .logo: logoPart(co, now, shown, logos)
+                    case .banner: bannerPart(co, now, shown, banners)
+                    case .name: namePart(e, co, now, shown, wait)
+                    }
                 }
                 otherRows(e, co, shown)
             }

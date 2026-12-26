@@ -9,15 +9,15 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 85 (tabs 5, phone apps 12, systems 64, screens 4).
 - Features with no files: 3.
-- Files read: app 1077, engine 1090, tours 88, migrations 322, server functions 12, SQL tests 222.
-- Shared infrastructure files (design system, core, test kits; not a feature): 363.
+- Files read: app 1078, engine 1090, tours 89, migrations 322, server functions 12, SQL tests 222.
+- Shared infrastructure files (design system, core, test kits; not a feature): 364.
 - Orphans (match no feature and no shared group): 3.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
 | Map | tab | 101 | 24 | 52 | 6 |
 | Group | tab | 22 | 0 | 0 | 3 |
-| Home | tab | 45 | 0 | 2 | 23 |
+| Home | tab | 46 | 0 | 2 | 24 |
 | Phone | tab | 6 | 0 | 0 | 1 |
 | Store | tab | 54 | 0 | 12 | 8 |
 | Bank | phone app | 3 | 0 | 1 | 3 |
@@ -125,7 +125,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Home (tab)
 - Screens and app logic:
   - `A:Core/`: DayCompute, DayMemory, FirstRunTutorial, GameStore+DayTurn, UnlockPrompt, UpdateBadges
-  - `A:Features/Decisions/`: DecisionAnswerKit, DecisionCards, DecisionPopup
+  - `A:Features/Decisions/`: DecisionAnswerKit, DecisionCards, DecisionPopup, DecisionResult
   - `A:Features/Home/`: CoachTourHost, HomeAlive, HomeCards, HomeDebtCard, HomeDebtSummary, HomeFirstSteps, HomeOfferCard, HomeResultsPage, HomeSummary, HomeToday, HomeTurn, HomeView, NextDayBar, TabHomeState, TutorialTours, WelcomeBack
   - `A:Features/NextDay/`: DayCover, NextDayCover, NextDayFilm
   - `A:Features/Reports/`: BusinessResultsSummary, BusinessResultsView, DayReportNext, DayReportScreen, TaxViews
@@ -133,7 +133,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels, 0191_open_company_apps_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursNavHome, TutorialTour, DeviceCheckTour, FeatureToursKit, FeatureToursTests, FilmTests, MotionFilmTests (+13 more)
+- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursNavHome, TutorialTour, DeviceCheckTour, FeatureToursKit, FeatureToursTests, FilmTests, MotionFilmTests (+14 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -854,7 +854,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Art/`: ArtLibrary, ArtLoader, ArtTone, BuildingArt, BuildingComposer, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, PlateInsets, ProductPicture, TileSet, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBDayBars, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
   - `A:Design/Chat/`: MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatMessage, MBChatOfferCard, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
-  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, ClockLabels, CompanyCardFace, CompanyChrome, CompanyLook, CompanyPictureCard, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBMore, MBMoreLine, MBNetworkMap, MBNumbers, MBObjectCard, MBOrb, MBOrderTicket, MBPageParts, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, MBTradeSheet, PersonCutout, PictureFill, PlayerCardFace, PriceCup, ProfileFront, SeasonColor, WrapRow
+  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, ClockLabels, CompanyCardFace, CompanyChrome, CompanyLook, CompanyPictureCard, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBMore, MBMoreLine, MBNetworkMap, MBNumbers, MBObjectCard, MBOrb, MBOrderTicket, MBPageParts, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabPages, MBTabTravel, MBTicker, MBTradeHero, MBTradeSheet, PersonCutout, PictureFill, PlayerCardFace, PriceCup, ProfileFront, SeasonColor, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
   - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBToast
   - `A:Design/Events/Families/`: MBBoardEvents, MBBreakEvents, MBDealLostEvents, MBDealSignedEvents, MBDebtEvents, MBDecisionEvents, MBEconomyEvents, MBLawEvents, MBMoneyInEvents, MBMoneyOutEvents, MBPeopleJoinEvents, MBPeopleLeaveEvents, MBRewardEvents, MBRivalEvents, MBSeriousDecisionEvents, MBWeatherEvents
@@ -890,12 +890,11 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Orphans
 
 
-**App (2)**
+**App (1)**
 - `A:Features/Company/`: BusinessPlaceSummary
-- `A:Features/Decisions/`: DecisionResult
 
-**Tours (1)**
-- `T:./`: NavigationBackUITests
+**Tours (2)**
+- `T:./`: NavigationBackUITests, TabSwipeTests
 
 ## Duplicates and dead code
 

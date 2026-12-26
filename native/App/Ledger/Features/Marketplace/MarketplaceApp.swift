@@ -132,7 +132,7 @@ struct MarketplaceApp: View {
         content
             .marketScreen(title: "Marketplace", pinned: {
                 MarketTabs(current: currentSection, items: shownSections.filter { (m: MarketSection) -> Bool in m != .sell }, deals: players.openDeals,
-                           choose: { (m: MarketSection) in selection.open(m) })
+                           choose: { (m: MarketSection) in selection.open(m) }, pages: shownSections)
                     .padding(.bottom, MB.Space.xs)
             }, trailing: {
                 MarketSellButton(selected: currentSection == .sell) { selection.open(.sell) }

@@ -195,8 +195,8 @@ struct UsedCarYardSection: View {
 
     @ViewBuilder private func carsBlock(_ s: UsedCarYardSummary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                switch tab {
+            MBTabPages(items: UsedCarYardTab.allCases, selection: $tab, spacing: 0) { (t: UsedCarYardTab) in
+                switch t {
                 case .lot:
                     if s.cars.isEmpty {
                         Text("The yard is empty. Buy cars in Marketplace to sell them here.").mbText(.body, color: MB.inkSoft)
@@ -210,7 +210,6 @@ struct UsedCarYardSection: View {
                 case .sold: soldRows(s.sales)
                 }
             }
-            .mbSectionSlide(tab, in: UsedCarYardTab.allCases, spacing: 0)
             if tab != .sold {
                 MBHairline()
                 autoRow(s)

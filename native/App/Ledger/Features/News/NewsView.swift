@@ -385,11 +385,17 @@ private struct NewsHeader: View {
                 .swipeBackEnabled(canStep: { tabActive && selection.stepsBackToInbox }, step: { selection.tab = .inbox })
             InboxChipStrip(label: "News section", selected: "news-section-" + section.shortTitle.lowercased()) {
                 InboxChip(title: PhoneTab.inbox.title, identifier: "phone-tab-" + PhoneTab.inbox.title) { selection.tab = .inbox }
-                ForEach(sections) { (n: NewsView.NewsSection) in
-                    InboxChip(title: n.shortTitle, isOn: section == n, identifier: "news-section-" + n.shortTitle.lowercased()) {
-                        withAnimation(MBMotion.pill) { section = n }
+                HStack(spacing: MB.Space.s) {
+                    ForEach(sections) { (n: NewsView.NewsSection) in
+                        InboxChip(title: n.shortTitle, isOn: section == n, identifier: "news-section-" + n.shortTitle.lowercased(), filled: false) {
+                            withAnimation(MBMotion.pill) { section = n }
+                        }
+                        .id("news-section-" + n.shortTitle.lowercased())
+                        .mbTabMarked(n)
                     }
-                    .id("news-section-" + n.shortTitle.lowercased())
+                }
+                .mbTabHighlight(pages: sections, selected: section, progress: MBPageProgress.channel(NewsView.NewsSection.self)) {
+                    InboxChipFill(isOn: true).padding(.vertical, MB.Space.xs)
                 }
             }
         }
