@@ -23,7 +23,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Bank | phone app | 3 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 2 | 3 |
-| Luxury | phone app | 5 | 2 | 0 | 1 |
+| Luxury | phone app | 5 | 2 | 0 | 2 |
 | Marketplace | phone app | 41 | 35 | 39 | 3 |
 | AirStay | phone app | 5 | 1 | 1 | 2 |
 | Rankings | phone app | 13 | 0 | 14 | 1 |
@@ -181,7 +181,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Luxury/`: LuxuryItemSheet, LuxuryPlates, LuxuryShowroom, LuxuryVault, LuxuryView
 - Engine rules:
   - `E:Businesses/`: Luxury, LuxuryExtras
-- Tours: FilmTests+Luxury
+- Tours: PopupShotsTests, FilmTests+Luxury
 
 ### Marketplace (phone app)
 - Screens and app logic:

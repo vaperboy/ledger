@@ -67,23 +67,13 @@ struct LuxuryVaultTab: View {
         if let e = store.engine, let s = store.summary("luxury.vault", { (e: GameEngine) -> LuxuryVaultSummary in LuxuryVaultSummary.make(e) }) {
             ScrollView {
                 LazyVStack(spacing: MB.Space.xl) {
-                LuxurySections(pieces: LuxurySections.total, tab: .vault, show: { (t: LuxuryView.Tab) in if t == .showroom { onShowroom() } })
                 header(s, e.homeCurrency)
                 MuseumEntryRow()
                 if s.pieces.isEmpty {
-                    VStack(spacing: MB.Space.l) {
-                        LuxuryPhotoHeader(source: LuxuryVaultSummary.emptyPicture)
-                            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
-                            .accessibilityHidden(true)
-                        Text("What you buy in the showroom is kept here.").mbText(.body, color: MB.inkSoft)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Button("Open the showroom", action: onShowroom)
-                            .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("empty-vault")
+                    MBEmptyState(drawing: .emptyVault, title: "What you buy in the showroom is kept here.",
+                                 actionTitle: "Open the showroom", action: onShowroom)
+                        .frame(maxWidth: .infinity, minHeight: 360)
+                        .accessibilityIdentifier("empty-vault")
                 } else {
                     MBFigureGrid(items: [
                         MBFigureItem(label: "Pieces", value: "\(s.count)"),
