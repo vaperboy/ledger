@@ -82,6 +82,12 @@ final class FoundingPaybackTests: XCTestCase {
         return (e.state.cash, e.homeCurrency.rate, try XCTUnwrap(e.newCompanyPlan(tradeID: "cafe", cityID: city, size: size)))
     }
 
+    func testTheFirstFoundingRowsAddUpToToOpenToo() throws {
+        let plan: NewCompanyPlan = try firstCafePlan().plan
+        XCTAssertNotNil(plan.firstRun)
+        XCTAssertEqual(FoundingPriceWords.openRows(plan).reduce(0) { $0 + $1.amount }, plan.price, accuracy: try firstCafePlan().rate)
+    }
+
     func testTheFirstFoundingSaysTheMoneyThePlayerReallyHas() throws {
         let made = try firstCafePlan()
         XCTAssertEqual(FoundingPriceWords.haveNow(made.plan), made.cash, accuracy: 0.5)

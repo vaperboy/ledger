@@ -35,10 +35,14 @@ enum FoundingPriceWords {
 
     static func haveNow(_ plan: NewCompanyPlan) -> Double { plan.firstRun?.savings ?? plan.available }
 
+    static func shownLines(_ plan: NewCompanyPlan) -> [PlanLine] {
+        plan.firstRun == nil ? plan.lines : plan.lines.filter { $0.kind != .workingCapital }
+    }
+
     static func openRows(_ plan: NewCompanyPlan) -> [(id: String, title: String, amount: Double)] {
         var out: [(id: String, title: String, amount: Double)] = []
         if plan.estimate.shareCapital > 0 { out.append(("capital", "Money you put in", plan.estimate.shareCapital)) }
-        for g in groups(plan.lines) { out.append((g.id, g.title, g.total)) }
+        for g in groups(shownLines(plan)) { out.append((g.id, g.title, g.total)) }
         return out
     }
 
@@ -189,7 +193,7 @@ struct FoundingDetailsSheet: View {
         if plan.estimate.shareCapital > 0 {
             row("Money you put in", "Still yours. The company starts with it.", plan.estimate.shareCapital)
         }
-        ForEach(FoundingPriceWords.groups(plan.lines)) { (g: FoundingPriceWords.Group) in group(g) }
+        ForEach(FoundingPriceWords.groups(FoundingPriceWords.shownLines(plan))) { (g: FoundingPriceWords.Group) in group(g) }
         MBHairline()
         row("To open", nil, plan.price)
         if plan.firstRun == nil && FoundingPriceWords.extraPutIn(plan) > 0.5 {
