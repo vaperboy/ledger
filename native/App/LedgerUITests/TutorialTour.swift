@@ -134,7 +134,6 @@ final class TutorialTour: LoopTourCase {
             next.tap()
             return true
         }
-        if Self.taps[words] == "new-company-review" { app.leaveFoundingMap() }
         let target: XCUIElement
         if let id = Self.taps[words] { target = app.buttons[id].firstMatch } else if let prefix = Self.prefixTaps[words] { target = first(prefix: prefix) } else { return false }
         guard target.waitForExistence(timeout: 6) else { return false }

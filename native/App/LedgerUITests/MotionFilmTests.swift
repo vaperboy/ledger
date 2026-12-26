@@ -309,12 +309,8 @@ final class MotionFilmTests: XCTestCase {
         let trade = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trade-' OR label CONTAINS[c] 'Bakery' OR label CONTAINS[c] 'Caf'")).firstMatch
         tap(trade, "trade", settle: 2)
         dump("trade-chosen")
-        tap("new-company-start", settle: 2)
         dump("setup")
-        for _ in 0..<5 {
-            if app.buttons["new-company-pay"].exists { break }
-            if !tap("new-company-review", wait: 4, settle: 2) { break }
-        }
+        tap("new-company-start", settle: 2)
         dump("sign")
         mark("sign")
         app.signFounding()

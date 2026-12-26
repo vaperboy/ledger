@@ -142,8 +142,8 @@ public extension GameEngine {
                 var flags = s.companies[i].value(CompanyKey.flags).object
                 flags[OpeningChecklist.doorsKey] = .number(1)
                 s.companies[i].set(CompanyKey.flags, .object(flags))
-                ItemHooks.opening(&s, companyID: id, data: data)
                 SalesItems.startBare(&s, companyID: id)
+                ItemHooks.opening(&s, companyID: id, data: data)
                 let w = World(state: s, data: data)
                 let later = OpeningChecklist.premisesPapers(s.companies[i], bd, w)
                 for doc in Documents.needed(s.companies[i], bd, w) where !later.contains(doc) {

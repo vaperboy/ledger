@@ -512,22 +512,20 @@ final class ScreenShotsTests: FeatureTourCase {
             let picked: Bool = has("trade-cafe") ? tapID("trade-cafe") : tapPrefix("trade-", wait: 2)
             guard picked else { return "no trade row" }
             guard tapID("first-trade-open", search: true) else { return "no button to open the chosen trade" }
-            return ok(has("new-company-start", wait: 5), "Continue did not show")
+            return ok(has("new-company-start", wait: 5), "the name page did not show")
         }
         screen("founding-3-setup") {
-            guard tapEnabled("new-company-start", wait: 6) else { return "Continue stayed disabled: the trade could not be chosen" }
-            app.leaveFoundingMap()
-            return ok(has("new-company-review", wait: 5), "the set-up step did not open")
+            return ok(has("new-company-start", wait: 6), "the name page did not open")
         }
         act { _ = tapID("keyboard-done", wait: 1) }
         screen("founding-4-sign") {
-            guard tapEnabled("new-company-review") else { return "the place step cannot go on" }
-            app.walkToFoundingSign()
+            guard tapEnabled("new-company-start") else { return "the papers cannot be written" }
+            app.signFounding()
             return ok(has("new-company-pay", wait: 5), "the sign step did not open")
         }
         let arrived: Bool = screen("first-home", settle: 3) {
-            guard tapEnabled("new-company-pay") else { return "Found is not enabled" }
-            if has("founding-continue", wait: 14) { _ = tapID("founding-continue", wait: 2) }
+            guard tapEnabled("new-company-pay") else { return "Pay and register is not enabled" }
+            if has("new-company-set-up", wait: 14) { _ = tapID("new-company-set-up", wait: 2) }
             return ok(buttonUp(prefix: "tab-", wait: 30), "the game did not start")
         }
         XCTAssertTrue(arrived || stopped != nil, "a new player did not reach their first Home")
