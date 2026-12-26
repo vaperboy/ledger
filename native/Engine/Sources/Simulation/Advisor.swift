@@ -43,8 +43,9 @@ public extension GameEngine {
         }
         for co in s.liveCompanies {
             if co.status == .setup {
+                let reminder = setUpReminder(companyID: co.id)
                 out.append(Suggestion(id: "setup\(co.id)", symbol: "checklist", title: "Finish setting up \(co.name)",
-                                      detail: "It cannot trade until documents, premises and equipment are in place.", tone: .warn, action: .openCompany(co.id, section: "setup"), actionLabel: "Continue"))
+                                      detail: reminder?.detail ?? "It is not open yet.", tone: .warn, action: .openCompany(co.id, section: "setup"), actionLabel: reminder?.button ?? "Continue"))
             }
         }
         let tax = taxAccount

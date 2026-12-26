@@ -266,7 +266,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/`: CompanyRegistration, CompanySetUpSteps, StartChoices, TradeSupply
 - Server migrations: 0001_accounts_profiles, 0068_device_lease, 0083_audit_fixes, 0108_player_account_tables, 0131_server_holdings_and_account, 0136_security_hardening, 0137_online_only_money, 0190_server_money_is_game_money, 0232_start_city_supply, 0331_fair_money, 0400_week_allowance_per_day_base
 - Server SQL tests: start_city_supply
-- Tours: ScreenShotsTests, DeviceCheckTour, LoopTourKit, NavGroupHomeUITests, TutorialTour, FilmTests, MacShotFaultUITests, MotionFilmTests, FeatureToursFlows, AppleGateTour (+2 more)
+- Tours: FilmTests, ScreenShotsTests, DeviceCheckTour, LoopTourKit, NavGroupHomeUITests, TutorialTour, MacShotFaultUITests, MotionFilmTests, FeatureToursFlows, AppleGateTour (+2 more)
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:

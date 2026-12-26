@@ -334,13 +334,17 @@ struct HomeCompanyTile: View, Equatable {
         return VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(summary.name).mbText(.name, color: look.ink).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
-                Text(summary.currency.change(shown, compact: true))
-                    .mbText(.rowFigure, color: abs(shown) < 0.5 ? look.soft : look.money(shown))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .contentTransition(.numericText(value: shown))
-                Text("7 days").mbText(.micro, color: look.soft).lineLimit(1).minimumScaleFactor(0.7)
+            if summary.notOpenYet {
+                Text("Not open yet").mbText(.rowFigure, color: look.soft)
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
+                    Text(summary.currency.change(shown, compact: true))
+                        .mbText(.rowFigure, color: abs(shown) < 0.5 ? look.soft : look.money(shown))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .contentTransition(.numericText(value: shown))
+                    Text("7 days").mbText(.micro, color: look.soft).lineLimit(1).minimumScaleFactor(0.7)
+                }
             }
             Text(line).mbText(.micro, color: look.ink).lineLimit(type.isAccessibilitySize ? 4 : 2)
                 .multilineTextAlignment(.leading)

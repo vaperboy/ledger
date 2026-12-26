@@ -54,6 +54,7 @@ struct StartCompanyScreen: View {
 
     var body: some View {
         VStack(spacing: MB.Space.m) {
+            CoachDock()
             Group {
                 switch step {
                 case .trade: tradeStep
@@ -71,6 +72,7 @@ struct StartCompanyScreen: View {
         .mbBack(backMove == .leave ? nil : { back() })
         .swipeBackEnabled(canStep: { backMove != .leave }, step: { back() })
         .mbPageLook(MBAppLook.city)
+        .environment(\.mbQuietHeader, true)
         .mbSheet(isPresented: $showCities, title: "Cities", detent: .page) { cityList }
         .mbSheet(isPresented: $showFilter, title: "Filter", detent: .page) { filterSheet }
         .task(id: showCities) {
@@ -213,7 +215,7 @@ struct StartCompanyScreen: View {
         guard let e = store.engine, let made = e.registrationQuote(tradeID: id, cityID: cityID) else { return }
         if tradeID != id {
             tradeID = id
-            name = ""
+            name = e.suggestedCompanyNames(tradeID: id).first ?? ""
             signature = SignatureInk()
         }
         quote = made

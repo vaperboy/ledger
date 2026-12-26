@@ -37,3 +37,12 @@ The engine's old "found and open at once" path (used by the family café start, 
 2. Should later companies be offered a normal bank loan on the list? Today they have none there.
 3. The UI tours that play days after founding use a test shortcut (setup.finish) instead of walking the list. Is that enough?
 4. The pictures of these pages have not been looked at on a phone.
+
+## Second pass, from the coordinator's pictures (build 79)
+1. No supply warnings for a company that is not open and has nothing picked. Engine test.
+2. Before the first opening Home shows no profit line or "Today you lost", and the card says "Not open yet". The ledger is unchanged.
+3. The day report's reminder names only what is missing; its button is the next step. Engine test.
+4. The tutorial bubble has its own strip under the header on Home, the start pages and the set-up list, so it covers nothing there. Other pages keep the floating bubble. Not looked at on a screen.
+5. The chosen name is filled into a light name box. The "..." button is off the founding and set-up pages.
+6. The bank offer uses the page's card, with body-size text.
+7. New films testF69_StartCompany and testF70_SecondCompany, and the screenshot tour now goes through Registered and the set-up list. Not run.

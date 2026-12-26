@@ -22,6 +22,8 @@ struct MBSpotlight: View {
     var arrow: MBSpotlightArrow?
     var back: CGRect? = nil
     var low: Bool = false
+    var dock: CGFloat? = nil
+    var measured: (CGFloat) -> Void = { _ in }
 
     @Environment(\.mbMotion) private var motion
     @Environment(\.dynamicTypeSize) private var type
@@ -63,8 +65,8 @@ struct MBSpotlight: View {
             let place: CoachPlacement = CoachPlacement.fit(hole: wanted, bubble: shown, top: head, bottom: bottom, gap: gap)
             let lit: CGRect? = place.hole
             let atBottom: Bool = low || place.atBottom
-            let y: CGFloat = lit != nil && atBottom ? max(head, bottom - shown)
-                : Self.bubbleTop(hole: lit, atBottom: false, bubble: shown, top: head, height: geo.size.height, gap: gap)
+            let y: CGFloat = dock ?? (lit != nil && atBottom ? max(head, bottom - shown)
+                : Self.bubbleTop(hole: lit, atBottom: false, bubble: shown, top: head, height: geo.size.height, gap: gap))
             ZStack {
                 if let lit { ZStack { light(lit, atBottom: atBottom) }.accessibilityHidden(true) }
                 bubble(maxHeight: tallest)
@@ -138,7 +140,10 @@ struct MBSpotlight: View {
         .background {
             words.hidden()
                 .fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.height } action: { (h: CGFloat) in bubbleHeight = h }
+                .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.height } action: { (h: CGFloat) in
+                    bubbleHeight = h
+                    measured(h)
+                }
                 .accessibilityHidden(true)
         }
         .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.ground))

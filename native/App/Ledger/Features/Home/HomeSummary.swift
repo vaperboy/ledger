@@ -69,6 +69,7 @@ struct CompanyCardSummary: Equatable, Sendable, Identifiable {
     var reason: String = ""
     var faces: [String] = []
     var payback: String = ""
+    var notOpenYet = false
 }
 
 struct GoalsTileSummary: Equatable, Sendable {
@@ -166,6 +167,7 @@ struct HomeSummary: Equatable, Sendable {
     var companies: [CompanyCardSummary]
     var canStartCompany: Bool
     var profit: HomeProfitSummary
+    var beforeFirstOpening = false
     var debt: HomeDebtSummary?
     var firstSteps: HomeFirstStepsSummary? = nil
     var groupName: String = ""
@@ -203,7 +205,7 @@ struct HomeSummary: Equatable, Sendable {
             }
         return HomeSummary(
             header: makeHeader(e, local: local), card: makeCard(e), goalsTile: makeGoalsTile(e, seasonReady: seasonReady),
-            companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e),
+            companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), beforeFirstOpening: e.awaitsFirstOpening, debt: HomeDebtSummary.make(e),
             firstSteps: HomeFirstStepsSummary.make(e), groupName: e.groupName, waitingDecisions: HomeWaitingSummary.make(e),
             today: HomeTodaySummary.make(e), dayOffer: HomeDayOfferSummary.make(e))
     }
@@ -316,6 +318,7 @@ struct HomeSummary: Equatable, Sendable {
         let results: BusinessResults? = e.businessResults(companyID: co.id)
         let weekProfit: Double = results?.lastSevenDays.estimatedProfit ?? 0
         let weekSales: Double = results?.lastSevenDays.sales ?? 0
+        let notOpen: Bool = co.status == .setup && co.openedWeek == nil
         let staffCount: Int = results?.staffCount ?? 0
         let history: [Double] = e.dayHistory.perCompany[co.id] ?? []
         let logo: String = e.companyLogoID(companyID: co.id)
@@ -343,14 +346,14 @@ struct HomeSummary: Equatable, Sendable {
             picture: .cell(sheet: "premises", cell: ArtLibrary.premisesKey(kind: e.data.catalog[co.type]?.premisesKind, squareMetres: nil, variant: co.id)),
             crest: TradeArt.crest(logoID: logo, tradeID: co.type),
             status: status.1, statusText: status.0, weekProfit: weekProfit, weekSales: weekSales, staffCount: staffCount,
-            weekSpoken: "last 7 days: sales \(sales), estimated profit \(profit), \(staffText)",
-            weekProfitSpoken: profit + " estimated profit in the last 7 days",
+            weekSpoken: notOpen ? "Not open yet" : "last 7 days: sales \(sales), estimated profit \(profit), \(staffText)",
+            weekProfitSpoken: notOpen ? "Not open yet" : profit + " estimated profit in the last 7 days",
             currency: currency, spark: Array(history.suffix(14)), attention: attention, isOpen: co.status == .open, mark: e.businessMark(co),
             identity: CompanyIdentity.make(e, co, ownerName: ""),
             logoID: logo, hue: e.companyStyle(companyID: co.id).theme, styleMark: e.companyStyle(companyID: co.id).badge,
             backdropID: e.companyBackdrop(companyID: co.id),
             today: e.companyDayProfits(companyID: co.id).last, reason: reason, faces: faces,
-            payback: e.companyPayback(companyID: co.id)?.text ?? "")
+            payback: e.companyPayback(companyID: co.id)?.text ?? "", notOpenYet: notOpen)
     }
 }
 

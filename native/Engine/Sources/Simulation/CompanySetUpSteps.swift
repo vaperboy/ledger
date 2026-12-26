@@ -158,3 +158,36 @@ public extension GameEngine {
         return result
     }
 }
+
+public extension GameEngine {
+    var awaitsFirstOpening: Bool {
+        let live = state.companies.filter { $0.status.isLive }
+        return !live.isEmpty && live.allSatisfy { $0.status == .setup && $0.openedWeek == nil }
+    }
+
+    func setUpReminder(companyID: Int) -> (detail: String, button: String)? {
+        guard let setUp = companySetUp(companyID: companyID) else { return nil }
+        guard let next = setUp.next else { return ("Everything is ready. Open the doors.", "Open the doors") }
+        let missing: [String] = setUp.needed.filter { !$0.done }.map { step in
+            switch step.kind {
+            case .place: return step.squareMetres > 0 ? "the fire check of your room" : "a place"
+            case .equipment: return "equipment"
+            case .sell: return "something to sell"
+            case .goods: return "the first goods"
+            case .team: return "a worker"
+            case .other: return step.names.first?.lowercased() ?? "one more thing"
+            }
+        }
+        let list = missing.count > 1 ? missing.dropLast().joined(separator: ", ") + " and " + (missing.last ?? "") : missing.first ?? ""
+        let button: String
+        switch next.kind {
+        case .place: button = next.squareMetres > 0 ? "Pay the fire check" : "Find a place"
+        case .equipment: button = "Buy equipment"
+        case .sell: button = "Choose what to sell"
+        case .goods: button = "Order goods"
+        case .team: button = "Hire"
+        case .other: button = "Continue"
+        }
+        return ("Still to do: \(list).", button)
+    }
+}
