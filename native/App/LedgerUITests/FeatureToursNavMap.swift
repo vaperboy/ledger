@@ -45,14 +45,13 @@ extension FeatureToursTests {
             guard tapBack() else { return .fail("no Back on the designs") }
             return has("homes-build", wait: 5) ? .pass() : .fail("Back did not return to My home: " + signature().text)
         }
-        step("the store map picker offers no door behind itself and closes") {
+        step("the store price map offers no door into the city pages and steps back") {
             app.open(URL(string: "ledger://test/open?route=entity:trade:cafe")!)
-            guard tapID("location-add", wait: 10, search: true), tapID("store-on-map", wait: 8, search: true) else { return .skip("no store map in this game") }
-            guard tapID("city-list", wait: 8), tapPrefix("city-row-free-", wait: 6) else { return .fail("no free place in the picker: " + signature().text) }
-            guard bringIn({ (h: Hit) -> Bool in h.id == "city-choose" }, wait: 6, search: true) != nil else { return .fail("no Choose this place: " + signature().text) }
-            if has("city-residents", wait: 1) || has("city-filter", wait: 1) { return .fail("the picker still offers a page hidden behind it") }
-            guard tapWhere(wait: 3, { (h: Hit) -> Bool in h.label == "Close" && h.type == .button && h.id.isEmpty }) else { return .fail("no Close on the picker") }
-            return has("store-on-map", wait: 5) ? .pass() : .fail("Close did not return to the store flow: " + signature().text)
+            guard tapID("location-add", wait: 10, search: true), tapID("store-pick", wait: 8, search: true) else { return .skip("no new location page in this game") }
+            guard bringIn({ (h: Hit) -> Bool in h.id == "store-ready" }, wait: 6, search: true) != nil else { return .skip("no free place on the price map") }
+            if has("city-residents", wait: 1) || has("city-filter", wait: 1) { return .fail("the price map offers a city page behind it") }
+            guard tapBack() else { return .fail("no Back on the price map") }
+            return has("store-pick", wait: 5) ? .pass() : .fail("Back did not return to the store flow: " + signature().text)
         }
     }
 }

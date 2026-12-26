@@ -40,8 +40,8 @@ final class NavCompanyBackTests: XCTestCase {
     func testAFixButtonIsOneStepDeeperAndBackLeavesOneLevelAtATime() {
         var steps = CompanyBackSteps()
         steps.move(from: stop(.manage), to: .sales)
-        steps.jump(from: stop(.sales, .customers, offset: 610))
-        XCTAssertEqual(steps.back(), stop(.sales, .customers, offset: 610))
+        steps.jump(from: stop(.sales, .work, offset: 610))
+        XCTAssertEqual(steps.back(), stop(.sales, .work, offset: 610))
         XCTAssertEqual(steps.back(), stop(.manage))
         XCTAssertNil(steps.back())
     }

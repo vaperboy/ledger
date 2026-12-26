@@ -46,11 +46,10 @@ extension FeatureToursTests {
             guard tapBack() else { return .fail("no Back on the course step") }
             return has("worker-discuss", wait: 4) ? .pass() : .fail("Back skipped the profile: \(signature().text)")
         }
-        step("back: the map for a new location has a Close that returns to the form") {
-            guard openCompany("Caf"), tapID("company-tab-manage"), tapID("manage-places", search: true), tapID("location-add", wait: 4, search: true), tapID("store-on-map", wait: 4, search: true) else { return .skip("no map door") }
-            guard has("city-picker", wait: 6) else { return .fail("the map did not open: \(signature().text)") }
-            guard tapText("Close") else { return .fail("no Close on the map") }
-            return has("store-on-map", wait: 4) ? .pass() : .fail("Close did not return to the form: \(signature().text)")
+        step("back: Pick a place for a new location is one Back from the first step") {
+            guard openCompany("Caf"), tapID("company-tab-manage"), tapID("manage-places", search: true), tapID("location-add", wait: 4, search: true), tapID("store-pick", wait: 4, search: true) else { return .skip("no new location page") }
+            guard tapBack() else { return .fail("no Back on Pick a place: \(signature().text)") }
+            return has("store-pick", wait: 4) ? .pass() : .fail("Back did not return to the first step: \(signature().text)")
         }
     }
 

@@ -28,7 +28,7 @@ enum CompanyTab: String, CaseIterable, Hashable {
     var id: String { rawValue.lowercased() }
 }
 
-enum SalesPart: String, CaseIterable, Hashable { case sales, work, customers }
+enum SalesPart: String, CaseIterable, Hashable { case sales, work }
 
 struct CompanyStop: Equatable {
     var tab: CompanyTab
@@ -65,7 +65,7 @@ private final class CompanyScrollMark {
 }
 
 enum CompanyLanding: String, Hashable, Identifiable {
-    case sales = "Sales", run = "Run the place", results = "Results", customers = "Customers", work = "Work"
+    case sales = "Sales", run = "Run the place", results = "Results", work = "Work"
     var id: String { rawValue }
 }
 
@@ -214,7 +214,6 @@ struct CompanyDetailView: View {
                 if co.type == UsedCarDealer.tradeID { return "Used cars" }
                 return e.offerWords(companyID: co.id).title
             case .work: return summary.workTitle
-            case .customers: return "Customers"
             }
         case .dashboard, .manage, .results: return nil
         }
@@ -304,7 +303,6 @@ struct CompanyDetailView: View {
         }
         guard let tab = Self.tab(for: section, co, e), tabs.contains(tab) else { return }
         switch CompanyLanding(rawValue: wanted ?? Self.landing(section) ?? "") {
-        case .customers: salesPart = .customers
         case .work: salesPart = .work
         default: if section == .projects { salesPart = .work } else if tab == .sales { salesPart = .sales }
         }
@@ -332,7 +330,6 @@ struct CompanyDetailView: View {
         case .sales:
             switch salesPart {
             case .sales: return .companyPart(id, .salesMarket, segment.rawValue)
-            case .customers: return .companyPart(id, .customers, CompanyLanding.customers.rawValue)
             case .work: return .companyPart(id, .projects, CompanyLanding.work.rawValue)
             }
         }
@@ -411,7 +408,6 @@ struct CompanyDetailView: View {
         switch target {
         case .team: show(.team)
         case .sales: salesPart = .sales; show(.sales)
-        case .customers: salesPart = .customers; show(.sales)
         case .work: salesPart = .work; show(.sales)
         case .stock: openStock()
         case .marketing: store.openCompany(companyID, section: .marketing)
@@ -452,7 +448,6 @@ struct CompanyDetailView: View {
             case .sales: salesPart = .sales; show(.sales)
             case .run: show(.manage)
             case .results: show(.results)
-            case .customers: salesPart = .customers; show(.sales)
             case .work: salesPart = .work; show(.sales)
             }
         case .results: show(.results)
@@ -493,7 +488,7 @@ struct CompanyDetailView: View {
     @ViewBuilder private func salesParts(_ co: Company, _ e: GameEngine, _ summary: CompanyPageSummary) -> some View {
         let current: SalesPart = salesPart == .work && !summary.hasProjects ? .sales : salesPart
         switch current {
-        case .sales, .customers: CompanySales(engine: e, company: co)
+        case .sales: CompanySales(engine: e, company: co)
         case .work: CompanyProjectsPage(engine: e, company: co)
         }
     }
@@ -511,7 +506,7 @@ struct CompanyDetailView: View {
             if let t = CompanyTab(rawValue: part), tabs.contains(t) {
                 segment = t
             } else if let p = CompanyLanding(rawValue: part) {
-                if p == .customers { salesPart = .customers } else if p == .work { salesPart = .work }
+                if p == .work { salesPart = .work }
             }
         }
         if let carried, segment == .team || segment == .sales { backSteps = carried }
@@ -553,7 +548,6 @@ struct CompanyDetailView: View {
 
     static func landing(_ section: CompanySection) -> String? {
         switch section {
-        case .customers: return CompanyLanding.customers.rawValue
         case .results: return CompanyLanding.results.rawValue
         case .operations: return CompanyLanding.run.rawValue
         case .projects: return CompanyLanding.work.rawValue

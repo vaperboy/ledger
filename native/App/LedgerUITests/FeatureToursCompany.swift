@@ -251,11 +251,12 @@ extension FeatureToursTests {
     }
 
     private func productRequirementSteps() {
-        step("products: the dashboard lists top sellers") {
+        step("products: the dashboard leaves the product list to Sales") {
             guard openCompany("Caf") else { return .skip("no company") }
-            guard bringIn({ $0.id == "company-products-all" }, wait: 4, search: true) != nil else { return .fail("no top sellers list on the business page") }
-            attachSettledScreen("top sellers")
-            return health("top sellers")
+            if bringIn({ $0.id == "company-products-all" }, wait: 2, search: true) != nil { return .fail("the top sellers list is still on the business page") }
+            guard tapID("company-tab-sales") else { return .skip("Sales not reachable") }
+            attachSettledScreen("sales list")
+            return health("sales list")
         }
         step("products: the Sales list shows the core product on and the rest off") {
             guard openCompany("Caf"), tapID("company-tab-sales") else { return .skip("Sales not reachable") }

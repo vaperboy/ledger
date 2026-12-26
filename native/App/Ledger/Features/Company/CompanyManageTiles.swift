@@ -6,7 +6,7 @@ import Businesses
 
 struct ManageTile: Identifiable, Equatable, Sendable {
     enum Target: Equatable, Sendable {
-        case team, sales, stock, customers, work, marketing, services
+        case team, sales, stock, work, marketing, services
         case station(StationSummary)
     }
 
@@ -21,7 +21,7 @@ struct ManageTile: Identifiable, Equatable, Sendable {
 struct ManageTilesSummary: ScreenSummary {
     var tiles: [ManageTile]
 
-    static let order: [String] = ["company-tab-team", "company-tab-sales", "manage-suppliers", "manage-stock", "manage-equipment", "manage-marketing", "manage-customers", "manage-licences"]
+    static let order: [String] = ["company-tab-team", "company-tab-sales", "manage-suppliers", "manage-stock", "manage-equipment", "manage-marketing", "manage-licences"]
 
     static func make(_ e: GameEngine, companyID: Int, page held: CompanyDashboardSummary? = nil) -> ManageTilesSummary {
         guard let co = e.state.company(companyID) else { return ManageTilesSummary(tiles: []) }

@@ -607,3 +607,4 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - Money trouble page: the "Ways out" heading, "The bank sells first" list and the "Your loans" button, review page 16, owner's picked drawing, 26 Dec 2026. Loans stay in the Bank app; smaller payments stay as "Talk to the bank" rows; the order the bank sells in is the footnote.
 - Alarm cards: the small ring gauge, review page 15. The time left is now a large figure with a week bar.
 - Opening a question from the Inbox list no longer shows the after-Next-day pop-up, review page 14. It opens the Message page.
+- `test testSwitchingCompanyKeepsTheSection`: owner, 26 Dec 2026 (D131, review page 25), there is no company switcher left. Now testTheCompanyPageOffersNoCompanySwitcher.

@@ -2,6 +2,10 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 26 Dec: the seven review branches joined (branch claude/w-80-join, in no build)
+
+company, customers, place, people, supplies, home, questions. "Let the manager decide" is in Talk to on the manager's page; the last Customers leftovers are gone and the rating on a company's Today opens the Reviews app. Each part's notes: docs/built/review-*.md. Not looked at on a screen; unit tests and tours not run.
+
 ## 26 Dec: review pages 32, 34, 35, 37, 39, 40, 41, 62 (D131, D132; branch claude/w-80-place, in no build)
 
 One place page from the company and the Map, protection and contests hidden, Jobs/bid/development as drawn, showroom and used cars tidied, Open another location as a full page, Go abroad with photo and country lines, franchise hidden in old games too, no vans layer. What differs from the drawings and what is not checked: docs/built/review-place.md.

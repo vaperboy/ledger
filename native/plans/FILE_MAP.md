@@ -55,7 +55,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Deliveries, import warehouse, weekly supply deals between players (screens await the deliveries mockup) | system | 1 | 2 | 5 | 0 |
 | Traffic, jams, road money, road projects, taking a plot, lawsuits | system | 5 | 2 | 5 | 0 |
 | More businesses | system | 0 | 1 | 0 | 0 |
-| Chains (more locations) | system | 2 | 3 | 1 | 0 |
+| Chains (more locations) | system | 2 | 3 | 1 | 2 |
 | Group view, boardroom, owners | system | 0 | 3 | 3 | 0 |
 | Group chain (own farm, factory, shops supply each other; gaps and three ways to close them) | system | 0 | 1 | 0 | 0 |
 | Head office and directors (seats past 10 companies, own or rented office) | system | 0 | 2 | 0 | 0 |
@@ -509,6 +509,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: BusinessLocations, StorePlans, Stores
 - Server migrations: 0550_second_location_feature_level
+- Tours: FeatureToursNavMap, FeatureToursNavCompany
 
 ### Group view, boardroom, owners (system)
 - Engine rules:
