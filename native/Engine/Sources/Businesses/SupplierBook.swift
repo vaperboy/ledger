@@ -1,6 +1,5 @@
 import Foundation
 import GameCore
-import Countries
 
 public struct SupplierContract: Equatable, Identifiable, Sendable {
     public enum Source: Equatable, Sendable {
@@ -26,23 +25,19 @@ public struct SupplierContract: Equatable, Identifiable, Sendable {
     public var isOnNotice: Bool { noticeEndWeek > 0 }
     public var isOwn: Bool { source == .ownProduction }
     public var key: String { sellerID ?? "own" }
+    public var isPlayerDeal: Bool { sellerID?.hasPrefix(SupplierContract.dealPrefix) == true }
+    public static let dealPrefix = "pd-"
     public var sellerID: String? { if case .seller(let id) = source { return id } else { return nil } }
 
     init(_ j: JSONValue) {
         id = j["id"].int; companyID = j["b"].int; good = GoodID(rawValue: j["g"].string)
-        source = j["k"].string == "own" ? .ownProduction : .seller(j["o"].string)
-        let seller = j["o"].string
-        sellerName = seller.hasPrefix("cp-") && j["k"].string != "own" ? SupplierContract.tradeName(seller, good: GoodID(rawValue: j["g"].string)) ?? j["nm"].string : j["nm"].string
+        let invented = j["k"].string != "own" && j["o"].string.hasPrefix("cp-")
+        source = j["k"].string == "own" ? .ownProduction : .seller(invented ? DeliveryRules.importSeller : j["o"].string)
+        sellerName = invented ? ComputerLandlords.governmentImportsName : j["nm"].string
         unitPrice = j["p"].double; unitsPerWeek = j["u"].int
         startWeek = j["w0"].int; endWeek = j["w1"].int
         lastDeliveryWeek = j["lw"].int; delivered = j["dl"].int; spent = j["sp"].double; saved = j["sv"].double
         noticeEndWeek = j["ne"].int
-    }
-
-    private static let countries = try? CountryBook.bundled()
-
-    private static func tradeName(_ seller: String, good: GoodID) -> String? {
-        countries.map { ComputerLandlords.supplierName(.player(seller), good: good, countries: $0) }
     }
 
     public init(id: Int, companyID: Int, good: GoodID, source: Source, sellerName: String, unitPrice: Double, unitsPerWeek: Int, startWeek: Int, endWeek: Int) {
@@ -229,19 +224,5 @@ public enum SupplierBook {
 
     public static func customers(_ s: GameState, sellerID: String, good: GoodID) -> Int {
         contracts(s).filter { $0.sellerID == sellerID && $0.good == good }.count
-    }
-
-    public static func groupMembers(_ s: GameState, good: GoodID, countryCode: String, excluding companyID: Int? = nil) -> Int {
-        let buyers = Set(contracts(s).filter { !$0.isOwn && $0.good == good && $0.companyID != companyID }.map(\.companyID))
-        return buyers.reduce(0) { total, id in
-            guard let co = s.company(id), co.status == .open, co.countryCode == countryCode else { return total }
-            return total + max(1, s.locationCount(ofBusiness: co.id))
-        }
-    }
-
-    public static func groupRate(_ s: GameState, companyID: Int, good: GoodID) -> Double {
-        guard let co = s.company(companyID) else { return 0 }
-        let members = groupMembers(s, good: good, countryCode: co.countryCode, excluding: companyID) + max(1, s.locationCount(ofBusiness: co.id))
-        return SupplierRules.groupRate(members: members)
     }
 }

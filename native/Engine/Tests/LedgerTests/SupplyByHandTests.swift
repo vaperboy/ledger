@@ -148,7 +148,7 @@ final class SupplyByHandTests: XCTestCase {
     func testASellerThatCannotDeliverAsksWhatToDo() throws {
         var (e, id) = try cafe()
         let real = try XCTUnwrap(SupplierBook.contracts(e.state, companyID: id).first { $0.good.rawValue == "milk" })
-        let late = SupplierContract(id: real.id, companyID: id, good: real.good, source: .seller("cp-late"), sellerName: "Late Dairy",
+        let late = SupplierContract(id: real.id, companyID: id, good: real.good, source: .seller("late-seller"), sellerName: "Late Dairy",
                                     unitPrice: real.unitPrice, unitsPerWeek: real.unitsPerWeek, startWeek: real.startWeek, endWeek: real.endWeek)
         e.update { s, _, _ in _ = SupplierBook.put(&s, late) }
         let result = e.orderSupply(companyID: id, good: real.good)

@@ -39,9 +39,15 @@ final class PlaceLettingTests: XCTestCase {
         XCTAssertNil(e.state.marketWorld.market.listing(id))
         XCTAssertEqual(e.marketLeases().count, 1)
         let firstDue = lease.nextRentDueDay
-        let income = e.state.books.year["rev", default: 0]
-        for _ in 0..<70 { e.nextDay() }
-        XCTAssertGreaterThanOrEqual(e.state.books.year["rev", default: 0], income + rent * 0.8 * 2 - 1)
+        var earned = 0.0
+        var last = e.state.books.year["rev", default: 0]
+        for _ in 0..<70 {
+            e.nextDay()
+            let now = e.state.books.year["rev", default: 0]
+            earned += now >= last ? now - last : now
+            last = now
+        }
+        XCTAssertGreaterThanOrEqual(earned, rent * 0.8 * 2 - 1)
         let later = try XCTUnwrap(e.state.leases.first)
         XCTAssertGreaterThan(later.nextRentDueDay, firstDue + 30)
         XCTAssertEqual(later.missedPayments, 0)

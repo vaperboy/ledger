@@ -26,11 +26,6 @@ public enum SupplierRules {
 
     public static func weeklyOrder(need: Double) -> Int { max(1, Int((max(1, need) * tables.orderMargin).rounded(.up))) }
 
-    public static func groupRate(members: Int) -> Double {
-        guard members > 1 else { return 0 }
-        return GroupPurchasing.rate(members: members, cap: GroupPurchasing.hardCap)
-    }
-
     public static let noticeWeeks = 1
     public static let overbookedQualityFloor = 0.5
     public static let factMinimumWeeks = 4

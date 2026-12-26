@@ -33,7 +33,7 @@ struct CompanySuppliers: View {
                     .accessibilityIdentifier("empty-supply")
             }
             NavigationLink { SuppliesMoreScreen(companyID: company.id, hours: hours) } label: {
-                MBMoreLine(detail: hours.isEmpty ? "Warehouse, deals, vans, feedback" : "Bought hours, warehouse, deals, vans, feedback")
+                MBMoreLine(detail: hours.isEmpty ? "Deals, feedback" : "Bought hours, deals, feedback")
             }
             .buttonStyle(MBPressStyle())
             .accessibilityIdentifier("suppliers-more")
@@ -75,7 +75,7 @@ struct CompanySuppliers: View {
                     Text("Choose").mbText(.rowFigure, color: MB.ink)
                 } else if let c = row?.contracts.first {
                     VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                        Text(c.isOwn ? "At cost" : SupplierWords.money(c.priceAfterGroup, engine.currency(for: company))).mbText(.rowFigure, color: MB.ink).lineLimit(1)
+                        Text(c.isOwn ? "At cost" : SupplierWords.money(c.unitPrice, engine.currency(for: company))).mbText(.rowFigure, color: MB.ink).lineLimit(1)
                         if !c.isOwn { Text(SupplierListModel.perUnit(row?.unitName ?? "")).mbText(.caption, color: MB.inkSoft).lineLimit(1) }
                     }
                     .layoutPriority(1)
@@ -148,14 +148,16 @@ struct SuppliesMoreScreen: View {
                     }
                 }
                 MBRowStack {
-                    NavigationLink { WarehouseScreen().environment(\.mbCompanyBackdrop, nil).environment(\.mbPlaceGround, nil).environment(\.mbPlaceLook, nil) } label: { MBRow(title: "Harbour warehouse", subtitle: "Cheaper imports for all your companies", chevron: true) }
-                        .buttonStyle(MBPressStyle())
-                        .accessibilityIdentifier("suppliers-warehouse")
+                    if LaterFeatures.offers(.harbourWarehouse) || store.engine?.hasWarehouse == true {
+                        NavigationLink { WarehouseScreen().environment(\.mbCompanyBackdrop, nil).environment(\.mbPlaceGround, nil).environment(\.mbPlaceLook, nil) } label: { MBRow(title: "Harbour warehouse", subtitle: "Cheaper imports for all your companies", chevron: true) }
+                            .buttonStyle(MBPressStyle())
+                            .accessibilityIdentifier("suppliers-warehouse")
+                    }
                     NavigationLink { SupplyDealsScreen() } label: { MBRow(title: "Deals with players", subtitle: "Sent \(SupplyDealWords.every.lowercased())", chevron: true) }
                         .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("suppliers-deals")
                 }
-                CompanyVansCard(companyID: companyID)
+                if LaterFeatures.offers(.deliveryVans) { CompanyVansCard(companyID: companyID) }
                 MBFeedbackRow(place: "Supplies")
             }
             .padding(.bottom, MB.Space.l)

@@ -261,15 +261,16 @@ public extension GameEngine {
 
     internal func chainDeal(buyer: Company, good: GoodID, weekly: Double, price: Double) -> ChainDealRead? {
         let held = Set(SupplierBook.contracts(state, companyID: buyer.id, good: good).compactMap(\.sellerID))
+        guard !SupplierBook.contracts(state, companyID: buyer.id, good: good).contains(where: \.isPlayerDeal) else { return nil }
         let offers = supplierOffers(companyID: buyer.id, good: good)
             .filter { $0.source == .otherPlayer && !$0.isFull && $0.freeCapacity > 0 && !held.contains($0.sellerID) }
-        guard let best = offers.min(by: { ($0.priceAfterGroup, $0.sellerID) < ($1.priceAfterGroup, $1.sellerID) }) else { return nil }
+        guard let best = offers.min(by: { ($0.listedPrice, $0.sellerID) < ($1.listedPrice, $1.sellerID) }) else { return nil }
         let units = min(best.weeklyOrder, best.freeCapacity)
         guard units > 0 else { return nil }
         return ChainDealRead(sellerID: best.sellerID, sellerName: best.sellerName, weeklyUnits: units,
                              unitName: GoodsUse.catalogue?.good(good)?.unit.marketName ?? "",
-                             unitPrice: best.priceAfterGroup,
-                             monthlySaving: jsRound(min(weekly, Double(units)) * (price - best.priceAfterGroup) * GroupChain.weeksAMonth))
+                             unitPrice: best.listedPrice,
+                             monthlySaving: jsRound(min(weekly, Double(units)) * (price - best.listedPrice) * GroupChain.weeksAMonth))
     }
 
     mutating func closeChainGap(recipeID: String, site: ChainSiteRead) -> ChainCloseResult {

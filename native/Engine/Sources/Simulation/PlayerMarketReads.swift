@@ -147,9 +147,9 @@ extension GameState {
                                           distance: catalog.regions.distance(from: listing.countryCode, to: homeCountryCode), logistics: logistics, tariff: catalog.tariff, good: listing.good, unitPrice: listing.unitPrice)
         return MarketListingRow(id: listing.id, kind: listing.kind, countryCode: listing.countryCode, title: marketTitle(listing, world: world, catalog: catalog), isMine: listing.seller == playerOwner,
                                 sellerName: listing.kind == .goods && ComputerLandlords.isComputerPlayer(listing.seller)
-                                    ? ComputerLandlords.supplierName(listing.seller, good: listing.good, countries: catalog.data.countries)
+                                    ? ComputerLandlords.governmentImportsName
                                     : marketSellerName(listing.seller, role: listing.kind.governmentRole, catalog: catalog),
-                                sellerKind: listing.kind == .goods && ComputerLandlords.isWholesaler(listing.seller) ? .player : sellerKind(listing.seller), quantity: listing.quantity, unitPrice: listing.unitPrice, totalPrice: listing.totalPrice,
+                                sellerKind: sellerKind(listing.seller), quantity: listing.quantity, unitPrice: listing.unitPrice, totalPrice: listing.totalPrice,
                                 referencePrice: reference, lowestPrice: range.lowerBound, highestPrice: range.upperBound, daysLeft: serverGoodsMirror.realDaysLeft?[String(listing.id)] ?? max(0, listing.expiresOnDay - marketToday),
                                 leaseTermMonths: listing.leaseTermMonths, ageYears: listing.ageYears,
                                 good: listing.good, unitName: listing.kind == .goods ? listing.good.flatMap { catalog.production.good($0) }.map { $0.unit.marketName } ?? "" : "",

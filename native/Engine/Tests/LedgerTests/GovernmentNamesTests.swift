@@ -32,13 +32,8 @@ final class GovernmentNamesTests: XCTestCase {
                 guard let listing = e.state.marketWorld.market.listing(row.id), ComputerLandlords.isComputerPlayer(listing.seller) else { continue }
                 checked += 1
                 XCTAssertNotEqual(row.sellerName, personName(e, listing.seller))
-                if kind == .goods && ComputerLandlords.isWholesaler(listing.seller) {
-                    XCTAssertEqual(row.sellerName, ComputerLandlords.wholesalerName(listing.seller, countries: e.data.countries))
-                    XCTAssertEqual(row.sellerKind, .player)
-                } else {
-                    XCTAssertTrue(governmentNames.union([ComputerLandlords.helpDeskName]).contains(row.sellerName), row.sellerName)
-                    XCTAssertEqual(row.sellerKind, .government)
-                }
+                XCTAssertTrue(governmentNames.union([ComputerLandlords.helpDeskName]).contains(row.sellerName), row.sellerName)
+                XCTAssertEqual(row.sellerKind, .government)
             }
         }
         XCTAssertGreaterThan(checked, 0)
@@ -47,7 +42,7 @@ final class GovernmentNamesTests: XCTestCase {
     func testGoodsAndMachinesAreGovernmentImportsAndLandIsGovernment() throws {
         let e = try MarketTestSupport.engine()
         for row in e.marketListings(kind: .goods) + e.marketListings(kind: .equipmentOrVehicle) where row.sellerKind == .government {
-            XCTAssertEqual(row.sellerName, row.good.map(ServiceHelp.isService) == true ? "Government help desk" : "Government imports")
+            XCTAssertEqual(row.sellerName, "Government import")
         }
         for row in e.marketListings(kind: .buildingForRent) + e.marketListings(kind: .buildingForSale) + e.marketListings(kind: .plot) where row.sellerKind == .government {
             XCTAssertEqual(row.sellerName, "Government")
@@ -56,7 +51,7 @@ final class GovernmentNamesTests: XCTestCase {
 
     func testTheFillerSellerIsGovernmentImports() throws {
         let e = try MarketTestSupport.engine()
-        XCTAssertEqual(e.state.marketSellerName(MarketFiller.owner, role: .imports, catalog: MarketCatalog(state: e.state, data: e.data)), "Government imports")
+        XCTAssertEqual(e.state.marketSellerName(MarketFiller.owner, role: .imports, catalog: MarketCatalog(state: e.state, data: e.data)), "Government import")
         XCTAssertEqual(e.state.sellerKind(MarketFiller.owner), .government)
     }
 
@@ -66,7 +61,7 @@ final class GovernmentNamesTests: XCTestCase {
         for row in e.supplierGoods(companyID: id) {
             for offer in e.supplierOffers(companyID: id, good: row.good) where offer.sellerKind == .government {
                 offersSeen += 1
-                XCTAssertEqual(offer.sellerName, offer.isService ? "Government help desk" : "Government imports")
+                XCTAssertEqual(offer.sellerName, "Government import")
                 XCTAssertNotEqual(offer.sellerName, personName(e, .player(offer.sellerID)))
             }
         }
@@ -117,11 +112,12 @@ final class GovernmentNamesTests: XCTestCase {
         }
     }
 
-    func testAStoredContractFromAComputerSellerReadsAsGovernmentImports() throws {
+    func testAStoredContractFromAComputerSellerReadsAsAGovernmentImportDeal() throws {
         let contract = SupplierContract(id: 1, companyID: 1, good: GoodID(rawValue: "flour"), source: .seller("cp-NO-1"), sellerName: "Kari Nord", unitPrice: 1, unitsPerWeek: 5, startWeek: 0, endWeek: 9)
         let read = SupplierContract(contract.json)
         XCTAssertNotEqual(read.sellerName, "Kari Nord")
-        XCTAssertEqual(read.sellerName, ComputerLandlords.wholesalerName(.player("cp-NO-1"), countries: try CountryBook.bundled()))
+        XCTAssertEqual(read.sellerName, ComputerLandlords.governmentImportsName)
+        XCTAssertEqual(read.sellerID, DeliveryRules.importSeller)
         let player = SupplierContract(id: 2, companyID: 1, good: GoodID(rawValue: "flour"), source: .seller("co:7"), sellerName: "Baker Ltd", unitPrice: 1, unitsPerWeek: 5, startWeek: 0, endWeek: 9)
         XCTAssertEqual(SupplierContract(player.json).sellerName, "Baker Ltd")
         let own = SupplierContract(id: 3, companyID: 1, good: GoodID(rawValue: "flour"), source: .ownProduction, sellerName: "Your own production", unitPrice: 0, unitsPerWeek: 5, startWeek: 0, endWeek: 9)

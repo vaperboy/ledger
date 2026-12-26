@@ -46,6 +46,8 @@ final class LaterFeaturesTests: XCTestCase {
         ("Features/Build/BuildingFloorsPage.swift", "building-change-style", "showsBuildingStyles"),
         ("Features/Build/BuildHereScreen.swift", "HouseLookPicker(plotID", "offers(.buildingCustomising)"),
         ("Features/Build/BuildHereScreen.swift", "identifier: \"build-style\"", "offers(.buildingCustomising)"),
+        ("Features/Suppliers/CompanySuppliers.swift", "suppliers-warehouse", "offers(.harbourWarehouse)"),
+        ("Features/Suppliers/CompanySuppliers.swift", "CompanyVansCard(", "offers(.deliveryVans)"),
         ("Features/Wardrobe/CompanyLookModel.swift", "var parts: [BuildingLookPart]", "showsBuildingLooks"),
     ]
 

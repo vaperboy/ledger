@@ -22,6 +22,20 @@ final class PlayerMarketGoodsTests: XCTestCase {
         XCTAssertEqual(e.myMarketListings().map(\.quantity), [60])
     }
 
+    private func offerFromASeller(_ e: inout GameEngine, _ country: String) {
+        let good = bread
+        e.update { s, data, _ in
+            var world = s.marketWorld
+            let catalog = MarketCatalog(state: s, data: data)
+            world.market.listings.removeAll { $0.kind == .goods && $0.good == good && $0.countryCode == country }
+            let seller = OwnerRef.player("cp-" + country + "-1")
+            s.addMarketStock(owner: seller, good: good, quantity: 500, unitCost: 1, countryCode: country)
+            _ = s.marketList(ListingRequest(seller: seller, kind: .goods, countryCode: country, good: good, quantity: 500, unitPrice: catalog.goodBase(good, countryCode: country) ?? 1),
+                             world: &world, catalog: catalog, countsListedGoods: false)
+            s.marketWorld = world
+        }
+    }
+
     func testWithdrawAndRenew() throws {
         var e = try MarketTestSupport.engine()
         e.giveStock(bread, 100)
@@ -39,6 +53,7 @@ final class PlayerMarketGoodsTests: XCTestCase {
 
     func testBuyingPartOfAnOfferMovesMoneyAndDeliversNextDay() throws {
         var e = try MarketTestSupport.engine()
+        offerFromASeller(&e, "NO")
         let offer = try XCTUnwrap(e.firstListing(of: bread, country: "NO"))
         let before = e.state.cash
         let sellerCash = MarketTestSupport.world(e).computerCash[offer.seller.computerID] ?? 0
@@ -55,6 +70,7 @@ final class PlayerMarketGoodsTests: XCTestCase {
 
     func testBuyingAbroadCostsShippingAndTakesThreeToFiveDays() throws {
         var e = try MarketTestSupport.engine()
+        offerFromASeller(&e, "SE")
         let offer = try XCTUnwrap(e.firstListing(of: bread, country: "SE"))
         let before = e.state.cash
         XCTAssertFalse(e.buyFromMarket(listingID: offer.id, quantity: 20).isRefused)

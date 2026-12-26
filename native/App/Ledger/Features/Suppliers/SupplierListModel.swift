@@ -102,7 +102,7 @@ enum SupplierListModel {
     }
 
     static func sorted(_ rows: [SupplierRowModel], by sort: SupplierSort, offers: [SupplierOffer]) -> [SupplierRowModel] {
-        let price: [String: Double] = Dictionary(offers.map { ($0.sellerID, $0.priceAfterGroup) }, uniquingKeysWith: { a, _ in a })
+        let price: [String: Double] = Dictionary(offers.map { ($0.sellerID, $0.listedPrice) }, uniquingKeysWith: { a, _ in a })
         return rows.enumerated().sorted { (a: (offset: Int, element: SupplierRowModel), b: (offset: Int, element: SupplierRowModel)) -> Bool in
             let x: SupplierRowModel = a.element
             let y: SupplierRowModel = b.element
@@ -159,17 +159,17 @@ enum SupplierListModel {
             return SupplierRowModel(id: o.sellerID, name: o.sellerName, tag: tag(o.source), priceText: rowPrice(o, cur), stars: stars(quality: o.quality),
                                     isCurrent: isCurrent, noticeWeeksLeft: isCurrent ? current?.noticeWeeksLeft : nil, isFull: o.isFull, source: o.source,
                                     companyID: o.companyID, isService: o.isService, reliability: o.reliability, deliveryDays: o.deliveryDays,
-                                    comparison: comparison(o.priceAfterGroup, average: average), place: places[o.sellerID],
+                                    comparison: comparison(o.listedPrice, average: average), place: places[o.sellerID],
                                     character: o.character.isEmpty ? nil : o.character, metres: metres[o.sellerID])
         }
     }
 
     static func priceText(_ o: SupplierOffer, _ cur: Currency) -> String {
-        SupplierWords.perPack(o.priceAfterGroup, weeklyOrder: o.weeklyOrder, packUnits: o.packUnits, packName: o.packName, cur)
+        SupplierWords.perPack(o.listedPrice, weeklyOrder: o.weeklyOrder, packUnits: o.packUnits, packName: o.packName, cur)
     }
 
     static func rowPrice(_ o: SupplierOffer, _ cur: Currency) -> String {
-        SupplierWords.money(o.priceAfterGroup * Double(shownUnits(weekly: o.weeklyOrder, pack: o.packUnits)), cur)
+        SupplierWords.money(o.listedPrice * Double(shownUnits(weekly: o.weeklyOrder, pack: o.packUnits)), cur)
     }
 
     static func noticeLine(weeks: Int) -> String {

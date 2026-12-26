@@ -1,4 +1,5 @@
 import XCTest
+import Countries
 import GameCore
 import Finance
 import Businesses
@@ -7,6 +8,8 @@ import Production
 @testable import Simulation
 
 final class SupplierProfileTests: XCTestCase {
+    override func setUp() { NumberStyle.home = .english }
+
     private func fires(_ fact: SupplierFunFact, _ i: SupplierFactInputs) -> Bool { fact.line(i) != nil }
 
     func testBiggestClientFactNeedsABiggestClient() {
@@ -74,7 +77,7 @@ final class SupplierProfileTests: XCTestCase {
 
     func testCheaperThanGovernmentFactNeedsALowerPrice() {
         var i = SupplierFactInputs(price: 80, governmentPrice: 100)
-        XCTAssertEqual(SupplierFunFact.cheaperThanGovernment.line(i), "20% cheaper than Government imports.")
+        XCTAssertEqual(SupplierFunFact.cheaperThanGovernment.line(i), "20% cheaper than Government import.")
         i.price = 100
         XCTAssertFalse(fires(.cheaperThanGovernment, i))
         i.price = 80; i.governmentPrice = nil

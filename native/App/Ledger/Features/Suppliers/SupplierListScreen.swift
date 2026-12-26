@@ -28,8 +28,8 @@ struct SupplierPage {
     var currentOffer: SupplierOffer? { offers.first { $0.sellerID == current?.sellerID } }
 
     var standing: (title: String, detail: String) {
-        SupplyWords.standing(current: currentOffer?.priceAfterGroup,
-                             others: offers.filter { $0.listedPrice > 0 && (!$0.isFull || $0.sellerID == current?.sellerID) }.map(\.priceAfterGroup))
+        SupplyWords.standing(current: currentOffer?.listedPrice,
+                             others: offers.filter { $0.listedPrice > 0 && (!$0.isFull || $0.sellerID == current?.sellerID) }.map(\.listedPrice))
     }
 
     static let harbourPictures: [String] = ["prop.harbourwarehouse", "backdrop.backdrop.harbour", "collection.harbour", "backdrop.gold.backdrop.harbourdusk", "backdrop.gold.coll.harbour"]
@@ -87,17 +87,17 @@ struct SupplierListScreen: View {
                         .animation(MBMotion.enter, value: sort)
                     }
                     action(page)
-                    NavigationLink { SupplierMoreScreen(companyID: companyID, good: need.good).modifier(CompanyColours(companyID: companyID)) } label: {
-                        MBMoreLine(detail: "Your deal, imports, warehouse, feedback")
+                    MBRowStack {
+                        own(page)
+                        MBFeedbackRow(place: page.name)
                     }
-                    .buttonStyle(MBPressStyle())
-                    .accessibilityIdentifier("suppliers-more")
                 }
                 .padding(.bottom, MB.Space.l)
             }
             .accessibilityIdentifier("suppliers-list")
             .mbScreen(title: page.name, subtitle: page.companyName)
             .environment(\.mbFeedbackBelow, true)
+            .task { await PlayerMarketGateway.shared.syncPrices(store: store) }
             .navigationDestination(item: $opened) { (r: SupplierProfileRoute) in SupplierProfileScreen(companyID: companyID, route: r).modifier(CompanyColours(companyID: companyID)) }
         } else {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
@@ -125,8 +125,7 @@ struct SupplierListScreen: View {
             return percent == 0 ? "same as last week" : "\(percent > 0 ? "up" : "down") \(Figures.percentPoints(Double(abs(percent)), decimals: 0)) this week"
         }
         let weekly: Int = page.line?.perWeek ?? page.offers.first?.weeklyOrder ?? page.row?.weeklyUnits ?? 0
-        let group: Double = page.current?.groupRate ?? 0
-        let use: String = "You use \(SupplierListModel.amountWords(weekly, unit: page.unit)) a week" + (group > 0 ? ", \(Figures.percent(group, decimals: 0)) off for buying together" : "") + "."
+        let use: String = "You use \(SupplierListModel.amountWords(weekly, unit: page.unit)) a week."
         return VStack(alignment: .leading, spacing: MB.Space.xxs) {
             if let average = page.average {
                 Text("Price now, " + SupplierPage.averageLabel(page.shown, unit: page.unit)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -136,6 +135,7 @@ struct SupplierListScreen: View {
                 }
             }
             Text(page.standing.title + " " + use).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            PriceAgeLine()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -176,7 +176,7 @@ struct SupplierListScreen: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    Text(SupplierWords.money(o.priceAfterGroup * Double(page.shown), page.currency)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
+                    Text(SupplierWords.money(o.listedPrice * Double(page.shown), page.currency)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
                     if let far { Text(far).mbText(.caption, color: MB.inkSoft).lineLimit(1) }
                     if !o.isService { Text(SupplyWords.left(max(1, o.deliveryDays))).mbText(.caption, color: MB.inkSoft).lineLimit(1) }
                 }
@@ -201,6 +201,32 @@ struct SupplierListScreen: View {
         } else {
             SupplierGoodPicture(good: GoodID(rawValue: need.good), name: page.name)
         }
+    }
+
+    @ViewBuilder private func own(_ page: SupplierPage) -> some View {
+        if page.current?.isOwn == true {
+            Button { endOwn() } label: { MBRow(title: "Stop using my own", subtitle: "It stops at once", chevron: true) }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("supplier-cancel")
+        } else if let row = page.row, row.ownStock > 0 {
+            Button { useOwn() } label: { MBRow(title: "Use my own", subtitle: "From your farms and factories", chevron: true) }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("suppliers-own-\(need.good)")
+        }
+    }
+
+    private func useOwn() {
+        let id: Int = companyID
+        let good = GoodID(rawValue: need.good)
+        let result: SupplierResult? = store.act { (e: inout GameEngine) -> SupplierResult in e.supplierSetOwn(companyID: id, good: good) }
+        if case .refused(let why)? = result { store.show(why, tone: "warn") } else { store.show("Your own production now supplies this.", tone: "good") }
+    }
+
+    private func endOwn() {
+        let id: Int = companyID
+        let good = GoodID(rawValue: need.good)
+        let result: SupplierResult? = store.act { (e: inout GameEngine) -> SupplierResult in e.supplierEnd(companyID: id, good: good, sellerID: nil) }
+        if case .refused(let why)? = result { store.show(why, tone: "warn") }
     }
 
     @ViewBuilder private func action(_ page: SupplierPage) -> some View {

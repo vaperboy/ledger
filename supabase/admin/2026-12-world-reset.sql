@@ -430,8 +430,7 @@ begin
   if (select count(*) from public.username_reservations r join public.profiles p on p.id = r.owner_id where not p.is_bot and p.id not in (select user_id from private.computer_players)) <> b.names then raise exception 'check failed: user names changed'; end if;
   if exists (select 1 from public.profiles where not is_bot and id not in (select user_id from private.computer_players) and (level <> 1 or game_week <> 0 or trades_completed <> 0)) then raise exception 'check failed: progress was not reset'; end if;
   if (select count(*) from private.computer_players where not resident) <> 46 then raise exception 'check failed: expected 46 computer players'; end if;
-  if exists (select 1 from private.cp_missing_offers()) then raise exception 'check failed: an essential good has no offer'; end if;
-  if (select count(*) from public.player_market_listings where status = 'live') < 46 * 30 then raise exception 'check failed: too few offers in the new world'; end if;
+  if (select count(*) from public.player_market_listings where status = 'live') < 46 * 9 then raise exception 'check failed: too few offers in the new world'; end if;
   if exists (select 1 from public.land_countries where taken_m2 <> 0) then raise exception 'check failed: land is still counted as taken'; end if;
   if exists (select 1 from public.city_holds) then raise exception 'check failed: city places are still held'; end if;
   if exists (select 1 from public.bots where not collector) then raise exception 'check failed: an old bot remains'; end if;

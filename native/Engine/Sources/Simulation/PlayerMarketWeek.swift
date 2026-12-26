@@ -42,6 +42,13 @@ extension GameState {
         serverGoodsMirror = mirror
     }
 
+    mutating func takeDownInventedGoodsListings(world: inout MarketWorld) {
+        let mirrored = Set(serverGoodsMirror.localIDs.values)
+        world.market.listings.removeAll {
+            $0.kind == .goods && $0.seller != MarketFiller.owner && ComputerLandlords.isComputerPlayer($0.seller) && !mirrored.contains($0.id)
+        }
+    }
+
     mutating func runComputerPlayer(_ profile: ComputerPlayerProfile, world: inout MarketWorld, catalog: MarketCatalog) {
         let recipes = catalog.recipes(countryCode: profile.homeCountryCode)
         let (holdings, references) = computerHoldings(profile, world: world, catalog: catalog)
@@ -64,6 +71,7 @@ extension GameState {
         let today = marketToday
         let mirrored = Set(serverGoodsMirror.localIDs.values)
         expireMarketListings(world: &world)
+        takeDownInventedGoodsListings(world: &world)
         let record = rest[GoodsMarket.key] ?? .null
         for code in catalog.countryCodes where onlyCountry == nil || code == onlyCountry {
             var own: [GoodID: Int] = [:]
@@ -77,6 +85,7 @@ extension GameState {
             for good in catalog.essentialGoods {
                 guard let base = catalog.goodBase(good, countryCode: code), let list = catalog.listPrice(good, countryCode: code) else { continue }
                 let physical = GoodsMarket.priceClass(of: good) != nil
+                if physical && !GoodsMarket.mayOfferImport(self, good, countryCode: code) { continue }
                 let price = CentRounding.cents(physical ? GoodsMarket.importPrice(record: record, good, countryCode: code, listPrice: list) : base)
                 let quantity = max(1, catalog.weeklyDemand(good, countryCode: code) * PlayerMarketWeek.importStockWeeks)
                 if let index = own[good] {
@@ -85,7 +94,7 @@ extension GameState {
                     world.market.listings[index].quantity = quantity
                     _ = ListingActions.renewInPlace(&world.market, listingID: world.market.listings[index].id, by: MarketFiller.owner, today: today)
                 } else if physical || !offered.contains(good) {
-                    let request = ListingRequest(seller: MarketFiller.owner, kind: .goods, countryCode: code, good: good, quantity: quantity, unitPrice: price)
+                    let request = ListingRequest(seller: MarketFiller.owner, kind: .goods, countryCode: code, good: good, quantity: quantity, unitPrice: price, bandChecked: false)
                     _ = ListingActions.add(to: &world.market, request: request, today: today, basePrice: base)
                 }
             }

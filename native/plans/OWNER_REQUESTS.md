@@ -2,6 +2,12 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 26 Dec: suppliers fully online (D127, branch claude/w-79-suppliers, in no build)
+- Sellers are real players, then one dearer "Government import". No invented firms, no computer traders, no group or first-order discounts. Notes: docs/built/suppliers.md.
+- Picture book 26 Dec: "Choose a seller for one good" is the list of sellers with "Remove the more"; "One supplier and your deal" is a standing supply deal with a player; vans on the map are for the next update; the harbour warehouse is a later update (entrances hidden, rules and saves kept).
+- Migration 0597 is not applied. Without it the app sells only the Government import; players as suppliers open once it is applied.
+
+||||||| 99cd42ad8
 ## 26 Dec: hidden for later (picture book), branch claude/w-79-hide
 App compiles (run 51890738841), app tests and tours not run, not seen on a screen, in no build. Every way in, old saves and choices to confirm: docs/built/hide.md.
 - Hidden through one list (LaterFeatures): trophies and collections, market research, assistant manager, franchise, football club, building customising, all prices, discounts, own products, company switcher.

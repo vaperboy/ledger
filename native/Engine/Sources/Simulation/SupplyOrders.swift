@@ -147,9 +147,11 @@ enum SupplyOrders {
                 got = s.supplierOwnSupply(good: good, quantity: missing, companyID: co.id, countryCode: co.countryCode, regions: catalog.regions, stockNow: false)
                 if let got { world.deliveries.append(Delivery(buyer: s.playerOwner, good: good, quantity: got.units, from: co, unitCost: got.unitPrice, arrivesOnDay: s.marketToday + lead)) }
                 if got == nil { short = "Your own production holds none of this now." }
+            } else if contract.isPlayerDeal {
+                continue
             } else if let sellerID = contract.sellerID, s.supplierIsExternal(sellerID) {
                 if let ext = s.supplierExternalOffer(sellerID: sellerID, good: good, buyer: co, data: data) {
-                    let price = s.supplierPrice(listed: ext.offer.unitPrice, companyID: co.id, good: good)
+                    let price = ext.offer.unitPrice
                     let affordable = min(missing, Int(s.cash / max(0.01, price)))
                     if affordable > 0 {
                         got = s.supplierExternalDeliver(seller: ext.seller, offer: ext.offer, quantity: affordable, companyID: co.id, countryCode: co.countryCode, catalog: catalog, stockNow: false)
@@ -180,7 +182,7 @@ enum SupplyOrders {
         if missing > 0, GoodsMarket.priceClass(of: good) != nil, contracts.contains(where: { !$0.isOwn && $0.sellerID.map(s.supplierIsFiller) != true }),
            let listing = s.importListing(of: good, countryCode: co.countryCode, world: world).map(s.supplierStandingOrder) {
             let lead = line.leadDays
-            let price = s.supplierPrice(listed: listing.unitPrice, companyID: co.id, good: good)
+            let price = listing.unitPrice
             let units = min(missing, Int(s.cash / max(0.01, price)))
             if units > 0, case .success(let got) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: co.id, buyerCountryCode: co.countryCode,
                                                                  world: &world, catalog: catalog, arrivalDays: lead) {
@@ -201,9 +203,8 @@ enum SupplyOrders {
         var rounds = 0
         while remaining > 0, rounds < 4 {
             rounds += 1
-            guard let listing = s.supplierListing(sellerID: sellerID, good: good, countryCode: co.countryCode, world: world)
-                    ?? s.supplierOpenListing(sellerID: sellerID, good: good, countryCode: co.countryCode, quantity: remaining, price: price, world: &world, catalog: catalog) else { break }
-            let unit = s.supplierPrice(listed: listing.unitPrice, companyID: co.id, good: good)
+            guard let listing = s.supplierListing(sellerID: sellerID, good: good, countryCode: co.countryCode, world: world) else { break }
+            let unit = listing.unitPrice
             let imports = s.supplierIsFiller(sellerID) && GoodsMarket.priceClass(of: good) != nil
             let units = min(remaining, imports ? remaining : listing.quantity, Int(s.cash / max(0.01, unit)))
             guard units > 0 else {

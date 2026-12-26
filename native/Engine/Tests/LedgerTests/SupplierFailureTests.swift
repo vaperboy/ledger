@@ -13,7 +13,7 @@ final class SupplierFailureTests: XCTestCase {
         _ = e.openCompany(companyID: id)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
         let real = try XCTUnwrap(SupplierBook.contracts(e.state, companyID: id).first { !$0.isOwn && $0.good.rawValue == "milk" })
-        let contract = SupplierContract(id: real.id, companyID: id, good: real.good, source: .seller("cp-late"), sellerName: "Late Dairy",
+        let contract = SupplierContract(id: real.id, companyID: id, good: real.good, source: .seller("late-seller"), sellerName: "Late Dairy",
                                         unitPrice: real.unitPrice, unitsPerWeek: real.unitsPerWeek, startWeek: real.startWeek, endWeek: real.endWeek)
         e.update { s, _, _ in _ = SupplierBook.put(&s, contract) }
         return (e, id, contract)
@@ -82,7 +82,7 @@ final class SupplierFailureTests: XCTestCase {
         let (e, id, c) = try cafe()
         let offers = e.supplierOffers(companyID: id, good: c.good)
         XCTAssertFalse(offers.isEmpty)
-        let mean = offers.map(\.priceAfterGroup).reduce(0, +) / Double(offers.count)
+        let mean = offers.map(\.listedPrice).reduce(0, +) / Double(offers.count)
         XCTAssertEqual(try XCTUnwrap(GameEngine.averageSupplierPrice(offers)), mean, accuracy: 0.01)
         XCTAssertNil(GameEngine.averageSupplierPrice([]))
     }

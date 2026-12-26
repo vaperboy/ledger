@@ -510,6 +510,18 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testCardCarriesEveryAnswerAndOneWaitingCount`: owner, 25 Dec 2026 (D123 Q6). Now testCardCarriesEveryAnswer; the card with the waiting count is gone.
 - `test testMarketRouteBecomesTheMarketApp`: owner, 25 Dec 2026 (D122). The route is gone. Now testMarketOpensOnce.
 
+- `native/App/Ledger/Features/Suppliers/SupplierMoreScreen.swift`: owner, D127 and the picture book of 26 Dec 2026, "Remove the more". Use my own and feedback are on the seller list, Local or imported is on the supplier page.
+- `test testSeveralBusinessesBuyingTheSameGoodGetTheGroupDiscount`: D127, no bulk or group buys. Now testSeveralBusinessesBuyingTheSameGoodPayTheShownPriceWithNoGroupDiscount.
+- `test testTheGroupRateGrowsWithMembersAndStopsAtTheCap`: D127, no bulk or group buys. The group discount is gone.
+- `test testGroupPriceIsWhatIsPaid`: D127, no bulk or group buys. The price paid is the price shown, testTheImportPriceShownIsTheServersAndIsWhatIsTaken.
+- `test testChoosingAnotherSupplierReplacesTheFirstOne`: D127, it chose between two invented firms. Choosing one player while another deal is live is covered by testAnotherSellerCannotReplaceALiveDealByAccident.
+- `test testASellerWithNoFreeCapacityRefusesTheOrder`: D127, the seller was an invented firm. A player's stock limit is kept by the server, supabase/tests/suppliers_real_players.sql.
+- `test testAPartlyFreeSellerTakesOnlyWhatItCanCoverAndSaysSo`: D127, same reason, supabase/tests/suppliers_real_players.sql.
+- `test testASupplierWhoCannotDeliverLosesTheContractAfterThreeQuietWeeks`: D127, the seller was an invented firm. A player who cannot deliver is covered by testADealWithAPlayerIsTheSupplierAndTheImportCoversAMissWithOneMessage.
+- `test testAContractedSellerDeliversFromItsStockEvenWithoutAPublicListing`: D127, the seller was an invented firm.
+- `test testAStoredContractFromAComputerSellerReadsAsGovernmentImports`: D127. Now testAStoredContractFromAComputerSellerReadsAsAGovernmentImportDeal.
+||||||| 99cd42ad8
+
 ## Build 78, Home (owner, 26 Dec 2026: put net worth back inside the card as in build 75)
 - The net worth lines above the bank card (HomeNetWorth) and the large card without them (HomeBankCard): one slim card, WorthCard, holds both. It opens nothing; Bank is the button under it (D122).
 - `test testTheBankCardIsAsLargeAsTheDrawnOne`: owner, 26 Dec 2026. Now testNetWorthSitsInsideOneSlimBankCard.
