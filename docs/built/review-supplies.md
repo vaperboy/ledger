@@ -79,3 +79,5 @@ Engine tests on Linux (golden, old save, supplier, market, manager and farm suit
 - Profile pill: the page was wrong, it now has the extra 4 points at large text. My look and Store tests searched for old code and old words; the tests now name the current ones.
 - A car dealer without a brand contract now orders from the "Government import". Its margin is unchanged (10%), lower than every brand, so it stays dearer. Old saves keep money and stock (`CarImportTests`). The car brands themselves are still invented names.
 - `UsedCarDealerTests.testASaleShowsItsRealProfitInTheBooks` fails with and without these changes.
+
+GitHub run 51951558647 (which=build) passed design-guard and app-build on 18513f4a. The app's own tests and pictures were not run.
