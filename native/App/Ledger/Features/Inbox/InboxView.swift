@@ -23,6 +23,7 @@ struct InboxView: View {
     @State private var kind: InboxKind? = nil
     @State private var limit = InboxView.page
     @State private var summary: InboxSummary?
+    @State private var summaryTab: InboxFilter?
     @State private var pending: PendingAction?
     @State private var detailID: Int?
     @State private var opened: InboxRowSummary?
@@ -30,6 +31,9 @@ struct InboxView: View {
     @State private var messageOptions = false
     @State private var showOptions = false
     @State private var groupKey: String?
+    @State private var groupTotal = 0
+    @State private var groupDone = ""
+    @State private var answered: DecisionAnswered?
     @State private var searching = false
     @State private var showOffers = false
     @State private var chosenOffer: String?
@@ -66,6 +70,7 @@ struct InboxView: View {
         if summary != nil { await MBMotion.sleep(0.15) }
         guard !Task.isCancelled, let e = store.engine else { return }
         summary = InboxSummary.make(e, filter: tab, query: query, companyFilter: companyFilter, limit: limit, pinned: pinned, kind: kind)
+        summaryTab = tab
     }
 
     private func allRows(_ s: InboxSummary) -> [InboxRowSummary] { s.pinned + s.sections.flatMap { $0.rows } }
@@ -75,10 +80,7 @@ struct InboxView: View {
     }
 
     private func show(_ r: InboxRowSummary) {
-        if r.isDecisionCard {
-            store.openMessage(r.id)
-            return
-        }
+        answered = nil
         opened = r
         detailID = r.id
     }
@@ -179,14 +181,20 @@ struct InboxView: View {
     private func closeSheet() {
         detailID = nil
         groupKey = nil
+        answered = nil
+        groupDone = ""
+    }
+
+    private func openGroup(_ key: String) {
+        groupDone = ""
+        answered = nil
+        groupKey = key
+        groupTotal = groupRows.count
     }
 
     private var sheetShown: Binding<Bool> {
         Binding(get: { detailID != nil || groupKey != nil }, set: { (shown: Bool) in
-            if !shown {
-                detailID = nil
-                groupKey = nil
-            }
+            if !shown { closeSheet() }
         })
     }
 
@@ -262,7 +270,9 @@ struct InboxView: View {
         ScrollViewReader { (proxy: ScrollViewProxy) in
             MBScroll {
                 if let s = summary {
-                    list(s)
+                    MBTabPages(items: Self.swipeTabs, selection: $tab, spacing: MB.Space.gutter, lazy: true) { (f: InboxFilter) in
+                        list(f == summaryTab ? s : beside(f) ?? s, filter: f)
+                    }
                 } else {
                     dayOfferRow
                     offersRow
@@ -299,12 +309,20 @@ struct InboxView: View {
         }
     }
 
-    private func list(_ s: InboxSummary) -> some View {
-        InboxList(summary: s, tab: tab, searching: searching, query: $query, kind: kind,
+    static let swipeTabs: [InboxFilter] = [.all, .needsYou]
+
+    private func beside(_ filter: InboxFilter) -> InboxSummary? {
+        store.memo("inbox.beside.\(filter.rawValue).\(pinnedText)") { (e: GameEngine) -> InboxSummary in
+            InboxSummary.make(e, filter: filter, query: "", companyFilter: nil, limit: Self.page, pinned: pinned)
+        }
+    }
+
+    private func list(_ s: InboxSummary, filter: InboxFilter) -> some View {
+        InboxList(summary: s, tab: filter, searching: searching, query: $query, kind: kind,
                   onOpen: { (r: InboxRowSummary) in show(r) },
                   onAnswer: { (r: InboxRowSummary, a: InboxAnswer) in answer(r, a) },
-                  onGroup: { (k: String) in groupKey = k },
-                  onMore: { limit += Self.page },
+                  onGroup: { (k: String) in openGroup(k) },
+                  onMore: { if filter == tab { limit += Self.page } },
                   onEndSearch: toggleSearch) {
             dayOfferRow
             offersRow
@@ -326,9 +344,12 @@ struct InboxView: View {
                     .accessibilityIdentifier("message-options")
             }
             .overlay {
-                Text(pageName).mbText(.screenTitle).lineLimit(1).minimumScaleFactor(0.7)
-                    .padding(.horizontal, MB.Space.touch * 2)
-                    .accessibilityAddTraits(.isHeader)
+                VStack(spacing: 0) {
+                    Text(pageName).mbText(.screenTitle).lineLimit(1).minimumScaleFactor(0.7)
+                        .accessibilityAddTraits(.isHeader)
+                    if !groupPlace.isEmpty { Text(groupPlace).mbText(.caption, color: MB.inkSoft) }
+                }
+                .padding(.horizontal, MB.Space.touch * 2)
             }
             .mbHeaderRow(inset: MB.Space.s)
             pageContent
@@ -344,12 +365,40 @@ struct InboxView: View {
     }
 
     private var pageName: String {
-        if detailID == nil { return groupRows.first?.groupLabel ?? "Messages" }
+        if detailID == nil { return waitingRows.first?.groupLabel ?? "Messages" }
+        if groupKey != nil, let label = groupRows.first?.groupLabel { return label }
         return openedDocument == nil ? "Message" : "Report"
     }
 
+    private var waitingRows: [InboxRowSummary] {
+        let open: Set<Int> = Set((store.engine?.state.messages ?? []).filter { $0.status == "open" }.map { $0.id })
+        return groupRows.filter { open.contains($0.id) }
+    }
+
+    private var groupPlace: String {
+        guard groupKey != nil, detailID != nil, answered == nil else { return "" }
+        return DecisionPopupCard.place(total: groupTotal, left: waitingRows.count)
+    }
+
+    private var questionID: Int? {
+        guard let id = detailID else { return nil }
+        if answered?.id == id { return id }
+        return store.engine?.state.messages.contains { $0.id == id && $0.hasAnswerPage } == true ? id : nil
+    }
+
     private func stepBack() {
-        if groupKey != nil && detailID != nil { detailID = nil } else { closeSheet() }
+        answered = nil
+        if groupKey != nil && detailID != nil && !waitingRows.isEmpty { detailID = nil } else { closeSheet() }
+    }
+
+    private func finished(_ done: DecisionAnswered, pay: PayRequest?) {
+        guard groupKey != nil else {
+            answered = done
+            return
+        }
+        groupDone = PayAskWords.done(done, pay: pay, engine: store.engine)
+        detailID = nil
+        if waitingRows.isEmpty { closeSheet() }
     }
 
     @ViewBuilder private var pageContent: some View {
@@ -360,6 +409,11 @@ struct InboxView: View {
                     .padding(.vertical, MB.Space.m)
             }
             .onAppear { store.markRead(id) }
+        } else if let id = questionID {
+            InboxQuestionPage(messageID: id, pinned: pinned.contains(id), done: answered,
+                              onAnswered: { (d: DecisionAnswered, pay: PayRequest?) in finished(d, pay: pay) }, onClose: closeSheet)
+                .id(id)
+                .onAppear { store.markRead(id) }
         } else if let id = detailID, let r = row(id) {
             MessageDetail(row: r, onAnswer: { (a: InboxAnswer) in answer(r, a) }, leave: closeSheet)
                 .onAppear { store.markRead(id) }
@@ -367,23 +421,29 @@ struct InboxView: View {
             ScrollView {
                 groupPage.padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.m)
             }
+            .onChange(of: waitingRows.isEmpty) { _, empty in if empty && detailID == nil && groupKey != nil { closeSheet() } }
         } else {
             Color.clear.onAppear { detailID = nil }
         }
     }
 
-    private var groupPage: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(InboxWords.group(groupRows.first?.groupLabel ?? "Messages", count: groupRows.count))
-                .mbText(.pageTitle)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(groupRows) { (r: InboxRowSummary) in
-                InboxMessageView(row: r, asCard: r.id == groupRows.first?.id, onOpen: { show(r) }, onAnswer: { (a: InboxAnswer) in answer(r, a) })
+    @ViewBuilder private var groupPage: some View {
+        if waitingRows.first?.groupLabel == "Pay requests" {
+            PayRequestGroup(rows: waitingRows, done: groupDone, onOpen: { (r: InboxRowSummary) in show(r) },
+                            onAnswered: { (d: DecisionAnswered, pay: PayRequest?) in groupDone = PayAskWords.done(d, pay: pay, engine: store.engine) },
+                            onLeave: closeSheet)
+        } else {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                Text(InboxWords.group(waitingRows.first?.groupLabel ?? "Messages", count: waitingRows.count))
+                    .mbText(.pageTitle)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(waitingRows) { (r: InboxRowSummary) in
+                    InboxMessageView(row: r, asCard: r.id == waitingRows.first?.id, onOpen: { show(r) }, onAnswer: { (a: InboxAnswer) in answer(r, a) })
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .onChange(of: groupRows.isEmpty) { _, empty in if empty && detailID == nil { groupKey = nil } }
     }
 
     private var messageMenu: some View {

@@ -119,7 +119,7 @@ enum MBEventRouter {
         e.companyID = companyID == 0 ? nil : companyID
         e.link = link
         if spec.drawn == .alarm {
-            e.alarm = MBAlarmContent(glyph: spec.glyph ?? spec.family.glyph, cost: nil, costSuffix: nil, paragraph: text, ring: nil, portraits: [], tally: nil, seal: nil, picture: nil)
+            e.alarm = MBAlarmContent(glyph: spec.glyph ?? spec.family.glyph, cost: nil, costSuffix: nil, paragraph: text, portraits: [], tally: nil, seal: nil, picture: nil)
             e.choices = [MBEventChoice(title: "Understood", amount: nil, id: 0, style: .primary, action: .dismiss)]
         }
         return e

@@ -22,10 +22,12 @@ struct HomeRepairsPage: View {
                 }
                 MBSegmented(selection: $tab, items: HomeRepairsTab.allCases, title: { (t: HomeRepairsTab) -> String in t.rawValue }, style: .range, label: "Repairs or collections",
                             identifier: { (t: HomeRepairsTab) -> String in "homes-tab-" + t.rawValue.lowercased() })
-                if tab == .repairs {
-                    repairs(country)
-                } else if let s {
-                    collections(s.plaques)
+                MBTabPages(items: HomeRepairsTab.allCases, selection: $tab) { (t: HomeRepairsTab) in
+                    if t == .repairs {
+                        repairs(country)
+                    } else if let s {
+                        collections(s.plaques)
+                    }
                 }
             }
             .mbSheetFooter(when: tab == .repairs || hasNext(s?.plaques ?? [])) { mainButton(s?.plaques ?? []) }

@@ -68,8 +68,6 @@ struct LuxuryShowroom: View {
     var top: CGFloat
     var onPassed: (Bool) -> Void
     var onOpen: (String) -> Void
-    var onVault: () -> Void
-    @State private var filtering = false
     @State private var category = "all"
     @State private var highFirst = true
     @State private var position = ScrollPosition(edge: .top)
@@ -95,16 +93,9 @@ struct LuxuryShowroom: View {
                                 coverTall = now.height
                             }
                     }
-                    VStack(spacing: MB.Space.l) {
-                        if !s.open { openingRow(s, e.homeCurrency) }
-                        LuxurySections(pieces: LuxurySections.total, tab: .showroom, show: { (t: LuxuryView.Tab) in if t == .vault { onVault() } }, filter: { filtering = true })
-                        if category != "all" {
-                            MBChip(title: LuxuryShelf.tabTitle(category, name: categoryName(category)), icon: .close, isSelected: true) { category = "all" }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        shelf(s, e.homeCurrency)
-                    }
-                    .padding(.horizontal, MB.Space.xl)
+                    if !s.open { openingRow(s, e.homeCurrency).padding(.horizontal, MB.Space.xl) }
+                    categoryTabs
+                    shelf(s, e.homeCurrency).padding(.horizontal, MB.Space.xl)
                 }
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
@@ -117,9 +108,6 @@ struct LuxuryShowroom: View {
                 onPassed(passed)
             }
             .animation(MBMotion.fade, value: key)
-            .mbSheet(isPresented: $filtering, title: "Filter", detent: .page) {
-                filterPage(count: s.pages.count)
-            }
         }
     }
 
@@ -130,6 +118,7 @@ struct LuxuryShowroom: View {
 
     private func shelf(_ s: LuxuryShowroomSummary, _ currency: Currency) -> some View {
         LazyVStack(spacing: MB.Space.xl) {
+            count(s)
             if category == "all" || s.brands.isEmpty {
                 rows(Array(s.pages.dropFirst()), currency)
             } else {
@@ -148,69 +137,44 @@ struct LuxuryShowroom: View {
         }
     }
 
-    private func categoryName(_ id: String) -> String { Luxury.categories.first { $0.id == id }?.name ?? id }
-
-    private func filterPage(count: Int) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("What do you want to see?")
-                .font(MBFont.custom(size: 28, weight: 500, figure: false, relativeTo: .title1, type: type, family: .bodoni))
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, MB.Space.m)
-                .accessibilityAddTraits(.isHeader)
-            filterRow("all", "Everything", LuxurySections.total)
-            ForEach(Luxury.categories, id: \.id) { c in filterRow(c.id, c.name, c.items.count) }
-            Text("Order").mbText(.bodyStrong, color: MB.inkSoft)
-                .padding(.top, MB.Space.page)
-                .padding(.bottom, MB.Space.s)
-            WrapRow(spacing: MB.Space.s) {
-                order("Highest price first", high: true)
-                order("Lowest price first", high: false)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbSheetFooter {
-            Button(count == 1 ? "Show 1 piece" : "Show \(count) pieces") { filtering = false }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("luxury-filter-show")
+    private func count(_ s: LuxuryShowroomSummary) -> some View {
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
+        return layout {
+            Text(s.pages.count == 1 ? "1 piece" : "\(s.pages.count) pieces").mbText(.cardTitle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(highFirst ? "Highest price first" : "Lowest price first") { MBHaptics.play(.select); highFirst.toggle() }
+                .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                .accessibilityIdentifier("luxury-sort")
         }
     }
 
-    private func filterRow(_ id: String, _ title: String, _ number: Int) -> some View {
+    private var categoryTabs: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: MB.Space.xl) {
+                ForEach(LuxuryShelf.tabs(Luxury.categories.map { $0.id }), id: \.self) { (id: String) in categoryTab(id) }
+            }
+        }
+        .contentMargins(.horizontal, MB.Space.xl, for: .scrollContent)
+        .scrollIndicators(.hidden)
+    }
+
+    private func categoryTab(_ id: String) -> some View {
+        let name: String = Luxury.categories.first { $0.id == id }?.name ?? id
         let on: Bool = category == id
         return Button {
             MBHaptics.play(.select)
             category = id
         } label: {
-            HStack(spacing: MB.Space.m) {
-                Text(title).mbText(.body, color: on ? MB.brass : MB.ink)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: MB.Space.s)
-                Text("\(number)").mbText(.caption, color: on ? MB.brass : MB.inkSoft)
-            }
-            .frame(maxWidth: .infinity, minHeight: MB.Space.touch + MB.Space.xs, alignment: .leading)
-            .overlay(alignment: .bottom) { MBHairline() }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityIdentifier("luxury-category-" + id)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    private func order(_ title: String, high: Bool) -> some View {
-        let on: Bool = highFirst == high
-        return Button {
-            MBHaptics.play(.select)
-            highFirst = high
-        } label: {
-            Text(title).mbText(.body, color: on ? palette.look.onAccent : MB.ink)
-                .padding(.horizontal, MB.Space.xl)
-                .frame(minHeight: MB.Space.touch)
-                .background(Rectangle().fill(on ? palette.look.accent : palette.look.ink.opacity(0.08)))
+            Text(LuxuryShelf.tabTitle(id, name: name)).mbText(.body, color: on ? MB.ink : MB.inkSoft)
+                .fixedSize()
+                .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(palette.look.accent).frame(height: MB.Stroke.hair).opacity(on ? 1 : 0)
+                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
-        .accessibilityIdentifier(high ? "luxury-sort-high" : "luxury-sort")
+        .accessibilityIdentifier("luxury-category-" + id)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -257,60 +221,5 @@ struct LuxuryShowroom: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("luxury-gate")
-    }
-}
-
-struct LuxurySections: View {
-    let pieces: Int
-    let tab: LuxuryView.Tab
-    let show: (LuxuryView.Tab) -> Void
-    var filter: (() -> Void)? = nil
-    @Environment(\.mbPalette) private var palette
-
-    static var total: Int { Luxury.categories.reduce(0) { $0 + $1.items.count } }
-
-    var body: some View {
-        HStack(spacing: MB.Space.m) {
-            HStack(spacing: 0) {
-                segment(pieces == 1 ? "1 piece" : "\(pieces) pieces", .showroom, id: "luxury-tab-showroom")
-                segment("Your vault", .vault, id: "luxury-tab-vault")
-                    .mbReceiptTarget("luxury-tab-vault")
-            }
-            .padding(MB.Space.snug)
-            .background(Rectangle().fill(palette.look.ink.opacity(0.08)))
-            if let filter {
-                Button {
-                    MBHaptics.play(.tick)
-                    filter()
-                } label: {
-                    Text("Filter").mbText(.body)
-                        .mbOneLine()
-                        .padding(.horizontal, MB.Space.l)
-                        .frame(minHeight: MB.Space.touch + MB.Space.snug * 2)
-                        .background(Rectangle().fill(palette.look.ink.opacity(0.08)))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(MBPressStyle())
-                .accessibilityIdentifier("luxury-filter")
-            }
-        }
-    }
-
-    private func segment(_ title: String, _ value: LuxuryView.Tab, id: String) -> some View {
-        let on: Bool = tab == value
-        return Button {
-            guard !on else { return }
-            show(value)
-        } label: {
-            Text(title).mbText(.body, color: on ? palette.look.onAccent : MB.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-                .background(Rectangle().fill(on ? palette.look.accent : Color.clear))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityIdentifier(id)
-        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

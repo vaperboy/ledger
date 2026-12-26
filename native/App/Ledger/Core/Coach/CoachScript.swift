@@ -95,12 +95,12 @@ struct CoachScript: Equatable {
             return [CoachMark(stop: .nextDay, text: "Tap Next day and see who buys.")]
         case .marketing:
             return [CoachMark(stop: .marketingChoose, text: "Go with this one, if you like it.", ack: Self.later),
-                    CoachMark(stop: .marketingAsk, text: "Read your wish, then tap Ask three agencies.", ack: Self.later),
+                    CoachMark(stop: .marketingAsk, text: "Read your wish, then tap Ask agencies for ideas.", ack: Self.later),
                     CoachMark(stop: .marketingRunning, text: "People are hearing about your shop now.", ack: Self.gotIt)]
                 + inCompany(.manageMarketing, "Tell people about your shop. Tap Marketing.")
         case .customers:
             return [CoachMark(stop: .customersPage, text: "Customers are the people who buy from you.", ack: Self.gotIt)]
-                + inCompany(.manageCustomers, "Tap Customers to see who buys.")
+                + [CoachMark(stop: .phoneApp("Reviews"), text: "Tap Reviews to see who buys.")] + phoneWay
         case .suppliers:
             return [CoachMark(stop: .supplierList, text: "Suppliers send you the things you sell.", ack: Self.gotIt),
                     CoachMark(stop: .manageSuppliers, text: "Tap Stock to see who sends your things.")]

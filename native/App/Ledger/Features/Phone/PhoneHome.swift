@@ -422,7 +422,7 @@ enum PhoneLayout {
     static let key = "phoneAppOrder"
     static let seenOpenKey = "phone.seenOpenApps"
     static let rimKey = "phone.rimApps"
-    static let standard: [PhoneApp] = [.inbox, .bank, .marketplace, .airStay, .atlas, .market, .rankings, .luxury, .profile, .settings]
+    static let standard: [PhoneApp] = [.inbox, .reviews, .bank, .marketplace, .airStay, .atlas, .market, .rankings, .luxury, .profile, .settings]
 
     private static func read(_ key: String) -> Set<PhoneApp>? {
         guard let raw = UserDefaults.standard.string(forKey: key) else { return nil }

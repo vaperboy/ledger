@@ -592,7 +592,7 @@ struct GroupBrandSummary: ScreenSummary {
     }
 
     static func line(units: Int, reviews: Int, rating: Double, awareness: Double) -> String {
-        if units > 0 { return Figures.counted(units, "franchise unit", "franchise units") }
+        if LaterFeatures.offers(.franchise) && units > 0 { return Figures.counted(units, "franchise unit", "franchise units") }
         if reviews > 0 { return "Rated \(rating.oneDecimal) of 5" }
         return StandingWords.awareness(awareness)
     }

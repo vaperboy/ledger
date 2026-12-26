@@ -99,10 +99,7 @@ struct CarDealerSection: View {
     var body: some View {
         let s: CarDealerSummary = store.memo("cardealer-\(company.id)") { (e: GameEngine) -> CarDealerSummary in CarDealerSummary.make(e, company) }
             ?? CarDealerSummary.make(engine, company)
-        VStack(alignment: .leading, spacing: MB.Space.l) {
-            showroom(s)
-            supplierBlock(s)
-        }
+        showroom(s)
         .mbSheet(item: $carSheet, title: { _ in "Car" }, detent: .page) { (c: CarSheetID) in
             if let entry = s.entries.first(where: { $0.id == c.id && $0.row.status == .inStock }) {
                 CarPriceSheet(companyID: company.id, car: entry.row, currency: s.currency, step: s.priceStep).environment(store)
@@ -122,17 +119,8 @@ struct CarDealerSection: View {
 
     private func showroom(_ s: CarDealerSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            if s.entries.isEmpty {
-                TradeHead(height: 240) { MBArt(s.picture) }
-            } else {
-                TradeHead(height: 240) { CompanyTradeScene(tradeID: "cardealer", fallback: s.picture) }
-            }
-            TradeSentence(title: s.headline)
-            if s.entries.isEmpty {
-                MBEmptyState(drawing: .emptyShowroom, title: "The showroom is empty. Order cars and they arrive on the lot.", actionTitle: "Order cars", action: { ordering = true })
-                    .mbCard()
-                    .accessibilityIdentifier("empty-showroom")
-            }
+            TradeHead(height: 240) { CompanyTradeScene(tradeID: "cardealer", fallback: s.picture) }
+            TradeSentence(title: s.headline, story: s.entries.isEmpty ? "Order cars and they arrive on the lot." : "")
             if !s.entries.isEmpty || !s.sold.isEmpty {
                 LazyVStack(spacing: 0) {
                     ForEach(s.entries) { (entry: CarDealerSummary.Entry) in
@@ -145,16 +133,15 @@ struct CarDealerSection: View {
                     }
                 }
             }
+            supplierRow(s)
             FactBox(items: s.facts)
             TradeButtons {
                 Button { MBHaptics.play(.tick); store.push(.dealerAddons(company.id)) } label: { Text("Sale extras").frame(maxWidth: .infinity) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .large))
                     .accessibilityIdentifier("sales-addons")
-                if !s.entries.isEmpty {
-                    Button { ordering = true } label: { Text("Order cars").frame(maxWidth: .infinity) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                        .accessibilityIdentifier("dealer-order-cars")
-                }
+                Button { ordering = true } label: { Text("Order cars").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("dealer-order-cars")
             }
         }
     }
@@ -170,20 +157,16 @@ struct CarDealerSection: View {
         }
     }
 
-    private func supplierBlock(_ s: CarDealerSummary) -> some View {
+    private func supplierRow(_ s: CarDealerSummary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Supplier").mbText(.cardTitle).padding(.bottom, MB.Space.s)
+            MBHairline()
             Button { brandScreen = true } label: {
-                MBRow(title: s.supplier, subtitle: s.hasContract ? "Brand contract" : "Distributor", chevron: true,
+                MBRow(title: "Supplier", subtitle: s.hasContract ? "\(s.supplier), brand contract" : s.supplier, chevron: true,
                       leading: { MBIconView(.team, size: 20, color: MB.inkSoft) },
                       trailing: { Text(s.margin + " margin").mbText(.rowFigure) })
             }
             .buttonStyle(MBPressStyle())
             .accessibilityIdentifier("dealer-brand")
-            MBHairline()
-            MBRow(title: s.hasBuyer ? "A buyer or manager orders" : "You order by hand",
-                  subtitle: s.hasBuyer ? nil : "Hire a buyer to keep the showroom stocked",
-                  leading: { MBIconView(.team, size: 20, color: s.hasBuyer ? MB.inkSoft : MB.caution) })
         }
     }
 }
@@ -269,6 +252,8 @@ struct CarOrderPage: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if let s = summary {
                 let free: Int = max(0, s.total - s.used)
+                Text(s.hasBuyer ? "A buyer or manager also orders for you." : "You order by hand. Hire a buyer to keep the showroom stocked.")
+                    .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 Text("\(s.supplier). Paid on delivery. \(free) free \(free == 1 ? "space" : "spaces").").mbText(.caption, color: MB.inkSoft)
                 LazyVStack(spacing: 0) {
                     ForEach(s.offers) { (o: CarDealerOffer) in

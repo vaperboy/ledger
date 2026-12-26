@@ -53,7 +53,7 @@ final class NavigationBackTests: XCTestCase {
         XCTAssertEqual(CompanyDetailView.switched(to: 2, segment: .dashboard, salesPart: .sales), .company(2))
         XCTAssertEqual(CompanyDetailView.switched(to: 2, segment: .results, salesPart: .sales), .companyPart(2, .results, CompanyTab.results.rawValue))
         XCTAssertEqual(CompanyDetailView.switched(to: 2, segment: .manage, salesPart: .sales), .companyPart(2, .operations, CompanyTab.manage.rawValue))
-        XCTAssertEqual(CompanyDetailView.switched(to: 2, segment: .sales, salesPart: .customers), .companyPart(2, .customers, CompanyLanding.customers.rawValue))
+        XCTAssertEqual(CompanyDetailView.switched(to: 2, segment: .sales, salesPart: .work), .companyPart(2, .projects, CompanyLanding.work.rawValue))
     }
 
     func testEscapeLeavesExactlyOnePage() {

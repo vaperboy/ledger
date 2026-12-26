@@ -34,8 +34,8 @@ struct BattlePassPage: View {
                 hero(s)
                 nextCard(s)
                 MBSegmented(selection: $tab, items: Tab.allCases, title: { (t: Tab) -> String in t.rawValue }, style: .tabs, label: "Season sections", identifier: { (t: Tab) -> String in "season-tab-\(t.rawValue)" })
-                VStack(alignment: .leading, spacing: MB.Space.l) {
-                    switch tab {
+                MBTabPages(items: Tab.allCases, selection: $tab) { (t: Tab) in
+                    switch t {
                     case .track:
                         if let waiting = firstReady(s), waiting != s.tier {
                             MBChip(title: "Jump to step \(waiting), ready to claim") { focus = waiting }
@@ -48,7 +48,6 @@ struct BattlePassPage: View {
                         collection(s)
                     }
                 }
-                .mbSectionSlide(tab, in: Tab.allCases)
                 if premiumWaiting { premiumNote } else if !premium, s.daysLeft > 0 { premiumBlock }
             }
         }

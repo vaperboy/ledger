@@ -95,13 +95,16 @@ final class PricingDividendsDelegationTests: XCTestCase {
         XCTAssertEqual(e.state.company(id)?.value("insr")["name"].string, "Atlas Insurance")
     }
 
-    func testStartingACompanyFillsInNoDocumentsAndBuysNothing() throws {
+    func testStartingACompanySendsOnlyTheFreePapersAndBuysNothing() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 28)
         e.update { s, _, _ in Ledger.move(&s, 300_000_000, why: "Test funds") }
         guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil) else { throw SetupFailure("no start") }
         let co = try XCTUnwrap(e.state.company(out.companyID))
         let docs = co.value("docs").object
-        XCTAssertTrue(docs.isEmpty, "no document is applied for the player: \(docs.keys.sorted())")
+        let bd = try XCTUnwrap(e.data.catalog[co.type])
+        let w = World(state: e.state, data: e.data)
+        let paid = docs.keys.filter { Documents.cost($0, company: co, bd, w) > 0 }
+        XCTAssertTrue(paid.isEmpty, "no paid document is bought for the player: \(paid.sorted())")
         XCTAssertFalse(e.state.premises(of: co).hasPlace, "no place is rented by itself")
         XCTAssertTrue(e.state.staff(of: co).isEmpty)
     }

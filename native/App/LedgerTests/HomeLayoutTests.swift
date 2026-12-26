@@ -36,10 +36,10 @@ final class HomeWorthCardTests: XCTestCase {
         return UIHostingController(rootView: card.fixedSize(horizontal: false, vertical: true)).sizeThatFits(in: CGSize(width: width, height: 10_000))
     }
 
-    func testNetWorthSitsInsideOneSlimBankCard() throws {
+    func testNetWorthSitsInsideOneTallBankCard() throws {
         let height: CGFloat = size(width: 353, amount: 15_126_729).height
         XCTAssertEqual(height, WorthCard.height(width: 353), accuracy: 1)
-        XCTAssertLessThanOrEqual(height, 140)
+        XCTAssertGreaterThanOrEqual(height, 196)
         let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
         let view = try String(contentsOf: app.appendingPathComponent("Features/Home/HomeView.swift"), encoding: .utf8)
         let cards = try String(contentsOf: app.appendingPathComponent("Features/Home/HomeCards.swift"), encoding: .utf8)

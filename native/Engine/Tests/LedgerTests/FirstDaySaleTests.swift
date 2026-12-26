@@ -11,9 +11,12 @@ final class FirstDaySaleTests: XCTestCase {
     private func founded(_ country: String, _ trade: String) throws -> GameEngine {
         var e = try GameEngine.newTestGame(countryCode: country, playerName: "Tester", seed: 3, story: .fresh, tutorial: true)
         let city = e.state.player.cityID
-        guard case .success = e.startCompanyChoosingPremises(tradeID: trade, cityID: city, size: e.affordableStartSize(tradeID: trade, cityID: city), name: nil, pick: nil) else {
+        guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: trade, cityID: city, size: e.affordableStartSize(tradeID: trade, cityID: city), name: nil, pick: nil) else {
             XCTFail("\(country) \(trade) could not be founded")
             return e
+        }
+        if e.salesItems(companyID: out.companyID).isEmpty, let first = e.salesItemChoices(companyID: out.companyID).first {
+            XCTAssertEqual(e.setItemOffered(companyID: out.companyID, itemID: first.id, on: true), .applied, "\(country) \(trade)")
         }
         XCTAssertFalse(FirstSale.happened(e.state), "\(country) \(trade)")
         return e

@@ -54,6 +54,7 @@ public struct SupplyOrderResult: Equatable, Sendable {
 
 enum SupplyOrders {
     static let ruleKey = "mso"
+    static let ownGoodsKey = "mog"
     static let weeksNeeded = 2.0
 
     static func byHand(_ co: Company) -> Bool { !Delegation.hasManager(co) }
@@ -119,7 +120,10 @@ enum SupplyOrders {
         }
         if good != nil, let line = lines.first, !line.isShort, line.onTheWay > 0 { return SupplyOrderResult(refusal: "That is already on the way.") }
         guard !lines.isEmpty else { return SupplyOrderResult(refusal: "Nothing needs ordering.") }
-        if lines.contains(where: { $0.sellerName == nil }) { _ = GameEngine.pickCheapest(&s, data: data, companyID: companyID) }
+        if lines.contains(where: { $0.sellerName == nil }) {
+            _ = GameEngine.pickOwn(&s, data: data, companyID: companyID)
+            _ = GameEngine.pickCheapest(&s, data: data, companyID: companyID)
+        }
         s.refreshImportWarehouses(data: data)
         let catalog = MarketCatalog(state: s, data: data)
         var world = s.marketWorld
@@ -223,7 +227,10 @@ enum SupplyOrders {
         guard s.companies.indices.contains(i), s.companies[i].status == .open, GoodsFlow.plan(s.companies[i]) != nil else { return }
         let co = s.companies[i]
         SupplierRestock.endExpired(&s, co)
-        if SupplierBook.contracts(s, companyID: co.id).isEmpty { GameEngine.pickCheapest(&s, data: data, companyID: co.id) }
+        if SupplierBook.contracts(s, companyID: co.id).isEmpty {
+            GameEngine.pickOwn(&s, data: data, companyID: co.id)
+            GameEngine.pickCheapest(&s, data: data, companyID: co.id)
+        }
         let contracts = SupplierBook.contracts(s, companyID: co.id)
         SupplierRestock.warnAboutMissingSuppliers(&s, companyIndex: i, contracts: contracts, data: data)
         let world = s.marketWorld
@@ -241,6 +248,12 @@ enum SupplyOrders {
         guard let i = s.companyIndex(companyID) else { return }
         let ordered = s.marketGoodsInTransit(to: s.playerOwner, world: s.marketWorld, forBusiness: companyID)
         s.companies[i].set(GoodsFlow.orderedKey, ordered.isEmpty ? .null : .object(Dictionary(uniqueKeysWithValues: ordered.map { ($0.key.rawValue, JSONValue.number(Double($0.value))) })))
+    }
+
+    static func orderOwnGoodsByHand(_ s: inout GameState, data: GameData) {
+        guard s.rest[ownGoodsKey] == nil else { return }
+        s.rest[ownGoodsKey] = .bool(true)
+        for id in s.companies.filter({ $0.status.isLive }).map(\.id).sorted() { GameEngine.pickOwn(&s, data: data, companyID: id, replacing: true) }
     }
 
     static func noteRuleChange(_ s: inout GameState) {

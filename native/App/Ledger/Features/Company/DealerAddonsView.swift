@@ -93,10 +93,14 @@ struct DealerAddonsView: View {
                            detail: usedCarMoney(s.target, s.currency) + " still expected", note: s.covered >= 0.995 ? "Covered" : "Short",
                            fraction: s.covered, tint: s.covered >= 0.995 ? MB.gain : MB.caution)
             }
-            MBSegmented(selection: $priceStep, items: Array(0..<DealerAddonsSummary.factors.count),
-                        title: { (i: Int) -> String in DealerAddonsSummary.factorNames[i] }, style: .tabs, label: "Car price")
             FactBox(items: s.facts(priceStep: priceStep))
-            recordsBlock(s)
+            CityDisclosureRow(title: "Car price and so far", identifier: "addons-more") {
+                VStack(alignment: .leading, spacing: MB.Space.m) {
+                    MBSegmented(selection: $priceStep, items: Array(0..<DealerAddonsSummary.factors.count),
+                                title: { (i: Int) -> String in DealerAddonsSummary.factorNames[i] }, style: .tabs, label: "Car price")
+                    recordsBlock(s)
+                }
+            }
         }
         .mbConfirm($pending)
     }

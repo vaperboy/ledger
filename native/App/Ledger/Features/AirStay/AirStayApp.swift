@@ -296,7 +296,6 @@ struct AirStayExploreSummary: ScreenSummary {
     var subline: String = ""
     var shownCount: Int = 0
     var rentCount: Int = 0
-    var fitLine: String = ""
 
     static func make(_ e: GameEngine, category: StayKind?, query: String, focus: Int, towns: [String: CityTownState] = [:]) -> AirStayExploreSummary {
         make(AirStayDirectory.make(e, focus: focus, towns: towns), category: category, query: query)
@@ -325,8 +324,7 @@ struct AirStayExploreSummary: ScreenSummary {
                                      cities: Array(Set(directory.rows.map { (r: AirStayDirectory.Row) -> String in r.city })).sorted(),
                                       headline: directory.focusName == nil ? RentPlaceWords.headline(count: rents.count, fitting: rents.filter { (c: StayCard) -> Bool in c.fits != nil }.count) : StayWords.rentHeadline(rents.count, company: directory.focusName),
                                      subline: StayWords.rentLine(cities: cities, from: low.map { (c: StayCard) -> String in c.currency.amount(c.amount) }),
-                                     shownCount: shown.count, rentCount: rents.count,
-                                     fitLine: rents.isEmpty ? "" : StayWords.fitting(count: rents.count, fitting: rents.filter { $0.fits != nil }.count))
+                                     shownCount: shown.count, rentCount: rents.count)
     }
 
     fileprivate static func card(_ e: GameEngine, _ o: PlaceMarket.Offer, focus: Int, showsCity: Bool) -> StayCard {
@@ -729,7 +727,6 @@ struct AirStayApp: View {
             Text(StayWords.rentHeadline(s.rentCount + shownRentals.count, company: s.focusName)).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(s.rentCount == 0 ? homeSubline ?? s.subline : s.subline).stayType(15, 400, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            if !s.fitLine.isEmpty { Text(s.fitLine).stayType(15, 700).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("stay-fit-count") }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MB.Space.page)
@@ -927,7 +924,7 @@ struct AirStayApp: View {
     private func stayCard(_ c: StayCard) -> some View {
         Button { open(c.id) } label: {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                AirStayPhoto(source: c.photo, badge: c.fits, tag: c.tag)
+                AirStayPhoto(source: c.photo, badge: c.fits, place: .offer(c.id), tag: c.tag)
                     .padding(.bottom, MB.Space.s)
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {

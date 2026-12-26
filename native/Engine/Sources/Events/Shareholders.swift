@@ -316,7 +316,8 @@ public enum Shareholders {
         let price = jsRound(v * 0.98)
         let mine = price * co.ownership / 100
         if CompanySale.complete(&s, companyIndex: i, buyer: "A competitor", price: price, data: data, context: fc) != nil {
-            s.addMessage(from: "Shareholders of \(co.name)", title: "\(co.name) is sold", body: "\(why). A competitor paid \(fc.currency(co.countryCode, s).amount(price)); your \(Figures.percentPoints(co.ownership, decimals: 0)) came to \(fc.currency(co.countryCode, s).amount(mine)).", companyID: co.id)
+            s.addMessage(from: "Shareholders of \(co.name)", title: "\(co.name) is sold", body: "\(why). A competitor paid \(fc.currency(co.countryCode, s).amount(price)); your \(Figures.percentPoints(co.ownership, decimals: 0)) came to \(fc.currency(co.countryCode, s).amount(mine)).", companyID: co.id,
+                         data: .object(["why": .string(why), "price": .number(price), "mine": .number(jsRound(mine)), "own": .number(co.ownership)]))
         }
     }
 

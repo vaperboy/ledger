@@ -94,7 +94,7 @@ struct GoalsContent: View {
     @ViewBuilder private func page(_ t: GoalsTab, _ s: GoalsSummary) -> some View {
         switch t {
         case .missions:
-            MissionsPage(summary: s, flash: flash, folded: folded, settle: settle)
+            MissionsPage(summary: s, flash: flash, folded: folded, settle: settle, openPass: { tab = .pass })
         case .pass:
             BattlePassPage(celebrated: { (m: ClaimMomentContent) in withAnimation(MBMotion.enter) { moment = m } },
                            upgrade: { store.push(.storePage(.pass), hereWhenLocked: true) })

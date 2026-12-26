@@ -116,9 +116,8 @@ struct BusinessLocationsSection: View {
             layout(summary, e)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("business-locations")
-                .mbSheet(isPresented: $adding, title: "Add a location" + (store.engine?.state.company(companyID).map { " \u{00B7} \($0.name)" } ?? ""), detent: .page) {
+                .navigationDestination(isPresented: $adding) {
                     OpenStoreFlow(companyID: companyID, done: { adding = false })
-                        .environment(store)
                         .modifier(CompanyColours(companyID: companyID))
                 }
         }
@@ -179,11 +178,7 @@ struct BusinessLocationsSection: View {
     }
 
     private func open(_ line: BusinessLocations.Line) {
-        if let spot = store.cityKey(of: line.building) {
-            store.push(.cityPlace(countryCode: spot.key.countryCode, cityID: spot.key.cityID, placeID: spot.placeID))
-        } else {
-            store.push(.businessPlace(companyID, line.building.id))
-        }
+        store.push(.businessPlace(companyID, line.building.id))
     }
 
     private func row(_ r: PlaceRow) -> some View {

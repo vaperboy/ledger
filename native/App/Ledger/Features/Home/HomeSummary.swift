@@ -172,7 +172,6 @@ struct HomeSummary: Equatable, Sendable {
     var waitingDecisions: HomeWaitingSummary? = nil
     var today: HomeTodaySummary = HomeTodaySummary()
     var dayOffer: HomeDayOfferSummary? = nil
-    var trading: Bool = false
 
     var bell: Int { (waitingDecisions?.count ?? 0) + (dayOffer == nil ? 0 : 1) }
 
@@ -206,14 +205,7 @@ struct HomeSummary: Equatable, Sendable {
             header: makeHeader(e, local: local), card: makeCard(e), goalsTile: makeGoalsTile(e, seasonReady: seasonReady),
             companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e),
             firstSteps: HomeFirstStepsSummary.make(e), groupName: e.groupName, waitingDecisions: HomeWaitingSummary.make(e),
-            today: HomeTodaySummary.make(e), dayOffer: HomeDayOfferSummary.make(e),
-            trading: makeTrading(e, companies: companies))
-    }
-
-    private static func makeTrading(_ e: GameEngine, companies: [CompanyCardSummary]) -> Bool {
-        if companies.isEmpty { return false }
-        guard let goal = HomeFirstStepsSummary.make(e)?.goal else { return true }
-        return goal.step != .setPrice && goal.step != .nextDay
+            today: HomeTodaySummary.make(e), dayOffer: HomeDayOfferSummary.make(e))
     }
 
     private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {

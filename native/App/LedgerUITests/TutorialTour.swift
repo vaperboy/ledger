@@ -21,10 +21,10 @@ final class TutorialTour: LoopTourCase {
         "Tap Results to see your money.": "company-tab-results",
         "Tap Next day and see who buys.": "next-day",
         "Tell people about your shop. Tap Marketing.": "manage-marketing",
-        "Read your wish, then tap Ask three agencies.": "marketing-ask",
+        "Read your wish, then tap Ask agencies for ideas.": "marketing-ask",
         "Read the deal, then tap this button.": "contract-continue",
         "Tap this button to sign the deal.": "contract-sign",
-        "Tap Customers to see who buys.": "manage-customers",
+        "Tap Reviews to see who buys.": "phone-app-Reviews",
         "Tap Stock to see who sends your things.": "manage-suppliers",
         "Tap Stock: the things you have to sell.": "manage-stock",
         "Tap Team to hire a helper.": "company-tab-team",
@@ -55,7 +55,7 @@ final class TutorialTour: LoopTourCase {
     ]
     private static let order: [String] = [
         "Tap your business to open it.", "Tap what you sell to pick its price.", "Tap Next day and see who buys.",
-        "Read your wish, then tap Ask three agencies.", "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
+        "Read your wish, then tap Ask agencies for ideas.", "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
         "Tax: money you pay the country. Pay here.", "Goals give you prizes. Pick one to try.", "Here you rent or buy places in town.",
         "Now sell, earn and hire. Tap Next day.",
     ]
@@ -263,12 +263,14 @@ final class TutorialTour: LoopTourCase {
         guard role.waitForExistence(timeout: 8) else { return record(false, "hire: a kind of worker to tap", "none") }
         role.tap()
         expectGuide(Self.findPeople, "hire-find")
-        let agency: XCUIElement = app.buttons["Agency"].firstMatch
+        let find: XCUIElement = app.buttons["hire-find-role"].firstMatch
+        guard find.waitForExistence(timeout: 8) else { return record(false, "hire: the button to find people", "none") }
+        find.tap()
+        let agency: XCUIElement = app.buttons["hire-engage-agency"].firstMatch
         var tries: Int = 0
         while !(agency.exists && agency.isHittable) && tries < 6 { app.swipeUp(velocity: .slow); tries += 1 }
-        guard agency.exists else { return record(false, "hire: the agency choice", "none") }
+        guard agency.exists else { return record(false, "hire: the agency row", "none") }
         agency.tap()
-        app.buttons["hire-engage-agency"].firstMatch.tap()
         let pay: XCUIElement = app.buttons["confirm-go"].firstMatch
         guard pay.waitForExistence(timeout: 8) else { return record(false, "hire: the agency asks before it charges", "no confirm box") }
         record(says() != Self.findPeople, "hire: the guide waits while the box is open", says())

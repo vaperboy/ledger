@@ -63,4 +63,14 @@ final class NothingOnSaleTests: XCTestCase {
         XCTAssertEqual(e.setItemOffered(companyID: id, itemID: first.id, on: true), .applied)
         XCTAssertEqual(e.tutorialStep, .setPrice)
     }
+
+    func testAPickSurvivesTheFirstWeeksInEveryStarterTrade() throws {
+        for trade in GameEngine.startableTrades(countryCode: "UK").map(\.id) {
+            var (e, id) = try founded(trade)
+            guard e.salesItems(companyID: id).isEmpty, let first = e.salesItemChoices(companyID: id).first else { continue }
+            XCTAssertEqual(e.setItemOffered(companyID: id, itemID: first.id, on: true), .applied, trade)
+            for _ in 0..<15 { e.nextDay() }
+            XCTAssertFalse(e.salesItems(companyID: id).isEmpty, "\(trade) lost the pick")
+        }
+    }
 }

@@ -29,10 +29,9 @@ struct MoneyTroublePage: View {
                 if let s = summary, let t = s.trouble {
                     head(t, s)
                     ways(t, s.currency)
-                    bankSells(t, s.currency)
-                    Button("Your loans") { MBHaptics.play(.tick); store.push(.bankLoans, here: true) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                        .accessibilityIdentifier("trouble-bank")
+                    Text("If nothing changes, the bank sells unused things first and your businesses last.")
+                        .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("trouble-footnote")
                 } else {
                     MBEmptyState.nothingYet(title: "You are not short of money.", action: nil)
                 }
@@ -57,7 +56,9 @@ struct MoneyTroublePage: View {
             line = "Unused things go first, running businesses last."
         } else if let left = t.weeksLeft {
             title = "You are \(s.currency.compact(t.shortage)) short"
-            line = "Nothing is sold before \(s.dueDate). \(Figures.counted(left, "week", "weeks")) left."
+            line = left >= t.graceWeeks
+                ? "The bank gives you \(Figures.counted(t.graceWeeks, "week", "weeks")). Nothing is sold before \(s.dueDate)."
+                : "Nothing is sold before \(s.dueDate). \(Figures.counted(left, "week", "weeks")) left."
         } else if !t.lastWeek {
             title = "You are \(s.currency.compact(t.shortage)) short"
             line = "For the next loan payment."
@@ -66,7 +67,7 @@ struct MoneyTroublePage: View {
             line = t.shortage >= 1 ? "You are \(s.currency.compact(t.shortage)) short." : "Your money is nearly gone."
         }
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(title).mbText(.cardTitle, color: MB.ink)
+            Text(title).mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             Text(line).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             if let left = t.weeksLeft {
                 let week: Int = max(1, min(t.graceWeeks, t.graceWeeks - left + 1))
@@ -85,7 +86,6 @@ struct MoneyTroublePage: View {
 
     @ViewBuilder private func ways(_ t: MoneyTrouble, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            BankHeading(text: "Ways out")
             ForEach(t.ways) { (w: MoneyWay) in
                 MBHairline()
                 Button { open(w.target) } label: {
@@ -100,8 +100,8 @@ struct MoneyTroublePage: View {
             ForEach(t.loans) { (l: MoneyLoanEase) in
                 MBHairline()
                 Button { askEase(l, cur) } label: {
-                    MBRow(title: "Smaller payments: \(l.name.lowercased())",
-                          subtitle: "\(Figures.counted(l.offer.monthsAfter - l.offer.monthsNow, "month", "months")) longer, \(cur.compact(l.offer.extraInterest)) more interest",
+                    MBRow(title: "Talk to the bank",
+                          subtitle: "\(l.name): smaller payments, \(Figures.counted(l.offer.monthsAfter - l.offer.monthsNow, "month", "months")) longer",
                           leading: { EmptyView() }, trailing: {
                         Text(cur.compact(l.offer.monthlySaving) + " less a month").mbText(.rowFigure, color: MB.gain)
                     })
@@ -114,21 +114,6 @@ struct MoneyTroublePage: View {
                 MBHairline()
                 Text("Nothing is idle. Pay in money or close what loses it.").mbText(.body, color: MB.inkSoft)
                     .padding(.vertical, MB.Space.m)
-            }
-        }
-    }
-
-    @ViewBuilder private func bankSells(_ t: MoneyTrouble, _ cur: Currency) -> some View {
-        if !t.sellFirst.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                BankHeading(text: "The bank sells first")
-                ForEach(t.sellFirst) { (sale: MoneySale) in
-                    MBHairline()
-                    MBRow(title: sale.name.prefix(1).uppercased() + sale.name.dropFirst(), subtitle: "Worth \(cur.compact(sale.value))", leading: { EmptyView() }, trailing: {
-                        Text("for " + cur.compact(sale.raises)).mbText(.rowFigure, color: MB.loss)
-                    })
-                    .frame(minHeight: BankMetrics.rowHeight)
-                }
             }
         }
     }
@@ -187,22 +172,6 @@ struct MoneyTroublePage: View {
                 store.show("The bank cannot change this loan.", tone: "warn")
             }
         }
-    }
-}
-
-struct BankLoansPage: View {
-    @Environment(GameStore.self) private var store
-    @State private var applying: LoanApplyRequest?
-
-    var body: some View {
-        BankLoansTab(active: true, applying: $applying)
-            .mbScreen(title: "Loans", accent: PhoneApp.bank.mbAccent)
-            .mbPhoneStyle(PhoneApp.bank.look)
-            .onChange(of: applying) { _, request in
-                guard let request else { return }
-                applying = nil
-                store.push(.loanTalk(request.prefill), here: true)
-            }
     }
 }
 

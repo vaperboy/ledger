@@ -85,7 +85,7 @@ struct MBToast: View {
     }
 
     private func open() {
-        if let link = event.link { store.push(link) }
+        if event.link == .app(.reviews), let company = event.companyID { store.openReviews(companyID: company) } else if let link = event.link { store.push(link) }
         center.dismissToast(event.id)
     }
 

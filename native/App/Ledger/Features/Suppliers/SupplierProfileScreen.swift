@@ -17,7 +17,6 @@ struct SupplierProfileScreen: View {
     var companyID: Int
     var route: SupplierProfileRoute
     @State private var refusal: String?
-    @State private var pending: PendingAction?
     @State private var more = false
 
     var body: some View {
@@ -29,6 +28,11 @@ struct SupplierProfileScreen: View {
             let isCurrent: Bool = current?.sellerID == route.sellerID
             let goodName: String = e.supplierGoods(companyID: companyID).first { (r: SupplierGoodRow) -> Bool in r.good == good }?.name ?? route.good
             let average: Double? = GameEngine.averageSupplierPrice(e.supplierOffers(companyID: companyID, good: good))
+            if isCurrent, let deal = e.supplyDealID(sellerID: route.sellerID) {
+                SupplyDealScreen(dealID: deal)
+            } else if isCurrent, let current {
+                SupplierCurrentView(companyID: companyID, good: route.good, profile: profile, offer: offer, contract: current, goodName: goodName)
+            } else {
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     SupplierHeaderBand(profile: profile, art: art(e, profile), mark: mark(e, profile), backdrop: LookKit.item(profile.backdropID), good: good, goodName: goodName)
@@ -52,9 +56,9 @@ struct SupplierProfileScreen: View {
                 .padding(.bottom, MB.Space.l)
             }
             .accessibilityIdentifier("supplier-profile")
-            .safeAreaInset(edge: .bottom, spacing: 0) { bar(offer, good: goodName, isCurrent: isCurrent, current: current, cur: cur) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { bar(offer, good: goodName) }
             .mbScreen(title: profile.name, subtitle: co.name)
-            .mbConfirm($pending)
+            }
         } else {
             MBEmptyState(drawing: .emptySupply, title: "This supplier is not selling right now.", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, minHeight: 360)
@@ -235,33 +239,15 @@ struct SupplierProfileScreen: View {
         .accessibilityIdentifier("supplier-terms")
     }
 
-    private func bar(_ o: SupplierOffer, good: String, isCurrent: Bool, current: SupplierContractRow?, cur: Currency) -> some View {
+    private func bar(_ o: SupplierOffer, good: String) -> some View {
         VStack(spacing: MB.Space.s) {
             if let refusal {
                 Text(refusal).mbText(.caption, color: MB.caution).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("supplier-refusal")
             }
-            if isCurrent, let current, let deal = store.engine?.supplyDealID(sellerID: route.sellerID) {
-                Text(SupplierListModel.currentLabel(onNotice: false)).mbText(.cardTitle, color: MB.ink).accessibilityIdentifier("supplier-current")
-                Text("It ends after the next delivery.").mbText(.caption, color: MB.inkSoft)
-                Button("End this supplier") { confirmStop(deal, name: current.sellerName) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
-                    .accessibilityIdentifier("supplier-cancel")
-            } else if isCurrent, let current {
-                if let weeks = current.noticeWeeksLeft {
-                    Text(SupplierListModel.noticeLine(weeks: weeks)).mbText(.caption, color: MB.inkSoft).accessibilityIdentifier("supplier-notice")
-                } else {
-                    Text(SupplierListModel.currentLabel(onNotice: false)).mbText(.cardTitle, color: MB.ink).accessibilityIdentifier("supplier-current")
-                    Text("One week's notice. Nothing else is charged.").mbText(.caption, color: MB.inkSoft)
-                    Button("End this supplier") { confirmCancel(current) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .large))
-                        .accessibilityIdentifier("supplier-cancel")
-                }
-            } else {
-                MBConfirmButton(title: SupplierListModel.buyLabel(good, isFull: o.isFull), doneTitle: "Signed", identifier: "supplier-sign") { sign(o) }
-                    .direct()
-                    .disabled(o.isFull)
-            }
+            MBConfirmButton(title: SupplierListModel.buyLabel(good, isFull: o.isFull), doneTitle: "Signed", identifier: "supplier-sign") { sign(o) }
+                .direct()
+                .disabled(o.isFull)
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.m)
@@ -281,23 +267,6 @@ struct SupplierProfileScreen: View {
                 store.show("\(o.sellerName) is now your supplier.", tone: "good")
                 dismiss()
             }
-        }
-    }
-
-    private func confirmStop(_ deal: String, name: String) {
-        pending = PendingAction(title: "End this supplier?", message: "\(name) delivers once more, then the deal ends.", button: "End this supplier", destructive: true) {
-            Task { @MainActor in
-                if let why = await GoodsDealsStore.shared.stop(store: store, deal: deal) { store.show(why, tone: "warn") }
-            }
-        }
-    }
-
-    private func confirmCancel(_ c: SupplierContractRow) {
-        let id: Int = companyID
-        let good = GoodID(rawValue: route.good)
-        pending = PendingAction(title: "End this supplier?", message: "\(c.sellerName) keeps supplying for one more week. Nothing else is charged.", button: "End this supplier", destructive: true) {
-            let result: SupplierResult? = store.act { (e: inout GameEngine) -> SupplierResult in e.supplierCancel(companyID: id, good: good) }
-            if case .refused(let why)? = result { store.show(why, tone: "warn") }
         }
     }
 }

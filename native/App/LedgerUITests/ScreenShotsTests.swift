@@ -682,7 +682,6 @@ final class ScreenShotsTests: FeatureTourCase {
         page("company-marketing") { inCompany("no Marketing row") { openTile("manage-marketing") } }
         companyTab("company-results", "results")
         lower("company-results-lower", on: companyOpen, why: "the company page did not open")
-        page("company-sales-customers") { inCompany("no Customers tile") { openTile("manage-customers") } }
         screen("company-partners") {
             inCompany("no partners card on the overview of this company") {
                 tapInStrip("company-tab-dashboard", stripPrefix: "company-tab-") && bringIn({ (h: Hit) -> Bool in h.id == "empty-partners" }, wait: 4, search: true) != nil
@@ -842,7 +841,7 @@ extension ScreenShotsTests {
         }
         companyTab("managed-team", "team")
         page("managed-manager") { inCompany("no manager row") { seekID("manager-row") && has("manager-header", wait: 4) } }
-        for (name, id) in [("managed-manager-talk", "manager-answer"), ("managed-manager-did", "manager-did"), ("managed-manager-free", "manager-free"), ("managed-manager-pay", "manager-pay-talk")] {
+        for (name, id) in [("managed-manager-talk", "manager-talk"), ("managed-manager-did", "manager-did"), ("managed-manager-free", "manager-free"), ("managed-manager-pay", "manager-pay-talk")] {
             screen(name) { inCompany("no \(id) row on the manager page") { seekID("manager-row") && seekID(id) } }
             act { backToCompany() }
         }

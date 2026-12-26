@@ -182,9 +182,9 @@ struct MuseumPage: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             MBSegmented(selection: $tab, items: rooms(read), title: { (t: MuseumRoomTab) -> String in t.title }, style: .tabs, label: "Room")
             MuseumLoansBlock(received: loans?.received ?? [], lent: store.engine?.lentThings ?? [], given: loans?.given ?? [])
-            VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBTabPages(items: rooms(read), selection: $tab, spacing: MB.Space.m) { (t: MuseumRoomTab) in
                 let parked: [HomeCar] = store.engine?.parkedCars(in: read.homeKey ?? "") ?? []
-                switch tab {
+                switch t {
                 case .gallery:
                     if read.pieces.isEmpty && parked.isEmpty && (loans?.received ?? []).isEmpty {
                         MBEmptyState.nothingYet(title: "Nothing on the wall yet")
@@ -224,7 +224,6 @@ struct MuseumPage: View {
                     }
                 }
             }
-            .mbSectionSlide(tab, in: rooms(read), spacing: MB.Space.m)
             MBFigureGrid(items: [
                 MBFigureItem(label: "visitors this month", value: visitors.map { "\($0.count)" } ?? "-"),
                 MBFigureItem(label: "pieces shown", value: "\(read.shownCount)"),
