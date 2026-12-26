@@ -66,3 +66,10 @@ Differs:
 Tests: `OwnGoodsByHandTests` (the no-manager test failed with 450 units before the change).
 
 Engine tests on Linux (golden, old save, supplier, market, manager and farm suites): 907 run, 8 skipped, 11 failures. The same 11 fail on `claude/w-80-join` without this change (GoldenSaveGenerator, MissionPace, PlayerMarketScreenReads, PricingDividendsDelegation, SalesRules, StoreOldSave). When the golden save is next written it also needs the new "mog" key.
+
+## Fixes after the coordinator's pictures
+- A company that never chose a logo gets a free one by trade and number, different from the player's other companies while free ones last. It is saved at the next day and when any logo is chosen; chosen logos never change. `StartingLogoTests` covers it; `CompanyLookTests` now expects a free logo, not the trade's fixed one.
+- The selected sign tile's frame hugs the sign; "more to win" shows three whole logos; the gold pill is on its own line under "Company look".
+- Tabs on company pages use the page's accent colour for the chosen part, as Today, Manage and Results do.
+- Engine tests (golden, old save, player save, look suites): 151 run, 4 failures, the GoldenSaveGenerator and StoreOldSave ones noted above. The golden save will also need the saved logo when next written.
+- Not seen in pictures.
