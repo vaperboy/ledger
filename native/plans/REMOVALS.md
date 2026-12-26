@@ -18,6 +18,7 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/Engine/Sources/Businesses/LocationDemand.swift`: owner, 24 Dec 2026, opening a new store follows the same principle as buying or renting a place. Replaced by Stores.swift.
 - `test testOneBusinessHoldsThreeLocationsAndCapacitySumsPerBuilding`: same request, a store now sells only when fitted out, staffed and equipped. Now testOneBusinessHoldsThreeLocationsAndEachStoreKeepsItsOwnSpace.
 - `native/App/Ledger/Resources/Content/art/building.brick.*`: the four test cut-outs, replaced by the full sprite set (building.<country>.<style>.<look>); owner approved picture buildings, 24 Dec 2026, sent through the coordinator.
+- `test testNetWorthSitsInsideOneSlimBankCard`: owner, 26 Dec 2026, Home top like build 77 with net worth inside the card. Now testNetWorthSitsInsideOneTallBankCard.
 
 
 - `native/Engine/Sources/Property/Resources/buildings.json:/floorHeightM`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.

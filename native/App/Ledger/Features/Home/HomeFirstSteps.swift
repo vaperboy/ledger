@@ -8,9 +8,6 @@ struct HomeFirstStepsSummary: Equatable, Sendable {
     static let earlyWeeks = 4
 
     var doneCount: Int { lines.filter { (l: FirstSteps.Line) -> Bool in l.done }.count }
-    var pastOpening: Bool {
-        lines.contains { (l: FirstSteps.Line) -> Bool in l.step == .openBusiness && l.done }
-    }
     var currentLine: FirstSteps.Line? { lines.first { (l: FirstSteps.Line) -> Bool in !l.done } }
     var nextLine: FirstSteps.Line? {
         lines.first { (l: FirstSteps.Line) -> Bool in l.ready } ?? currentLine
@@ -46,12 +43,10 @@ struct HomeFirstStepsSummary: Equatable, Sendable {
 
 struct HomeFirstSteps: View {
     let summary: HomeFirstStepsSummary?
-    let company: CompanyCardSummary?
+    let folded: Bool
     let look: PlayerLook
     @Environment(GameStore.self) private var store
     @State private var opened = false
-
-    private var folded: Bool { summary.map { $0.pastOpening && $0.goal == nil } ?? false }
 
     var body: some View {
         VStack(spacing: MB.Space.m) {
@@ -68,14 +63,14 @@ struct HomeFirstSteps: View {
 
     private var frame: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HomeFirstPicture(company: company)
+            HomeFirstPicture()
             HomeFirstWords(summary: summary, opened: $opened)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(MBInk(MB.well))
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(company == nil && summary?.goal == nil ? "empty-home" : "home-first-goal")
+        .accessibilityIdentifier(summary?.goal == nil ? "empty-home" : "home-first-goal")
     }
 
     private func claimButton(_ line: FirstSteps.Line, id: String) -> some View {
@@ -271,35 +266,13 @@ private struct FirstStepAction: View {
 }
 
 private struct HomeFirstPicture: View {
-    let company: CompanyCardSummary?
-
     var body: some View {
-        if let company {
-            CompanyBackdrop(backdropID: company.backdropID, tradeID: company.identity.tradeID, still: true)
-                .frame(maxWidth: .infinity)
-                .frame(height: 84)
-                .overlay { LookTone.scrimColour.color.opacity(0.45) }
-                .overlay(alignment: .leading) {
-                    HStack(spacing: MB.Space.m) {
-                        LogoTile(logoID: company.logoID, tradeID: company.identity.tradeID, hue: company.hue, mark: company.styleMark, size: 46, still: true)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(company.name).mbText(.name, color: .white).lineLimit(2)
-                            Text(company.kindLine).mbText(.caption, color: .white).lineLimit(1)
-                        }
-                        .mbPictureText()
-                    }
-                    .padding(MB.Space.m)
-                }
-                .clipped()
-                .accessibilityElement(children: .combine)
-        } else {
-            MBArtCover(key: .painting("moment.gameover"), alignment: .center)
-                .brightness(0.12)
-                .frame(maxWidth: .infinity)
-                .frame(height: 148)
-                .clipped()
-                .accessibilityHidden(true)
-        }
+        MBArtCover(key: .painting("moment.gameover"), alignment: .center)
+            .brightness(0.12)
+            .frame(maxWidth: .infinity)
+            .frame(height: 148)
+            .clipped()
+            .accessibilityHidden(true)
     }
 }
 
