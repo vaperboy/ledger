@@ -593,3 +593,12 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - The separate candidate lists for a leaving manager's successor, the data analyst, head office seats and Group open posts: same words. All use the one search and candidate pages.
 - The worker page's mood bar and its second layout for a pay request: owner's pick, review page 46. Mood is the row "How she is doing".
 - `test testABehindManagerGetsButtonsToHelpOnTheMainPage`: owner's pick, review page 55, help choices move into Talk to. Now testABehindManagerGetsButtonsToHelpInTalk.
+- The Company look start page (hero picture, "Make it yours", Logo, Banner, Name and Where seen tiles), owner, 26 Dec 2026, D132: the look opens straight on Logo, Banner and Name, titled Company look. Where seen and Share the company card are hidden through LaterFeatures (companyShowcase).
+- The Switch company button and the "Which company?" page in Company look, owner, 26 Dec 2026, page 66 of the review: company switching was already removed.
+- The Company page and Block in Group preview pictures under the company card, owner's pick for page 67, 26 Dec 2026.
+- The big picture, condition pill, value figure and condition ring at the top of one machine, and the second sell button beside "Sell on Marketplace", owner's pick for page 65, 26 Dec 2026. Value, condition and the other details are in the menu at the top of the page; "List for sale" shows only when the machine cannot go to the inventory.
+- The count of equipment under the Equipment headline and the "Machines" heading when there are only machines, owner's pick for page 64, 26 Dec 2026.
+- The price and the stock bar on each row of Supplies, owner's pick for page 59, 26 Dec 2026. The days left stand on the right; the price is on the good's own page. Bought hours moved from More into the same list.
+- The large average price header, the More rows and the feedback row on a good's sellers page, owner, 26 Dec 2026, page 60: "Remove the more". Tapping a seller now selects it; See the seller opens its page.
+- "More about them" and its long sections on your current supplier's page, owner's pick for page 61, 26 Dec 2026. The page is the supply deal layout.
+- The "Message <name>" button on a supply deal, 26 Dec 2026: it only opened the player's profile, which cannot send a message, and the server has no message thread for supply deals.

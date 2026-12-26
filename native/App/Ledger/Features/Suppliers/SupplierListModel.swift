@@ -3,7 +3,7 @@ import Countries
 import Simulation
 
 enum SupplierSort: Hashable, CaseIterable {
-    case reliability, price, fastest
+    case price, reliability, fastest
 
     var title: String {
         switch self {
