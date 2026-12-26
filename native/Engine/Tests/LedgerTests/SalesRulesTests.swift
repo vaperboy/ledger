@@ -33,7 +33,7 @@ final class SalesRulesTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testAShopWithNoStockStillSellsAndPaysTheOpenMarketForItsGoods() throws {
+    func testAShopWithNoStockAndNoManagerSellsNothingUntilThePlayerOrders() throws {
         var e = try engine()
         let id = try openShop(&e, "cafe")
         e.update { s, _, _ in
@@ -41,10 +41,15 @@ final class SalesRulesTests: XCTestCase {
         }
         week(&e)
         week(&e)
+        let empty = try XCTUnwrap(e.state.company(id))
+        XCTAssertNil(empty.managerID)
+        XCTAssertEqual(empty.lastWeekUnits, 0, "nothing is ordered by itself without a manager, so an empty shop loses its sales")
+        for _ in 0..<7 { e.orderWhatIsShort(); _ = e.nextDay() }
+        for _ in 0..<7 { e.orderWhatIsShort(); _ = e.nextDay() }
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertGreaterThan(co.lastWeekUnits, 0, "shops no longer lose sales for missing stock")
+        XCTAssertGreaterThan(co.lastWeekUnits, 0, "ordering brings the sales back")
         XCTAssertGreaterThan(co.lastWeek.revenue, 0)
-        XCTAssertGreaterThan(co.lastWeek.cogs, 0, "the goods are bought on the open market at plus 50 percent")
+        XCTAssertGreaterThan(co.lastWeek.cogs, 0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

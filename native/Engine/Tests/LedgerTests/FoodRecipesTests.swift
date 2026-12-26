@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 private extension GameEngine {
-    mutating func week() { for _ in 0..<7 { _ = nextDay() } }
+    mutating func week() { for _ in 0..<7 { orderWhatIsShort(); _ = nextDay() } }
 }
 
 final class FoodRecipesTests: XCTestCase {

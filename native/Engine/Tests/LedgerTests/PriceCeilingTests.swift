@@ -17,6 +17,7 @@ final class PriceCeilingTests: XCTestCase {
             e.ensureDayCard()
             if let card = e.pendingDecision, !card.options.isEmpty { e.deferDecision(messageID: card.id) }
             if e.dayOffer != nil { e.answerDayOffer(take: false) }
+            if levers.contains("p") { e.orderWhatIsShort() }
             let r = e.nextDay()
             if r.gameOver || e.state.isGameOver { break }
         }
@@ -38,6 +39,7 @@ final class PriceCeilingTests: XCTestCase {
             e.ensureDayCard()
             if let card = e.pendingDecision, !card.options.isEmpty { e.deferDecision(messageID: card.id) }
             if e.dayOffer != nil { e.answerDayOffer(take: false) }
+            e.orderWhatIsShort()
             e.nextDay()
             if let co = e.state.companies.first, co.status == .open, e.state.week - (co.openedWeek ?? co.foundedWeek) < Valuation.trackRecordWeeks {
                 XCTAssertEqual(Valuation.earningsValue(co, state: e.state, trades: e.data.catalog), 0, "seed \(seed) week \(e.state.week): no profit record counts before week 26")
