@@ -16,6 +16,7 @@ struct MBSegmented<T: Hashable>: View {
     @Environment(\.mbAccent) private var accent
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.mbPalette) private var palette
+    @Environment(\.mbCompanyTabs) private var companyTabs
 
     init(selection: Binding<T>, items: [T], title: @escaping (T) -> String, style: Style = .tabs, label: String, identifier: ((T) -> String)? = nil, badges: [T: Int] = [:]) {
         _selection = selection
@@ -42,13 +43,14 @@ struct MBSegmented<T: Hashable>: View {
         return CGRect(x: a.minX + (b.minX - a.minX) * share, y: a.minY, width: a.width + (b.width - a.width) * share, height: a.height)
     }
 
-    private var selectedText: Color { palette.isPhone ? MB.ink : (accent == .brass ? palette.onPage(MB.brass) : accent.color) }
+    private var selectedText: Color { filled ? accent.ink : palette.isPhone ? MB.ink : (accent == .brass ? palette.onPage(MB.brass) : accent.color) }
     private var selectedRing: Color { palette.isPhone ? Color.clear : (accent == .brass ? palette.onPage(MB.selectedEdge) : accent.color.opacity(0.55)) }
     private var containerRadius: CGFloat { palette.isPhone ? palette.look.radii.control : MB.Radius.control }
     private var pillRadius: CGFloat { palette.isPhone ? palette.look.radii.segment : MB.Radius.thumb }
     private var containerFill: Color { palette.isPhone ? (palette.look.isLight ? palette.well : palette.surface) : palette.onPage(MB.well) }
     private var containerEdge: Color { palette.isPhone ? (palette.look.isLight ? Color.clear : palette.edge) : palette.onPage(MB.hair) }
-    private var pillFill: Color { palette.isPhone ? palette.look.selected : palette.onPage(MB.selectedTop) }
+    private var pillFill: Color { filled ? accent.color : palette.isPhone ? palette.look.selected : palette.onPage(MB.selectedTop) }
+    private var filled: Bool { companyTabs && style == .tabs }
 
     var body: some View {
         Group {
@@ -132,6 +134,10 @@ struct MBSegmented<T: Hashable>: View {
         .accessibilityIdentifier(identifier?(item) ?? "")
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
+}
+
+extension EnvironmentValues {
+    @Entry var mbCompanyTabs = false
 }
 
 enum MBSegmentMetrics {

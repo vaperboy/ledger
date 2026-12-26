@@ -304,6 +304,7 @@ public struct GameEngine: Sendable {
         Valuation.recordDayNetWorth(&state, trades: data.catalog)
         GoodsMarket.step(&state, countries: data.countries)
         PlayerMarketWeek.arrive(&state)
+        state.giveStartingLogos()
         SupplyOrders.noteRuleChange(&state)
         SupplyOrders.orderOwnGoodsByHand(&state, data: data)
         SupplyOrders.refreshOrdered(&state)
