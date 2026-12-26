@@ -222,7 +222,7 @@ struct CompanyToday: View {
         if let rating = page.rating {
             Button { MBHaptics.play(.select); store.openReviews(companyID: company.id) } label: {
                 VStack(alignment: alignment, spacing: MB.Space.xxs) {
-                    Text(rating.formatted(.number.precision(.fractionLength(1))) + " of 5").mbText(.body, color: MB.ink)
+                    Text(NumberStyle.home.number(rating, decimals: 1) + " of 5").mbText(.body, color: MB.ink)
                     Text(page.reviews.countText("review")).mbText(.caption, color: MB.inkSoft)
                 }
                 .fixedSize()
@@ -244,7 +244,7 @@ struct CompanyToday: View {
         CompanyFacts(facts: managedFacts(page, cur))
         mainCard(s.main)
         if page.week.count >= 2 {
-            CompanyDayBars(chart: CompanyDashboardSummary.Chart(kind: .profit, values: page.week, labels: CompanyDashboardSummary.dayLabels(page.week.count, engine.state)), currency: cur)
+            CompanyDayBars(chart: CompanyDashboardSummary.Chart(kind: .profit, values: page.week, labels: CompanyDashboardSummary.dayLabels(page.week.count, engine.state)), currency: cur, showsFigures: true)
         }
         managerRow(managerID)
     }
@@ -265,7 +265,7 @@ struct CompanyToday: View {
         let first: String = name.split(separator: " ").first.map(String.init) ?? name
         return HStack(spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("\(first) runs the company").mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text("\(first) runs the \(engine.tradeName(company).lowercased())").mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 Text("Your manager").mbText(.caption, color: MB.inkSoft)
             }
             Spacer(minLength: MB.Space.s)
@@ -336,10 +336,12 @@ struct CompanyMonthFigure: View {
 struct CompanyDayBars: View {
     var chart: CompanyDashboardSummary.Chart
     var currency: Currency
+    var showsFigures = false
 
     var body: some View {
         let words: (title: String, total: String) = CompanyDashboardSummary.chartWords(chart, currency: currency)
-        CompanyBars(title: words.title, total: words.total, values: chart.values, labels: chart.labels, spoken: words.title + ", " + words.total)
+        CompanyBars(title: words.title, total: words.total, values: chart.values, labels: chart.labels, spoken: words.title + ", " + words.total,
+                    figures: showsFigures ? chart.values.map { (v: Double) -> String in currency.compact(v) } : [])
             .accessibilityIdentifier("company-week-profit")
     }
 }

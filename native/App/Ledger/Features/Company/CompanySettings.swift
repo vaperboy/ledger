@@ -79,7 +79,10 @@ struct CompanyPapersList: View {
                 Text("Documents and permits").mbText(.cardTitle, color: MB.ink)
                 MBRowStack(inset: 0) {
                     ForEach(lic) { (l: FinanceLine) in
-                        MBRow(title: l.label, subtitle: l.detail.isEmpty ? nil : l.detail, trailing: { Text(l.amount > 0 ? cur.compact(l.amount) : "free").mbText(.rowFigure, color: MB.ink) })
+                        let held: Bool = l.label.hasSuffix(" \u{2713}")
+                        MBRow(title: held ? String(l.label.dropLast(2)) : l.label, subtitle: l.detail.isEmpty ? nil : l.detail, trailing: {
+                            Text(held ? "Held" : l.amount > 0 ? cur.compact(l.amount) : "free").mbText(.rowFigure, color: held ? MB.gain : MB.ink)
+                        })
                     }
                 }
             }

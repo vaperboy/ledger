@@ -53,6 +53,7 @@ struct OfferedItemsSection: View {
         return Button { onOpen(r.id) } label: {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 HStack(alignment: .top, spacing: MB.Space.m) {
+                    ProductPicture(keys: r.artKeys, name: r.name)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(r.name).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                         Text(Self.pace(perDay: r.perDay)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

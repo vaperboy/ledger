@@ -31,6 +31,7 @@ struct SalesSummary: ScreenSummary {
     var supplies: [StockOutlookRow] = []
     var revenueNote: String? = nil
     var outsideHelp = false
+    var ingredients: [StockOutlookRow] = []
 
     static func make(_ e: GameEngine, companyID: Int) -> SalesSummary {
         guard let co = e.state.company(companyID) else {
@@ -45,6 +46,9 @@ struct SalesSummary: ScreenSummary {
         let spend: Double = co.value("mkt").object.values.reduce(0) { $0 + $1["b"].double }
         let choices: [SalesItemChoice] = e.salesItemChoices(companyID: companyID)
         let stock: [String: StockOutlookRow] = Dictionary(e.stockOutlook(companyID: companyID, supplies: false).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let used: Set<String> = Set((GoodsFlow.plan(co)?.weights ?? []).map { "supply." + $0.good.rawValue })
+        let ingredients: [StockOutlookRow] = e.levelOpen(.suppliers) ? e.stockOutlook(companyID: companyID, supplies: true).filter { used.contains($0.id) } : []
+        let ingredientDays: Double? = ingredients.compactMap { $0.daysLeft }.min()
         let offeredRows: [ItemRowSummary] = sales.map { (it: SalesItem) -> ItemRowSummary in
             let page: ItemPageData? = e.itemPage(companyID: companyID, itemID: it.id)
             let reading: (text: String, tone: NoteTone) = page.map { (p: ItemPageData) -> (text: String, tone: NoteTone) in
@@ -58,7 +62,7 @@ struct SalesSummary: ScreenSummary {
             let words: String = [SalesWords.status(page?.statusWord ?? "On sale", isService: it.isService), SalesWords.pace(weeklyUnits: it.recentUnits, numbers: NumberStyle.home)]
                 .compactMap { $0 }.joined(separator: " \u{00B7} ")
             return ItemRowSummary(id: it.id, name: it.name, isService: it.isService, artKeys: ProductArt.keys(co, name: it.name), subtitle: [words, off].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
-                                  price: it.price, note: reading.text, tone: reading.tone, perDay: it.recentUnits / 7, daysLeft: stock[it.id]?.daysLeft)
+                                  price: it.price, note: reading.text, tone: reading.tone, perDay: it.recentUnits / 7, daysLeft: stock[it.id]?.daysLeft ?? ingredientDays)
         }
         let rows: [ItemRowSummary] = choices.isEmpty ? offeredRows : choices.map { (c: SalesItemChoice) -> ItemRowSummary in
             offeredRows.first { (r: ItemRowSummary) -> Bool in r.id == c.id }
@@ -72,7 +76,8 @@ struct SalesSummary: ScreenSummary {
                             items: rows,
                             supplies: e.levelOpen(.suppliers) ? e.stockOutlook(companyID: companyID, supplies: true).filter { $0.kind == .supply } : [],
                             revenueNote: history.note,
-                            outsideHelp: e.levelOpen(.suppliers) && e.buysOutsideHelp(companyID: companyID))
+                            outsideHelp: e.levelOpen(.suppliers) && e.buysOutsideHelp(companyID: companyID),
+                            ingredients: ingredients)
     }
 
     static func firstToRunOut(rows: [ItemRowSummary], supplies: [StockOutlookRow]) -> String? {
@@ -158,15 +163,11 @@ struct CompanySales: View {
                     .accessibilityIdentifier("empty-products")
             } else {
                 headline(s)
-                if let due = orderDue {
-                    Text(due).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("stock-order-due")
-                }
                 OfferedItemsSection(companyID: company.id, rows: s.items, cur: cur, onOpen: { (id: String) in sheet = .price(id) })
                 if LaterFeatures.offers(.allPrices) { allPrices(words) }
                 if company.status == .open { addNew(s) }
-                CompanyAddOns(companyID: company.id, cur: cur)
                 if company.type == "carrepair" { CompanyInventorySection(companyID: company.id, tradeID: company.type) }
-                if let first = runningOut(s), orderDue != nil {
+                if let first = runningOut(s)?.name, orderDue != nil {
                     Button("Order \(first.lowercased())") { MBHaptics.play(.tick); store.openCompany(company.id, section: .suppliers) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .large))
                         .accessibilityIdentifier("sales-order")
@@ -175,16 +176,19 @@ struct CompanySales: View {
         }
     }
 
-    private func runningOut(_ s: SalesSummary) -> String? {
-        s.items.filter { $0.isOffered && ($0.daysLeft ?? 99) < 4 }.min { ($0.daysLeft ?? 99) < ($1.daysLeft ?? 99) }?.name
+    private func runningOut(_ s: SalesSummary) -> (name: String, days: Double)? {
+        let offered: [(String, Double)] = s.items.filter { $0.isOffered }.compactMap { r in r.daysLeft.map { (r.name, $0) } }
+        guard !s.items.filter({ $0.isOffered }).isEmpty else { return nil }
+        let goods: [(String, Double)] = s.ingredients.compactMap { g in g.daysLeft.map { (g.name, $0) } }
+        return (goods + offered).filter { $0.1 < 7 }.min { $0.1 < $1.1 }.map { (name: $0.0, days: $0.1) }
     }
 
     @ViewBuilder private func headline(_ s: SalesSummary) -> some View {
         let offered: [ItemRowSummary] = s.items.filter { $0.isOffered }
         if offered.isEmpty {
             CompanyHeadline(text: "Nothing is on sale.", line: "Switch on what you want to sell. Until then nothing is sold.")
-        } else if let name = runningOut(s), let days = offered.first(where: { $0.name == name })?.daysLeft {
-            CompanyHeadline(text: "\(name) runs out \(SupplyWords.when(Int(saturating: max(0, days).rounded(.down))))")
+        } else if let out = runningOut(s) {
+            CompanyHeadline(text: "\(out.name) runs out \(SupplyWords.when(Int(saturating: max(0, out.days).rounded(.down))))")
         } else {
             CompanyHeadline(text: "\(offered.count) on sale.", line: "Tap one to set its price.")
         }

@@ -3,6 +3,7 @@ import GameCore
 import Countries
 import Finance
 import Businesses
+import Property
 import Simulation
 
 enum CompanySection: String, CaseIterable, Hashable {
@@ -60,8 +61,18 @@ struct CompanyBackSteps: Equatable {
     }
 }
 
-private final class CompanyScrollMark {
+@MainActor @Observable private final class CompanyScrollMark {
     var offset: CGFloat = 0
+}
+
+private struct CompanyScrollingGround: View {
+    var face: CompanyFace
+    var dimmed: Bool
+    var mark: CompanyScrollMark
+
+    var body: some View {
+        CompanyHeaderGround(face: face, dimmed: dimmed, lifted: mark.offset)
+    }
 }
 
 enum CompanyLanding: String, Hashable, Identifiable {
@@ -177,7 +188,7 @@ struct CompanyDetailView: View {
             if current == .team || current == .sales {
                 palette.appLook.ground.ignoresSafeArea()
             } else {
-                CompanyHeaderGround(face: look, dimmed: summary.header.lightsOff)
+                CompanyScrollingGround(face: look, dimmed: summary.header.lightsOff, mark: mark)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -247,7 +258,7 @@ struct CompanyDetailView: View {
                         .mbText(.name, color: MB.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity)
                         .accessibilityIdentifier("company-bar-name")
                         .transition(.opacity)
                 } else {
@@ -261,7 +272,6 @@ struct CompanyDetailView: View {
         .padding(.vertical, MB.Space.xs)
         .background {
             palette.appLook.ground
-                .overlay(alignment: .bottom) { palette.appLook.accent.opacity(0.35).frame(height: MB.Stroke.hair) }
                 .ignoresSafeArea(edges: .top)
                 .opacity(scrolled ? 1 : 0)
         }
@@ -376,8 +386,17 @@ struct CompanyDetailView: View {
         if store.tabLockReason(.group) != nil && co.status.isLive { sellOrCloseRow }
     }
 
+    static func hasServices(_ co: Company) -> Bool {
+        if CityServicesTuning.bundled.jobs.kinds.contains(where: { kind in kind.trades.contains { $0.trade == co.type } }) { return true }
+        let key: String = CityServiceReads.key(co.id)
+        guard let inbox = CityServicesModel.shared.inbox else { return false }
+        return (inbox.toAnswer + inbox.sent).contains { $0.toCompany == key || $0.fromCompany == key }
+    }
+
     @ViewBuilder private func below(_ co: Company, _ e: GameEngine) -> some View {
-        MBMoreRow(icon: .handshake, title: "Jobs and offers", id: "manage-services") { store.push(.cityServices(.company(co.id))) }
+        if Self.hasServices(co) {
+            MBMoreRow(icon: .handshake, title: "Jobs and offers", id: "manage-services") { store.push(.cityServices(.company(co.id))) }
+        }
         ContractRowsCard(source: .business(co.id))
         if CompanySoftwareSection.applies(co, e) { CompanySoftwareRow(engine: e, company: co).id(co.id) }
     }

@@ -25,6 +25,7 @@ extension CompanyPalette {
 struct CompanyHeaderGround: View {
     var face: CompanyFace
     var dimmed: Bool
+    var lifted: CGFloat = 0
 
     var body: some View {
         let p: CompanyPalette = CompanyPalette.of(hue: face.hue, tradeID: face.tradeID)
@@ -38,6 +39,8 @@ struct CompanyHeaderGround: View {
             }
             .frame(height: 360)
             .clipped()
+            .offset(y: -max(0, lifted))
+            .opacity(max(0, 1 - max(0, lifted) / 200))
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
@@ -192,6 +195,7 @@ struct CompanyBars: View {
     var values: [Double]
     var labels: [String]
     var spoken: String
+    var figures: [String] = []
     @Environment(\.mbAccent) private var accent
     @Environment(\.mbPalette) private var palette
 
@@ -210,6 +214,13 @@ struct CompanyBars: View {
             HStack(spacing: MB.Space.xs) {
                 ForEach(Array(labels.enumerated()), id: \.offset) { (_: Int, label: String) in
                     Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity)
+                }
+            }
+            if figures.count == values.count && !figures.isEmpty {
+                HStack(spacing: MB.Space.xs) {
+                    ForEach(Array(figures.enumerated()), id: \.offset) { (_: Int, figure: String) in
+                        Text(figure).mbText(.micro, color: MB.inkSoft).monospacedDigit().lineLimit(1).minimumScaleFactor(0.4).frame(maxWidth: .infinity)
+                    }
                 }
             }
         }

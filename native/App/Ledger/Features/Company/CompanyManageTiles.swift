@@ -36,14 +36,9 @@ struct ManageTilesSummary: ScreenSummary {
             if !supplied, let days = page.stockDays { out.append(stock(days)) }
         }
         out += stations.map { (st: StationSummary) -> ManageTile in
-            st.id == "manage-suppliers" && st.lock == nil ? supplies(e, co, st, days: page.stockDays) : station(st)
+            st.id == "manage-suppliers" && st.lock == nil ? supplies(e, co, st, days: daysLeft(e, companyID, page)) : station(st)
         }
         if sections.contains(.operations) {
-            if !stations.contains(where: { $0.id == "manage-licences" }), !e.financeOverview(companyID: companyID).licences.isEmpty {
-                out.append(ManageTile(id: "manage-licences", icon: .licence, title: "Licences", state: "Papers", warning: false,
-                                      target: .station(StationSummary(id: "manage-licences", picture: nil, icon: .licence, name: "Licences", detail: "Papers", gauge: nil,
-                                                                      statusText: nil, statusState: nil, target: .licences, sheet: false, leaf: nil))))
-            }
             out.append(marketing(e, co))
             if sections.contains(.projects) {
                 out.append(ManageTile(id: "manage-work", icon: .projects, title: CompanyDetailView.workTitle(co, e), state: "", warning: false, target: .work))
@@ -55,9 +50,7 @@ struct ManageTilesSummary: ScreenSummary {
 
     private static func supplies(_ e: GameEngine, _ co: Company, _ st: StationSummary, days: Double?) -> ManageTile {
         let shortage: SupplyShortage? = co.status == .open ? e.supplyShortage(companyID: co.id) : nil
-        let state: String = shortage.map { (s: SupplyShortage) -> String in
-            (s.names.count == 1 ? "1 runs out " : "\(s.names.count) run out ") + SupplyWords.when(s.days)
-        } ?? days.map { (d: Double) -> String in stockWords(d) } ?? st.detail
+        let state: String = days.map { (d: Double) -> String in stockWords(d) } ?? st.detail
         return ManageTile(id: st.id, icon: st.icon, title: "Stock", state: state, warning: shortage != nil, target: .station(st))
     }
 
@@ -77,6 +70,11 @@ struct ManageTilesSummary: ScreenSummary {
         let title: String = e.offerWords(companyID: co.id).title
         return ManageTile(id: "company-tab-sales", icon: .tag, title: title, state: count == 0 ? "Nothing on sale" : count == 1 ? "1 on sale" : "\(count) on sale",
                           warning: count == 0 && co.status == .open, target: .sales)
+    }
+
+    private static func daysLeft(_ e: GameEngine, _ companyID: Int, _ page: CompanyDashboardSummary) -> Double? {
+        let goods: [Double] = e.stockOutlook(companyID: companyID, supplies: true).compactMap { $0.daysLeft }
+        return (goods + [page.stockDays].compactMap { $0 }).min()
     }
 
     private static func stockWords(_ days: Double) -> String {

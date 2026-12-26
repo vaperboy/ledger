@@ -309,7 +309,7 @@ struct CompanyDashboardSummary: ScreenSummary {
             let moves: [String] = m.options.prefix(2).map { (o: JSONValue) -> String in e.displayText(o["l"].string, companyID: co.id) }
             return moves[0] + " or " + moves[1] + "?"
         }
-        return m.from.isEmpty || m.from == co.name ? "Waiting for your answer" : "From \(m.from)"
+        return m.from.isEmpty || m.from == co.name || m.title.localizedCaseInsensitiveContains(m.from) ? "Waiting for your answer" : "From \(m.from)"
     }
 }
 

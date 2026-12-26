@@ -88,6 +88,7 @@ struct NewItemSheet: View {
                 Text("Nothing new to add right now.").mbText(.body, color: MB.inkSoft)
             }
             if LaterFeatures.offers(.ownProducts) { ownName }
+            CompanyAddOns(companyID: companyID, cur: cur)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbConfirm($pending)

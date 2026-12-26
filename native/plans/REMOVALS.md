@@ -612,3 +612,7 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `native/App/Ledger/Features/Bank/MoneyTroublePage.swift:BankLoansPage` and its route: coordinator, 26 Dec 2026, no door led to it once "Your loans" left Money trouble (review page 16). Loans live in the Bank app.
 - `test testYourLoansKeepsTheMoneyPageUnderneath`: same request; the page it opened is gone.
 - `mbSectionSlide` (the slide-in modifier for tab content): D134, 26 Dec 2026. Replaced by `MBTabPages`, which slides the same way and also follows the finger. The direction rule `MBSectionSlide.edge` stays.
+- `test testStartingACompanyFillsInNoDocumentsAndBuysNothing`: owner, D115, renamed on claude/w-80-join (founding sends the free police paper with the signature). Now testStartingACompanySendsOnlyTheFreePapersAndBuysNothing.
+- Price page: the Cheap, Fair and Premium chips, the verdict figure, the Cost and Average marks on the slider, the average here today line and the demand curve (PriceDemandCurve): owner, 26 Dec 2026 (D133, never show a right price). Real players' shops show on the slider instead.
+- Busiest hour card: the staff row, the average line and its legend: owner, 26 Dec 2026 (review page 22).
+- The Licences box on Manage for companies with nothing to get: owner, 26 Dec 2026 (review page 23). Papers already held show on the licences page.

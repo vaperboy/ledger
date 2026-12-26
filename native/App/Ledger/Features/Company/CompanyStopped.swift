@@ -32,11 +32,16 @@ struct CompanyStatePill: View {
     var companyID: Int
 
     var body: some View {
-        if let e = store.engine, let co = e.state.company(companyID), let pill = Self.pill(co) ?? Self.new(co, week: e.state.week) {
+        if let e = store.engine, let co = e.state.company(companyID),
+           let pill = Self.pill(co) ?? Self.unstaffed(co, staff: e.state.staff(of: co).count) ?? Self.new(co, week: e.state.week) {
             MBStatusPill(text: pill.text, state: pill.state)
                 .background(Capsule().fill(MB.ground.opacity(0.72)))
                 .accessibilityIdentifier("company-state")
         }
+    }
+
+    static func unstaffed(_ co: Company, staff: Int) -> (text: String, state: MBStatusPill.State)? {
+        co.status == .open && staff == 0 && co.managerID == nil && CompanyManagement.showsRoster(co) ? ("No staff yet", .tight) : nil
     }
 
     static func new(_ co: Company, week: Int) -> (text: String, state: MBStatusPill.State)? {
