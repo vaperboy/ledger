@@ -157,8 +157,15 @@ final class ItemModelsTests: XCTestCase {
         XCTAssertEqual(e.companyUsingLogo(free.id, besides: b)?.id, a)
         XCTAssertEqual(e.setCompanyLogo(companyID: b, logoID: free.id), .applied)
         XCTAssertEqual(e.companyLogoID(companyID: b), free.id)
-        XCTAssertEqual(e.state.company(a)?.value("logo").string, "")
-        XCTAssertNotNil(LogoCatalogue.logo(e.companyLogoID(companyID: a)))
+        let other = e.companyLogoID(companyID: a)
+        XCTAssertNotEqual(other, free.id)
+        XCTAssertEqual(LogoCatalogue.logo(other)?.source, .free)
+        XCTAssertEqual(e.state.company(a)?.value("logo").string, other)
+        XCTAssertEqual(e.companyLogoID(companyID: a), other)
+        _ = e.nextDay()
+        XCTAssertEqual(e.companyLogoID(companyID: a), other)
+        let worn = e.state.companies.filter { $0.status.isLive }.map { e.companyLogoID(companyID: $0.id) }
+        XCTAssertEqual(Set(worn).count, worn.count, "\(worn)")
     }
 
     func testCompanyBackdropIsKeptPerCompany() throws {
