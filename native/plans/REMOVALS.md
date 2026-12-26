@@ -511,3 +511,30 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testMarketRouteBecomesTheMarketApp`: owner, 25 Dec 2026 (D122). The route is gone. Now testMarketOpensOnce.
 - `test testTheCoachLineHasItsOwnRoomWheneverItShows`: owner, 26 Dec 2026, a hint must not push the page down. Now testAHintNeverPushesThePageDown.
 - `test testAHintAtTheBottomGivesTheTopBackAndDoesNotJump`: owner, 26 Dec 2026, a hint must not push the page down, so there is no band to give back. Now testAHintOverAWholePageSitsOnTheHeaderAndLeavesTheRestLit and testAHintSitsAboveItsTargetWhenThereIsRoomElseBelow.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.aurorapeaks/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.bluerotunda/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.brickloft/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.citynight/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.clayarches/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.columnhall/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.dawn/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.default/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.fog/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.glassgallery/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.goldchamber/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.harbour/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.honeymarble/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.lampnook/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.library/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.lilacalcove/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.marblelobby/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.sand/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.shopstreet/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.skylinewindows/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.steelpanels/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.steelwarehouse/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.sunsetterrace/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.tradingfloor/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.velvetvault/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `native/App/Ledger/Resources/Content/look-tones.json:/screen.yachtsunset/blocks`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Replaced by LookTone.shades.
+- `test testEveryCompanyBlockHasItsOwnColour`: owner, 26 Dec 2026, company blocks are shades of the chosen backdrop. Now testCompanyBlocksAreShadesOfTheChosenBackdrop.

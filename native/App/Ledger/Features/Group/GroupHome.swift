@@ -129,7 +129,7 @@ struct GroupHome: View {
     }
 
     @ViewBuilder private func tiles(_ list: [GroupEntity], _ look: PlayerLook) -> some View {
-        let map = GroupTreemap(blocks: blocks(list, LookTone.of(PlayerLook.equippedBackgroundID()).blocks),
+        let map = GroupTreemap(blocks: blocks(list, LookTone.of(PlayerLook.equippedBackgroundID()).shades), look: look,
                                open: { (b: GroupBlock) in if let g = list.first(where: { $0.id == b.entityID }) { onPick(g, .overview) } },
                                openRest: { (_: [Int]) in onPage(.companies) })
         if list.isEmpty {
@@ -184,24 +184,19 @@ struct GroupHome: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func blocks(_ list: [GroupEntity], _ palette: [LookRGB]) -> [GroupBlock] {
+    private func blocks(_ list: [GroupEntity], _ shades: [LookRGB]) -> [GroupBlock] {
         let currency: Currency = engine.homeCurrency
         let byAge: [GroupEntity] = list.sorted { (a: GroupEntity, b: GroupEntity) -> Bool in a.companyID < b.companyID }
-        let wanted: [LookRGB] = byAge.indices.map { (n: Int) -> LookRGB in
-            palette.isEmpty ? TradeTint.pale(0x8A93A0) : palette[n % palette.count]
-        }
-        let tints: [LookRGB] = BlockTint.assign(wanted)
         var tintByID: [Int: LookRGB] = [:]
-        for (n, g) in byAge.enumerated() { tintByID[g.companyID] = tints[n] }
+        for (n, g) in byAge.enumerated() where !shades.isEmpty { tintByID[g.companyID] = shades[n % shades.count] }
         return list.map { (g: GroupEntity) -> GroupBlock in
             let style: (theme: String, badge: String) = engine.companyStyle(companyID: g.companyID)
             let tradeID: String = engine.state.company(g.companyID)?.type ?? ""
-            let own: LookRGB? = style.theme.isEmpty ? nil : TradeTint.tone(tradeID, hue: style.theme)
             let alone: Company? = list.count == 1 ? engine.state.company(g.companyID) : nil
             return GroupBlock(id: g.companyID, entityID: g.id, name: g.name, tradeID: tradeID,
                        hue: style.theme, mark: style.badge, logoID: engine.companyLogoID(companyID: g.companyID),
                        backdropID: engine.companyBackdrop(companyID: g.companyID),
-                       tint: own ?? tintByID[g.companyID] ?? TradeTint.pale(0x8A93A0),
+                       tint: tintByID[g.companyID] ?? LookTone.fallback.tile,
                        value: g.yourValue,
                        valueText: alone.map { (c: Company) -> String in "\(engine.tradeName(c)) in \(engine.cityName(c))" } ?? (g.ownsPart ? "Your part " : "") + currency.compact(g.yourValue), profit: g.profit, profitText: currency.change(g.profit, compact: true))
         }
