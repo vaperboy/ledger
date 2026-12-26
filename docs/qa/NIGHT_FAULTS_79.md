@@ -58,6 +58,9 @@ Branch `claude/w-79-faults`, cut from `claude/w-79-join` (985b23243) as the coor
 
 ## Not checked
 
+- Old saves: company looks and places were compared in the save data, and only the Home page was compared on screen.
+- An Inbox message with a bill in build 77 was not photographed (see `claude/mac-night`).
+
 - Supplier pages, My look and characters, research, franchise, assistant manager, football, trophies, building style and movement between pages: left to the other helpers, as asked.
 - "Cor fo..." cut sign choices: not looked for on the sign step.
 - A reserved shop you cannot afford: no reserved offer came up.
@@ -66,3 +69,20 @@ Branch `claude/w-79-faults`, cut from `claude/w-79-join` (985b23243) as the coor
 - Larger and smaller iPhones: one size only.
 - The full app test suite and the full engine suite: only the tests named above and their neighbours were run.
 - After-pictures for the regulars, lawn, "an office", "1 is yours" and "Low cost" fixes: their proof is the tests.
+
+## Old saves opened in build 77: differences only
+
+Build 77 is 99cd42ad8. Two sources: a save made by build 75 (1175b06f79) on the simulator, with 77 installed over it; and the golden saves in the engine tests, opened by the 77 engine and compared record by record. Pictures: `docs/qa/night79/saves/`.
+
+| Difference | How big | Why |
+|---|---|---|
+| Money in the bank is higher, goods in stock are fewer | 75 save: £16,119,006 to £16,119,295; net worth the same | 77 pays back unused bought hours as money when it opens a save |
+| Bought stock is counted in other units | Stock records change; no other kind of record does | Same change to goods |
+| Last week's profit reads differently | Same save: £941 in 75, £277 in 77 (gym £986 to £325, café −£45 to −£48) | 77 works the figure out differently (after tax, day by day). Which is right was not established |
+| Companies with no chosen logo show a leaf | Both companies in the 75 save: dumbbell and croissant became the same leaf | 77 gives a default logo by kind of trade where 75 showed the trade picture |
+| Very old web-format sample only: two companies go and money changes | 14 companies to 12 (a holding company and "Furuly", a start-up); cash up by about 9.6 million | Not established, and not compared with 75 |
+
+Nothing else differed in companies, staff, buildings or the player's look. Saves older than format 17 are refused by both 75 and 77.
+
+8. Should a company that never chose a logo keep its trade picture, as in build 75?
+
