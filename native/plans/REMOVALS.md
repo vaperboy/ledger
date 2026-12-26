@@ -604,3 +604,6 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - The large average price header, the More rows and the feedback row on a good's sellers page, owner, 26 Dec 2026, page 60: "Remove the more". Tapping a seller now selects it; See the seller opens its page.
 - "More about them" and its long sections on your current supplier's page, owner's pick for page 61, 26 Dec 2026. The page is the supply deal layout.
 - The "Message <name>" button on a supply deal, 26 Dec 2026: it only opened the player's profile, which cannot send a message, and the server has no message thread for supply deals.
+- Money trouble page: the "Ways out" heading, "The bank sells first" list and the "Your loans" button, review page 16, owner's picked drawing, 26 Dec 2026. Loans stay in the Bank app; smaller payments stay as "Talk to the bank" rows; the order the bank sells in is the footnote.
+- Alarm cards: the small ring gauge, review page 15. The time left is now a large figure with a week bar.
+- Opening a question from the Inbox list no longer shows the after-Next-day pop-up, review page 14. It opens the Message page.
