@@ -29,7 +29,7 @@ final class CompanyPagesBuild75Tests: XCTestCase {
         XCTAssertEqual(try callers(of: "TradeListingEditor(target: .business"), ["CompanySellSheet.swift"])
         XCTAssertEqual(try callers(of: "JVInviteSheet(companyID:"), ["CompanySellSheet.swift", "PartnersPage.swift"])
         XCTAssertEqual(try callers(of: "PartnerPickPage()"), ["GroupAddMenu.swift"])
-        XCTAssertTrue(try source("Features/Company/CompanySettings.swift").contains("sells: store.tabLockReason(.group) != nil"))
+        XCTAssertEqual(try callers(of: "CompanyOwnersPage(companyID:"), ["CompanyDetailView.swift"])
     }
 
     func testBackFromTeamOrSalesReturnsToManageEvenWhenNothingWasRecorded() {

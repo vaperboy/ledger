@@ -55,7 +55,7 @@ struct CompanyStoppedToday: View {
     var engine: GameEngine
     var company: Company
     var others: Int
-    var openMore: () -> Void
+    var openManage: () -> Void
     @State private var record = false
     @State private var running = false
 
@@ -87,14 +87,30 @@ struct CompanyStoppedToday: View {
 
     @ViewBuilder private var sold: some View {
         let end: CompanyEnd? = company.end
-        CompanyHeadline(text: soldTitle(end), line: end == nil ? "" : "It is no longer yours.")
+        CompanyHeadline(text: soldTitle(end), line: soldLine(end))
         if let end { CompanyFacts(facts: history(end, verb: "you sold it")) }
         card {
             if let end, !end.buyer.isEmpty, end.buyer != "Dissolution", end.kind == .sold {
-                row(icon: .person, title: end.buyer.prefix(1).uppercased() + end.buyer.dropFirst(), detail: "Owns it now", id: "company-buyer", action: nil)
+                HStack(spacing: MB.Space.m) {
+                    OwnerFace(name: end.buyer, isYou: false)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(end.buyer.prefix(1).uppercased() + end.buyer.dropFirst()).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                        Text("Owns it now").mbText(.caption, color: MB.inkSoft)
+                    }
+                    Spacer(minLength: MB.Space.s)
+                }
+                .padding(.vertical, MB.Space.m)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("company-buyer")
             }
         }
         seeCompanies
+    }
+
+    private func soldLine(_ end: CompanyEnd?) -> String {
+        guard let end else { return "" }
+        guard end.kind == .sold, !end.buyer.isEmpty, end.buyer != "Dissolution" else { return "It is no longer yours." }
+        return "It is no longer yours. The \(engine.tradeName(company).lowercased()) is still open."
     }
 
     private func soldTitle(_ end: CompanyEnd?) -> String {
@@ -212,7 +228,7 @@ struct CompanyStoppedToday: View {
         if others > 0 {
             CompanyRowLink(title: others == 1 ? "1 thing needs you" : "\(others) things need you", detail: "", id: "company-more-needs", leading: {
                 CompanySlot { MBIconView(.inbox, size: MB.Icon.s, color: MB.caution) }
-            }, action: openMore)
+            }, action: openManage)
         }
         switch why {
         case .nobodyWorks:

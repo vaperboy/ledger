@@ -59,7 +59,7 @@ final class NavigationBackTests: XCTestCase {
     func testEscapeLeavesExactlyOnePage() {
         let store = GameStore()
         store.tab = .company
-        store.setPath([.company(1), .companySettings(1)], for: .company)
+        store.setPath([.company(1), .ops(1, "licences")], for: .company)
         store.escapeBack()
         XCTAssertEqual(store.tab, .company)
         XCTAssertEqual(store.path(for: .company), [.company(1)])

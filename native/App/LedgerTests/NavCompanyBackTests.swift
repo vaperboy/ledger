@@ -79,7 +79,7 @@ final class NavCompanyBackTests: XCTestCase {
         let store = GameStore()
         store.tab = .company
         store.setPath([.company(1)], for: .company)
-        store.setPath([.company(1), .companySettings(1)], for: .company)
+        store.setPath([.company(1), .ops(1, "licences")], for: .company)
         CompanyCloseForGoodPage.leaveClosedCompany(store, openSale: false)
         XCTAssertTrue(store.path(for: .company).isEmpty)
     }

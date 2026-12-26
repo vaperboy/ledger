@@ -36,12 +36,6 @@ struct CompanyStop: Equatable {
     var offset: CGFloat = 0
 }
 
-struct CompanyMoreOrigin {
-    var companyID: Int
-    var stop: CompanyStop
-    var steps: CompanyBackSteps
-}
-
 struct CompanyBackSteps: Equatable {
     private(set) var stops: [CompanyStop] = []
 
@@ -89,6 +83,7 @@ struct CompanyDetailView: View {
     @State private var scrolled = false
     @State private var titleGone = false
     @State private var backSteps = CompanyBackSteps()
+    @State private var owners = false
     @State private var position = ScrollPosition(edge: .top)
     @State private var mark = CompanyScrollMark()
     @Environment(\.dismiss) private var dismiss
@@ -163,8 +158,8 @@ struct CompanyDetailView: View {
                     content(current, co, e, summary)
                 }
                 .mbSectionSlide(current, in: tabs, spacing: MB.Space.gutter)
-                if current == .dashboard && !tabs.contains(.manage) {
-                    MBMoreLine(hint: Self.moreHint(live: co.status.isLive), id: "company-settings") { openMore() }
+                if current == .dashboard && !tabs.contains(.manage) && co.status.isLive && store.tabLockReason(.group) != nil {
+                    sellOrCloseRow
                 }
             }
             .padding(.horizontal, MB.Space.page)
@@ -189,6 +184,7 @@ struct CompanyDetailView: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled(canStep: { returnSegment != nil }, step: { stepBack() })
+        .navigationDestination(isPresented: $owners) { CompanyOwnersPage(companyID: companyID).environment(store) }
         .onChange(of: store.segmentRequest) { _, request in applyRequest(request, co, e, tabs) }
         .environment(\.mbTrail, trail + [summary.title])
         .mbPhoneStyle(palette.appLook)
@@ -255,7 +251,7 @@ struct CompanyDetailView: View {
                 } else {
                     Spacer(minLength: MB.Space.s)
                 }
-                if co.status == .open || co.status == .setup { lookBrush }
+                if co.status.isLive { lookBrush }
                 if phoneHome != nil { MBAppTools(place: co.name) }
             }
         }
@@ -339,14 +335,8 @@ struct CompanyDetailView: View {
         }
     }
 
-    static func moreHint(live: Bool) -> String {
-        let words: String = live ? "settings, feedback" : "papers, feedback"
-        return LaterFeatures.offers(.companySwitching) ? "Switch company, " + words : words.prefix(1).uppercased() + words.dropFirst()
-    }
-
-    private func openMore() {
-        store.moreOrigin = CompanyMoreOrigin(companyID: companyID, stop: here, steps: backSteps)
-        store.push(.companySettings(companyID))
+    private var sellOrCloseRow: some View {
+        MBMoreRow(icon: .handshake, title: "Sell or close", id: "company-sell-or-close") { owners = true }
     }
 
     private func openOps(_ p: OpsPart) { store.push(.ops(companyID, p.rawValue)) }
@@ -355,7 +345,7 @@ struct CompanyDetailView: View {
         switch tab {
         case .dashboard:
             CompanyToday(engine: e, company: co, openStock: { openStock() }, run: { (t: CompanyDashboardSummary.Target) in run(t, co, e) },
-                         openMore: { openMore() })
+                         openManage: { show(.manage) })
         case .team:
             CompanyTeam(engine: e, company: co)
         case .manage:
@@ -364,7 +354,6 @@ struct CompanyDetailView: View {
             salesContent(co, e, summary)
         case .results:
             CompanyMonthResults(engine: e, company: co)
-            CompanyDayByDay(engine: e, company: co)
             BusinessResultsView(engine: e, company: co)
                 .coachAnchor(.results)
         }
@@ -376,13 +365,21 @@ struct CompanyDetailView: View {
         } else if Self.availableSections(co, e).contains(.operations) {
             runner(co, e)
             tiles(co, e)
+            below(co, e)
         } else {
             if Self.availableSections(co, e).contains(.staff) {
-                CompanyManageGrid(tiles: [ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: "", warning: false, target: .team), ManageTile.more],
+                CompanyManageGrid(tiles: [ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: "", warning: false, target: .team)],
                                   open: { (t: ManageTile.Target) in open(t) })
             }
             CompanyClub(engine: e, company: co)
         }
+        if store.tabLockReason(.group) != nil && co.status.isLive { sellOrCloseRow }
+    }
+
+    @ViewBuilder private func below(_ co: Company, _ e: GameEngine) -> some View {
+        MBMoreRow(icon: .handshake, title: "Jobs and offers", id: "manage-services") { store.push(.cityServices(.company(co.id))) }
+        ContractRowsCard(source: .business(co.id))
+        if CompanySoftwareSection.applies(co, e) { CompanySoftwareRow(engine: e, company: co).id(co.id) }
     }
 
     @ViewBuilder private func runner(_ co: Company, _ e: GameEngine) -> some View {
@@ -414,10 +411,8 @@ struct CompanyDetailView: View {
         case .customers: salesPart = .customers; show(.sales)
         case .work: salesPart = .work; show(.sales)
         case .stock: openStock()
-        case .more: openMore()
         case .marketing: store.openCompany(companyID, section: .marketing)
         case .station(let st): openStation(st)
-        case .growth: store.openCompany(companyID, section: .growth)
         case .services: store.push(.cityServices(.company(companyID)))
         }
     }
@@ -459,7 +454,7 @@ struct CompanyDetailView: View {
             }
         case .results: show(.results)
         case .hire: store.push(.hire(co.id))
-        case .settings: openMore()
+        case .settings: CompanySettings.reopen(store, co)
         case .message(let id): store.openMessage(id)
         case .setup:
             if sections.contains(.setup) { store.openCompany(co.id, section: .setup) }

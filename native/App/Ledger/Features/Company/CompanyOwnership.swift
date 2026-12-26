@@ -213,6 +213,12 @@ struct CompanyOwnershipSection: View {
             if sells {
                 link(.sell(id), icon: .handshake, title: "Sell", detail: "A part or all of it", identifier: "owners-sell-part")
             }
+            if LaterFeatures.offers(.closeForAWhile) && company.status == .open {
+                link(.pause(id), icon: .hourglass, title: "Close for a while", detail: "Reopens by itself", identifier: "owners-pause")
+            }
+            if company.status.isLive {
+                link(.close(id), icon: .close, title: "Close for good", detail: "Its things go on sale", identifier: "owners-close")
+            }
             if !live.isEmpty && engine.isFranchisor(companyID: id) {
                 FranchisingEntry(companyID: id)
             }

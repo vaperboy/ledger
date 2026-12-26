@@ -21,7 +21,7 @@ final class TutorialTour: LoopTourCase {
         "Read the deal, then tap this button.": "contract-continue",
         "Tap this button to sign the deal.": "contract-sign",
         "Tap Customers to see who buys.": "manage-customers",
-        "Tap Suppliers to see who sends your stock.": "manage-suppliers",
+        "Tap Stock to see who sends your things.": "manage-suppliers",
         "Tap Stock: the things you have to sell.": "manage-stock",
         "Tap Team to hire a helper.": "company-tab-team",
         "Tap Team to see your people.": "company-tab-team",

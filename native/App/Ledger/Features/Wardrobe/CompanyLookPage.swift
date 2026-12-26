@@ -5,7 +5,7 @@ import Countries
 import Simulation
 
 enum CompanyLookRoute: Hashable {
-    case which, allLogos, allBanners
+    case allLogos, allBanners
     case edit(BusinessTab)
     case newName
     case building(BuildingLookPart)
@@ -16,13 +16,13 @@ struct CompanyLookPage: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var type
     @ObservedObject private var season = SeasonModel.shared
-    @State private var companyID: Int
+    private let companyID: Int
     @State private var route: CompanyLookRoute?
 
     static let makeItYours = "Make it yours"
     static let seenByAll = "Everything you change here is seen by every player."
 
-    init(companyID: Int) { _companyID = State(initialValue: companyID) }
+    init(companyID: Int) { self.companyID = companyID }
 
     var body: some View {
         Group {
@@ -41,7 +41,6 @@ struct CompanyLookPage: View {
     private func menu(_ e: GameEngine, _ co: Company) -> some View {
         let look: BusinessLook = BusinessLook.of(e, co)
         let tiles: [CompanyLookTile] = CompanyLookTile.of(e, companyID: co.id)
-        let several: Bool = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }.count > 1
         return MBScroll(lazy: false) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 CompanyHeroPicture(company: co, look: look)
@@ -61,20 +60,7 @@ struct CompanyLookPage: View {
                 MBFeedbackRow(place: "Company look")
             }
         }
-        .mbScreen(title: "Company look", subtitle: co.name, pinned: {
-            if several {
-                Button { MBHaptics.play(.tick); route = .which } label: {
-                    HStack(spacing: MB.Space.xxs) {
-                        Text("Switch company").mbText(.bodyStrong, color: MB.brass)
-                        MBIconView(.chevron, size: MB.Icon.s, color: MB.brass).rotationEffect(.degrees(90))
-                    }
-                    .frame(minHeight: MB.Space.touch)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(MBPressStyle())
-                .accessibilityIdentifier("company-switch")
-            }
-        }, trailing: { MBGoldPill(id: "wardrobe") })
+        .mbScreen(title: "Company look", subtitle: co.name, trailing: { MBGoldPill(id: "wardrobe") })
         .environment(\.mbFeedbackBelow, true)
     }
 
@@ -103,8 +89,6 @@ struct CompanyLookPage: View {
 
     @ViewBuilder private func destination(_ r: CompanyLookRoute) -> some View {
         switch r {
-        case .which:
-            CompanyWhichPage(companyID: companyID) { (id: Int) in companyID = id; route = nil }
         case .edit(let part):
             CompanyLookEditPage(companyID: companyID, part: part)
         case .building(let part):
@@ -334,7 +318,7 @@ struct CompanyLookEditPage: View {
             CompanyAllBannersPage(companyID: companyID) { (id: String) in pick("banner." + id, .banner) }
         case .newName:
             CompanyNamePage(companyID: companyID)
-        case .which, .edit, .building:
+        case .edit, .building:
             EmptyView()
         }
     }

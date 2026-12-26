@@ -193,6 +193,7 @@ struct ManagerPage: View {
             SuccessorSection(engine: e, company: co)
         }
         rows(s, desk, e, cur)
+        ManagerDecidesRow(companyID: co.id)
         alsoHere(e, co)
     }
 

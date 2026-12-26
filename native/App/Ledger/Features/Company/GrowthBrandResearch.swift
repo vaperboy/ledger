@@ -4,23 +4,6 @@ import Countries
 import Businesses
 import Simulation
 
-struct GroupBrandLine: View {
-    var engine: GameEngine
-
-    var body: some View {
-        let b: BrandValue = engine.groupBrandValue()
-        let parts: String = "Reputation: \(BrandWords.level(value: b.reputation, of: 40))\nYears trading: \(BrandWords.level(value: b.yearsTrading, of: 15))\nReach: \(BrandWords.level(value: b.reach, of: 25))\nAwards: \(BrandWords.level(value: b.awards, of: 20))"
-        let help: String = "How well people know and trust the group's name. It lifts \(LaterFeatures.offers(.franchise) ? "sale offers and franchise fees" : "sale offers"), and grows with reputation, years trading, reach and awards.\n" + parts
-        return HStack(spacing: MB.Space.s) {
-            Text("Brand").mbText(.caption)
-            Text(BrandWords.label(score: b.score)).mbText(.caption, color: MB.brass)
-            MBInfoButton(title: "Brand", text: help)
-            Spacer(minLength: 0)
-        }
-        .frame(minHeight: 28)
-    }
-}
-
 struct ResearchRow: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
@@ -48,26 +31,20 @@ struct ResearchRow: View {
         return Button { open = true } label: {
             MBRow(title: "Research", leading: { MBIconView(.stats, size: MB.Icon.m, color: MB.inkSoft) }, trailing: { Text(value).mbText(.caption, color: waiting > 0 ? MB.gain : MB.inkSoft) })
         }.buttonStyle(MBPressStyle())
-            .companyGrowthPage(isPresented: $open, companyID: company.id, tab: .research)
+            .companyGrowthPage(isPresented: $open, companyID: company.id)
     }
-}
-
-enum GrowthTab: String, CaseIterable, Hashable {
-    case brand = "Brand", research = "Research"
 }
 
 private struct GrowthPagePresenter: ViewModifier {
     @Environment(GameStore.self) var store
     @Binding var isPresented: Bool
     var companyID: Int
-    var tab: GrowthTab
-    var customers: (() -> Void)?
 
     func body(content: Content) -> some View {
         content.background {
             Color.clear
-                .mbSheet(isPresented: $isPresented, title: "Growth", detent: .page) {
-                    GrowthPage(companyID: companyID, tab: tab, close: { isPresented = false }, customers: customers)
+                .mbSheet(isPresented: $isPresented, title: "Research", detent: .page) {
+                    GrowthPage(companyID: companyID, close: { isPresented = false })
                         .environment(store)
                 }
                 .modifier(CompanyColours(companyID: companyID))
@@ -76,8 +53,8 @@ private struct GrowthPagePresenter: ViewModifier {
 }
 
 extension View {
-    func companyGrowthPage(isPresented: Binding<Bool>, companyID: Int, tab: GrowthTab = .brand, customers: (() -> Void)? = nil) -> some View {
-        modifier(GrowthPagePresenter(isPresented: isPresented, companyID: companyID, tab: tab, customers: customers))
+    func companyGrowthPage(isPresented: Binding<Bool>, companyID: Int) -> some View {
+        modifier(GrowthPagePresenter(isPresented: isPresented, companyID: companyID))
     }
 }
 
@@ -120,18 +97,9 @@ struct GrowthPage: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     var close: () -> Void
-    var customers: (() -> Void)?
-    @State private var tab: GrowthTab
     @State private var pending: PendingAction?
     @State private var shown: ResearchReport?
     @State private var addingService: Bool?
-
-    init(companyID: Int, tab: GrowthTab = .brand, close: @escaping () -> Void, customers: (() -> Void)? = nil) {
-        self.companyID = companyID
-        self.close = close
-        self.customers = customers
-        _tab = State(initialValue: tab)
-    }
 
     var body: some View {
         if let service = addingService {
@@ -144,17 +112,7 @@ struct GrowthPage: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 CompanyPageArt(height: 220) { CompanyBackdrop(backdropID: e.companyBackdrop(companyID: co.id), tradeID: co.type) }
                 Text(co.name).mbText(.caption, color: MB.inkSoft)
-                if e.showsMarketResearch(companyID: companyID) {
-                    MBSegmented(selection: $tab, items: GrowthTab.allCases, title: { (t: GrowthTab) -> String in t.rawValue }, style: .tabs,
-                                label: "Growth sections", identifier: { (t: GrowthTab) -> String in "growth-tab-" + t.rawValue.lowercased() })
-                }
-                VStack(alignment: .leading, spacing: MB.Space.l) {
-                    switch e.showsMarketResearch(companyID: companyID) ? tab : .brand {
-                    case .brand: brand(e)
-                    case .research: research(e, co)
-                    }
-                }
-                .mbSectionSlide(tab, in: GrowthTab.allCases)
+                research(e, co)
             }
             .mbConfirm($pending)
         } else {
@@ -163,115 +121,6 @@ struct GrowthPage: View {
                 .padding(.top, MB.Space.xxl)
                 .accessibilityIdentifier("empty-companyGone")
         }
-    }
-
-    private func brand(_ e: GameEngine) -> some View {
-        let s: BrandSummary = store.summary("brand.\(companyID)") { (engine: GameEngine) -> BrandSummary in
-            BrandSummary.make(engine, companyID: companyID)
-        } ?? BrandSummary.make(e, companyID: companyID)
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(s.headline).mbText(.pageTitle, color: MB.inkBright)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            MBMeterRow(title: s.city, value: Figures.percentPoints(s.awareness, decimals: 0), detail: StandingWords.awareness(s.awareness), fraction: s.awareness / 100)
-            ForEach(s.places) { (p: KnownPlace) in
-                MBMeterRow(title: p.title, value: Figures.percent(p.share, decimals: 0), detail: p.settling ? "New place, still becoming known" : "", fraction: p.share)
-            }
-            Text("Make it stronger").mbText(.cardTitle, color: MB.inkBright).padding(.top, MB.Space.m)
-            ForEach(e.brandActionOffers(companyID: companyID)) { (o: BrandActions.Offer) in
-                brandActionRow(o, e)
-                MBHairline()
-            }
-            surveyRow(e)
-            stronger(.star, "Marketing", "More people hear of you", "growth-marketing") { store.openCompany(companyID, section: .marketing) }
-            MBHairline()
-            stronger(.team, "Customers", "What they think of you", "growth-customers") { openCustomers() }
-            MBMeterRow(title: "Brand strength", value: BrandWords.label(score: s.brand.score), fraction: s.brand.score / 100)
-                .padding(.top, MB.Space.m)
-            strength("Reputation", BrandWords.level(value: s.brand.reputation, of: 40))
-            strength("Years trading", BrandWords.level(value: s.brand.yearsTrading, of: 15))
-            strength("Reach", BrandWords.level(value: s.brand.reach, of: 25))
-            strength("Awards", BrandWords.level(value: s.brand.awards, of: 20))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder private func surveyRow(_ e: GameEngine) -> some View {
-        if LaterFeatures.offers(.marketResearch), let co = e.state.company(companyID), e.unlockItem("research", companyID: companyID)?.unlocked != false,
-           let o = e.researchOptions(companyID: companyID).first,
-           !MarketResearch.pending(co).contains(where: { (x: (optionID: String, dueWeek: Int)) -> Bool in x.optionID == o.id }) {
-            let cur: Currency = e.currency(for: co)
-            Button { ask(o, cur) } label: {
-                MBRow(title: o.title, subtitle: "Report in " + o.weeks.weeksText,
-                      leading: { MBIconView(.document, size: MB.Icon.m, color: MB.brass) },
-                      trailing: { Text(cur.compact(o.cost)).mbText(.rowFigure, color: MB.ink) })
-            }
-            .buttonStyle(MBRowButtonStyle())
-            .accessibilityIdentifier("growth-survey")
-            MBHairline()
-        }
-    }
-
-    private func openCustomers() {
-        guard let customers else {
-            store.openCompany(companyID, section: .customers)
-            return
-        }
-        close()
-        customers()
-    }
-
-    @ViewBuilder private func brandActionRow(_ o: BrandActions.Offer, _ e: GameEngine) -> some View {
-        if let co = e.state.company(companyID) {
-            let cur: Currency = e.currency(for: co)
-            let effect: String = o.kind == .newLook ? "Better known" : "Better name"
-            Button {
-                buy(o, cur)
-            } label: {
-                MBRow(title: o.kind.title, subtitle: o.refusal ?? effect + ", +" + Figures.percentPoints(o.gain, decimals: 0),
-                      leading: { MBIconView(o.kind == .newLook ? .star : .team, size: MB.Icon.m, color: MB.brass) },
-                      trailing: { Text(cur.compact(o.cost)).mbText(.rowFigure, color: o.refusal == nil ? MB.ink : MB.inkFaint) })
-            }
-            .buttonStyle(MBRowButtonStyle())
-            .disabled(o.refusal != nil)
-            .accessibilityIdentifier("growth-" + o.kind.rawValue.lowercased())
-        }
-    }
-
-    private func buy(_ o: BrandActions.Offer, _ cur: Currency) {
-        let cid: Int = companyID
-        let kind: BrandActions.Kind = o.kind
-        pending = PendingAction(title: "\(kind.title)?", message: "Paid now from your account. It can be done again in \(kind.cooldownWeeks.weeksText).",
-                                button: "Pay \(cur.compact(o.cost))", amount: o.cost, currency: cur, tone: .investment, icon: "sparkles") {
-            if let why = store.act({ $0.runBrandAction(companyID: cid, kind: kind) }) ?? nil {
-                MBHaptics.play(.refuse)
-                store.show(why, tone: "warn")
-            } else {
-                MBHaptics.play(.outcomeGood)
-                store.show("\(kind.title) is done.", tone: "good")
-            }
-        }
-    }
-
-    private func strength(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-            Text(label).mbText(.caption, color: MB.inkSoft)
-            Spacer(minLength: MB.Space.s)
-            Text(value).mbText(.caption, color: MB.ink)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func stronger(_ icon: MBIcon, _ title: String, _ detail: String, _ identifier: String, _ go: @escaping () -> Void) -> some View {
-        Button {
-            MBHaptics.play(.tick)
-            close()
-            go()
-        } label: {
-            MBRow(title: title, subtitle: detail, chevron: true, leading: { MBIconView(icon, size: MB.Icon.m, color: MB.brass) })
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier(identifier)
     }
 
     @ViewBuilder private func research(_ e: GameEngine, _ co: Company) -> some View {

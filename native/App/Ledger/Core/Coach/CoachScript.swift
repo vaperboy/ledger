@@ -88,7 +88,7 @@ struct CoachScript: Equatable {
                 + inCompany(.manageCustomers, "Tap Customers to see who buys.")
         case .suppliers:
             return [CoachMark(stop: .supplierList, text: "Suppliers send you the things you sell.", ack: Self.gotIt),
-                    CoachMark(stop: .manageSuppliers, text: "Tap Suppliers to see who sends your stock.")]
+                    CoachMark(stop: .manageSuppliers, text: "Tap Stock to see who sends your things.")]
                 + inCompany(.manageStock, "Tap Stock: the things you have to sell.")
         case .hire:
             return [CoachMark(stop: .hireTalk, text: "Tap an offer they will like.", patient: true),
