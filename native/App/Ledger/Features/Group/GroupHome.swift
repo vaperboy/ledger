@@ -614,10 +614,9 @@ struct GroupBrandSummary: ScreenSummary {
 struct GroupBrandPage: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
+    @State private var picked: Int?
 
     var body: some View {
-        let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
-        let franchisors: [GroupEntity] = list.filter { (g: GroupEntity) -> Bool in engine.isFranchisor(companyID: g.companyID) }
         let sum: GroupBrandSummary? = store.summary("groupBrandNames") { (e: GameEngine) -> GroupBrandSummary in GroupBrandSummary.make(e) }
         let look: PlayerLook = PlayerLook.current(store)
         LookPage(title: "Brand", detail: engine.groupName) {
@@ -630,24 +629,15 @@ struct GroupBrandPage: View {
                     names(sum, look)
                 }
                 OneNameCard()
-                GroupBrandLine(engine: engine)
-                ForEach(franchisors) { (g: GroupEntity) in
-                    VStack(alignment: .leading, spacing: MB.Space.s) {
-                        Text(g.name).mbText(.cardTitle, color: MB.ink)
-                        FranchisingEntry(companyID: g.companyID)
-                    }
-                }
-                ForEach(list) { (g: GroupEntity) in
-                    GroupEntityOffers(engine: engine, entity: g)
-                }
-                HostingSection(engine: engine)
             }
         }
+        .navigationDestination(item: $picked) { (id: Int) in GroupBrandCompanyPage(companyID: id).environment(store) }
     }
 
     private func names(_ sum: GroupBrandSummary, _ look: PlayerLook) -> some View {
         VStack(spacing: 0) {
             ForEach(sum.names) { (n: GroupBrandSummary.Name) in
+                Button { MBHaptics.play(.tick); picked = n.id } label: {
                 HStack(spacing: MB.Space.m) {
                     LogoTile(logoID: n.logoID, tradeID: n.tradeID, hue: n.hue, mark: n.mark, size: 44)
                         .accessibilityHidden(true)
@@ -663,6 +653,9 @@ struct GroupBrandPage: View {
                     }
                 }
                 .padding(.vertical, MB.Space.s)
+                .contentShape(Rectangle())
+                }
+                .buttonStyle(MBRowButtonStyle())
                 .overlay(alignment: .top) { Rectangle().fill(look.line).frame(height: 1) }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("group-brand-name-\(n.id)")

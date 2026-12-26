@@ -354,6 +354,7 @@ public extension GameEngine {
             return .failure(.notAllowedHere)
         }
         guard next.company(assembly.companyID)?.status == .open else { return .failure(.notAllowedHere) }
+        SalesItems.startBare(&next, companyID: assembly.companyID)
         update { s, _, _ in s = next }
         settleTutorial()
         return .success(NewCompanyOutcome(companyID: assembly.companyID, premises: assembly.premises, setupNotes: assembly.report.log, skipped: assembly.report.skipped,
@@ -389,6 +390,7 @@ public extension GameEngine {
         var out = NewCompanyOutcome(companyID: id, premises: nil, setupNotes: [])
         update { s, d, _ in
             let built = CompanyAssembly.assemble(&s, data: d, companyID: id, pick: pick, choices: choices, mode: .home(opensAtOnce: opensAtOnce))
+            SalesItems.startBare(&s, companyID: id)
             out.premises = built.premises
             out.setupNotes = built.report.log
             out.skipped = built.report.skipped

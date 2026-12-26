@@ -72,6 +72,9 @@ struct CoachScript: Equatable {
         switch step {
         case .chooseTrade, .setUpCompany, .signCompany:
             return founding
+        case .pickProduct:
+            return [CoachMark(stop: .firstItemRow, text: "Turn on one thing to sell.")]
+                + inCompany(.managePrices, "Tap what you sell.")
         case .setPrice:
             return [CoachMark(stop: .itemPrice, text: "Pick a price, then tap Use this price.", inSheet: true),
                     CoachMark(stop: .firstItemRow, text: "Tap what you sell to pick its price.")]
@@ -88,7 +91,7 @@ struct CoachScript: Equatable {
                 + inCompany(.manageCustomers, "Tap Customers to see who buys.")
         case .suppliers:
             return [CoachMark(stop: .supplierList, text: "Suppliers send you the things you sell.", ack: Self.gotIt),
-                    CoachMark(stop: .manageSuppliers, text: "Tap Suppliers to see who sends your stock.")]
+                    CoachMark(stop: .manageSuppliers, text: "Tap Stock to see who sends your things.")]
                 + inCompany(.manageStock, "Tap Stock: the things you have to sell.")
         case .hire:
             return [CoachMark(stop: .hireTalk, text: "Tap an offer they will like.", patient: true),
@@ -131,6 +134,7 @@ struct CoachScript: Equatable {
         case .chooseTrade: return "Great choice! You have a business to build."
         case .setUpCompany: return "Nice place! One last check."
         case .signCompany: return "You did it! Your business is open."
+        case .pickProduct: return "Good pick! Now you have something to sell."
         case .setPrice: return "Price set! People can buy from you now."
         case .nextDay: return "First day done! You saw your day."
         case .marketing: return "Now you know how to tell people."

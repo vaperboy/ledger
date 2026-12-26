@@ -21,7 +21,7 @@ final class TutorialTour: LoopTourCase {
         "Read the deal, then tap this button.": "contract-continue",
         "Tap this button to sign the deal.": "contract-sign",
         "Tap Customers to see who buys.": "manage-customers",
-        "Tap Suppliers to see who sends your stock.": "manage-suppliers",
+        "Tap Stock to see who sends your things.": "manage-suppliers",
         "Tap Stock: the things you have to sell.": "manage-stock",
         "Tap Team to hire a helper.": "company-tab-team",
         "Tap Team to see your people.": "company-tab-team",
@@ -35,7 +35,7 @@ final class TutorialTour: LoopTourCase {
         "Tap Home at the bottom.": "tab-Home",
         "Tap the X to close this.": "popup-close",
     ]
-    private static let prefixTaps: [String: String] = ["Tap your business to open it.": "home-company-", "Tap what you sell to pick its price.": "sales-item-"]
+    private static let prefixTaps: [String: String] = ["Tap your business to open it.": "home-company-", "Tap what you sell to pick its price.": "sales-item-", "Turn on one thing to sell.": "offer-item-"]
     private static let goBack: String = "Go back. Tap the arrow at the top."
     private static let sign: String = "Sign your name here with your finger."
     private static let price: String = "Pick a price, then tap Use this price."

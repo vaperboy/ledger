@@ -3,7 +3,7 @@ import GameCore
 import Businesses
 
 public enum TutorialStep: String, CaseIterable, Sendable {
-    case chooseTrade, setUpCompany, signCompany, setPrice, nextDay, marketing, customers, suppliers, hire, team, money, phone, bank, tax, insurance, goal, map, finish
+    case chooseTrade, setUpCompany, signCompany, pickProduct, setPrice, nextDay, marketing, customers, suppliers, hire, team, money, phone, bank, tax, insurance, goal, map, finish
 
     public var isFounding: Bool { self == .chooseTrade || self == .setUpCompany || self == .signCompany }
 
@@ -64,7 +64,7 @@ public enum Tutorial {
     }
 
     public static func start(_ s: inout GameState) {
-        put(&s, hasLiveCompany(s) ? .setPrice : .chooseTrade)
+        put(&s, hasLiveCompany(s) ? .pickProduct : .chooseTrade)
     }
 
     public static func advance(_ s: inout GameState, from done: TutorialStep) {
@@ -88,7 +88,7 @@ public enum Tutorial {
         guard let current = step(s) else { return }
         let live: Bool = hasLiveCompany(s)
         if current.isFounding {
-            if live { put(&s, .setPrice) }
+            if live { put(&s, .pickProduct) }
         } else if !live {
             finish(&s)
         } else if hiredSomeone(s) {
@@ -125,6 +125,8 @@ public extension GameEngine {
         switch step {
         case .chooseTrade, .setUpCompany, .signCompany, .nextDay, .money, .bank, .tax, .goal, .map, .finish:
             return false
+        case .pickProduct:
+            return co.status != .open || !salesItems(companyID: co.id).isEmpty || salesItemChoices(companyID: co.id).isEmpty
         case .setPrice:
             return co.status != .open || !salesItems(companyID: co.id).contains { (i: SalesItem) -> Bool in i.priceSetter.isOwner }
         case .marketing, .customers:
@@ -150,7 +152,7 @@ public extension GameEngine {
 
     var tutorialCompany: Company? { state.companies.first(where: { (c: Company) -> Bool in c.status.isLive }) }
     var tutorialFounding: Bool { tutorialStep?.isFounding ?? false }
-    var tutorialHoldsSetup: Bool { tutorialStep.map { (st: TutorialStep) -> Bool in st.isFounding || st == .setPrice || st == .nextDay } ?? false }
+    var tutorialHoldsSetup: Bool { tutorialStep.map { (st: TutorialStep) -> Bool in st.isFounding || st == .pickProduct || st == .setPrice || st == .nextDay } ?? false }
 
     mutating func markMessageRead(_ id: Int) {
         update { s, _, _ in

@@ -127,7 +127,6 @@ struct CompanySales: View {
     var engine: GameEngine
     var company: Company
     @State private var sheet: SalesSheet?
-    @State private var showHire = false
 
     var body: some View {
         let s: SalesSummary = store.summary("sales\(company.id)", live: tabActive) { (e: GameEngine) -> SalesSummary in SalesSummary.make(e, companyID: company.id) }
@@ -138,9 +137,8 @@ struct CompanySales: View {
             MBMoreLine(hint: LaterFeatures.offers(.discounts) ? "Who sets prices, a sale, feedback" : "Who sets prices, feedback", id: "sales-more") { sheet = .more }
         }
         .navigationDestination(item: $sheet) { (p: SalesSheet) in
-            SalesTaskPage(page: p, company: company, sheet: $sheet, showHire: $showHire)
+            SalesTaskPage(page: p, company: company, sheet: $sheet)
         }
-        .navigationDestination(isPresented: $showHire) { HireWorkersView(companyID: company.id, startRole: "advisor") }
     }
 
     private var usualLot: Bool { company.type != UsedCarDealer.tradeID && company.type != CarDealer.tradeID }
@@ -159,22 +157,49 @@ struct CompanySales: View {
                     .mbCard()
                     .accessibilityIdentifier("empty-products")
             } else {
-                let on: Int = s.items.filter { $0.isOffered }.count
-                CompanyHeadline(text: "\(on) of \(s.items.count) \(on == 1 ? "is" : "are") on sale.", line: "Switch one on to sell it. Tap a name to set its price.")
+                headline(s)
                 if let due = orderDue {
-                    Text(due).mbText(.cardTitle, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("stock-order-due")
+                    Text(due).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("stock-order-due")
                 }
                 OfferedItemsSection(companyID: company.id, rows: s.items, cur: cur, onOpen: { (id: String) in sheet = .price(id) })
                 if LaterFeatures.offers(.allPrices) { allPrices(words) }
-                if company.status == .open {
-                    Button("Add \(SalesWords.withArticle(words.one))") { MBHaptics.play(.tick); sheet = .newItem(s.service) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                        .accessibilityIdentifier("sales-add-item")
-                }
+                if company.status == .open { addNew(s) }
                 CompanyAddOns(companyID: company.id, cur: cur)
                 if company.type == "carrepair" { CompanyInventorySection(companyID: company.id, tradeID: company.type) }
+                if let first = runningOut(s), orderDue != nil {
+                    Button("Order \(first.lowercased())") { MBHaptics.play(.tick); store.openCompany(company.id, section: .suppliers) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                        .accessibilityIdentifier("sales-order")
+                }
             }
         }
+    }
+
+    private func runningOut(_ s: SalesSummary) -> String? {
+        s.items.filter { $0.isOffered && ($0.daysLeft ?? 99) < 4 }.min { ($0.daysLeft ?? 99) < ($1.daysLeft ?? 99) }?.name
+    }
+
+    @ViewBuilder private func headline(_ s: SalesSummary) -> some View {
+        let offered: [ItemRowSummary] = s.items.filter { $0.isOffered }
+        if offered.isEmpty {
+            CompanyHeadline(text: "Nothing is on sale.", line: "Switch on what you want to sell. Until then nothing is sold.")
+        } else if let name = runningOut(s), let days = offered.first(where: { $0.name == name })?.daysLeft {
+            CompanyHeadline(text: "\(name) runs out \(SupplyWords.when(Int(saturating: max(0, days).rounded(.down))))")
+        } else {
+            CompanyHeadline(text: "\(offered.count) on sale.", line: "Tap one to set its price.")
+        }
+    }
+
+    private func addNew(_ s: SalesSummary) -> some View {
+        Button { MBHaptics.play(.tick); sheet = .newItem(s.service) } label: {
+            MBRow(title: "Add something new", subtitle: asked(s), chevron: true, leading: { MBIconView(.plus, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("sales-add-item")
+    }
+
+    private func asked(_ s: SalesSummary) -> String? {
+        engine.newItemOptions(companyID: company.id, isService: s.service).options.first.map { "People nearby ask for \($0.name.lowercased())" }
     }
 
     private var orderDue: String? {
@@ -212,7 +237,6 @@ private struct SalesTaskPage: View {
     var page: SalesSheet
     var company: Company
     @Binding var sheet: SalesSheet?
-    @Binding var showHire: Bool
     @State private var pricePage = PriceSheetPage.price
 
     var body: some View {
@@ -220,7 +244,6 @@ private struct SalesTaskPage: View {
             switch page {
             case .newItem(let service):
                 NewItemSheet(companyID: company.id, isService: service, onClose: { sheet = nil },
-                             onHireAdvisor: { sheet = nil; showHire = true },
                              onAdded: { (name: String) in
                                  let id: String? = store.engine?.salesItems(companyID: company.id).first(where: { (i: SalesItem) -> Bool in i.name == name })?.id
                                  if let id { sheet = .price(id) }

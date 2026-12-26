@@ -73,35 +73,6 @@ struct CompanyBannerTile: View {
     }
 }
 
-struct CompanyWhichPage: View {
-    var companyID: Int
-    var choose: (Int) -> Void
-
-    @Environment(GameStore.self) var store
-
-    var body: some View {
-        MBScroll(lazy: false) {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                Text("Pick the one you want to dress.").mbText(.body, color: MB.inkSoft)
-                if let e = store.engine {
-                    ForEach(e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }) { (c: Company) in
-                        Button { MBHaptics.play(.select); choose(c.id) } label: {
-                            CompanyCardFace(face: CompanyLookPreview.face(e, c, BusinessLook.of(e, c)), width: 300)
-                                .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(c.id == companyID ? MB.brass : .clear, lineWidth: MB.Stroke.icon))
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(MBScalePressStyle(scale: 0.98))
-                        .accessibilityAddTraits(c.id == companyID ? .isSelected : [])
-                        .accessibilityIdentifier("company-which-\(c.id)")
-                    }
-                }
-            }
-        }
-        .mbScreen(title: "Which company?")
-        .modifier(CompanyColours(companyID: companyID))
-    }
-}
-
 struct CompanyAllLogosPage: View {
     var companyID: Int
     var perks: Set<String>

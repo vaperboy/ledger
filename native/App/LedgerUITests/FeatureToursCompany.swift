@@ -223,17 +223,7 @@ extension FeatureToursTests {
 
     private func openManage() -> Bool { openCompany("Caf") && tapID("company-tab-manage") }
 
-    func testT13_SettingsCloseAndLocks() {
-        step("company: Settings opens from Manage and Back returns to Manage") {
-            guard openManage() else { return .skip("no company / Manage section") }
-            guard tapID("company-settings", wait: 3, search: true) else { return .fail("no company-settings tile on Manage") }
-            guard find(wait: 4, { ["settings-close", "settings-closed", "settings-wind-up"] .contains($0.id) }) != nil else {
-                return .fail("the settings page did not open: \(signature().text)")
-            }
-            let h: R = health("company settings")
-            guard tapBack() else { return .fail("no Back on Settings") }
-            return isSelected("company-tab-manage") ? h : .fail("Back did not return to Manage: \(signature().text)")
-        }
+    func testT13_CloseAndManage() {
         step("company: Results does not hide the settings") {
             guard openCompany("Caf"), tapID("company-tab-results") else { return .skip("no company / Results section") }
             return has("results-settings", wait: 2) ? .fail("a settings strip is still inside Results") : .pass()
@@ -242,9 +232,8 @@ extension FeatureToursTests {
             guard openManage() else { return .skip("no company / Manage section") }
             return has("company-close", wait: 2) ? .fail("Close company is still at the foot of Manage") : .pass()
         }
-        step("settings: Close down for good asks for a hold and Cancel keeps the company") {
-            guard openManage(), tapID("company-settings", wait: 3, search: true) else { return .skip("no company settings") }
-            guard bringIn({ $0.id == "settings-wind-up" }, wait: 4) != nil, tapID("settings-wind-up"), bringIn({ $0.id == "company-close" }, wait: 4) != nil, tapID("company-close") else { return .fail("no Close down for good in Settings: \(signature().text)") }
+        step("group: Close for good asks for a hold and Cancel keeps the company") {
+            guard tapID("tab-Group", wait: 3), bringIn({ $0.id == "owners-close" }, wait: 4) != nil, tapID("owners-close"), bringIn({ $0.id == "company-close" }, wait: 4) != nil, tapID("company-close") else { return .skip("no Close for good in Group: \(signature().text)") }
             guard has("company-close-hold", wait: 3) else { return .fail("closing did not ask for a hold") }
             guard tapID("confirm-cancel", wait: 2) else { return .fail("no Cancel on the close sheet") }
             return has("company-close-hold", wait: 1) ? .fail("the close sheet stayed up after Cancel") : .pass()

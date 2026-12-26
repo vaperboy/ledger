@@ -8,6 +8,8 @@ import Simulation
 enum OwnerPage: Hashable {
     case pay(Int)
     case sell(Int)
+    case close(Int)
+    case pause(Int)
     case exchange(Int)
     case history(Int)
     case more(Int)
@@ -41,6 +43,8 @@ struct OwnerPageView: View {
         switch page {
         case .pay(let id): DividendPage(companyID: id)
         case .sell(let id): SellCompanyPage(companyID: id)
+        case .close(let id): CompanyCloseForGoodPage(companyID: id)
+        case .pause(let id): CompanyClosingPage(companyID: id)
         case .exchange(let id): PublicCompanyPage(companyID: id)
         case .history(let id): ShareHistoryPage(companyID: id)
         case .more(let id): OwnershipMorePage(companyID: id)
