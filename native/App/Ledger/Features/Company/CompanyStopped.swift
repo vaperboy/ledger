@@ -120,6 +120,11 @@ struct CompanyStoppedToday: View {
             CompanyFacts(facts: history(end, verb: "you closed it"))
             if let bill = end.bill { lastBill(bill) }
         }
+        if let auction = engine.closingAuction(companyID: company.id), !auction.settled {
+            CompanyRowLink(title: "Closing sale", detail: "Ends in \(RealTimeWords.wait(auction.secondsLeft(at: Date().timeIntervalSince1970)))", id: "company-closing-sale", leading: {
+                CompanySlot { MBIconView(.hourglass, size: MB.Icon.s, color: MB.brass) }
+            }, action: { store.push(.cityLife(.closingSale)) })
+        }
         seeCompanies
     }
 
@@ -128,7 +133,7 @@ struct CompanyStoppedToday: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("The last bill").mbText(.name)
             MBHairline()
-            billLine("Its things, sold", cur.amount(bill.things))
+            billLine("Its things, sold so far", cur.amount(bill.things))
             billLine("Its bills, paid", bill.bills > 0.5 ? "\u{2212}" + cur.amount(bill.bills) : "none")
             billLine("Loans", bill.loans > 0.5 ? "\u{2212}" + cur.amount(bill.loans) : "none")
             if bill.others > 0.5 { billLine("Other owners' share", "\u{2212}" + cur.amount(bill.others)) }

@@ -45,7 +45,7 @@ struct LedgerApp: App {
                     AccountSyncCoordinator.shared.cashCorrection = { (difference: Double, booked: Double, sync: Int?) in store.act { (e: inout GameEngine) in e.adoptServerCash(difference, settling: booked, sync: sync) } }
                 }
                 .task { Analytics.shared.start(sender: OnlineBackend.analyticsSender(online.service)); Analytics.shared.sessionBegan() }
-                .task { await store.loadInitialSave() }
+                .task { await store.loadInitialSave(); store.settleClosingSales() }
                 .task { purchases.start() }
                 .task { await TourWorld.seed(store) }
                 .task { OnlineWiring.install(events: store.events); await online.start(); await StoreSession.shared.load(); await OnlineDirectoryCache.refresh(from: online.service); await store.refreshRivals(from: online.service); await FunderShared.shared.load() }
@@ -70,7 +70,7 @@ struct LedgerApp: App {
                         store.noteLeaving(); store.saveForBackground()
                         Task { await PushAlerts.report(alerts, service: online.service, signedIn: online.isSignedIn); await online.shareProgress(from: store.engine) }
                     }
-                    if phase == .active { Task { await store.refreshRivals(from: online.service) }; store.syncMissions(); Reminders.cancelAll(); Task { await PushAlerts.report([], service: online.service, signedIn: online.isSignedIn) }; if !LaunchState.shared.menuOpen { UserDefaults.standard.removeObject(forKey: GameStore.leftAtKey) }; Task { await purchases.refreshEntitlements() } }
+                    if phase == .active { Task { await store.refreshRivals(from: online.service) }; store.syncMissions(); store.settleClosingSales(); Reminders.cancelAll(); Task { await PushAlerts.report([], service: online.service, signedIn: online.isSignedIn) }; if !LaunchState.shared.menuOpen { UserDefaults.standard.removeObject(forKey: GameStore.leftAtKey) }; Task { await purchases.refreshEntitlements() } }
                 }
         }
     }
