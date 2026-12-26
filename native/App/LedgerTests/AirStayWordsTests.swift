@@ -47,7 +47,7 @@ final class AirStayWordsTests: XCTestCase {
 
     func testAListingShowsThePremisesAndOnlyTheSearchPillStaysOnTop() throws {
         let app = try source("Features/AirStay/AirStayApp.swift")
-        XCTAssertFalse(app.contains("place: .offer("))
+        XCTAssertTrue(app.contains("AirStayPhoto(source: c.photo, badge: c.fits, place: .offer(c.id), tag: c.tag)"))
         XCTAssertTrue(app.contains("stay-show-on-map"))
         let page = try XCTUnwrap(app.range(of: "private func explorePage"))
         let end = try XCTUnwrap(app.range(of: "private var categoryTabs"))

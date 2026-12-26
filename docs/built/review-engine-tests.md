@@ -75,3 +75,10 @@ Proof: the targeted GitHub run on this branch; see its result before trusting an
 | UnfinishedFounding | Test set-up | Uses story `.fresh`, as the app does |
 | OneFloorHouse | Test set-up | "UK", not "GB" (the mock server already turns GB into UK) |
 | CityMapMenu and TeamPages: percent words | Test set-up | Number style pinned to English |
+
+Run 51985002089 (attempt 2): 143 of 145 passed. The two left:
+
+| Test | Cause | Done |
+|---|---|---|
+| AirStayWords: the listing shows the premises | 702a58b72 put the building of the place on the cards, falling back to the premises photo (docs/built/review-home.md, "AirStay"). It replaces the photo-only card of item 245/246 | Test now expects that card line |
+| CityMapCalm: a search tags the matches | Game fault from c45685678: it removed price tags far away to make room for the district counts | Tags are back; the district counts are placed before them |

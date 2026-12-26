@@ -225,7 +225,13 @@ struct CityMapContent: Sendable {
         if ask.mode == .jobs || plain && !searching && layer == nil && step.detail != .city {
             for job in jobs where ask.mode == .jobs || mine.contains(job.placeID) { _ = add(Self.job(job), gap: calm.gap) }
         }
-        if plain && (searching && step.detail != .city || layer == .prices) {
+        if plain && searching && step.detail == .city {
+            for label in labels {
+                guard let count = counts[label.name] else { continue }
+                _ = add(CityMapCallout(id: "name." + label.name, kind: .name, at: label.at, text: label.name + " " + String(count)), gap: calm.nameGapFar)
+            }
+        }
+        if plain && (searching || layer == .prices) {
             for pin in pins where pin.own == nil && pin.rank <= step.rank && !pin.text.isEmpty && (layer != .prices || pin.tone != nil) { _ = add(Self.price(pin, chosen: false), gap: calm.tagGap) }
         }
         if plain && layer == nil && close && searching {
@@ -236,7 +242,7 @@ struct CityMapContent: Sendable {
         }
         if plain && (!searching || step.detail == .city) && (step.names || searching) {
             let gap: CGSize = step.detail == .city ? calm.nameGapFar : calm.nameGapMiddle
-            for label in labels {
+            for label in labels where !kept.contains(where: { $0.id == "name." + label.name }) {
                 let count: Int? = searching ? counts[label.name] : nil
                 let text: String = count.map { label.name + " " + String($0) } ?? label.name
                 _ = add(CityMapCallout(id: "name." + label.name, kind: .name, at: label.at, text: text), gap: gap)
