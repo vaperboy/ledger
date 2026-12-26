@@ -90,7 +90,8 @@ Its entrance ("More" on Manage, the line on Today, a stopped company's "needs yo
 | Own product or service | Stays on sale. | `testAnOwnProductStaysOnSale` |
 | Company discount running | Shown until it ends (there never was an end button). No new one. | `testADiscountAlreadySetRunsItsWeeksAndEnds` |
 | Item promotion running | Shown on the item; can be changed or ended. | not tested in the app |
-| Owned building style | Stays owned and usable. | `testStoreAndBoxesOfferNoBuildingStyleButOwnedOnesStay` |
+| Owned building style | Stays owned. An owned architect roof style can be put on (Company look "Styles", and "Change style" on your building, showing owned ones only). | `testStoreAndBoxesOfferNoBuildingStyleButOwnedOnesStay`, `CompanyLookTests.testAnOwnedRoofStyleCanStillBePutOn` |
+| Open franchise question | Closed on load; the message stays in the Inbox, no money moves. | `testAnOpenFranchiseQuestionIsClosedOnLoad` |
 
 ## Goals
 No mission, Battle Pass step or level reward asks for anything hidden. The only missions that name the football club need an owned club. One ambition line changed wording (above); no goal was added.

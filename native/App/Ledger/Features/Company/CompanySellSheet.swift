@@ -68,6 +68,9 @@ struct SellCompanyPage: View {
                 MBSegmented(selection: $whole, items: [false, true], title: { (w: Bool) -> String in w ? "All of it" : "A part" }, label: "How much",
                             identifier: { (w: Bool) -> String in w ? "sell-all" : "sell-some" })
             }
+            if canPart && !canAll, let why = offer?.block {
+                Text(why).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
+            }
             if !all && canPart {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     HStack {

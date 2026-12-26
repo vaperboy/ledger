@@ -115,6 +115,8 @@ final class GameStore {
     var isDayTurning = false
     var dayReport: DayReportSummary?
     var lastDayReport: DayReportSummary?
+    var leavingReportID: String?
+    @ObservationIgnored var firstStepGoldWatch: ((FirstSteps.Step) -> Void)?
     var dayCover: DayCover?
     var awayReport: WelcomeBackSummary?
     var decisionQueue: [DecisionPopupItem] = [] { didSet { if decisionQueue != oldValue { events.questionsChanged() } } }
@@ -611,7 +613,9 @@ final class GameStore {
         let span = Perf.begin(.dayApply)
         defer { Perf.end(.dayApply, span) }
         let wasTutorial: Bool = tutorialActive
+        let before: GameState? = engine?.state
         engine = r.engine
+        if let before { payFirstStepGold(since: before) }
         if wasTutorial { noteTutorialDone() }
         SeasonModel.shared.observe(r.engine.state)
         StoreSession.shared.receiveLevel(r.engine.playerLevel.level)

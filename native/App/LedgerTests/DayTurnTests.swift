@@ -67,6 +67,41 @@ final class DayTurnTests: XCTestCase {
         XCTAssertEqual(NextDayBarSummary.make(e, hold: nil).day, min(7, e.state.day + 1))
     }
 
+    func testTheReportOpenedAgainFromHomeCanBeClosedAgain() async throws {
+        let s = await makeStore()
+        s.nextDay()
+        let deadline = Date().addingTimeInterval(8)
+        while s.isDayTurning && Date() < deadline { try? await Task.sleep(nanoseconds: 50_000_000) }
+        let report: String = try XCTUnwrap(s.dayReport?.id)
+        XCTAssertEqual(s.leaveDayReport(), report)
+        XCTAssertNil(s.leaveDayReport())
+        s.finishDayReport()
+        s.reopenDayReport()
+        XCTAssertEqual(s.dayReport?.id, report)
+        XCTAssertNil(s.leavingReportID)
+        XCTAssertEqual(s.leaveDayReport(), report)
+        s.finishDayReport()
+        XCTAssertNil(s.dayReport)
+    }
+
+    func testAFirstStepPaidByTheDayItselfStillPaysItsGoldOnce() async throws {
+        let s = await makeStore()
+        s.tutorialFinish(quiet: true)
+        var e: GameEngine = try XCTUnwrap(s.engine)
+        e.update { state, _, _ in PlayerLevel.award(&state, PlayerLevel.threshold(FirstSteps.experiencedLevel)) }
+        s.engine = e
+        XCTAssertFalse(RewardLedger.isPaid(e.state, source: .firstStep, key: FirstSteps.Step.nextDay.rawValue))
+        var paid: [FirstSteps.Step] = []
+        s.firstStepGoldWatch = { paid.append($0) }
+        s.nextDay()
+        let deadline = Date().addingTimeInterval(10)
+        while s.isDayTurning && Date() < deadline { try? await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertEqual(paid.filter { $0 == .nextDay }, [.nextDay])
+        s.syncMissions()
+        s.applyDay(DayCompute.run(try XCTUnwrap(s.engine), paysDrops: false))
+        XCTAssertEqual(paid.filter { $0 == .nextDay }, [.nextDay])
+    }
+
     func testTheCoverPicksTheFilmBySeason() {
         XCTAssertEqual(DayCoverSeason.of(month: 0).filmName, "next-day-winter")
         XCTAssertEqual(DayCoverSeason.of(month: 3).filmName, "next-day-spring")

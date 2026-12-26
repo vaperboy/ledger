@@ -102,6 +102,22 @@ final class FoundingPaybackTests: XCTestCase {
         XCTAssertLessThanOrEqual(dearestLow, cheapestOther)
     }
 
+    func testTheCardSaysLowCostByThePriceItShows() throws {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .fresh, tutorial: true)
+        let summary = FoundCompanySummary.make(e, draft: NewCompanyDraft(tradeID: "", cityID: e.state.player.cityID, name: "", pick: nil), estimates: [:])
+        var choice: TradeChoice = try XCTUnwrap(summary.trades.first { $0.choosable })
+        choice.pill = .lowCost
+        choice.lowCost = false
+        XCTAssertEqual(TradeCardWords.tag(choice), "Needs care")
+        choice.pill = .care
+        choice.lowCost = true
+        XCTAssertEqual(TradeCardWords.tag(choice), "Low cost")
+        choice.pill = .easier
+        XCTAssertEqual(TradeCardWords.tag(choice), "Easier start")
+        choice.pill = nil
+        XCTAssertNil(TradeCardWords.tag(choice))
+    }
+
     func testAWayThatIsNotEnoughCannotBePicked() throws {
         let plan: NewCompanyPlan = try cafePlan()
         let usable: Double = plan.usable(keepingReserve: true)

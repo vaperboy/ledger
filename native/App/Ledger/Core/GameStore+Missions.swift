@@ -40,6 +40,7 @@ extension GameStore {
     }
 
     private func receiveFirstStepGold(_ step: FirstSteps.Step, _ gold: Int) {
+        firstStepGoldWatch?(step)
         StoreSession.shared.receiveMission(id: "first-" + step.rawValue, period: "first", gold: gold)
     }
 

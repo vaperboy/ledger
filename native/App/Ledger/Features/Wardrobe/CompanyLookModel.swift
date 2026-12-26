@@ -4,6 +4,13 @@ import Businesses
 import Countries
 import Simulation
 
+@MainActor enum OwnedArchitectStyles {
+    static func ids(country: String, owns: ((String) -> Bool)? = nil) -> Set<String> {
+        let has: (String) -> Bool = owns ?? { SeasonModel.shared.owns($0) }
+        return Set(PremisesLooks.items.filter { $0.isSpecial && $0.slot == .roof && $0.fits(country: country) && has($0.id) }.map(\.id))
+    }
+}
+
 struct CompanyLookTile: Identifiable, Equatable {
     var id: String
     var title: String
@@ -26,19 +33,21 @@ struct CompanyLookTile: Identifiable, Equatable {
         return editor + shell + [CompanyLookTile(id: "company-where", title: "Where seen", icon: .globe, route: nil)]
     }
 
-    @MainActor static func of(_ e: GameEngine, companyID: Int) -> [CompanyLookTile] {
+    @MainActor static func of(_ e: GameEngine, companyID: Int, owns: ((String) -> Bool)? = nil) -> [CompanyLookTile] {
         guard let read = e.premisesLookRead(companyID: companyID) else {
             guard LaterFeatures.offers(.buildingCustomising) else { return all(parts: []) }
             let note: String = BuildingLookText.tileNote(e, companyID: companyID)
             return all(parts: BuildingLookPart.allCases, notes: Dictionary(uniqueKeysWithValues: BuildingLookPart.allCases.map { (p: BuildingLookPart) -> (BuildingLookPart, String) in (p, note) }))
         }
-        guard e.showsBuildingLooks(companyID: companyID) else { return all(parts: []) }
+        let shown: Bool = e.showsBuildingLooks(companyID: companyID)
+        guard shown || !OwnedArchitectStyles.ids(country: read.country, owns: owns).isEmpty else { return all(parts: []) }
         var parts: [BuildingLookPart] = BuildingLookPart.allCases
         if let composer = BuildingComposer.bundled,
            let base = PremisesArt.base(e, companyID: companyID, building: read.building, country: read.country),
            PremisesArt.oneDesign(base, composer: composer) {
             parts = [.outside, .season]
         }
+        if !shown { parts = parts.filter { $0 == .styles } }
         func chosen(_ slot: PremisesLookSlot) -> String {
             read.look.chosen[slot.rawValue].flatMap { (id: String) -> String? in PremisesLooks.item(id)?.name } ?? BuildingLookText.asBuilt
         }
