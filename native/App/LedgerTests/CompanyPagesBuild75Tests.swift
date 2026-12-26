@@ -59,12 +59,17 @@ final class CompanyPagesBuild75Tests: XCTestCase {
         XCTAssertTrue(PriceDraft.changed(520, from: 510.42, range: 100...900, cent: 0.01))
     }
 
-    func testThePricePageSaysWhoSetsThePriceAndAlwaysShowsThePicture() throws {
-        XCTAssertEqual(ItemPriceSheet.setterWords(.manager(name: "Piotr Henriksen")), "Piotr set it.")
+    func testThePricePageIsOnePageAgain() throws {
+        XCTAssertEqual(ItemPriceSheet.managerName(.manager(name: "Piotr Henriksen")), "Piotr Henriksen")
+        XCTAssertNil(ItemPriceSheet.managerName(.advisor))
+        XCTAssertNil(ItemPriceSheet.managerName(.owner))
         let text = try source("Features/Company/ItemPriceSheet.swift")
-        XCTAssertFalse(text.contains("setBy"))
-        XCTAssertFalse(text.contains("Cost each"))
-        XCTAssertTrue(text.contains("What is in "))
+        for part in ["priceControls(", "moreSection(", "stopSelling(", "item-price-parts", "item-price-all"] {
+            XCTAssertTrue(text.contains(part), part)
+        }
+        for gone in ["morePage", "salePage", "PriceSourcePage"] {
+            XCTAssertFalse(text.contains(gone), gone)
+        }
     }
 
     func testSalesWordsArePlain() {

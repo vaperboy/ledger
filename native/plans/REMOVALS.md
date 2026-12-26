@@ -509,3 +509,6 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testAChosenTabLeavesTheHelpersBoard`: owner, 25 Dec 2026 (D122). Rankings has one tab, so no tab can be left.
 - `test testCardCarriesEveryAnswerAndOneWaitingCount`: owner, 25 Dec 2026 (D123 Q6). Now testCardCarriesEveryAnswer; the card with the waiting count is gone.
 - `test testMarketRouteBecomesTheMarketApp`: owner, 25 Dec 2026 (D122). The route is gone. Now testMarketOpensOnce.
+- The price page's own More page, A sale page, Local or imported page, rivals on the price slider, the ten people row and the price slip (25 Dec): owner, 26 Dec 2026, build 75's price picker returns on one page. All prices, the sale, who sets the price and Stop selling are on the item page; local or imported is inside What is in the price.
+- `native/App/Ledger/Design/Components/PriceSlip.swift`: owner, 26 Dec 2026, "the new price picker should be reverted to 75". The slip and the ten people row were only used by the split price pages.
+- `test testThePricePageSaysWhoSetsThePriceAndAlwaysShowsThePicture`: same request. Now testThePricePageIsOnePageAgain.
