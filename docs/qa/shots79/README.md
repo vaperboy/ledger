@@ -63,15 +63,6 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 | p24-results-small-2.jpg | p24 | results | company-results-lower |
 | p24-results-small-3.jpg | p24 | results | company-results-lower |
 | p24-results-small.jpg | p24 | results | company-results-lower |
-| p26-selling-manager-small-2.jpg | p26 | selling-manager | managed-sales |
-| p26-selling-manager-small.jpg | p26 | selling-manager | managed-sales |
-| p26-selling-second-small-2.jpg | p26 | selling-second | second-company-sales |
-| p26-selling-second-small.jpg | p26 | selling-second | second-company-sales |
-| p26-selling-small-2.jpg | p26 | selling | company-sales-lower |
-| p26-selling-small-2.jpg | p26 | selling | company-sales |
-| p26-selling-small-3.jpg | p26 | selling | company-sales |
-| p26-selling-small-v2.jpg | p26 | selling | company-sales |
-| p26-selling-small.jpg | p26 | selling | company-sales-lower |
 | p27-price-small-2.jpg | p27 | price | company-sales-item |
 | p27-price-small.jpg | p27 | price | company-sales-item |
 | p29-marketing-small.jpg | p29 | marketing | company-marketing |

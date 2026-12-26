@@ -147,6 +147,17 @@ All of them: still there, the Home tab is lit where the drawings light Group. Fi
 
 - Not reached. The older tours stop on the new pages: "factory Sales not reachable", "no Close for good in Group", "Marketing not reachable". "Close for good" is on the company's Owners page (`p42-sell-company.jpg`).
 
+### Small phone (iPhone SE) with large text (files ending `-small`)
+
+- Goals: "Missions" cannot be read (pale on pale), and the two stacked tabs cover the top of the page.
+- Perks and one worker, scrolled: page text runs through the header and the clock, and both are unreadable.
+- "What George may decide": the weekly limit is cut to "£2...".
+- Choosing a trade: "for every 2,400 peop..." is cut off.
+- Founding steps: the tutorial bubble covers the third name, the cards and "Left after you pay".
+- Today: the hours chart becomes a list of twelve text lines that still counts staff.
+- Company pages: the three tabs stack and fill about a quarter of the screen.
+- Not reached: page 26, what you sell. The tour did not open it at this size, so those pictures were removed.
+
 ## Older build `22f596f00`
 
 App: `claude/w-80-join` `22f596f00`. Pictures: `docs/qa/shots79/`. Drawings: `docs/mockups/owner-review/` on `claude/ecstatic-brahmagupta-454xy4`. Only what can be seen in the pictures is listed; no button was pressed to check behaviour. A page not listed here has not been compared yet.
