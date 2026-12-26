@@ -156,7 +156,9 @@ struct BusinessPlaceSummary: ScreenSummary {
             return weeks == 1 ? "It opens in 1 week" : "It opens in \(weeks) weeks"
         case .losing: return "It loses \(currency.compact(abs(profit ?? 0))) a month"
         case .paying: return "You are still paying for this one"
-        case .fine: return line.owned ? "\(companyName) works here." : "\(companyName) is here."
+        case .fine:
+            if let profit, profit >= 1 { return "It makes \(currency.compact(profit)) a month" }
+            return line.owned ? "\(companyName) works here." : "\(companyName) is here."
         }
     }
 

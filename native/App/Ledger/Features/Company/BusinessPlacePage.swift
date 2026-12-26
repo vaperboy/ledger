@@ -47,11 +47,11 @@ struct BusinessPlacePage: View {
         picture(s)
         PlaceHeadline(title: s.headline, sentence: s.sentence)
         if s.situation == .opening { checklist(s) } else { PlaceFacts(facts: facts(s, map: map)) }
-        if s.situation == .fine && s.line?.owned == true {
+        if s.situation == .fine && s.line?.owned == true && s.rentIn > 0 {
             HStack(spacing: MB.Space.s) {
                 Text("Rent coming in a month").mbFace(15, 500, MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
-                Text(s.currency.amount(s.rentIn)).mbFace(15, 800, s.rentIn > 0 ? MB.gain : MB.ink, .figure)
+                Text(s.currency.amount(s.rentIn)).mbFace(15, 800, MB.gain, .figure)
             }
             .accessibilityElement(children: .combine)
         }
@@ -122,7 +122,7 @@ struct BusinessPlacePage: View {
                               note: debt.daysLate > 0 ? Figures.counted(debt.daysLate, "day", "days") : "", tint: MB.loss),
                     PlaceFact(value: s.currency.compact(debt.remaining), label: "left to pay"), room]
         case .rentLate:
-            return [PlaceFact(value: s.currency.compact(s.arrears), label: "is late", note: "Rent", tint: MB.loss), monthly, room]
+            return [PlaceFact(value: s.currency.compact(s.arrears), label: "rent is late", tint: MB.loss), monthly, room]
         case .paying:
             guard let debt = s.debt else { return [] }
             return [PlaceFact(value: s.currency.compact(debt.remaining), label: "left to pay", note: "Paid on time"),
@@ -137,8 +137,12 @@ struct BusinessPlacePage: View {
             if line.owned {
                 let worth: Double = s.worth > 0 ? s.worth : place.map { Double($0.landValue + $0.buildingValue) } ?? 0
                 let district: String = place.map { $0.zoneName.isEmpty ? $0.place.area.name() : $0.zoneName } ?? s.cityName
-                return [PlaceFact(value: district, label: "the district"), PlaceFact(value: size, label: "floor space", note: s.full ? "Full" : "", tint: MB.loss)]
-                    + (worth > 0 ? [PlaceFact(value: s.currency.compact(worth), label: "worth now")] : [])
+                let area = PlaceFact(value: district, label: "the district")
+                guard worth > 0 else {
+                    return [PlaceFact(value: s.currency.compact(0), label: "rent a month", note: "You own it", tint: MB.gain), room, area]
+                }
+                return [area, PlaceFact(value: size, label: "floor space", note: s.full ? "Full" : "", tint: MB.loss),
+                        PlaceFact(value: s.currency.compact(worth), label: "worth now")]
             }
             let floor = PlaceFact(value: size, label: s.floors > 1 ? "street floor of \(s.floors)" : "floor space", note: s.full ? "Full" : "", tint: MB.loss)
             guard let place else { return [monthly, room] + (months.map { [$0] } ?? []) }
