@@ -49,12 +49,12 @@ public extension GameEngine {
         return out
     }
 
-    func canStillChooseSalesChannel(companyID: Int) -> Bool { SalesWays.refusal(state, companyID: companyID, channel: .consumers) == nil }
+    func canStillChooseSalesChannel(companyID: Int) -> Bool { SalesChannel.refusal(state, companyID: companyID, channel: .consumers) == nil }
 
     @discardableResult
     mutating func chooseSalesChannel(companyID: Int, channel: SalesChannel) -> String? {
         var why: String?
-        update { s, _, _ in why = SalesWays.choose(&s, companyID: companyID, channel: channel) }
+        update { s, _, _ in why = SalesChannel.choose(&s, companyID: companyID, channel: channel) }
         return why
     }
 
