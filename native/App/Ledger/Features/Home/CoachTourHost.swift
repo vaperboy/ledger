@@ -157,7 +157,8 @@ private struct CoachTourLayer: View {
                         primary: held.flatMap { (c: CoachCue) -> MBSpotlightStep? in primary(c, tour: now.tour) },
                         skip: held.flatMap { (c: CoachCue) -> MBSpotlightStep? in skip(c, tour: now.tour) },
                         help: held?.help ?? .glow,
-                        arrow: held?.kind == .scrollUp ? .up : (held?.kind == .scrollDown ? .down : nil))
+                        arrow: held?.kind == .scrollUp ? .up : (held?.kind == .scrollDown ? .down : nil),
+                        back: anchors[.back].map { (a: Anchor<CGRect>) -> CGRect in geo[a] })
                 .task(id: pending) { await settle(cue, rect: now.rect, tour: now.tour) }
                 .onChange(of: heldRect) { _, rect in if let rect { lastRect = rect } }
                 .onChange(of: now.tour?.id) { old, id in
