@@ -1,0 +1,53 @@
+# Review pages 59 to 61 and 64 to 68
+
+Not seen on a phone yet: no pictures or film were taken. What compiled is in the last section.
+
+## 59 Suppliers and stock
+Done: titled Supplies; days left or "runs out" on the right with an arrow, no bar and no price; "From the government, <city>"; bought hours are in the main list; the line under the headline says which goods are fine.
+Differs:
+- The button stays "Order all three". The order is not one week: the engine orders up to the cover the company keeps (1.15 to 1.8 weeks above this week's use), so "1 week of" would be untrue.
+- Bought hours say "Paid, as used" instead of days left: hours are not stored, so they never run out.
+- When no good is fine the line still says the last day to order.
+
+## 60 Choose a seller for one good
+Done: picture, headline, seller note, three figures, Cheapest first, selectable rows with the cheapest preselected, above or below average, "Buy from <seller>", weekly difference, "See the seller", subtitle "Suppliers for <company>", no More row and no feedback row.
+Differs:
+- A player's offer shows no distance when the game has none.
+- Without a manager, the order button from your own seller stays under "Buy from" so it is always there. It is missing only while an order is already on the way and you are not short.
+- "Use my own" and "Stop using my own" stay as one row at the bottom.
+
+## 61 One supplier and your deal
+Done: your current supplier opens the deal layout (face or crest, good card, market price, fact rows, End the deal). A deal with a player opens the deal page from the good too. Delivery speed and Local or imported are two rows (D132). "More about them" is gone from this view.
+Differs:
+- No "Message" button anywhere. The server's deal chat only covers marketplace offers, not supply deals, and text messages only work between friends.
+- The price of a player deal reads "a kg, at most", not "delivery included": the server buys from the seller's listing at that price or lower, and the page claims nothing about delivery.
+- Sellers you do not buy from keep their old page, with "More about them".
+
+## 64 Equipment
+Done: no count line, no "Machines" heading when there are only machines, Optional extras under the machine list.
+
+## 65 One machine
+Done: titled with the machine; "If you do nothing for N weeks" with the chance of breaking; three cards with name and price and one sentence; main button pinned at the bottom; one sell action.
+Differs:
+- The menu at the top right is a settings icon. It holds selling, Take out of use, Sell all, the details (value, condition, built, warranty) and the manager switch.
+- "List for sale" shows only when the machine cannot go to the inventory.
+- Vehicles keep their details on the page, since they have no three cards.
+- The manager sentence stays "Within the weekly budget, listed under what <name> did": the game has no limit per service.
+
+## 66 to 68 Company look
+Done: opens on Logo, Banner and Name, titled Company look; no start page, no Switch company; "You are trying" bar with Use it; "N more to win" row; the banner colour sentence; banner in use first; names no longer touch the scroll edge; "People find you by this sign." on Name; three picture tiles for the kind of sign; name rule unchanged.
+Hidden: Where seen and Share the company card, through LaterFeatures.companyShowcase.
+Kept: building rows show only for saves that already have a decorated building or an owned roof style.
+Not checked: whether the clipped banner letters are gone, and the three sign tiles at large text.
+
+## Open questions
+1. Should supply deals get their own message thread (a new server migration)?
+2. Should "1 week" ordering be a real rule, so the button can say it?
+
+## Seen but not fixed
+`SupplierListModelTests.testTheContractSaysWhatAndHowMuchInOneLine` reads `SupplierMoreScreen.swift`, which did not exist before this work either.
+
+`StoreOldSaveTests` fails three checks (508 against 406 for the v17 and v18 cafe saves, 312 against 282 for stores). The numbers are the same on the starting commit 1744e8b5.
+
+## Engine tests on Linux
+LaterFeaturesTests, ClockScanTests, LegacySaveTests, StoreOldSaveTests and SaveRoundTripTests: 29 tests, only the three failures above.
