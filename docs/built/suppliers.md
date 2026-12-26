@@ -59,3 +59,26 @@ supabase/admin/2026-12-world-reset.sql and its tests no longer require an offer 
 5. A real player as supplier starts at once, at the listed price, for the amount the company needs per week or what the listing has.
 6. The warehouse entrance stays for players who already have one.
 7. A listing priced in another currency than the player's home currency follows the existing settlement rule (gameRate).
+
+## Proof
+
+- App compile: run 51902540618 on b3e11aae5 (suppliers merged with claude/w-79-join at cc309fdfd), success. Commits after it change tests and notes only.
+- SQL on a local Postgres: all 214 test files passed, supabase/tests/suppliers_real_players.sql among them. Two buyers are tested one after the other with a limited stock, and a repeated request; two requests at the very same instant are not tested (the listing row is locked).
+- Engine: 120 suites that touch suppliers, markets, restock, warehouse, tutorial or the hidden list, 1061 tests, on the first merge. Every failure left is on the build 77 list (FoodRecipes, MoneyLiteralLint, ProductArt, UsedCarDealer) after the three fixes below, which were run again together with the second merge's suites.
+- The whole engine suite was not finished.
+- Not tested: the app on a device or simulator, any screen picture, two real players against the live server.
+
+Test changes that follow from D127: offers from a computer seller are replaced by a real player's or a made seller in ServicesSuppliers, GroupChain, SupplierFailure, SupplyByHand and PlayerMarketGoods; ComputerPlayerWorld no longer counts computer goods offers, and keeps the import outside the price band and the computer players' money. PlaceLetting now counts rent across the year end.
+
+## Starting trades, before and after
+
+26 weeks, 3 seeds in the UK and Norway, built-in prices (no server reading), a temporary probe that was not committed.
+
+| Trade | Net worth week 0 / 5 / 26 before | after | Sales week 26 before / after | Closed of 6 before / after |
+|---|---|---|---|---|
+| Cafe | 100182 / 91215 / -70830 | same | 37324 / 37324 | 6 / 6 |
+| Barber | 101767 / 100858 / 51217 | same | 33799 / 33799 | 1 / 1 |
+| Kiosk | 104350 / 96532 / -8568 | same | 35171 / 35171 | 6 / 6 |
+| Factory | 54741959 / 55342311 / 65752979 | 54741959 / 55342307 / 65751423 | 5329204 / 5329204 | 0 / 0 |
+
+The cafe and the kiosk close in every run of this unattended probe, before and after alike. With server prices the import costs what the server says, which this probe does not measure.
