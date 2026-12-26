@@ -37,6 +37,34 @@ Where every old function went:
 | Or build your own, shopping centre | Unchanged |
 | Home, rented out, listed, empty buildings, free places, other players' places | Unchanged Map page |
 
+## Page 32, second round: the building you own
+
+The finished building without a company now uses the same layout: building on top, one headline and line, three numbers, one main button, short rows. The Map shows this page too.
+
+Main button: empty "Rent it out"; home "Go inside"; rented "See the rent"; offered in AirStay "Open in AirStay"; late payment "Pay ... now"; building work "See the work".
+
+| Before | Now |
+|---|---|
+| Open my home | Go inside |
+| Rent tile, Let it out in AirStay | "Rent it out"; the AirStay button is on that page |
+| Stop renting | On the rent page |
+| Use it yourself, Stop using it, Sell, Change style | Short rows |
+| Extend, Rebuild bigger | "Make it bigger" row |
+| Insurance card | "Insurance" row |
+| Floor cards and "floors allowed" | "Floors" row |
+| Production and Stock blocks | "Production" and "Stock" rows |
+| Sizes, finish, let count, condition, upkeep | "Size and costs" row |
+| Contract cards | "The payments" rows |
+| Garage (map card) | "Garage" row |
+| Who lives here, dress the plot, reasons, renovation, funding | "More about this place" |
+| Stop selling | "Stop selling" row |
+
+Company places: a missed rent now shows "The rent is late" with the amount. There is no button to pay it by hand, because the game takes it from the account itself.
+
+Film: `testF90_PlaceStates` opens a company's place rented, doing well, full, rent late and owned (test route `place:<state>`). "Well" and "full" set last week's figures by hand.
+
+Page 39's bottom bar is the app's own tab bar in the company's colours; this part did not change it. The café pictures on step one showed offices; they now use the trade's own kind of room.
+
 ## Page 34: jobs, bids and building work
 
 Done: the payment terms paragraph is gone; "Still to be paid", "Hours booked" and "Requests taken" are on a job's own page. Bid: short intro, the extra rows behind More. Development: "Bank loan used"; price chips, quick-buyer line, milestones and late risk behind "Price and steps".

@@ -797,7 +797,7 @@ extension ScreenShotsTests {
         screen("build-finished-building") { ok(buildRow("build-building-") && has("building-overview", wait: 6), "no finished building to open") }
         screen("build-rent-building") { ok(tapID("building-rent", wait: 3, search: true) && has("rent-slider", wait: 6), "the rent page did not open") }
         screen("build-extend") {
-            ok(buildRow("build-building-") && tapID("building-upgrade", wait: 3, search: true) && has("upgrade-continue", wait: 6), "the extend page did not open")
+            ok(buildRow("build-building-") && tapID("building-bigger", wait: 3, search: true) && tapID("building-upgrade", wait: 3, search: true) && has("upgrade-continue", wait: 6), "the extend page did not open")
         }
         screen("build-rent-place") { ok(buildMap() && tapID("build-rent-place", wait: 3, search: true) && has("stay-explore", wait: 6), "the places to rent did not open") }
     }

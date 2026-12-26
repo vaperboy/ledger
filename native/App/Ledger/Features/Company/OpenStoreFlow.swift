@@ -154,7 +154,7 @@ struct OpenStoreFlow: View {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 HStack(alignment: .bottom, spacing: MB.Space.xxs) {
                     ForEach(0..<buildings, id: \.self) { (i: Int) in
-                        MBArt(TradeArt.hero(tradeID: co.type, premisesKind: nil, squareMetres: buildings == 1 ? 260 : 60, companyID: co.id + i), contentMode: .fit)
+                        MBArt(TradeArt.hero(tradeID: co.type, premisesKind: store.engine?.tradeInfo(companyID: co.id)?.premisesKind, squareMetres: buildings == 1 ? 260 : 60, companyID: co.id), contentMode: .fit)
                             .frame(maxWidth: .infinity)
                     }
                 }

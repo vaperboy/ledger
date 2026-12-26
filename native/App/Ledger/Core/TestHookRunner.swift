@@ -3,6 +3,7 @@ import SwiftUI
 import GameCore
 import Simulation
 import Businesses
+import Finance
 
 enum TestEvent: String, CaseIterable {
     case day = "day"
@@ -119,6 +120,43 @@ enum TestHookRunner {
         }
     }
 
+    private static func placeCompany(_ state: String, store: GameStore) -> Int? {
+        guard let e = store.engine else { return nil }
+        if state == "owned" { return ownedPlaceCompany(store) }
+        guard let cafe = e.state.companies.filter({ $0.type == "cafe" && $0.status.isLive }).map(\.id).min() else { return nil }
+        _ = store.act { (engine: inout GameEngine) -> Bool in
+            engine.update { s, _, _ in
+                guard let i = s.companyIndex(cafe) else { return }
+                if state == "well" || state == "full" {
+                    let units: Double = state == "full" ? 1000 : 700
+                    s.companies[i].lastWeek = WeekResult(units: units, revenue: units * 5, accountRevenue: 0, cogs: units * 2, demand: units, capacity: 1000, utilization: units / 1000, bottleneck: nil)
+                    var months: [ActivityMonth] = s.companies[i].activityHistory
+                    if months.isEmpty { months = [ActivityMonth(monthIndex: 0, revenue: 40_000, profit: 9_000)] }
+                    months[months.count - 1].profit = abs(months[months.count - 1].profit) + 9_000
+                    s.companies[i].activityHistory = months
+                }
+                if state == "late", var lease = PremisesLease.lease(s, businessID: cafe) {
+                    lease.arrears = lease.monthlyRent
+                    lease.missedPayments = 1
+                    s.replaceLease(lease)
+                }
+            }
+            return true
+        }
+        return cafe
+    }
+
+    private static func ownedPlaceCompany(_ store: GameStore) -> Int? {
+        let made: Int?? = store.act { (engine: inout GameEngine) -> Int? in
+            engine.update { s, _, _ in Payments.playerReceives(&s, 3_000_000, label: "Tour funds") }
+            guard case .success(let out) = engine.startCompanyChoosingPremises(tradeID: "cafe", cityID: engine.state.player.cityID, size: 1, name: nil,
+                                                                             pick: .init(listingIndex: 0, buy: true)) else { return nil }
+            engine.update { s, _, _ in if let i = s.companyIndex(out.companyID) { s.companies[i].status = .open } }
+            return out.companyID
+        }
+        return made ?? nil
+    }
+
     private static func sampleAccountOffer() -> AccountSwitchOffer {
         AccountSwitchOffer(provider: .apple, playerID: "sample", name: "Alex",
                            savedGame: AccountGameInfo(updatedAt: Date(), week: 30, title: "Harbour Cafe", day: 3, netWorth: 4_200_000, countryCode: "UK", company: "Harbour Cafe", player: "Alex",
@@ -194,6 +232,10 @@ enum TestHookRunner {
                 p.status == .free && (p.place.floorM2 == 0 || p.place.kind == .house)
             }) else { return false }
             store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: place.id))
+        case "place":
+            guard let arg, let id = placeCompany(arg, store: store) else { return false }
+            store.selectTab(.company, resetRoot: true)
+            store.push(.businessPlace(id, nil))
         case "franchises":
             store.push(.franchises)
         case "franchising":

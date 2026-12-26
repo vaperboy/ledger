@@ -64,7 +64,7 @@ struct BusinessPlacePage: View {
         HStack(alignment: .center, spacing: MB.Space.m) {
             if let line = s.line {
                 PlaceArtLayer(key: .look(line.building)) {
-                    MBArt(TradeArt.hero(tradeID: s.tradeID, premisesKind: nil, squareMetres: line.squareMetres, companyID: companyID), contentMode: .fit)
+                    MBArt(TradeArt.hero(tradeID: s.tradeID, premisesKind: store.engine?.tradeInfo(companyID: companyID)?.premisesKind, squareMetres: line.squareMetres, companyID: companyID), contentMode: .fit)
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 220)
@@ -84,7 +84,7 @@ struct BusinessPlacePage: View {
         switch s.situation {
         case .closed: chip(s.companyName, "Closed", edge: MB.loss)
         case .opening: chip(s.companyName, "Not open yet", edge: MB.brass)
-        case .late, .losing, .paying, .fine: chip(s.companyName, s.floors > 1 && s.line?.owned == false ? "Street floor" : "The whole place", edge: MB.brass)
+        case .late, .rentLate, .losing, .paying, .fine: chip(s.companyName, s.floors > 1 && s.line?.owned == false ? "Street floor" : "The whole place", edge: MB.brass)
         }
     }
 
@@ -121,6 +121,8 @@ struct BusinessPlacePage: View {
             return [PlaceFact(value: s.currency.compact(debt.owedNow), label: "is late",
                               note: debt.daysLate > 0 ? Figures.counted(debt.daysLate, "day", "days") : "", tint: MB.loss),
                     PlaceFact(value: s.currency.compact(debt.remaining), label: "left to pay"), room]
+        case .rentLate:
+            return [PlaceFact(value: s.currency.compact(s.arrears), label: "is late", note: "Rent", tint: MB.loss), monthly, room]
         case .paying:
             guard let debt = s.debt else { return [] }
             return [PlaceFact(value: s.currency.compact(debt.remaining), label: "left to pay", note: "Paid on time"),
@@ -207,7 +209,7 @@ struct BusinessPlacePage: View {
             if !steps.equipment { return .buy(steps.kit.first?.lowercased() ?? "machine") }
             return nil
         case .losing: return s.flagship ? .improve : nil
-        case .fine: return nil
+        case .fine, .rentLate: return nil
         }
     }
 

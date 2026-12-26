@@ -90,6 +90,11 @@ struct RentBuildingScreen: View {
             Button(building.usage == .townTenants ? "Set this rent" : "Start renting") { apply(current) }
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("rent-apply")
+            if building.usage == .townTenants {
+                Button("Stop renting") { stop() }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("building-stop-rent")
+            }
             TownTenantEntry(ref: ref)
         }
     }
@@ -112,6 +117,11 @@ struct RentBuildingScreen: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(building.unitCountText), about \(Figures.percent(occupancy, decimals: 0)) let at this rent")
+    }
+
+    private func stop() {
+        let target: AssetRef = ref
+        store.buildAction("No longer rented out.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in e.stopTownRent(building: target) }, then: { (_: Void) in dismiss() })
     }
 
     private func apply(_ value: Double) {

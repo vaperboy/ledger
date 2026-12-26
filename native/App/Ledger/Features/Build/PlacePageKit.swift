@@ -185,3 +185,45 @@ struct PlaceTiles<Content: View>: View {
         }
     }
 }
+
+struct PlaceOpenRow<Content: View>: View {
+    var icon: MBIcon
+    var title: String
+    var detail: String = ""
+    var identifier: String
+    @Binding var open: Bool
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MBHairline()
+            Button {
+                MBHaptics.play(.tick)
+                open.toggle()
+            } label: {
+                HStack(spacing: MB.Space.m) {
+                    MBIconView(icon, size: MB.Icon.m, color: MB.brass)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(title).mbFace(16, 700, MB.ink)
+                        if !detail.isEmpty { Text(detail).mbFace(13, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                    }
+                    Spacer(minLength: MB.Space.s)
+                    MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
+                        .rotationEffect(.degrees(open ? -90 : 90))
+                }
+                .padding(.vertical, MB.Space.s)
+                .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier(identifier)
+            if open {
+                content()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, MB.Space.m)
+            }
+        }
+    }
+}

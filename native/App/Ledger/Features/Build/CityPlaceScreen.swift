@@ -92,6 +92,8 @@ struct CityPlaceScreen: View {
             }
         } else if let shop = businessHere {
             BusinessPlacePage(companyID: shop.company, buildingID: shop.building)
+        } else if ownBuildingHere {
+            BuildingFloorsPage(placeID: placeID)
         } else {
             mapped
         }
@@ -101,6 +103,11 @@ struct CityPlaceScreen: View {
         guard let e = store.engine, e.homeKey(cityPlaceID: placeID) == nil, let ref = e.state.cityRecord(placeID: placeID)?.ref,
               let company = store.businessUsing(ref) else { return nil }
         return (company, ref.id)
+    }
+
+    private var ownBuildingHere: Bool {
+        guard let e = store.engine, let ref = e.state.cityRecord(placeID: placeID)?.ref, ref.kind == .building else { return false }
+        return e.buildBuilding(ref.id) != nil
     }
 
     private func unmapped(_ ref: AssetRef) -> some View {
@@ -197,11 +204,6 @@ struct CityPlaceScreen: View {
             CityReasonList(reasons: Array(store.cityWhy(read, placeID: placeID).prefix(3)))
         }
         VStack(spacing: 0) {
-            if let mine, let ref = mine.ref, ref.kind != .plot, store.engine?.homeKey(cityPlaceID: place.id) == nil, store.engine?.buildBuilding(ref.id) != nil {
-                PlaceLinkRow(icon: .building, title: "Open the building", detail: "Floors, rent, who works here, sell it", identifier: "city-open-property") {
-                    store.push(.building(ref.id))
-                }
-            }
             if place.place.residents() > 0 {
                 PlaceLinkRow(icon: .team, title: "Who lives here", detail: Figures.counted(place.place.residents(), "person", "people"), identifier: "city-page-residents") {
                     store.push(.cityResidents(placeID: place.id))
