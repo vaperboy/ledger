@@ -99,7 +99,7 @@ final class MissionPaceTests: XCTestCase {
     func testAGoalSavedBeforeTakingsCountedDailyKeepsItsOldCount() throws {
         var (e, _) = try shop(["cafe"], played: 3)
         let booked: Double = PlayMissions.reading("rev|all", e.state, e.data, booked: true)
-        XCTAssertGreaterThan(PlayMissions.reading("rev|all", e.state, e.data), booked)
+        XCTAssertEqual(PlayMissions.reading("rev|all", e.state, e.data), booked, accuracy: 1, "every played day is booked on its own day, so both counts start level")
         let today = 740_000
         let old: JSONValue = .object(["id": .string("o"), "t": .string("easy"), "rk": .string("rev|all"), "n": .number(1_000_000_000),
                                       "x": .number(0), "b": .number(booked), "ti": .string("Old"), "c": .number(0)])
