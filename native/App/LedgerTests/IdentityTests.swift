@@ -78,6 +78,16 @@ final class IdentityTests: XCTestCase {
         XCTAssertTrue(AvatarOwnership().owns("outfit.camel"))
     }
 
+    func testAnOwnedOutfitWithoutADrawingGoesOnAndComesOff() throws {
+        var look = AvatarLook()
+        let item = WardrobeItem(id: "outfit.aviator", title: "Aviator", owned: true, worn: false, how: "", source: .store, art: .swatch(0))
+        look = look.applying(item)
+        XCTAssertEqual(look.outfit, "aviator")
+        XCTAssertNotNil(CharacterLibrary.recipe(look))
+        let back = WardrobeItem(id: "outfit.shirt", title: "Shirt", owned: true, worn: false, how: "", source: .store, art: .swatch(0))
+        XCTAssertEqual(look.applying(back).outfit, "shirt")
+    }
+
     func testWornThingsTravelWithTheSharedLook() throws {
         var look = AvatarLook()
         look.wear = HeadWear.clean(["hat.cap", "glasses.round"])

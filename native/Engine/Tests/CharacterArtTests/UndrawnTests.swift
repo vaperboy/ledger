@@ -3,6 +3,27 @@ import Simulation
 @testable import CharacterArt
 
 final class UndrawnTests: XCTestCase {
+    func testAnOwnedOutfitWithoutADrawingCanStillBeSold() throws {
+        let undrawn = GoldCosmetics.everything.filter { !GoldCosmetics.isDrawn($0.id) && $0.source == .store }
+        XCTAssertTrue(undrawn.contains { LookTrade.trades($0) })
+    }
+
+    func testAnOwnedOutfitWithoutADrawingStaysOwned() {
+        var pass = SeasonPass(today: SeasonCatalog.today())
+        pass.grantOwned("outfit.aviator")
+        XCTAssertFalse(GoldCosmetics.isDrawn("outfit.aviator"))
+        XCTAssertTrue(pass.owned.contains("outfit.aviator"))
+        XCTAssertTrue(pass.owns("outfit.aviator", level: 1))
+    }
+
+    func testTheServerListIsTheSameList() throws {
+        var root = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
+        for _ in 0..<5 { root.deleteLastPathComponent() }
+        let sql = try String(contentsOf: root.appendingPathComponent("supabase/migrations/0596_undrawn_outfits.sql"), encoding: .utf8)
+        let listed = sql.components(separatedBy: "  ('outfit.").dropFirst().compactMap { $0.components(separatedBy: "'").first }.map { "outfit." + $0 }
+        XCTAssertEqual(Set(listed), GoldCosmetics.undrawn)
+    }
+
     private func manifest() throws -> CharacterManifest {
         let url = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath().deletingLastPathComponent()
             .appendingPathComponent("../../../App/Ledger/Resources/Content/art/character/characters.json").standardized

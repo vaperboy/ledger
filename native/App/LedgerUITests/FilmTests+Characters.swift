@@ -11,10 +11,6 @@ extension FilmTests {
 
     private func wear(_ id: String) {
         let item = app.buttons["wardrobe-item-" + id]
-        for _ in 0..<6 where !(item.exists && item.isHittable) {
-            let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "wardrobe-item-")).element(boundBy: 1)
-            if row.exists { row.swipeLeft() }
-        }
         XCTAssertTrue(item.waitForExistence(timeout: 10), id)
         item.tap()
         let use = app.buttons["wardrobe-use"]

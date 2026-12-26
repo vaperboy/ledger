@@ -113,7 +113,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         settlement = nil
         return s.keys.compactMap { (key: String) -> SettledReward? in
             guard let track = Track(rawValue: String(key.prefix(1))), let t = Int(key.dropFirst()), track == .free || premium,
-                  let r = SeasonRewards.reward(track, tier: t, season: s.season, today: today) else { return nil }
+                  let r = SeasonRewards.reward(track, tier: t, season: s.season, today: today), GoldCosmetics.isDrawn(r.id) else { return nil }
             owned.insert(r.id)
             return SettledReward(reward: r, track: track, tier: t)
         }
@@ -222,10 +222,11 @@ public struct SeasonPass: Codable, Equatable, Sendable {
 
     public mutating func claim(_ track: Track, tier t: Int, isPlus: Bool, today: Int = SeasonCatalog.today()) -> ClaimResult {
         guard isCurrent(today: today) else { return .seasonEnded }
-        guard let r = reward(track, tier: t, today: today), GoldCosmetics.isDrawn(r.id) else { return .noReward }
+        guard let r = reward(track, tier: t, today: today) else { return .noReward }
         if isClaimed(track, tier: t) { return .alreadyClaimed }
         if t > tier { return .tierNotReached }
         if track == .premium && !isPlus { return .needsPlus }
+        if !GoldCosmetics.isDrawn(r.id) { return .noReward }
         claimed.insert(Self.key(track, t)); owned.insert(r.id)
         if r.kind == .xp { owedXP += max(0, r.amount) }
         if equipped[r.kind.rawValue] == nil && r.kind.isEquippable && r.fitsPlayerCard { equipped[r.kind.rawValue] = r.id }

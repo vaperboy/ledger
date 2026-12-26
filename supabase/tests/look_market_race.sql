@@ -42,16 +42,16 @@ begin
     perform dblink_exec('s', format('insert into public.profiles (id, display_name, adult_confirmed, level, created_at) values (%L, ''Racer'', true, 10, now() - interval ''40 days'')', u));
     perform pg_temp.value('s', format('select private.store_credit(%L, 100, ''test'')::text', u));
   end loop;
-  perform dblink_exec('s', format('insert into public.cosmetic_grants (user_id, cosmetic_id, source) select %L, x, ''store'' from unnest(array[''outfit.aviator'', ''hair.afro'', ''gold.flair.bull'']) x', sel));
+  perform dblink_exec('s', format('insert into public.cosmetic_grants (user_id, cosmetic_id, source) select %L, x, ''store'' from unnest(array[''outfit.navypin'', ''hair.afro'', ''gold.flair.bull'']) x', sel));
   perform pg_temp.act_as('s', sel);
   perform pg_temp.act_as('a', ann);
   perform pg_temp.act_as('b', ben);
 
-  id := pg_temp.value('s', 'select public.look_list(''outfit.aviator'', 60, ''price'', null, ''race-list-1'') ->> ''listing''');
+  id := pg_temp.value('s', 'select public.look_list(''outfit.navypin'', 60, ''price'', null, ''race-list-1'') ->> ''listing''');
   said := pg_temp.race(format('select public.look_buy(%L, 60, ''race-buys-a'')::text', id), format('select public.look_buy(%L, 60, ''race-buys-b'')::text', id));
   if said not like '%look_gone%' then raise exception 'two buyers both got it: %', said; end if;
   if pg_temp.value('s', format('select balance::text from public.gold_wallets where user_id = %L', ben)) <> '100' then raise exception 'the loser paid'; end if;
-  if pg_temp.value('s', 'select string_agg(user_id::text, '','') from public.cosmetic_grants where cosmetic_id = ''outfit.aviator''') <> ann::text then raise exception 'the look was copied'; end if;
+  if pg_temp.value('s', 'select string_agg(user_id::text, '','') from public.cosmetic_grants where cosmetic_id = ''outfit.navypin''') <> ann::text then raise exception 'the look was copied'; end if;
 
   id := pg_temp.value('s', 'select public.look_list(''hair.afro'', 60, ''price'', null, ''race-list-2'') ->> ''listing''');
   perform pg_temp.act_as('a', sel);
