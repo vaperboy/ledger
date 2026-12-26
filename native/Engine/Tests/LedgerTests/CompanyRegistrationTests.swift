@@ -129,8 +129,10 @@ final class CompanyRegistrationTests: XCTestCase {
                 let label = "\(country.code) \(trade)"
                 let id = try register(&e, trade)
                 try finish(&e, id, label: label)
+                let picked = e.salesItems(companyID: id).map(\.name)
                 XCTAssertEqual(e.openDoors(companyID: id), .ok, "\(label): \(e.companySetUp(companyID: id)?.steps.filter { $0.needed && !$0.done }.map(\.id) ?? []) cash \(e.state.cash)")
                 XCTAssertGreaterThanOrEqual(e.state.cash, 0, label)
+                XCTAssertEqual(e.salesItems(companyID: id).map(\.name), picked, "\(label): what was picked stays on sale")
                 checked += 1
             }
         }
@@ -145,5 +147,16 @@ final class CompanyRegistrationTests: XCTestCase {
         e.update { s, _, _ in s = loaded }
         _ = try register(&e)
         XCTAssertFalse(LifeStories.firstRunPending(e.state))
+    }
+
+    func testTheGuideFollowsTheSetUpStepsUntilTheDoorsOpen() throws {
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Amara", seed: 9, story: .fresh, tutorial: true)
+        let id = try register(&e)
+        XCTAssertEqual(e.tutorialStep, .findPlace)
+        try finish(&e, id, label: "guided")
+        e.settleTutorial()
+        XCTAssertEqual(e.tutorialStep, .openDoors)
+        XCTAssertEqual(e.openDoors(companyID: id), .ok)
+        XCTAssertEqual(e.tutorialStep, .setPrice)
     }
 }
