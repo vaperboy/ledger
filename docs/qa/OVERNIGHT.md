@@ -99,3 +99,8 @@ Films and result bundles stay on the Mac in ~/ledger-live/night-1798238679.
 - film FilmTests.testF8A_07_LoanApprovedReduced: passed
 - film FilmTests.testF8A_08_StatementEarlier: failed
 - film FilmTests.testF8A_11_NewsEdition: passed
+- film FilmTests.testF8A_12_WeatherSky: failed
+- film FilmTests.testF8A_13_WeatherSkyReduced: failed
+- film FilmTests.testF8A_14_RankClimb: passed
+- film FilmTests.testF8A_15_RankClimbReduced: passed
+- film FilmTests.testF8bA_Receipt: failed
