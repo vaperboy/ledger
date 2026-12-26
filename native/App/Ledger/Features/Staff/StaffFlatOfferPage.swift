@@ -43,7 +43,7 @@ struct StaffFlatOfferPage: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            MBChoiceRow(title: "Offer a staff flat", subtitle: "They live there free. You must own the flat.", selected: on) { on.toggle() }
+            MBChoiceRow(title: "Offer a staff flat", subtitle: "Free to live in. You must own the flat.", selected: on) { on.toggle() }
                 .accessibilityIdentifier("flat-toggle")
             if on {
                 ForEach(flats.offers) { (o: CityFlatOffer) in
@@ -60,7 +60,7 @@ struct StaffFlatOfferPage: View {
                         Text("with the flat").mbText(.caption, color: MB.inkSoft)
                     }
                     VStack(spacing: MB.Space.s) {
-                        change("Pay they ask", currency.compact(ask), currency.compact(with))
+                        change("Pay asked", currency.compact(ask), currency.compact(with))
                         change("Way to work", "\(flats.awayMinutes) min", "\(flat.minutes) min")
                         change("Rent you give up", currency.compact(0), currency.compact(flat.rent))
                     }

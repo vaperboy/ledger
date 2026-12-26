@@ -96,7 +96,7 @@ struct WorkerRecordStep: View {
     private func dismissStaff(_ s: WorkerProfileSummary, _ cur: Currency) {
         let cid = companyID, eid = employeeID
         guard let r = store.act({ $0.dismissStaff(companyID: cid, staffID: eid) }) ?? nil else {
-            store.show("They no longer work here.", tone: "warn")
+            store.show("This person no longer works here.", tone: "warn")
             onGone()
             return
         }

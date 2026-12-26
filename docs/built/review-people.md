@@ -69,3 +69,12 @@ See native/plans/REMOVALS.md, the last four lines.
 - Header: title and subtitle are centred on each other on every page with a centred title block, not only mine.
 - None of these has been seen in a picture yet.
 - Mac app compile after these fixes (run 51948961323, which=build): passed. Unit tests and UI tours were not run.
+
+## Second look at the pictures (SHOTS79_FAULTS.md)
+- Team: sold-out stock is no longer the line under the headline.
+- Perks: picture is shorter and clipped, so the shade covers all of it. The third figure says "pay new people ask": the number is how much less pay applicants ask, not more applicants. Whether Save now fits the first screen is not seen.
+- Worker: the red notice line is gone. The portrait stays a round photo, because the cut-outs are missing.
+- Hire: customers who found it sold out are red on the hour chart, beside those who gave up waiting. More room above the chart.
+- Manager: the pay talk lists only what can be talked about (workers too). "Manager" instead of the trade title. "They" replaced with names or the person's pronoun on the staff pages. "Put it to the vote" only when you own less than half; with most of the shares it says "Dismiss". The page fades under the header instead of cutting the bubble.
+- Marketing agency row ("CP", outside the margin): not my part, not changed. For the coder who owns marketing.
+- Film: testP10_HireTalk now goes on to the starts page. Not run. The game's hire starts today, so the page says "starts today", not "starts on Monday".

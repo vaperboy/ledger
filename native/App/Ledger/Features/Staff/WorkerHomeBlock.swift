@@ -143,7 +143,7 @@ struct WorkerHomePage: View {
     @ViewBuilder private func figureList(_ held: WorkerHomeSummary, row: CityStaffHomeRow, currency: Currency) -> some View {
         figure(currency.compact(held.wage), "pay a month")
         figure(row.home.staffFlat ? "Your flat" : currency.compact(row.home.rent), row.home.staffFlat ? "no rent" : rentWords(row.home.rent, was: held.rentWas, currency: currency))
-        if row.home.askPercent > 0 { figure(currency.compact(held.asked), "they now ask") }
+        if row.home.askPercent > 0 { figure(currency.compact(held.asked), "now asked") }
     }
 
     private func rentWords(_ rent: Double, was: Double?, currency: Currency) -> String {
@@ -177,7 +177,7 @@ struct WorkerHomePage: View {
             if row.home.askPercent > 0 {
                 option(.pay, picked: picked, icon: .tag, title: "Pay \(currency.compact(held.asked))",
                        note: "\(currency.compact(held.asked - held.wage)) more every month", best: held.best == .pay)
-                option(.no, picked: picked, icon: .back, title: "Say no", note: row.home.looksElsewhere ? "They may leave" : "Nothing changes for now")
+                option(.no, picked: picked, icon: .back, title: "Say no", note: row.home.looksElsewhere ? "May leave" : "Nothing changes for now")
             }
         }
         if held.flats.isEmpty && !row.home.staffFlat {
@@ -223,7 +223,7 @@ struct WorkerHomePage: View {
         if done {
             choice = nil
             MBHaptics.play(.outcomeGood)
-            store.show(placeID == nil ? "They moved out." : "They moved into your flat.", tone: "good")
+            store.show(placeID == nil ? "Moved out." : "Moved into your flat.", tone: "good")
         }
     }
 }

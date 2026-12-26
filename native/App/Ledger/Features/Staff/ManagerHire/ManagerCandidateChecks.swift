@@ -61,7 +61,7 @@ struct ManagerCandidateChecks: View {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 ForEach(Array(ManagerModel.skillKeys.enumerated()), id: \.offset) { _, k in
                     if let v = answer(k.key) {
-                        Text("\(k.label): " + (checked ? comparison(k.key) : "says they are \(words(v))")).mbText(.caption, color: MB.ink)
+                        Text("\(k.label): " + (checked ? comparison(k.key) : "says \(PeoplePronoun.of(face: person.faceKey, name: person.name).subject) is \(words(v))")).mbText(.caption, color: MB.ink)
                     }
                 }
                 ForEach(seenLines, id: \.self) { line in

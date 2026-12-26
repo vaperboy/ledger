@@ -21,6 +21,9 @@ struct ManagerSheetSummary: ScreenSummary {
     var advisory: Bool
     var fee: Double
     var since: String = ""
+    var minority: Bool = false
+
+    var voteNeeded: Bool { !advisory && minority }
 }
 
 struct ManagerPage: View {
@@ -43,8 +46,9 @@ struct ManagerPage: View {
 
     var body: some View {
         MBScroll(lazy: false) {
-            scrolled.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, MB.Space.xl)
+            scrolled.frame(maxWidth: .infinity, alignment: .leading).padding(.top, MB.Space.l).padding(.bottom, MB.Space.xl)
         }
+        .mask { PeopleTopFade() }
         .mbScreen(title: title, subtitle: subtitle)
         .mbBack(page == .main ? nil : { stepBack() })
         .peopleRoom(companyID)
@@ -149,7 +153,7 @@ struct ManagerPage: View {
 
     private var candidateFirstName: String {
         if case .candidate(let id) = page, let p = store.engine?.state.people[id] { return Self.firstName(p.name) }
-        return "them"
+        return ""
     }
 
     private var summary: ManagerSheetSummary? {
@@ -165,7 +169,7 @@ struct ManagerPage: View {
         }
         let cur: Currency = e.currency(for: co)
         let bd = e.tradeInfo(companyID: id)
-        let role: String = bd.map { ManagerModel.title($0) } ?? "Manager"
+        let role: String = "Manager"
         let m: Person? = co.managerID.flatMap { e.state.people[$0] }
         let notice: JSONValue = co.value("mgrNotice")
         return ManagerSheetSummary(exists: true, companyName: co.name, managerID: m?.id, managerName: m?.name ?? "", firstName: firstName(m?.name ?? ""),
@@ -174,7 +178,8 @@ struct ManagerPage: View {
                                    wrongType: m.map { (p: Person) -> Bool in bd.map { p.str("mtype") != $0.managerType } ?? false } ?? false,
                                    advisory: !(e.boardKey(companyID: id).map { (k: String) -> Bool in e.boardIsActive(key: k) } ?? false),
                                    fee: ManagerModel.searchFee(currency: cur),
-                                   since: co.value(CompanyKey.managerStartWeek).isNull ? "" : GameCalendar.dateString(week: co.int(CompanyKey.managerStartWeek), dayOffset: 0))
+                                   since: co.value(CompanyKey.managerStartWeek).isNull ? "" : GameCalendar.dateString(week: co.int(CompanyKey.managerStartWeek), dayOffset: 0),
+                                   minority: co.ownership < 51)
     }
 
     @ViewBuilder private var mainPage: some View {
@@ -210,7 +215,7 @@ struct ManagerPage: View {
         figures(desk, cur)
         if s.wrongType { Text("Not the ideal type for this trade.").mbText(.caption, color: MB.caution) }
         if let w = s.notice {
-            Text("Hire a successor before \(GameCalendar.dateString(week: w, dayOffset: 0)) and they will hand over.").mbText(.body, color: MB.caution)
+            Text("Hire a successor before \(GameCalendar.dateString(week: w, dayOffset: 0))  for a handover.").mbText(.body, color: MB.caution)
                 .fixedSize(horizontal: false, vertical: true)
             PeopleWideButton(title: "Find who comes after", id: "manager-successor") { page = .successor }
         }
@@ -254,7 +259,7 @@ struct ManagerPage: View {
             PeopleLink(icon: .settings, title: "What \(p.subject) may decide", value: desk.authority.title, id: "manager-free") { page = .free }
             PeopleLink(icon: .tag, title: "Pay and bonus", value: cur.amount(s.wage) + " a month", id: "manager-pay-talk") { openPay(nil) }
             PeopleLink(icon: .eye, title: "Report on \(s.firstName)", value: Self.reportWords(tier), id: "manager-report") { page = .report }
-            PeopleLink(icon: .personMinus, title: s.advisory ? "Dismiss \(s.firstName)" : "Put it to the vote", danger: true, id: "manager-dismiss") { page = .dismissal }
+            PeopleLink(icon: .personMinus, title: s.voteNeeded ? "Put it to the vote" : "Dismiss \(s.firstName)", danger: true, id: "manager-dismiss") { page = .dismissal }
         }
     }
 
@@ -263,7 +268,7 @@ struct ManagerPage: View {
         case 0?, 1?: return "Ready for more"
         case 2?: return "Right job now"
         case 3?: return "Not ready for more"
-        default: return "How they are doing"
+        default: return "How it goes"
         }
     }
 
@@ -280,7 +285,7 @@ struct ManagerPage: View {
         if let s = summary, s.managerID != nil, let e = store.engine, let co = e.state.company(companyID) {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 PeopleRoundFace(face: s.face, name: s.managerName)
-                PeopleHeadline(title: s.advisory ? "Dismiss \(s.firstName)?" : "Put it to the vote?",
+                PeopleHeadline(title: s.voteNeeded ? "Put it to the vote?" : "Dismiss \(s.firstName)?",
                                line: "You run \(s.companyName) yourself until you hire a new manager.")
                 replaceControl(s, co, e.currency(for: co))
             }
@@ -352,7 +357,7 @@ struct ManagerPage: View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text("What you can do").mbText(.overline, color: MB.inkFaint)
             if let until = desk.timeUntilWeek {
-                Text("\(s.firstName) has until \(GameCalendar.dateString(week: until, dayOffset: 0)). That month end does not count against them.")
+                Text("\(s.firstName) has until \(GameCalendar.dateString(week: until, dayOffset: 0)). That month end does not count against \(s.firstName).")
                     .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("manager-time-given")
             }
@@ -454,7 +459,7 @@ struct ManagerPage: View {
             }
             progressRow(title: "Budget used", value: cur.amount(desk.spent), goal: "of " + cur.amount(desk.weeklyBudget), fraction: desk.weeklyBudget > 0 ? desk.spent / desk.weeklyBudget : (desk.spent > 0 ? 1 : 0), good: desk.budgetOnTrack)
         }
-        section("What they did") { actions(desk, cid, cur) }
+        section("Done lately") { actions(desk, cid, cur) }
     }
 
     struct Aim: Identifiable {
@@ -670,7 +675,7 @@ struct ManagerPage: View {
 
     @ViewBuilder private func actions(_ desk: ManagerDesk, _ cid: Int, _ cur: Currency) -> some View {
         if desk.actions.isEmpty {
-            Text("Nothing yet. Everything they do on their own shows here with its reason.").mbText(.body, color: MB.inkSoft)
+            Text("Nothing yet. What \(summary?.firstName ?? "the manager") does without asking shows here with the reason.").mbText(.body, color: MB.inkSoft)
         } else {
             if let gain = ManagerGains.total(desk.actions.map { (a: ManagerAction) -> Double? in a.weeklyGain }) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
@@ -730,8 +735,10 @@ struct ManagerPage: View {
                 MBHaptics.play(.refuse)
             }
         } else {
-            Text("Somebody else owns part of \(cname), so replacing the manager is a vote by shares.").mbText(.caption).fixedSize(horizontal: false, vertical: true)
-            MBConfirmButton(title: "Put it to the vote", doneTitle: "Put to the vote", tone: .gold, identifier: "manager-replace") {
+            Text(s.voteNeeded ? "Somebody else owns most of \(cname), so replacing the manager is a vote by shares." : "Others own part of \(cname). You hold most of it, so you decide.")
+                .mbText(.caption).fixedSize(horizontal: false, vertical: true)
+            MBConfirmButton(title: s.voteNeeded ? "Put it to the vote" : "Dismiss \(s.firstName)", doneTitle: s.voteNeeded ? "Put to the vote" : "Dismissed",
+                            tone: s.voteNeeded ? .gold : .danger, identifier: "manager-replace") {
                 let r: ManagerModel.CEOChange? = store.act { $0.proposeCEOChange(companyID: cid) }
                 switch r {
                 case .dismissed?:

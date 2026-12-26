@@ -247,7 +247,7 @@ struct HireWorkersView: View {
         case .start: return s.companyName
         case .role: return shown.isEmpty ? "Hire \(Self.article(name))" : Self.appliedTitle(shown.count)
         case .search: return "Hire \(Self.article(name))"
-        case .check(let id): return "Check " + HireWords.first(shown.first { $0.id == id }?.name ?? "them")
+        case .check(let id): return "Check " + HireWords.first(shown.first { $0.id == id }?.name ?? "")
         }
     }
 
@@ -390,7 +390,7 @@ struct HireWorkersView: View {
             Text(ends ? "One more \(role?.name.lowercased() ?? "") ends the queue" : Self.headline(lost, stillWaiting: waiting))
                 .mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("people-headline")
-            if let hours = s.hours { HireHourChart(hours: hours, extra: gain) }
+            if let hours = s.hours { HireHourChart(hours: hours, extra: gain).padding(.top, MB.Space.l) }
             if let role, !typing, away > 0, role.more != nil {
                 Text(Self.previewWords(role: role.name.lowercased(), left: max(0, away - gain), of: away, stillWaiting: waiting))
                     .mbText(.bodyStrong).fixedSize(horizontal: false, vertical: true)
@@ -450,7 +450,7 @@ struct HireWorkersView: View {
         let done: Bool = store.act { (e: inout GameEngine) -> Bool in e.waitAWeekToHire(companyID: companyID, role: role) } ?? false
         if done {
             MBHaptics.play(.outcomeGood)
-            store.show("You will get a note in a week with what they ask then.", tone: "good")
+            store.show("You will get a note in a week with the new pay.", tone: "good")
         }
     }
 

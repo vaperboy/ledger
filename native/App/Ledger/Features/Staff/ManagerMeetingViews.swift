@@ -15,7 +15,7 @@ import Simulation
         if waiting > 0 { return waiting.countText("idea") + " to answer" }
         let weeks: Int = e.weeksSinceMeeting(companyID: companyID)
         if e.managersDueMeeting.contains(where: { $0.id == companyID }) { return "Overdue. Work is slipping" }
-        return weeks < gap ? "Again in " + (gap - weeks).weeksText : "Ask for ideas and lift their mood"
+        return weeks < gap ? "Again in " + (gap - weeks).weeksText : "Ask for ideas and lift the mood"
     }
 
     static func hold(_ store: GameStore, _ companyID: Int, _ name: String) -> Bool {
@@ -61,18 +61,24 @@ struct ManagerPremisesDuty: View {
 
     var body: some View {
         let kept: Bool = store.engine?.state.company(companyID).map { ManagerModel.dutyKept($0, "prem") } ?? true
-        VStack(alignment: .leading, spacing: MB.Space.s) {
+        let first: String = managerFirstName
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Finding bigger premises").mbText(.name)
             MBSegmented(selection: Binding<Bool>(get: { kept }, set: { (manager: Bool) in set(manager, was: kept) }), items: [true, false],
-                        title: { $0 ? "Theirs" : "Yours" }, label: "Finding bigger premises",
+                        title: { $0 ? first : "Yours" }, label: "Finding bigger premises",
                         identifier: { $0 ? "manager-duty-premises-theirs" : "manager-duty-premises-yours" })
         }
+    }
+
+    private var managerFirstName: String {
+        let name: String? = store.engine.flatMap { e in e.state.company(companyID)?.managerID.flatMap { e.state.people[$0]?.name } }
+        return name.map { HireWords.first($0) } ?? "The manager"
     }
 
     private func set(_ manager: Bool, was: Bool) {
         guard manager != was else { return }
         let id: Int = companyID
         store.act { (e: inout GameEngine) in e.setManagerDuty(companyID: id, duty: "prem", manager: manager) }
-        store.show(manager ? "They look for space when you run out." : "Premises are yours to find.", tone: "n")
+        store.show(manager ? "\(managerFirstName) looks for space when you run out." : "Premises are yours to find.", tone: "n")
     }
 }

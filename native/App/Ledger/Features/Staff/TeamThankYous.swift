@@ -27,7 +27,7 @@ struct TeamThankYous: View {
                             Text(m.consequence.isEmpty ? m.detail : m.consequence).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: MB.Space.s)
-                        Button("Thank them") { thank(m.id) }
+                        Button("Say thanks") { thank(m.id) }
                             .buttonStyle(MBSecondaryButtonStyle(size: .small))
                             .accessibilityIdentifier("team-thank-\(m.id)")
                     }

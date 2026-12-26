@@ -98,13 +98,14 @@ struct PerksPicture: View {
     @Environment(\.mbPalette) private var palette
     @Environment(\.dynamicTypeSize) private var type
 
-    static let height: CGFloat = 270
+    static let height: CGFloat = 200
     static let lift: CGFloat = 120
-    static let shade: CGFloat = 180
+    static let shade: CGFloat = 170
 
     var body: some View {
         MBArtCover(key: key)
             .frame(height: Self.height)
+            .clipped()
             .overlay(alignment: .top) {
                 LinearGradient(stops: [.init(color: palette.ground.opacity(0.92), location: 0), .init(color: palette.ground.opacity(0.8), location: 0.65),
                                        .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
@@ -198,7 +199,7 @@ struct CompanyPerksPopup: View {
     @ViewBuilder private func figures(_ preview: StaffPerksPreview, _ currency: Currency) -> some View {
         figure(currency.compact(preview.monthly), "a month")
         figure(PerksSummary.signedPercent(preview.quitChange), "chance to quit")
-        figure(PerksSummary.signedPercent(preview.askChange), "pay applicants ask")
+        figure(PerksSummary.signedPercent(preview.askChange), "pay new people ask")
     }
 
     private func figure(_ value: String, _ label: String) -> some View {

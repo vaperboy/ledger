@@ -82,7 +82,7 @@ enum ApplicantTrial {
         let pid = a.id
         return PendingAction(
             title: "Pay for a trial week with \(a.name)?",
-            message: "Cost: \(cur.amount(cost)) paid now, whatever you decide. Benefit: you see how their work really goes. Risk: one week shows only part of the picture, and they may take another job. It does not hire them.",
+            message: "Cost: \(cur.amount(cost)) paid now, whatever you decide. Benefit: you see how the work really goes. Risk: one week shows only part of the picture, and \(a.name) may take another job. It does not hire them.",
             button: "Pay \(cur.amount(cost))", amount: cost, currency: cur, tone: .info, icon: "calendar") {
                 if let seen = store.act({ $0.startTrialWeek(personID: pid, companyID: companyID) }) ?? nil {
                     store.show(seen.first?.text ?? "The trial week is done.", tone: "n")

@@ -58,6 +58,16 @@ struct PeopleCutout: View {
     }
 }
 
+struct PeopleTopFade: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: MB.Space.xxl)
+            Rectangle()
+        }
+        .ignoresSafeArea(edges: .bottom)
+    }
+}
+
 struct PeopleHeadline: View {
     var title: String
     var line: String = ""
