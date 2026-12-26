@@ -48,6 +48,27 @@ Differs: no "See on the map". A development has no place on the map in the game.
 Done: the lift and alarm reminders show a photo. "Jobs near you" stays as the door.
 Differs: pipe, lights, door, office and building jobs have no fitting photo and keep the trade drawing.
 
+## Page 36: what your company makes
+
+The owner picked the bars factory drawing (D133).
+
+Done: factory shows the building, one headline, a bar for each step, what it makes, three numbers and two buttons. The night shift sentence is gone. Stock and sales, Contracts, Power, Machines and lines, and Workers are single rows under it, so nothing was dropped. The fields button reads "Plan spring", "Plan summer" and so on, after the next season. Fields also keep their rows behind the same single rows.
+
+Where the factory's blocks went:
+
+| Before | Now |
+|---|---|
+| Last week, input stock and weeks left, automatic selling, where to sell, stock and profit, List at my price | Stock and sales |
+| Buyers and forward sales, Sell ahead (factory), Offer a contract | Contracts (the row shows only when there is one) |
+| Power and homes next door | Power |
+| Machines, Production plan, Add a second line, rest a field, buy a machine (fields) | Machines and lines / Machines and fields |
+| Workers on the line | Workers |
+
+Differs:
+- The row under "Makes" shows only the lines this factory has; a second product is added with "Add a second line".
+- Power, oil, fish, fields and software were not changed at the top: the review found they already follow their drawings. Their extra functions stay below.
+- On fields, the figures stay under the buttons although the drawing has none.
+
 ## Page 37: showroom and used cars
 
 Done: titles "Showroom" and "Used cars", car showroom also when empty, both buttons at the bottom, Supplier and Buyers behind one row each, Find cars always there. Sale extras: price choice and "So far" behind one row.
@@ -84,10 +105,10 @@ Done: the Vans layer is off the map's sheet.
 1. Should a franchise shop from an old game still be able to leave the franchise?
 2. Damage to buildings can still happen, and Protect is hidden, so players cannot buy protection. Is that wanted?
 3. Should the closed-place page for another player's business get real facts (rating, hours, price)? That needs the server to share them.
-4. Page 36 (what your company makes) was not touched.
 
 ## Checked
 
-- The app compiled on macOS CI: run 51925806440, commit bb68c552. Later commits change only notes.
+- All pages, page 36 and the merge of next-build included, compiled on macOS CI: run 51939652474, commit 87066eb3. Later commits change only notes.
+- `LaterFeaturesTests` after the merge: 16 tests passed.
 - `design-guard.py`, `parse-check.sh`, `file_map.py`, `keep-guard.py`: passed.
-- `LaterFeaturesTests` on Linux: 14 tests passed. No engine rule that moves money was changed.
+- No engine rule that moves money was changed in this part.

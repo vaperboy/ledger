@@ -39,7 +39,14 @@ Nothing here has been looked at on a phone. Compile and test results are at the 
 - Staffing plan: the gone state has a building picture.
 
 ## Pages 47, 51, 53
-- Matched already. Page 50 (perks) waits for the owner's answer and was not touched.
+- Matched already. 
+
+## Page 50, perks (D133)
+- Same five perks and rules. Picture runs behind the title bar, each perk has a name, one short line and its switch, price and effect are in the totals box.
+- Differs: the third figure stays "pay applicants ask"; the game has no "more applicants" figure.
+- A perk nobody can get yet shows when it starts to matter, once switched on. Company cars in use still list who drives them.
+- Not seen on a device: whether the picture sits right behind the title bar.
+- Perk, staff and text suites after the change: 144 tests, 2 failures, in testNoProbabilitiesOrScoresInPlayerVisibleEngineText and testCardTextHasASeparateLinePerRule.
 
 ## Open questions
 - Page 55: should the headline name sales even though the targets are profit, team and rating?

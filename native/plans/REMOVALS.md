@@ -608,3 +608,4 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - Alarm cards: the small ring gauge, review page 15. The time left is now a large figure with a week bar.
 - Opening a question from the Inbox list no longer shows the after-Next-day pop-up, review page 14. It opens the Message page.
 - `test testSwitchingCompanyKeepsTheSection`: owner, 26 Dec 2026 (D131, review page 25), there is no company switcher left. Now testTheCompanyPageOffersNoCompanySwitcher.
+- The perks page's long perk descriptions and the price and "fewer people leave" line under each perk: owner, 26 Dec 2026, D133 "Today's five, new look". Price and effect are in the totals box.

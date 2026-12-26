@@ -18,11 +18,11 @@ final class PlayerMarketScreenReadsTests: XCTestCase {
     func testRowsShowDeliveryTimeAndShippingToTheHomeCountry() throws {
         let e = try MarketTestSupport.engine()
         let home = try XCTUnwrap(e.marketListings(kind: .goods, countryCode: "NO").first)
-        XCTAssertEqual(home.deliveryDays, 1)
+        XCTAssertEqual(home.deliveryDays, GoodsMarket.rules.deliveryDays)
         XCTAssertEqual(home.shippingPerUnit, 0)
         XCTAssertFalse(home.unitName.isEmpty)
         XCTAssertNotNil(home.good)
-        let abroad = try XCTUnwrap(e.marketListings(kind: .goods, countryCode: "SE").first)
+        let abroad = try XCTUnwrap(e.marketListings(kind: .equipmentOrVehicle, countryCode: "SE").first)
         XCTAssertGreaterThanOrEqual(abroad.deliveryDays, 3)
         XCTAssertGreaterThan(abroad.shippingPerUnit, 0)
     }
@@ -44,6 +44,17 @@ final class PlayerMarketScreenReadsTests: XCTestCase {
         let refused = try XCTUnwrap(poor.marketBuyQuote(listingID: poorOffer.id, quantity: 5)?.refusal)
         XCTAssertTrue(refused.contains("account"))
         XCTAssertEqual(poor.state.cash, 0, accuracy: 0.01, "asking never spends")
+    }
+
+    func testTheListingRowOfAnImportPromisesNoFreightAndItsRealArrival() throws {
+        var e = try MarketTestSupport.engine()
+        let offer = try XCTUnwrap(e.firstListing(of: bread, country: "SE"))
+        let row = try XCTUnwrap(e.marketListingRow(offer.id))
+        XCTAssertEqual(row.shippingPerUnit, 0)
+        let quote = try XCTUnwrap(e.marketBuyQuote(listingID: offer.id, quantity: 3))
+        XCTAssertFalse(e.buyFromMarket(listingID: offer.id, quantity: 3).isRefused)
+        XCTAssertEqual(e.marketDeliveries().first?.daysLeft, quote.deliveryDays)
+        XCTAssertEqual(row.deliveryDays, quote.deliveryDays)
     }
 
     func testSellableGoodsShrinkWhenListed() throws {

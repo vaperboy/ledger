@@ -11,10 +11,7 @@ struct PerksSummary: ScreenSummary {
         var name: String
         var detail: String
         var isOn: Bool
-        var monthly: Double
-        var costText: String
-        var costLine: String
-        var quitWord: String
+        var waits: String?
         var carRecipients: [String]
     }
 
@@ -35,21 +32,10 @@ struct PerksSummary: ScreenSummary {
         }
         let rows: [Row] = e.staffPerkOptions.map { p in
             let on = e.staffPerkIsOn(companyID: companyID, perk: p.id)
-            let monthly = e.staffPerkMonthlyCost(companyID: companyID, perk: p.id)
-            let cost = cur.compact(monthly)
             let start: StaffPerkStart? = e.staffPerkStart(companyID: companyID, perk: p.id)
-            let costLine: String
-            if let start, start.coveredPeople == 0 {
-                costLine = PerkWords.startsWith(start, each: cur.compact(start.monthlyPerPerson))
-            } else if monthly < 0.5 {
-                costLine = "Costs nothing yet"
-            } else {
-                costLine = on ? "Costs \(cost) a month while it is on" : "Would cost \(cost) a month"
-            }
-            let f = 1 - p.quitFactor
-            let word = f >= 0.2 ? "much fewer" : f >= 0.1 ? "fewer" : "slightly fewer"
-            return Row(id: p.id, name: p.name, detail: p.detail, isOn: on, monthly: monthly, costText: cost, costLine: costLine,
-                       quitWord: word, carRecipients: p.id == "car" && on ? recipients : [])
+            let waits: String? = start.flatMap { $0.coveredPeople == 0 ? PerkWords.startsWith($0, each: cur.compact($0.monthlyPerPerson)) : nil }
+            return Row(id: p.id, name: p.name, detail: p.detail, isOn: on, waits: waits,
+                       carRecipients: p.id == "car" && on ? recipients : [])
         }
         return PerksSummary(
             currencyCode: cur.country.currencyCode, total: total,
@@ -107,6 +93,29 @@ struct TeamPageArt: View {
     }
 }
 
+struct PerksPicture: View {
+    var key: MBArtKey
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var type
+
+    static let height: CGFloat = 270
+    static let lift: CGFloat = 120
+
+    var body: some View {
+        MBArtCover(key: key)
+            .frame(height: Self.height)
+            .overlay(alignment: .top) {
+                LinearGradient(colors: [palette.appLook.ground.opacity(0.75), .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: Self.lift)
+            }
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0.6), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+            .padding(.horizontal, -MB.Space.page)
+            .padding(.top, -(type.isAccessibilitySize ? MB.Space.m : Self.lift))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 struct CompanyPerksPopup: View {
     @Environment(GameStore.self) var store
     var companyID: Int
@@ -120,8 +129,8 @@ struct CompanyPerksPopup: View {
         if let summary = store.summary("perks.\(id)", { PerksSummary.make($0, companyID: id) }) ?? nil {
             let saved: Set<String> = Set(summary.rows.filter { $0.isOn }.map { $0.id })
             let picked: Set<String> = chosen ?? saved
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                TeamPageArt(key: summary.picture)
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                PerksPicture(key: summary.picture)
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(preview.map { PerksSummary.headline($0) } ?? "Perks").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -152,12 +161,11 @@ struct CompanyPerksPopup: View {
     private func row(_ p: PerksSummary.Row, picked: Set<String>) -> some View {
         let on: Bool = picked.contains(p.id)
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack(alignment: .top, spacing: MB.Space.m) {
+            HStack(alignment: .center, spacing: MB.Space.m) {
                 MBIconView(PerksSummary.icon(p.id), size: MB.Icon.m, color: MB.brass)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(p.name).mbText(.name)
-                    Text(p.detail).mbText(.caption, color: MB.inkSoft)
-                    Text(p.costLine + " \u{00B7} " + p.quitWord + " people leave").mbText(.caption, color: p.isOn ? MB.gain : MB.inkSoft)
+                    Text(on ? p.waits ?? p.detail : p.detail).mbText(.caption, color: MB.inkSoft)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: MB.Space.s)
@@ -172,7 +180,7 @@ struct CompanyPerksPopup: View {
                 Text(line).mbText(.caption).mbStagger(n)
             }
         }
-        .padding(.vertical, MB.Space.m)
+        .padding(.vertical, MB.Space.s)
     }
 
     private func totals(_ preview: StaffPerksPreview, _ currency: Currency) -> some View {
