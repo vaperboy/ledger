@@ -1,3 +1,4 @@
+import Countries
 import GameCore
 import Businesses
 import Simulation
@@ -32,7 +33,7 @@ enum MBBoardEvents {
                 e.painting = "moment.board"
                 e.row = .emergencyBoard
                 e.lead = .glyph(.boardTable)
-                e.alarm = MBAlarmContent(glyph: .boardTable, paragraph: "The board meets today. Cash is gone, and the board must choose how to raise it.", ring: MBAlarmContent.Ring(fraction: 1.0, label: "24 hours to vote"))
+                e.alarm = MBAlarmContent(glyph: .boardTable, paragraph: "The board meets today. Cash is gone, and the board must choose how to raise it.", figures: [MBAlarmContent.Figure(label: "Time left to vote", value: "24 hours"), MBAlarmContent.Figure(label: "Your vote counts", value: "49%")])
                 e.choices = [
                     MBEventChoice(title: "Vote now", style: .primary, action: .groupEntity(companyID: 1, section: "boardroom")),
                     MBEventChoice(title: "Later", style: .secondary, action: .dismiss),
@@ -79,7 +80,7 @@ enum MBBoardEvents {
                 e.painting = "moment.board"
                 e.row = .outvotedSold
                 e.lead = .glyph(.boardTable)
-                e.alarm = MBAlarmContent(glyph: .boardTable, paragraph: "The shareholders voted to sell Albion Ltd. Your 49% stake no longer decides it.", tally: MBAlarmContent.Tally(yes: 51, no: 49), seal: "Sold")
+                e.alarm = MBAlarmContent(glyph: .boardTable, paragraph: "The shareholders voted to sell Albion Ltd. Your 49% stake no longer decides it.", tally: MBAlarmContent.Tally(yes: 51, no: 49), seal: "Sold", rows: soldRows)
                 e.choices = [MBEventChoice(title: "Understood", style: .primary, action: .dismiss)]
             }
         }),
@@ -92,7 +93,17 @@ enum MBBoardEvents {
         e.text = text
         e.companyID = m.companyID
         e.crest = MBEventKit.companyCrest(ctx, m.companyID)
-        e.alarm = MBAlarmContent(glyph: .boardTable, paragraph: text, ring: MBAlarmContent.Ring(fraction: 1.0, label: "24 hours to vote"))
+        var content = MBAlarmContent(glyph: .boardTable, paragraph: text)
+        content.figures = [MBAlarmContent.Figure(label: "Time left to vote", value: "24 hours")]
+        if let own = ctx.engine.state.company(m.companyID)?.ownership {
+            content.figures.append(MBAlarmContent.Figure(label: "Your vote counts", value: Figures.percentPoints(own, decimals: 0)))
+        }
+        if isOpenQuestion(m) {
+            content.rows = m.options.isEmpty ? [] : [MBAlarmContent.Row(label: "The board can choose",
+                                                                        value: m.options.map { ctx.engine.displayText($0["l"].string, companyID: m.companyID) }.joined(separator: " or "))]
+            if let line = ctx.engine.noAnswerLine(messageID: m.id) { content.rows.append(MBAlarmContent.Row(label: "If you do not vote", value: line)) }
+        }
+        e.alarm = content
         if isOpenQuestion(m) {
             e.choices = MBEventKit.choices(of: m, ctx)
         } else {
@@ -132,15 +143,28 @@ enum MBBoardEvents {
         e.text = text
         e.companyID = m.companyID
         e.crest = MBEventKit.companyCrest(ctx, m.companyID)
-        e.alarm = MBAlarmContent(
-            glyph: .boardTable,
-            paragraph: text,
-            tally: MBAlarmContent.Tally(yes: 100 - own, no: own),
-            seal: "Sold"
-        )
+        var content = MBAlarmContent(glyph: .boardTable, paragraph: text)
+        content.seal = "Sold"
+        let data = m.value("data")
+        let share: Double = data["own"].isNull ? own : data["own"].double
+        content.tally = MBAlarmContent.Tally(yes: 100 - share, no: share)
+        content.sides = [Figures.percentPoints(100 - share, decimals: 0) + " voted to sell", Figures.percentPoints(share, decimals: 0) + " you, against"]
+        if !data["price"].isNull {
+            let currency = MBEventKit.currency(ctx, companyID: m.companyID)
+            content.paragraph = data["why"].string + ". A competitor bought the company."
+            content.proceeds = MBAlarmContent.Proceeds(label: "Your " + Figures.percentPoints(share, decimals: 0) + " came to", amount: data["mine"].double,
+                                                       note: "The competitor paid " + currency.amount(data["price"].double) + " in all")
+            content.rows = soldRows
+        }
+        e.alarm = content
         e.choices = [MBEventChoice(title: "Understood", style: .primary, action: .dismiss)]
         return e
     }
+
+    static let soldRows: [MBAlarmContent.Row] = [
+        MBAlarmContent.Row(label: "Your bank", value: "The money is in"),
+        MBAlarmContent.Row(label: "Your group", value: "One company fewer"),
+    ]
 
     private static func isOpenQuestion(_ m: Message) -> Bool {
         m.status == "open" && !m.options.isEmpty

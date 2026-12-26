@@ -5,6 +5,7 @@ import Finance
 import Employees
 @testable import Businesses
 import Simulation
+@testable import Events
 
 final class QuestionReadsTests: XCTestCase {
     private func shopWithWorker() throws -> (GameEngine, Int, Int) {
@@ -53,5 +54,15 @@ final class QuestionReadsTests: XCTestCase {
         let message = try XCTUnwrap(e.state.messages.last { $0.actionID == "staffx" })
         XCTAssertEqual(e.noAnswerLine(messageID: message.id), "the request was turned down and morale suffers.")
         XCTAssertNil(e.noAnswerLine(messageID: -1))
+    }
+
+    func testASoldCompanySaysWhatWasPaidAndWhatCameToYou() throws {
+        var (e, company, _) = try shopWithWorker()
+        e.update { s, d, c in Shareholders.sellOut(&s, s.companyIndex(company)!, why: "The owners voted to sell", data: d, context: c) }
+        let message = try XCTUnwrap(e.state.messages.last { $0.title.hasSuffix(" is sold") })
+        let data = message.value("data")
+        XCTAssertGreaterThan(data["price"].double, 0)
+        XCTAssertEqual(data["mine"].double, (data["price"].double * data["own"].double / 100).rounded(), accuracy: 1)
+        XCTAssertEqual(data["why"].string, "The owners voted to sell")
     }
 }
