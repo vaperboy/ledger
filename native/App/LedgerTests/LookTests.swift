@@ -28,10 +28,10 @@ final class LookToneTests: XCTestCase {
             }
             XCTAssertEqual(t.chart.count, 4, id)
             XCTAssertGreaterThanOrEqual(t.buttonInk.contrast(t.button), 4.5, id)
-            XCTAssertEqual(t.blocks.count, 4, id)
-            for block in t.blocks {
-                for word in [LookRGB(0x1B1A22), LookRGB(0x0E6A3C), LookRGB(0xA3201A)] {
-                    XCTAssertGreaterThanOrEqual(word.contrast(block), 4.5, id)
+            XCTAssertEqual(t.shades.count, 4, id)
+            for shade in t.shades {
+                for word in [t.ink, t.soft, t.gain, t.loss] {
+                    XCTAssertGreaterThanOrEqual(word.contrast(shade), 4.5, id)
                 }
             }
             for colour in [t.ink, t.soft, t.gain, t.loss, t.accent] {
@@ -57,6 +57,14 @@ final class LookToneTests: XCTestCase {
                 let apart: Double = hypot(distance(x.panelBase, y.panelBase), distance(x.accent, y.accent))
                 XCTAssertGreaterThanOrEqual(apart, 0.075, a + " " + b)
             }
+        }
+    }
+
+    func testCompanyBlocksAreShadesOfTheChosenBackdrop() throws {
+        let sand: LookTone = try XCTUnwrap(tones()["screen.sand"])
+        for shade in sand.shades {
+            XCTAssertGreaterThanOrEqual(shade.r, shade.g, "a sand page has no turquoise block")
+            XCTAssertGreaterThanOrEqual(shade.g, shade.b)
         }
     }
 
@@ -172,15 +180,6 @@ final class GroupBlockTests: XCTestCase {
                                             in: CGSize(width: width, height: GroupTreemap.height(count: 3)), minSide: GroupTreemap.minSide(count: 3))
             XCTAssertEqual(three.map { $0.ids }, [[1], [2], [3]])
             XCTAssertTrue(three.allSatisfy { min($0.frame.width, $0.frame.height) >= 95.5 })
-        }
-    }
-
-    func testEveryCompanyBlockHasItsOwnColour() {
-        let same = TradeTint.pale(0xC08A3E)
-        let out = BlockTint.assign(Array(repeating: same, count: 6))
-        for (n, a) in out.enumerated() {
-            for b in out.dropFirst(n + 1) { XCTAssertGreaterThanOrEqual(BlockTint.distance(a, b), BlockTint.apart) }
-            XCTAssertGreaterThanOrEqual(LookRGB(0x1B1A22).contrast(a), 4.5)
         }
     }
 }

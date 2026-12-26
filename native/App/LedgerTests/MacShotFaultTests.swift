@@ -24,9 +24,10 @@ final class MacShotFaultTests: XCTestCase {
         }
     }
 
-    func testTheCoachLineHasItsOwnRoomWheneverItShows() {
-        XCTAssertEqual(MBSpotlight.band(bubble: 56, top: 8, visible: false), 0)
-        XCTAssertGreaterThanOrEqual(MBSpotlight.band(bubble: 56, top: 8, visible: true), 64)
+    func testAHintNeverPushesThePageDown() throws {
+        let app: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
+        let host: String = try String(contentsOf: app.appendingPathComponent("Features/Home/CoachTourHost.swift"), encoding: .utf8)
+        XCTAssertFalse(host.contains(".padding(.top, "), "the page moves when a hint shows")
     }
 
     func testTheTradeCardShowsTheSigningTotal() throws {
@@ -71,14 +72,17 @@ final class MacShotFaultTests: XCTestCase {
         XCTAssertNil(ItemPriceFirstLook.make(e, companyID: id, itemID: "no-such-item"))
     }
 
-    func testAHintAtTheBottomGivesTheTopBackAndDoesNotJump() {
-        let low = CGRect(x: 0, y: 760, width: 360, height: 50)
-        XCTAssertTrue(MBSpotlight.sitsLow(hole: low, room: 0, height: 840))
-        XCTAssertTrue(MBSpotlight.sitsLow(hole: low, room: 64, height: 840))
-        let middle = CGRect(x: 0, y: 580, width: 360, height: 50)
-        XCTAssertFalse(MBSpotlight.sitsLow(hole: middle, room: 0, height: 840))
-        XCTAssertFalse(MBSpotlight.sitsLow(hole: middle.offsetBy(dx: 0, dy: 64), room: 64, height: 840))
-        XCTAssertFalse(MBSpotlight.sitsLow(hole: nil, room: 0, height: 840))
+    func testAHintOverAWholePageSitsOnTheHeaderAndLeavesTheRestLit() throws {
+        let page = CGRect(x: 4, y: 40, width: 390, height: 740)
+        let place = CoachPlacement.fit(hole: page, bubble: 56, top: 8, bottom: 780, gap: 16)
+        XCTAssertFalse(place.atBottom)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(place.hole).minY, 8 + 56 + 16)
+        XCTAssertEqual(try XCTUnwrap(place.hole).maxY, page.maxY)
+    }
+
+    func testAHintSitsAboveItsTargetWhenThereIsRoomElseBelow() {
+        XCTAssertFalse(CoachPlacement.fit(hole: CGRect(x: 16, y: 400, width: 360, height: 100), bubble: 56, top: 8, bottom: 780, gap: 16).atBottom)
+        XCTAssertTrue(CoachPlacement.fit(hole: CGRect(x: 16, y: 50, width: 44, height: 44), bubble: 56, top: 8, bottom: 780, gap: 16).atBottom)
     }
 
     func testAHintWhoseTargetLeftTheScreenHasNoImpossiblePosition() throws {

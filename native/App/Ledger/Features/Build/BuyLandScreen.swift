@@ -64,6 +64,14 @@ struct BuyLandSummary: ScreenSummary {
 }
 
 struct BuyLandScreen: View {
+    var kind: BuildingKind?
+
+    var body: some View {
+        BuyLandPage(kind: kind).buildPage()
+    }
+}
+
+private struct BuyLandPage: View {
     @Environment(GameStore.self) private var store
     @Environment(\.mbPalette) private var palette
     @State private var cityID = ""
@@ -71,7 +79,7 @@ struct BuyLandScreen: View {
     @State private var district = "Outskirts"
     @State private var choosingCity = false
 
-    init(kind: BuildingKind? = nil) { _kind = State(initialValue: kind ?? .house) }
+    init(kind: BuildingKind?) { _kind = State(initialValue: kind ?? .house) }
 
     var body: some View {
         let city: String = cityID
@@ -93,7 +101,6 @@ struct BuyLandScreen: View {
             .overlay(alignment: .top) { header(summary, top: screen.safeAreaInsets.top).ignoresSafeArea(edges: .top) }
             .preference(key: MBBarBackingKey.self, value: palette.look.raised)
         }
-        .buildPage()
         .task(id: choosingCity) {
             guard let home = store.engine?.state.homeCountryCode else { return }
             await CityTowns.shared.load([home])
@@ -115,7 +122,7 @@ struct BuyLandScreen: View {
         }
         .padding(.horizontal, MB.Space.m)
         .padding(.vertical, MB.Space.xs)
-        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(palette.surface))
+        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(palette.look.raised))
         .mbMapShadow()
         .padding(.horizontal, MB.Space.page)
         .padding(.top, max(top, MB.Space.l) + MB.Space.xs)

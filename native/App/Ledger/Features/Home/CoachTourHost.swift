@@ -7,38 +7,12 @@ import Simulation
 
 struct CoachTourHost: ViewModifier {
     @Environment(\.mbPopupHost) private var popupHost
-    @State private var band: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
-            .padding(.top, band)
-            .background { if band > 0 { CoachBandGround() } }
             .overlayPreferenceValue(CoachAnchorKey.self) { (anchors: [CoachStop: Anchor<CGRect>]) in
-                if let host = popupHost { CoachTourGate(host: host, anchors: anchors, band: $band) }
+                if let host = popupHost { CoachTourGate(host: host, anchors: anchors) }
             }
-            .animation(MBMotion.enter, value: band)
-    }
-}
-
-private struct CoachBandGround: View {
-    @Environment(GameStore.self) private var store
-
-    private var page: Color? {
-        let path: [NavRoute] = store.path(for: store.tab)
-        guard let last = path.last else { return nil }
-        if case .newCompany = last { return MBAppLook.city.ground }
-        if let id = last.coloursOf, let e = store.engine, let co = e.state.company(id) {
-            return CompanyLook.of(hue: e.companyStyle(companyID: id).theme, tradeID: co.type).ground
-        }
-        return path.compactMap { (r: NavRoute) -> MBAppLook? in r.look }.last?.ground
-    }
-
-    var body: some View {
-        ZStack {
-            MBGround()
-            if let page { page }
-        }
-        .ignoresSafeArea()
     }
 }
 
@@ -46,11 +20,10 @@ private struct CoachTourGate: View {
     @Environment(GameStore.self) var store
     @ObservedObject var host: MBPopupHost
     var anchors: [CoachStop: Anchor<CGRect>]
-    @Binding var band: CGFloat
 
     var body: some View {
         if !TestHooks.shared.coachOff, store.engine == nil || store.tutorialStep != nil || TutorialTours.anyUnseen {
-            CoachTourLayer(host: host, anchors: anchors, band: $band)
+            CoachTourLayer(host: host, anchors: anchors)
         }
     }
 }
@@ -65,7 +38,6 @@ private struct CoachTourLayer: View {
     @Environment(GameStore.self) var store
     @ObservedObject var host: MBPopupHost
     var anchors: [CoachStop: Anchor<CGRect>]
-    @Binding var band: CGFloat
     @State private var seen: Set<String> = Set(CoachTours.all.filter { (t: CoachTour) -> Bool in FirstRunFlags.seen(t.key) }.map { (t: CoachTour) -> String in t.id })
     @State private var activeID: String?
     @State private var shown: CoachCue?
@@ -185,8 +157,7 @@ private struct CoachTourLayer: View {
                         primary: held.flatMap { (c: CoachCue) -> MBSpotlightStep? in primary(c, tour: now.tour) },
                         skip: held.flatMap { (c: CoachCue) -> MBSpotlightStep? in skip(c, tour: now.tour) },
                         help: held?.help ?? .glow,
-                        arrow: held?.kind == .scrollUp ? .up : (held?.kind == .scrollDown ? .down : nil),
-                        room: { (h: CGFloat) in band = h })
+                        arrow: held?.kind == .scrollUp ? .up : (held?.kind == .scrollDown ? .down : nil))
                 .task(id: pending) { await settle(cue, rect: now.rect, tour: now.tour) }
                 .onChange(of: heldRect) { _, rect in if let rect { lastRect = rect } }
                 .onChange(of: now.tour?.id) { old, id in
@@ -204,7 +175,6 @@ private struct CoachTourLayer: View {
         .onChange(of: store.tutorialStep, initial: true) { old, new in stepChanged(old, new) }
         .onDisappear {
             CoachFocus.shared.guiding = false
-            band = 0
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { (_: Notification) in keyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { (_: Notification) in keyboardUp = false }

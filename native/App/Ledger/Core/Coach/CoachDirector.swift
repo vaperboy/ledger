@@ -78,11 +78,11 @@ struct CoachScene: Equatable {
 }
 
 enum CoachTiming {
-    static let calm: TimeInterval = 0.2
-    static let lost: TimeInterval = 3
+    static let calm: TimeInterval = 0.1
+    static let lost: TimeInterval = 2
     static let ring: TimeInterval = 8
     static let arrow: TimeInterval = 13
-    static let done: TimeInterval = 1.5
+    static let done: TimeInterval = 1
 
     static let marks: [TimeInterval] = [lost, ring, arrow]
 }
@@ -173,17 +173,24 @@ struct CoachPlacement: Equatable {
 
     static func fit(hole: CGRect?, bubble: CGFloat, top: CGFloat, bottom: CGFloat, gap: CGFloat) -> CoachPlacement {
         let full: CGFloat = max(0, bottom - top)
-        guard var lit = hole else { return CoachPlacement(hole: nil, atBottom: true, maxHeight: full) }
+        guard var lit = hole else { return CoachPlacement(hole: nil, atBottom: false, maxHeight: full) }
+        var above: CGFloat = lit.minY - gap - top
         var below: CGFloat = bottom - lit.maxY - gap
-        let above: CGFloat = lit.minY - gap - top
-        if max(below, above) < bubble {
-            let kept: CGFloat = max(44, bottom - gap - bubble - lit.minY)
-            if kept < lit.height {
-                lit.size.height = kept
-                below = bottom - lit.maxY - gap
-            }
+        if above >= bubble { return CoachPlacement(hole: lit, atBottom: false, maxHeight: above) }
+        if below >= bubble { return CoachPlacement(hole: lit, atBottom: true, maxHeight: below) }
+        let start: CGFloat = top + bubble + gap
+        if lit.maxY - start >= 44 {
+            lit.size.height = lit.maxY - start
+            lit.origin.y = start
+            above = bubble
+            return CoachPlacement(hole: lit, atBottom: false, maxHeight: above)
         }
-        let atBottom: Bool = below >= bubble || below >= above
+        let kept: CGFloat = max(44, bottom - gap - bubble - lit.minY)
+        if kept < lit.height {
+            lit.size.height = kept
+            below = bottom - lit.maxY - gap
+        }
+        let atBottom: Bool = below >= above
         return CoachPlacement(hole: lit, atBottom: atBottom, maxHeight: max(0, atBottom ? below : above))
     }
 }
