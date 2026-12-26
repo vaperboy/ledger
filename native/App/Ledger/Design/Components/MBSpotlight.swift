@@ -21,6 +21,7 @@ struct MBSpotlight: View {
     var help: CoachHelp
     var arrow: MBSpotlightArrow?
     var back: CGRect? = nil
+    var low: Bool = false
 
     @Environment(\.mbMotion) private var motion
     @Environment(\.dynamicTypeSize) private var type
@@ -61,10 +62,11 @@ struct MBSpotlight: View {
             let gap: CGFloat = halo + (help == .arrow ? pointer : 0)
             let place: CoachPlacement = CoachPlacement.fit(hole: wanted, bubble: shown, top: head, bottom: bottom, gap: gap)
             let lit: CGRect? = place.hole
-            let y: CGFloat = lit != nil && place.atBottom ? max(head, bottom - shown)
+            let atBottom: Bool = low || place.atBottom
+            let y: CGFloat = lit != nil && atBottom ? max(head, bottom - shown)
                 : Self.bubbleTop(hole: lit, atBottom: false, bubble: shown, top: head, height: geo.size.height, gap: gap)
             ZStack {
-                if let lit { ZStack { light(lit, atBottom: place.atBottom) }.accessibilityHidden(true) }
+                if let lit { ZStack { light(lit, atBottom: atBottom) }.accessibilityHidden(true) }
                 bubble(maxHeight: tallest)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .padding(.top, y)

@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 85 (tabs 5, phone apps 12, systems 64, screens 4).
 - Features with no files: 3.
-- Files read: app 1073, engine 1089, tours 88, migrations 322, server functions 12, SQL tests 222.
+- Files read: app 1074, engine 1089, tours 88, migrations 322, server functions 12, SQL tests 222.
 - Shared infrastructure files (design system, core, test kits; not a feature): 363.
 - Orphans (match no feature and no shared group): 2.
 
@@ -23,7 +23,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Bank | phone app | 3 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 7 | 6 | 0 | 2 |
 | Invest (market) | phone app | 18 | 0 | 2 | 3 |
-| Luxury | phone app | 5 | 2 | 0 | 1 |
+| Luxury | phone app | 5 | 2 | 0 | 2 |
 | Marketplace | phone app | 42 | 35 | 39 | 3 |
 | AirStay | phone app | 5 | 1 | 1 | 2 |
 | Rankings | phone app | 13 | 0 | 14 | 1 |
@@ -78,7 +78,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | House, garage, rooms, wine, collections, renovations | system | 13 | 11 | 13 | 0 |
 | Football club | system | 1 | 1 | 0 | 0 |
 | Expand abroad | system | 1 | 2 | 2 | 1 |
-| Goals, missions, level ladder, streak | system | 15 | 1 | 4 | 0 |
+| Goals, missions, level ladder, streak | system | 16 | 1 | 4 | 0 |
 | Battle Pass (seasons 1 to 3) | system | 5 | 4 | 5 | 1 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 34 | 0 |
 | What's new | system | 4 | 0 | 0 | 0 |
@@ -182,7 +182,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Luxury/`: LuxuryItemSheet, LuxuryPlates, LuxuryShowroom, LuxuryVault, LuxuryView
 - Engine rules:
   - `E:Businesses/`: Luxury, LuxuryExtras
-- Tours: FilmTests+Luxury
+- Tours: PopupShotsTests, FilmTests+Luxury
 
 ### Marketplace (phone app)
 - Screens and app logic:
@@ -669,7 +669,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ### Goals, missions, level ladder, streak (system)
 - Screens and app logic:
   - `A:Core/`: GameStore+Missions
-  - `A:Features/Goals/`: GoalsApp, GoalsArt, GoalsFeed, GoalsFinishedCard, GoalsRows, GoalsSummary, LevelLadder, LevelLock, MissionSection, MissionsPage, NextUpCard, StreakCard, TallyCard, WeekPlanner
+  - `A:Features/Goals/`: GoalsApp, GoalsArt, GoalsFeed, GoalsFinishedCard, GoalsPassStrip, GoalsRows, GoalsSummary, LevelLadder, LevelLock, MissionSection, MissionsPage, NextUpCard, StreakCard, TallyCard, WeekPlanner
 - Engine rules:
   - `E:Simulation/Resources/Content/season/`: mission_pool.json
 - Server migrations: 0032_server_wallet, 0035_store_admin, 0038_store_ladder_events, 0085_progression

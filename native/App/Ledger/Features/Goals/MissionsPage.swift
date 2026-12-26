@@ -10,6 +10,7 @@ struct MissionsPage: View {
     let flash: String?
     let folded: [String: FoldedClaim]
     let settle: (String, FoldedClaim, [String: CGRect]) -> Void
+    let openPass: () -> Void
     @State private var showLevels = false
 
     private var onTop: String { NextUp.pick(summary, folded: folded).id }
@@ -18,6 +19,7 @@ struct MissionsPage: View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             NextUpCard(summary: summary, folded: folded, settle: settle)
             level
+            GoalsPassStrip(pass: summary.pass, open: openPass)
             MissionSection(title: "Today \u{00B7} " + summary.today.text, rows: summary.daily, onTop: onTop, period: "today", resets: .day, flash: flash, folded: folded, settle: settle)
             MissionSection(title: "Weekly goals \u{00B7} " + summary.thisWeek.text, rows: summary.weekly, onTop: onTop, period: "this week", resets: .week, flash: flash, folded: folded, settle: settle)
             WeekPlanner(days: summary.weekDays, current: store.engine?.state.day ?? 0)
