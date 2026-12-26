@@ -36,7 +36,7 @@ struct CompanyHeaderGround: View {
                     .saturation(dimmed ? 0 : 1)
                 shade(p)
             }
-            .frame(height: 440)
+            .frame(height: 360)
             .clipped()
         }
         .ignoresSafeArea()

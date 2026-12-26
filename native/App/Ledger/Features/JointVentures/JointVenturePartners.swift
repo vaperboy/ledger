@@ -14,7 +14,6 @@ struct JointVenturePartnersCard: View {
     @Environment(OnlineSession.self) private var online
     var engine: GameEngine
     var company: Company
-    @State private var inviteOpen = false
     @State private var meetingsOpen = false
     @State private var rulesOpen = false
     @State private var buyTarget: BuyTarget?
@@ -40,14 +39,10 @@ struct JointVenturePartnersCard: View {
                 MBRoundButton(icon: .info, label: "How partners work", size: 32) { rulesOpen = true }
             }
             if solo {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text(others > 0.5 ? "Others own \(Figures.percentPoints(others, decimals: 0)) of it and vote with you. Invite a friend to take a share." : "You own it alone. Invite a friend to take a share.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                    Button { MBHaptics.play(.tick); inviteOpen = true } label: { Text("Invite a friend").frame(maxWidth: .infinity) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                        .accessibilityIdentifier("jv-invite-first")
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("empty-partners")
+                Text(others > 0.5 ? "Others own \(Figures.percentPoints(others, decimals: 0)) of it and vote with you." : "You own it alone.")
+                    .mbText(.body, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("empty-partners")
             } else {
                 OwnershipBar(segments: stakes.map { (s: JointVenture.Stake) -> OwnershipBar.Segment in
                     OwnershipBar.Segment(id: s.id, label: s.isYou ? "You" : jvFirstName(s.name), percent: s.pct, isYou: s.isYou)
@@ -64,17 +59,9 @@ struct JointVenturePartnersCard: View {
                     if let st { meetingsRow(st, waiting: waiting) }
                 }
             }
-            if !solo && stakes.count - 1 + sent.count < JVRules.maxPartners {
-                Button { MBHaptics.play(.tick); inviteOpen = true } label: { Text("Invite a friend").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("jv-invite")
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-        .navigationDestination(isPresented: $inviteOpen) {
-            JVInvitePage(companyID: company.id).environment(store).environment(online)
-        }
         .mbSheet(isPresented: $rulesOpen, title: "How partners work", detent: .card) {
             PartnerRulesText()
                 .mbText(.body, color: MB.inkSoft)
@@ -158,20 +145,6 @@ struct JointVenturePartnersCard: View {
     }
 }
 
-struct JVInvitePage: View {
-    @Environment(GameStore.self) var store
-    @Environment(OnlineSession.self) private var online
-    var companyID: Int
-    @State private var friendsOpen = false
-
-    var body: some View {
-        MBTaskPage(title: "Invite a friend", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
-            JVInviteSheet(companyID: companyID, onFindFriends: { friendsOpen = true }).environment(store).environment(online)
-        }
-        .navigationDestination(isPresented: $friendsOpen) { FriendsScreen().environment(store).environment(online) }
-    }
-}
-
 struct JVInviteSheet: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
@@ -180,6 +153,7 @@ struct JVInviteSheet: View {
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     var companyID: Int
     var onFindFriends: () -> Void = {}
+    var fixedPercent: Double? = nil
     @State private var friends: [PlayerProfile] = []
     @State private var loaded = false
     @State private var picked: PlayerProfile?
@@ -214,7 +188,11 @@ struct JVInviteSheet: View {
             syncPriceText()
         }
         .onChange(of: factor) { _, _ in syncPriceText() }
+        .onChange(of: fixedPercent) { _, v in
+            if let v { pct = v }
+        }
         .task {
+            if let fixedPercent { pct = fixedPercent }
             JointVentureCoordinator.shared.attach(online.service)
             syncPriceText()
             friends = await JointVentureCoordinator.shared.invitable()
@@ -326,11 +304,13 @@ struct JVInviteSheet: View {
         }
         segments.append(OwnershipBar.Segment(id: "new", label: picked.map { jvFirstName($0.displayName) } ?? "Friend", percent: pct, isYou: false))
         return JVSection(title: "Share", trailing: {
-            valueEntry(shown: Figures.percentPoints(pct, decimals: 1), text: $pctText, editing: $editingPct, suffix: "%", prefix: "", identifier: "jv-pct",
-                       onBegin: { pctText = Self.pctString(pct) }, onCommit: { commitPct() })
-                .onChange(of: pctText) { _, _ in if editingPct, let v = typedPct() { pct = v } }
+            if fixedPercent == nil {
+                valueEntry(shown: Figures.percentPoints(pct, decimals: 1), text: $pctText, editing: $editingPct, suffix: "%", prefix: "", identifier: "jv-pct",
+                           onBegin: { pctText = Self.pctString(pct) }, onCommit: { commitPct() })
+                    .onChange(of: pctText) { _, _ in if editingPct, let v = typedPct() { pct = v } }
+            }
         }) {
-            MBSlider(value: $pct, range: Self.pctRange, step: 1, marks: [], label: "Share")
+            if fixedPercent == nil { MBSlider(value: $pct, range: Self.pctRange, step: 1, marks: [], label: "Share") }
             OwnershipBar(segments: segments, highlight: "new")
         }
     }
