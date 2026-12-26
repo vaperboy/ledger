@@ -75,6 +75,15 @@ final class FoundingPaybackTests: XCTestCase {
         XCTAssertEqual(rows.first { $0.id == "capital" }?.amount, plan.estimate.shareCapital)
     }
 
+    func testNoTradeMarkedLowCostCostsMoreThanOneThatIsNot() throws {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .fresh, tutorial: true)
+        let city: String = e.state.player.cityID
+        let trades = FoundCompanySummary.make(e, draft: NewCompanyDraft(tradeID: "", cityID: city, name: "", pick: nil), estimates: [:]).trades.filter { $0.choosable }
+        let dearestLow: Double = try XCTUnwrap(trades.filter { $0.lowCost }.compactMap { $0.cost }.max())
+        let cheapestOther: Double = try XCTUnwrap(trades.filter { !$0.lowCost }.compactMap { $0.cost }.min())
+        XCTAssertLessThanOrEqual(dearestLow, cheapestOther)
+    }
+
     func testAWayThatIsNotEnoughCannotBePicked() throws {
         let plan: NewCompanyPlan = try cafePlan()
         let usable: Double = plan.usable(keepingReserve: true)
