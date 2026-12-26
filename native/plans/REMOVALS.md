@@ -516,3 +516,4 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `native/App/Ledger/Design/Look/HomeBankCard.swift`: owner, 26 Dec 2026. Replaced by Design/Look/WorthCard.swift, one card for net worth and bank.
 - The one-time slide-in of the Phone icons (PhoneEntrance): owner, 26 Dec 2026, icons must not fade in late.
 - The solid band behind the Home top bar (headerFade, headerShown): owner, 26 Dec 2026, a black band covered the top when scrolling.
+- `test testACardThatOpensFromItsOwnActionStillGrows`: owner, 26 Dec 2026 (growing from what was tapped, everywhere). The Home-only note it checked is replaced by the shared one; now testAPageGrowsOutOfWhatTheFingerIsOnBeforeAnyPressIsNoted.

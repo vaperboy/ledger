@@ -45,16 +45,34 @@ final class MotionFlowTests: XCTestCase {
         XCTAssertEqual(ZoomGesture.kind(nil), .other)
     }
 
-    func testACardThatOpensFromItsOwnActionStillGrows() throws {
-        let card: MBZoomID = source()
-        MBZoomTaps.shared.register(NavRoute.company(9).key, card)
-        MBZoomTaps.shared.press(NavRoute.company(9).key, in: space)
-        MBZoomTaps.shared.claim(.company(9), still: false)
-        XCTAssertEqual(MBZoomTaps.shared.claimed(.company(9)), card)
-        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
-        let cards = try String(contentsOf: app.appendingPathComponent("Features/Home/HomeCards.swift"), encoding: .utf8)
-        let pressed = try XCTUnwrap(cards.range(of: "MBZoomTaps.shared.press("))
-        XCTAssertNotNil(cards.range(of: "store.push(.company(summary.id))", range: pressed.upperBound..<cards.endIndex))
+    private func spot(_ frame: CGRect) -> MBZoomSpot {
+        let spot = MBZoomSpot()
+        spot.source = source()
+        spot.frame = frame
+        MBZoomTaps.shared.show(spot)
+        return spot
+    }
+
+    func testAPageGrowsOutOfWhatTheFingerIsOnBeforeAnyPressIsNoted() {
+        let card: MBZoomSpot = spot(CGRect(x: 0, y: 0, width: 160, height: 200))
+        let button: MBZoomSpot = spot(CGRect(x: 10, y: 150, width: 60, height: 30))
+        defer {
+            MBZoomTaps.shared.hide(card)
+            MBZoomTaps.shared.hide(button)
+        }
+        let now = Date()
+        MBZoomTaps.shared.touch(at: CGPoint(x: 100, y: 50), now: now)
+        MBZoomTaps.shared.claim(.company(9), still: false, now: now)
+        XCTAssertEqual(MBZoomTaps.shared.claimed(.company(9)), card.source)
+        MBZoomTaps.shared.touch(at: CGPoint(x: 20, y: 160), now: now)
+        MBZoomTaps.shared.claim(.company(10), still: false, now: now)
+        XCTAssertEqual(MBZoomTaps.shared.claimed(.company(10)), button.source)
+        MBZoomTaps.shared.touch(at: CGPoint(x: 900, y: 900), now: now)
+        MBZoomTaps.shared.claim(.company(11), still: false, now: now)
+        XCTAssertNil(MBZoomTaps.shared.claimed(.company(11)))
+        MBZoomTaps.shared.touch(at: CGPoint(x: 100, y: 50), now: now)
+        MBZoomTaps.shared.claim(.company(12), still: false, now: now.addingTimeInterval(MBZoomTaps.window + 0.1))
+        XCTAssertNil(MBZoomTaps.shared.claimed(.company(12)))
     }
 
     func testTheBarNeverPassesThroughGreyBetweenALightAndADarkPage() {

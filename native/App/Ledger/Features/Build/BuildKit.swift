@@ -286,6 +286,7 @@ private struct BuildButtonFace: View {
             .overlay(shape.strokeBorder(accent, lineWidth: kind == .main ? 0 : MB.Stroke.rim))
             .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
             .contentShape(shape)
+            .mbPressSource(configuration.isPressed, radius: palette.look.radii.button)
     }
 }
 

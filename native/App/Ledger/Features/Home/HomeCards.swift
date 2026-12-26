@@ -276,7 +276,6 @@ struct HomeCompanyTile: View, Equatable {
     let look: PlayerLook
     var flash: Flash? = nil
     @Environment(GameStore.self) private var store
-    @Environment(\.mbZoomSpace) private var zoomSpace
     @Environment(\.dynamicTypeSize) private var type
 
     nonisolated static func == (a: HomeCompanyTile, b: HomeCompanyTile) -> Bool {
@@ -299,7 +298,6 @@ struct HomeCompanyTile: View, Equatable {
         let colours: CompanyLook = CompanyLook.of(hue: summary.hue, tradeID: summary.identity.tradeID)
         return Button {
             MBHaptics.play(.tick)
-            MBZoomTaps.shared.press(NavRoute.company(summary.id).key, in: zoomSpace)
             store.push(.company(summary.id))
         } label: {
             VStack(alignment: .leading, spacing: 0) {
@@ -314,7 +312,6 @@ struct HomeCompanyTile: View, Equatable {
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
-        .mbOpens(NavRoute.company(summary.id).key, radius: MB.Radius.stage)
         .foundingArrival(companyID: summary.id)
         .coachAnchor(.homeCompany, enabled: first)
         .accessibilityElement(children: .ignore)
