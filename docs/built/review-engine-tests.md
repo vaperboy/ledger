@@ -57,7 +57,7 @@ The app was not run and no screen was looked at. BalanceGuard was run once, at t
 
 ## App tests (17 failures on 5cfea6859)
 
-Proof: the targeted GitHub run on this branch; see its result before trusting any line here.
+Proof: run 51985002089 (143 of 145), then run 51996535363 at fd5b7f554 for the two classes that failed (28 of 28). The other classes were not rerun after that commit.
 
 | Test | Verdict | What was done |
 |---|---|---|
