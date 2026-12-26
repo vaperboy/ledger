@@ -15,6 +15,7 @@ Branch `claude/w-79-faults`, cut from `claude/w-79-join` (985b23243) as the coor
 | AirStay: "This is a office in London" | The sentence always used "a" | "an" before a vowel | `testAnOfficeTakesAn` | office-grammar-before |
 | "1 are yours" on the map list and Store headlines | No singular form | "1 is yours" | `testOnePlaceIsYoursAndTwoAre` | - |
 | A store icon drawn behind "More locations" runs into its progress ring | The locked card was given a picture that sits under its own words | No picture on this card | `testNothingIsDrawnBehindTheMoreLocationsWords` | places-before, places-after |
+| Scrolled Inbox turns black behind its title, which cannot be read | The header used the dark game colour on a light phone page | It takes the page's own colour | `testTheScrolledHeaderTakesThePageColourSoItsTitleStaysReadable` | inbox-header-before, inbox-header-after |
 
 ## Checked, already right on this base
 
@@ -51,6 +52,7 @@ Branch `claude/w-79-faults`, cut from `claude/w-79-join` (985b23243) as the coor
 |---|---|
 | The map page of a rented floor unit (17 Williams Row) has an empty area where the picture should be | Fixed by another helper on `claude/w-79-join` (251b414ae); I did not look at it after. Picture before: place-picture-blank |
 | "6 609 people pass a day" uses a space, money uses a comma | The figure follows the phone's region setting |
+| The top news story opens with its headline and no text | That story has no text to show; whether it should is not known |
 | "Soil found 104%" | Still shown; the right rule is not known |
 | Menu list "about 9 a day", price page "10 buy a day" | Not a fault: one is last week's sales, the other today's forecast |
 
