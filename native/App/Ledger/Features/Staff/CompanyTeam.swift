@@ -78,6 +78,7 @@ struct CompanyTeam: View {
                 CompanyPerksPopup(companyID: id, onClose: { showPerks = false })
                     .padding(.bottom, MB.Space.xl)
             }
+            .scrollClipDisabled()
             .mbScreen(title: "Perks", subtitle: company.name)
             .modifier(CompanyColours(companyID: id))
         }
@@ -285,9 +286,11 @@ private struct TeamEmpty: View {
                 .multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(MB.Space.m)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
+        .padding(-MB.Space.m)
         .accessibilityIdentifier("team-need-\(r.id)")
     }
 

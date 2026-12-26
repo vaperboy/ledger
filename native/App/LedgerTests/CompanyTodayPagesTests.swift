@@ -74,11 +74,6 @@ final class CompanyTodayPagesTests: XCTestCase {
         XCTAssertEqual(CompanyDetailView.stepTarget(CompanyBackSteps(), current: .sales, hasManage: true)?.tab, .manage)
     }
 
-    func testMoreShowsAtMostTwoCompanyCards() {
-        XCTAssertEqual(CompanySettingsScreen.cards(current: 1, others: []), [1])
-        XCTAssertEqual(CompanySettingsScreen.cards(current: 1, others: Array(2...20)), [1, 2])
-    }
-
     func testAQuestionIsNotSignedByTheCompanyItself() throws {
         let e = try showcase()
         let co = try XCTUnwrap(e.state.liveCompanies.first)

@@ -84,6 +84,8 @@ public extension GameEngine {
 
     var marketFeeRate: Double { SaleFee.rate }
 
+    func businessListingID(companyID: Int) -> Int? { state.businessListingsLive.first { $0.companyID == companyID }?.listingID }
+
     var marketListingDays: Int { MarketCalendar.listingDurationDays }
 
     func marketSaleFee(on price: Double) -> Double { SaleFee.onSale(of: price) }

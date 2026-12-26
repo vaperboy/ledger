@@ -89,6 +89,20 @@ public enum OpeningChecklist {
     }
 
     static let newStepsKey = "steps2"
+    public static let doorsKey = "doors"
+
+    public static func premisesPapers(_ co: Company, _ bd: Trade, _ w: World) -> [String] {
+        guard !["rent", "fin", "energy"].contains(bd.family), let kind = bd.premisesKind, kind != "none", kind != "home" else { return [] }
+        return Documents.needed(co, bd, w).filter { $0 == "fire_safety" }
+    }
+
+    public static func applyPremisesPapers(_ s: inout GameState, companyID: Int, data: GameData) {
+        guard let i = s.companyIndex(companyID), s.companies[i].value(CompanyKey.flags)[doorsKey].double != 0,
+              let bd = data.catalog[s.companies[i].type], s.premises(of: s.companies[i]).squareMetres > 0 else { return }
+        for doc in premisesPapers(s.companies[i], bd, World(state: s, data: data)) {
+            _ = Documents.applySigned(doc, companyID: companyID, state: &s, data: data)
+        }
+    }
     static let stockOrderedKey = "stockIn"
 
     static func stockOrdered(_ co: Company) -> Bool { co.inventory > 0 || co.value(CompanyKey.flags)[stockOrderedKey].double != 0 }
@@ -128,6 +142,7 @@ public enum OpeningChecklist {
         var flags: [String: JSONValue] = s.companies[i].value(CompanyKey.flags).object
         flags[newStepsKey] = nil
         flags[stockOrderedKey] = nil
+        flags[doorsKey] = nil
         s.companies[i].set(CompanyKey.flags, .object(flags))
         s.companies[i].status = .open
         s.companies[i].openedWeek = s.week
@@ -138,7 +153,8 @@ public enum OpeningChecklist {
 
     @discardableResult
     public static func tryAutoOpen(_ s: inout GameState, companyIndex i: Int, data: GameData) -> Bool {
-        guard s.companies[i].status == .setup, let bd = data.catalog[s.companies[i].type] else { return false }
+        guard s.companies[i].status == .setup, s.companies[i].value(CompanyKey.flags)[doorsKey].double == 0,
+              let bd = data.catalog[s.companies[i].type] else { return false }
         let w = World(state: s, data: data)
         if items(s.companies[i], bd, w).contains(where: { !$0.isDone }) { return false }
         return open(&s, companyIndex: i, data: data) == .ok

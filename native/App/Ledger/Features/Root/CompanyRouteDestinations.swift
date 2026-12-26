@@ -11,7 +11,7 @@ struct CompanyRouteDestination: View {
         guard let e = store.engine else { return nil }
         switch route {
         case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .hire(let id), .ops(let id, _),
-             .wardrobeBusiness(let id), .dealerAddons(let id), .companySettings(let id), .franchising(let id), .abroad(let id), .companyShows(let id):
+             .wardrobeBusiness(let id), .dealerAddons(let id), .franchising(let id), .abroad(let id), .companyShows(let id):
             return LookKit.companyGround(e, id)
         case .entity(let id, _), .entityOwners(let id):
             let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(e)
@@ -37,9 +37,9 @@ struct CompanyRouteDestination: View {
     var body: some View {
         Group {
             switch route {
-            case .company, .companyAt, .companyPart, .ops, .wardrobeBusiness, .dealerAddons, .companySettings, .newCompany,
+            case .company, .companyAt, .companyPart, .ops, .wardrobeBusiness, .dealerAddons, .newCompany,
                  .hire, .franchising, .franchises, .abroad, .companyShows, .businessPlace, .productionPlan, .factory,
-                 .homeResults, .moneyTrouble, .bankTransaction, .bankLoans, .customise:
+                 .homeResults, .moneyTrouble, .bankTransaction, .customise:
                 CompanyRoutePage(route: route)
             case .hireTalk, .tenderTalk, .contractTalk, .reviewTalk, .loanTalk, .contractDeal, .contract:
                 TalkRoutePage(route: route)
@@ -50,7 +50,7 @@ struct CompanyRouteDestination: View {
                  .house, .stayListing, .homeOffer, .homeDesigns:
                 CityRoutePage(route: route)
             case .app, .appTab, .entity, .entityOwners, .groupPage, .box, .trophies,
-                 .goldPacks, .storePage, .storeLook, .boxChances, .galleryEmpire, .gallery, .galleryStates:
+                 .goldPacks, .storePage, .storeLook, .boxChances, .passBuy, .passReward, .passRewards, .galleryEmpire, .gallery, .galleryStates:
 
                 AppRoutePage(route: route)
             }
@@ -82,7 +82,6 @@ private struct CompanyRoutePage: View {
         case .ops(let id, let part): OpsPageDestination(part: OpsPart(rawValue: part) ?? .equipment, companyID: id)
         case .wardrobeBusiness(let id): CompanyLookPage(companyID: id)
         case .dealerAddons(let id): DealerAddonsPage(companyID: id)
-        case .companySettings(let id): CompanySettingsScreen(companyID: id)
         case .newCompany: NewCompanyRoute()
         case .hire(let id): HireWorkersView(companyID: id)
         case .franchising(let id): FranchisingScreen(companyID: id)
@@ -93,7 +92,6 @@ private struct CompanyRoutePage: View {
         case .productionPlan(let recipe): ProductionPlanScreen(recipeID: recipe)
         case .factory(let line): FactoryScreen(lineID: line)
         case .moneyTrouble: MoneyTroublePage()
-        case .bankLoans: BankLoansPage()
         case .companyShows(let id): CompanyShowsPage(companyID: id, open: { (place: CompanyShowPlace) in place.open(in: store, companyID: id) })
         case .businessPlace(let id, let building): BusinessPlacePage(companyID: id, buildingID: building)
         case .homeResults: HomeResultsPage()
@@ -190,6 +188,9 @@ private struct AppRoutePage: View {
         case .storePage(let page): StoreSubPage(page: page).storeGround()
         case .storeLook(let id): StoreLookPage(id: id).storeGround()
         case .boxChances(let kind): StoreBoxChancesPage(kind: kind).storeGround()
+        case .passBuy: PassBuyPage()
+        case .passReward(let tier, let premium): PassRewardPage(tier: tier, premiumTrack: premium)
+        case .passRewards: PassRewardsPage()
         default: EmptyView()
         }
     }

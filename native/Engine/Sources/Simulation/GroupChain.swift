@@ -87,7 +87,7 @@ public enum GroupChain {
     static func deliver(_ s: inout GameState, data: GameData) {
         guard s.companies.contains(where: { FarmFactory.handles($0.type) && $0.status == .open }) else { return }
         for id in s.companies.filter({ $0.status == .open && GoodsFlow.plan($0) != nil }).map(\.id).sorted() {
-            guard let co = s.company(id) else { continue }
+            guard let co = s.company(id), FarmFactory.handles(co.type) || !SupplyOrders.byHand(co) else { continue }
             for need in s.supplierNeeds(of: co, data: data) {
                 let held = s.suppliedStockQuantity(good: need.good, countryCode: country(s, co), forBusiness: co.id)
                 pull(&s, buyer: co, good: need.good, quantity: (need.target - held).rounded(.up), into: GameState.yardID, asInventory: true)

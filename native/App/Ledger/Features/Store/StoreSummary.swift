@@ -50,7 +50,7 @@ enum StoreSummary {
             let ready: Int = pass.claimableCount(isPlus: true)
             let progress: Double = pass.isComplete ? 1 : (Double(pass.tier) + pass.tierProgress) / Double(SeasonPass.tierCount)
             let days: String = RealTimeWords.daysLeft(left)
-            return OfferSummary(kind: .passOpen, title: title, fact: "Step \(pass.tier) of \(SeasonPass.tierCount). " + days, progress: progress, ready: ready)
+            return OfferSummary(kind: .passOpen, title: title, fact: "Tier \(pass.tier) of \(SeasonPass.tierCount). " + days, progress: progress, ready: ready)
         }
         return OfferSummary(kind: .pass, title: title, fact: RealTimeWords.daysLeft(left) + " in this season")
     }

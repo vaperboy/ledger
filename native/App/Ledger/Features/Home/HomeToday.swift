@@ -12,13 +12,11 @@ enum HomePart: String, CaseIterable, Identifiable, Sendable {
 
 extension HomeSummary {
     var parts: [HomePart] {
-        let starting: Bool = firstSteps?.asksForFirstBusiness == true
         return HomePart.allCases.filter { (part: HomePart) -> Bool in
             switch part {
             case .shortcuts, .offer: return true
-            case .profit: return trading && !starting
-            case .businesses: return !companies.isEmpty && !starting
-            case .today: return (today.trade != nil || !today.lines.isEmpty) && !starting
+            case .profit, .businesses: return !companies.isEmpty
+            case .today: return !companies.isEmpty && (today.trade != nil || !today.lines.isEmpty)
             }
         }
     }

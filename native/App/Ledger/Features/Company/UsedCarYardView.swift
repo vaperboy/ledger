@@ -158,6 +158,7 @@ struct UsedCarYardSection: View {
     var company: Company
     @State private var openCar: UsedCarPick?
     @State private var showHire = false
+    @State private var showBuyers = false
     @State private var tab: UsedCarYardTab = .lot
 
     var body: some View {
@@ -168,16 +169,18 @@ struct UsedCarYardSection: View {
             TradeHead(height: 240) { CompanyTradeScene(tradeID: "carrepair", fallback: summary.picture) }
             MBSegmented(selection: $tab, items: UsedCarYardTab.allCases, title: { (t: UsedCarYardTab) -> String in t.rawValue }, style: .tabs, label: "Used cars")
             carsBlock(summary)
+            buyersRow(summary)
             FactBox(items: summary.facts)
-            if !summary.cars.isEmpty {
-                Button { store.openApp(.marketplace) } label: { Text("Find cars").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .accessibilityIdentifier("dealer-find-cars")
-            }
-            buyersBlock(summary)
+            Button { store.openApp(.marketplace) } label: { Text("Find cars").frame(maxWidth: .infinity) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("dealer-find-cars")
+        }
+        .navigationDestination(isPresented: $showBuyers) {
+            MBTaskPage(title: "Buyers", subtitle: company.name) { buyersBlock(summary) }
+                .navigationDestination(isPresented: $showHire) { HireWorkersView(companyID: company.id, startRole: "buyer") }
+                .modifier(CompanyColours(companyID: company.id))
         }
         .navigationDestination(item: $openCar) { (p: UsedCarPick) in UsedCarPageView(companyID: company.id, carID: p.id).modifier(CompanyColours(companyID: company.id)) }
-        .navigationDestination(isPresented: $showHire) { HireWorkersView(companyID: company.id, startRole: "buyer") }
     }
 
     private func autoRow(_ s: UsedCarYardSummary) -> some View {
@@ -192,14 +195,13 @@ struct UsedCarYardSection: View {
 
     @ViewBuilder private func carsBlock(_ s: UsedCarYardSummary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(s.spaceNote + " \u{00B7} " + s.stockText).mbText(.caption, color: s.free == 0 && s.spaces > 0 ? MB.loss : MB.inkSoft)
-                .padding(.bottom, MB.Space.s)
-            VStack(alignment: .leading, spacing: 0) {
-                switch tab {
+            MBTabPages(items: UsedCarYardTab.allCases, selection: $tab, spacing: 0) { (t: UsedCarYardTab) in
+                switch t {
                 case .lot:
                     if s.cars.isEmpty {
-                        MBEmptyState(drawing: .emptyYard, title: "The yard is empty. Buy cars in Marketplace to sell them here.", actionTitle: "Buy cars in Marketplace", action: { store.openApp(.marketplace) })
-                            .mbCard()
+                        Text("The yard is empty. Buy cars in Marketplace to sell them here.").mbText(.body, color: MB.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.vertical, MB.Space.m)
                             .accessibilityIdentifier("empty-yard")
                     } else {
                         carRows(s.lot, empty: "Every car is at the garage.")
@@ -208,7 +210,6 @@ struct UsedCarYardSection: View {
                 case .sold: soldRows(s.sales)
                 }
             }
-            .mbSectionSlide(tab, in: UsedCarYardTab.allCases, spacing: 0)
             if tab != .sold {
                 MBHairline()
                 autoRow(s)
@@ -246,8 +247,20 @@ struct UsedCarYardSection: View {
         }
     }
 
-    @ViewBuilder private func buyersBlock(_ s: UsedCarYardSummary) -> some View {
-        Text("Buyers").mbText(.cardTitle, color: MB.ink)
+    private func buyersRow(_ s: UsedCarYardSummary) -> some View {
+        VStack(spacing: 0) {
+            MBHairline()
+            Button { showBuyers = true } label: {
+                MBRow(title: "Buyers", subtitle: s.spaceNote + " \u{00B7} " + s.stockText, chevron: true,
+                      leading: { MBIconView(.person, size: 20, color: MB.inkSoft) },
+                      trailing: { Text(s.buyers.isEmpty ? "You buy" : "\(s.buyers.count)").mbText(.rowFigure, color: s.free == 0 && s.spaces > 0 ? MB.loss : MB.ink) })
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("dealer-buyers")
+        }
+    }
+
+    private func buyersBlock(_ s: UsedCarYardSummary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if s.buyers.isEmpty {
                 Button { store.openApp(.marketplace) } label: {

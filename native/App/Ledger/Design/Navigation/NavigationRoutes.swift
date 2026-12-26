@@ -12,7 +12,6 @@ enum NavRoute: Hashable {
     case ops(Int, String)
     case wardrobeBusiness(Int)
     case dealerAddons(Int)
-    case companySettings(Int)
     case hire(Int)
     case app(PhoneApp)
     case appTab(PhoneTab)
@@ -60,7 +59,6 @@ enum NavRoute: Hashable {
     case cityMeasures(placeID: String)
     case ownBuilding(String, OwnBuildingPage)
     case moneyTrouble
-    case bankLoans
     case house(String)
     case cityServices(CityServicesRoute)
     case funding(String)
@@ -72,6 +70,9 @@ enum NavRoute: Hashable {
     case goldPacks
     case storePage(StorePage)
     case storeLook(String)
+    case passBuy
+    case passReward(Int, Bool)
+    case passRewards
     case boxChances(BoxKind)
     case homeResults
 
@@ -82,7 +83,6 @@ enum NavRoute: Hashable {
         case .ops(let id, let part): return "company.\(id).ops.\(part)"
         case .wardrobeBusiness(let id): return "company.\(id).wardrobe"
         case .dealerAddons(let id): return "company.\(id).addons"
-        case .companySettings(let id): return "company.\(id).settings"
         case .newCompany: return "newCompany"
         case .hire(let id): return "hire.\(id)"
         case .app(let app): return "app.\(app.rawValue)"
@@ -124,7 +124,6 @@ enum NavRoute: Hashable {
         case .cityMeasures(let place): return "build.cityMeasures.\(place)"
         case .ownBuilding(let placeID, let page): return "build.own.\(placeID).\(page)"
         case .moneyTrouble: return "money.trouble"
-        case .bankLoans: return "money.loans"
         case .funding(let ref): return "funding.\(ref)"
         case .stayListing(let id): return "airStay.listing.\(id)"
         case .homeOffer(let id): return "homes.offer.\(id)"
@@ -136,6 +135,9 @@ enum NavRoute: Hashable {
         case .storeLook(let id): return "store.look.\(id)"
         case .boxChances(let kind): return "store.chances.\(kind.rawValue)"
         case .homeResults: return "home.results"
+        case .passBuy: return "pass.buy"
+        case .passReward(let tier, let premium): return "pass.reward.\(tier).\(premium ? 1 : 0)"
+        case .passRewards: return "pass.rewards"
         case .house(let key): return key.isEmpty ? "house" : "house.\(key)"
         case .cityServices(let page): return "services.\(page.key)"
         case .abroad(let id): return "abroad.\(id)"
@@ -151,7 +153,7 @@ enum NavRoute: Hashable {
     var companyID: Int? {
         switch self {
         case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .abroad(let id),
-             .wardrobeBusiness(let id), .dealerAddons(let id), .companySettings(let id):
+             .wardrobeBusiness(let id), .dealerAddons(let id):
             return id
         default: return nil
         }

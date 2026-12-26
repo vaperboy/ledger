@@ -37,11 +37,15 @@ final class TogetherPhoneTests: XCTestCase {
 
     func testSoldMachinesLeaveTheSellerAndArriveAtTheBuyerOnce() throws {
         var (seller, id) = try machineShop()
-        XCTAssertTrue(seller.hasKeepableMachines(companyID: id))
-        let plain = try XCTUnwrap(seller.windUpTerms(companyID: id))
-        let keeping = try XCTUnwrap(seller.windUpTerms(companyID: id, keepingMachines: true))
-        XCTAssertLessThan(keeping.saleValue, plain.saleValue)
-        XCTAssertTrue(seller.windUpCompany(companyID: id, keepingMachines: true))
+        seller.update { s, _, _ in
+            for record in s.holdings.used(by: id, kind: .equipment) {
+                var detail = record.detail
+                detail["bargain"] = .number(Double(id))
+                try? s.holdings.setDetail(record.ref, detail)
+                try? s.holdings.unassign(record.ref)
+            }
+            if let i = s.companyIndex(id) { s.companies[i].status = .sold }
+        }
         let machine = try XCTUnwrap(seller.closingSaleMachines().first)
         let row: JSONValue = .object(["kind": .string(machine.ref.kind.rawValue), "id": .number(Double(machine.ref.id))])
         let sale = OnlineSettlement(id: "pm-sale-1", amount: 0, currency: "NOK", kind: "pm_sale", label: "Sold.",

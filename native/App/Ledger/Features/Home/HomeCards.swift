@@ -312,7 +312,6 @@ struct HomeCompanyTile: View, Equatable {
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
-        .foundingArrival(companyID: summary.id)
         .coachAnchor(.homeCompany, enabled: first)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)

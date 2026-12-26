@@ -73,7 +73,7 @@ final class NavStoreTests: XCTestCase {
     }
 
     func testBoxOddsAndPremiumOpenOverTheBattlePass() {
-        for page in [NavRoute.boxChances(.free), .storePage(.pass)] {
+        for page in [NavRoute.boxChances(.free), .passBuy, .passReward(12, true), .passRewards] {
             let store = GameStore()
             store.tab = .company
             store.setPath([.app(.goals)], for: .company)

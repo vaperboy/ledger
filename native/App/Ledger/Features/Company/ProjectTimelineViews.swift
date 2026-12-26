@@ -60,6 +60,7 @@ struct TimelineSummary: ScreenSummary {
     var subtitle: String
     var development: Development?
     var figures: [TimelineFigure]
+    var firm: [TimelineFigure] = []
     var progress: Double?
     var delayed: Bool
     var blocking: String?
@@ -68,7 +69,7 @@ struct TimelineSummary: ScreenSummary {
     var atStake: (label: String, value: String)?
 
     static func == (a: TimelineSummary, b: TimelineSummary) -> Bool {
-        a.companyID == b.companyID && a.title == b.title && a.subtitle == b.subtitle && a.development == b.development && a.figures == b.figures && a.progress == b.progress && a.delayed == b.delayed
+        a.companyID == b.companyID && a.title == b.title && a.subtitle == b.subtitle && a.development == b.development && a.figures == b.figures && a.firm == b.firm && a.progress == b.progress && a.delayed == b.delayed
             && a.blocking == b.blocking && a.stages == b.stages && a.ifLate == b.ifLate
             && a.atStake?.label == b.atStake?.label && a.atStake?.value == b.atStake?.value
     }
@@ -91,12 +92,17 @@ struct TimelineSummary: ScreenSummary {
         let soon = l.dueWeek.map { $0 - now <= 2 } ?? false
         figures.append(TimelineFigure(label: "Next date", value: l.dueWeek.map { GameCalendar.dateString(week: $0) } ?? "None set",
                                sub: l.dueWeek.map { dueText($0, now: now) } ?? "no fixed date", soon: soon))
+        var firm: [TimelineFigure] = []
         var development: Development?
         if l.kind == .job || l.kind == .event, let board = e.projectBoard(companyID: co.id),
            let row = (board.jobs + board.queuedJobs).first(where: { (r: ProjectBoard.JobRow) -> Bool in "j\(co.id)-\(r.id)" == lineID }) {
             figures.append(TimelineFigure(label: "Margin before pay", value: Figures.percent(row.margin, decimals: 0), sub: row.isPublic ? "public client" : ""))
             figures.append(TimelineFigure(label: "Hours", value: "\(Int(saturating: row.hoursDone.rounded())) of \(Int(saturating: row.hours.rounded())) h",
                                           sub: "quoted \(Int(saturating: row.quotedHours.rounded())) h"))
+            let ahead: String = board.weeksBooked < 0.2 ? "0" : board.weeksBooked.oneDecimal
+            firm = [TimelineFigure(label: "Still to be paid", value: short(board.outstandingPayments)),
+                    TimelineFigure(label: "Hours booked", value: "\(Int(saturating: board.bookedHours.rounded())) of \(Int(saturating: board.hoursPerWeek.rounded())) h a week, \(ahead) wk ahead"),
+                    TimelineFigure(label: "Requests taken in the last 7 days", value: "\(board.lastWeekTaken) of \(board.lastWeekRequests)")]
         }
         if l.kind == .development, let board = e.projectBoard(companyID: co.id),
            let row = board.developments.first(where: { (r: ProjectBoard.DevelopmentRow) -> Bool in "d\(co.id)-\(r.id)" == lineID }),
@@ -115,7 +121,7 @@ struct TimelineSummary: ScreenSummary {
         }
         let stake: (label: String, value: String)? = l.atStake.flatMap { $0 > 0 ? (label: l.atStakeLabel, value: short($0)) : nil }
         return TimelineSummary(companyID: co.id, title: l.title, subtitle: "\(l.companyName) · \(kindWord(l.kind)) · \(l.subtitle)",
-                               development: development, figures: figures,
+                               development: development, figures: figures, firm: firm,
                                progress: l.progress, delayed: l.delayed, blocking: l.blocking, stages: stages, ifLate: l.ifLate, atStake: stake)
     }
 }
@@ -130,7 +136,10 @@ struct ProjectTimelineDetail: View {
         MBScroll {
             if let s = found {
                 if let d = s.development {
-                    DevelopmentPanel(companyID: s.companyID, title: s.title, ready: s.figures.first { $0.label == "Next date" }, development: d)
+                    DevelopmentPanel(companyID: s.companyID, title: s.title, ready: s.figures.first { $0.label == "Next date" }, development: d) {
+                        milestones(s)
+                    }
+                    blocking(s)
                 } else {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s), GridItem(.flexible(), spacing: MB.Space.s)], spacing: MB.Space.s) {
                     ForEach(s.figures) { (f: TimelineFigure) in
@@ -150,29 +159,11 @@ struct ProjectTimelineDetail: View {
                         .frame(maxWidth: .infinity)
                 }
                 }
-                if let b = s.blocking {
-                    VStack(alignment: .leading, spacing: MB.Space.s) {
-                        Text("What is in the way").mbText(.cardTitle)
-                        Text(b).mbText(.body, color: s.delayed ? MB.caution : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .mbCard()
+                if s.development == nil {
+                    blocking(s)
+                    milestones(s)
+                    firm(s)
                 }
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text("Milestones").mbText(.cardTitle)
-                    MilestoneTrack(stages: s.stages)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbCard()
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text("If it runs late").mbText(.cardTitle)
-                    Text(s.ifLate).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                    if let a = s.atStake {
-                        MBRow(title: a.label) { Text(a.value).mbText(.name) }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbCard()
             } else {
                 VStack(spacing: MB.Space.s) {
                     MBEmptyState.nothingFound(title: "This job or development is finished or has been decided.", action: nil)
@@ -183,14 +174,55 @@ struct ProjectTimelineDetail: View {
         .mbScreen(title: found?.development != nil ? "Development" : found?.title ?? "Work", subtitle: found?.subtitle ?? "")
         .modifier(CompanyColours(companyID: found?.companyID ?? -1))
     }
+
+    @ViewBuilder private func blocking(_ s: TimelineSummary) -> some View {
+        if let b = s.blocking {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("What is in the way").mbText(.cardTitle)
+                Text(b).mbText(.body, color: s.delayed ? MB.caution : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+        }
+    }
+
+    @ViewBuilder private func milestones(_ s: TimelineSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Milestones").mbText(.cardTitle)
+            MilestoneTrack(stages: s.stages)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("If it runs late").mbText(.cardTitle)
+            Text(s.ifLate).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            if let a = s.atStake {
+                MBRow(title: a.label) { Text(a.value).mbText(.name) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    @ViewBuilder private func firm(_ s: TimelineSummary) -> some View {
+        if !s.firm.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(s.firm) { (f: TimelineFigure) in
+                    MBRow(title: f.label) { Text(f.value).mbText(.caption, color: MB.ink) }
+                    MBHairline()
+                }
+            }
+        }
+    }
 }
 
-private struct DevelopmentPanel: View {
+private struct DevelopmentPanel<Later: View>: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     var title: String
     var ready: TimelineFigure?
     var development: TimelineSummary.Development
+    @ViewBuilder var later: () -> Later
 
     private let steps: [String] = ["Land", "Permit", "Build", "Sell"]
 
@@ -223,8 +255,7 @@ private struct DevelopmentPanel: View {
             }
             bar(d.step < 3 ? "Sold before it is ready" : "Sold", "\(d.sold) of \(d.units)", d.units > 0 ? Double(d.sold) / Double(d.units) : 0, tint: MB.brass)
             if let loan = d.loan {
-                bar("Construction loan left", loan, d.loanShare, tint: MB.info)
-                Text("Repaid from 70% of each sale.").mbText(.caption)
+                bar("Bank loan used", loan, d.loanShare, tint: MB.info)
             }
             if let quick = store.engine?.developmentQuickPrice(companyID: companyID, projectID: d.projectID) {
                 Button("Sell one now") {
@@ -234,9 +265,17 @@ private struct DevelopmentPanel: View {
                 }
                 .buttonStyle(MBPrimaryButtonStyle())
                 .accessibilityIdentifier("development-sell-one")
-                if let company = store.engine?.state.company(companyID), let currency = store.engine?.currency(for: company) {
-                    Text("A quick buyer pays \(currency.compact(quick)), 10% less. One a week.").mbText(.caption, color: MB.inkSoft)
-                }
+            }
+            CityDisclosureRow(title: "Price and steps", identifier: "development-more") { extras(d) }
+        }
+    }
+
+    @ViewBuilder private func extras(_ d: TimelineSummary.Development) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            if d.loan != nil { Text("The loan is repaid from 70% of each sale.").mbText(.caption) }
+            if let quick = store.engine?.developmentQuickPrice(companyID: companyID, projectID: d.projectID),
+               let company = store.engine?.state.company(companyID), let currency = store.engine?.currency(for: company) {
+                Text("A quick buyer pays \(currency.compact(quick)), 10% less. One a week.").mbText(.caption, color: MB.inkSoft)
             }
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text("Price per unit").mbText(.name)
@@ -250,6 +289,7 @@ private struct DevelopmentPanel: View {
                     }
                 }
             }
+            later()
         }
     }
 

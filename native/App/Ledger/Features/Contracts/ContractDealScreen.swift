@@ -214,8 +214,6 @@ struct ContractDealScreen: View {
         let target: ContractPurchase = purchase
         let chosen: ContractPayChoice = s.pay
         var refusal: ContractRefusal?
-        let cashBefore: Double = store.engine.map { Payments.liquid($0.state) } ?? 0
-        let first: Bool = store.engine.map { (e: GameEngine) -> Bool in !e.state.companies.contains { $0.status.isLive } } ?? false
         let outcome: ContractSignOutcome? = signing.sign { () -> ContractSignOutcome? in
             let result: Result<ContractSignOutcome, ContractRefusal>? = store.act { (e: inout GameEngine) -> Result<ContractSignOutcome, ContractRefusal> in
                 target.sign(&e, pay: chosen)
@@ -242,9 +240,9 @@ struct ContractDealScreen: View {
             await MBMotion.sleep(MBMotion.medium)
             stamped = true
             await MBMotion.sleep(MBMotion.sweep)
-            if let company = outcome.companyID, let made = store.engine.flatMap({ (e: GameEngine) -> ContractPurchase.Founded? in target.founded(e) }) {
-                CompanyFounding.celebrate(companyID: company, tradeID: made.tradeID, cityID: made.cityID, cost: nil, funded: first, cashBefore: cashBefore, first: first, store: store)
+            if let company = outcome.companyID, store.engine.flatMap({ (e: GameEngine) -> ContractPurchase.Founded? in target.founded(e) }) != nil {
                 store.popToRoot(store.tab)
+                store.openCompany(company)
             } else {
                 land(.contract(outcome.contractID))
             }

@@ -59,7 +59,7 @@ final class CompanyLookTests: XCTestCase {
         XCTAssertEqual(logos.count, LogoCatalogue.all.count)
         XCTAssertEqual(logos.first?.worn, true)
         XCTAssertTrue(logos.allSatisfy { TradeArt.logo($0.id) != nil })
-        XCTAssertEqual(LogoTile.drawn(logoID: "", tradeID: co.type), e.companyLogoID(companyID: co.id))
+        XCTAssertEqual(LogoCatalogue.logo(e.companyLogoID(companyID: co.id))?.source, .free)
         XCTAssertEqual(LogoTile.drawn(logoID: "lion", tradeID: co.type), "lion")
     }
 

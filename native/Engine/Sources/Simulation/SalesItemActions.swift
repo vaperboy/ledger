@@ -106,7 +106,7 @@ public extension GameEngine {
             if let why = SalesItems.refusal(s, companyID: companyID, itemID: itemID, data: data) { return why }
             guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return nil }
             let hidden = SalesItems.hiddenIDs(co)
-            if SalesItems.items(co, bd).filter({ !hidden.contains($0.id) }).count <= 1 { return "Keep at least one item on sale." }
+            if !SalesItems.isBare(co), SalesItems.items(co, bd).filter({ !hidden.contains($0.id) }).count <= 1 { return "Keep at least one item on sale." }
             return nil
         }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in
             SalesItems.remove(&s, companyID: companyID, itemID: itemID)
@@ -129,16 +129,18 @@ public extension GameEngine {
     @discardableResult
     mutating func setItemOffered(companyID: Int, itemID: String, on: Bool) -> SettingResult {
         let data = self.data
-        return applySetting(refuse: { s in
+        let result: SettingResult = applySetting(refuse: { s in
             guard let co = s.company(companyID), let bd = data.catalog[co.type], co.status.isLive else { return "That company no longer exists." }
             let choices = SalesItems.choices(co, bd)
             guard let choice = choices.first(where: { $0.id == itemID }) else { return "That item no longer exists." }
-            if !on, !choices.contains(where: { $0.id != itemID && $0.isOffered }) { return "Keep at least one item on sale." }
+            if !on, !SalesItems.isBare(co), !choices.contains(where: { $0.id != itemID && $0.isOffered }) { return "Keep at least one item on sale." }
             if on, !choice.isOffered { return ProductNeeds.refusal(s, companyID: companyID, itemName: choice.name, isCore: SalesItems.coreID(co) == itemID, data: data) }
             return nil
         }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in
             SalesItems.setOffered(&s, companyID: companyID, itemID: itemID, on: on)
         }
+        if on && !result.isRefused { settleTutorial() }
+        return result
     }
 
     func priceHelper(companyID: Int) -> SalesItems.PriceSetter? {

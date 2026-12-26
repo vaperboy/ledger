@@ -80,6 +80,7 @@ extension CompanySetup {
             s.setBuildingDetail(record.ref, BuildingDetail.movingIn, nil)
         }
         payFitOut(&s, companyID: companyID, amount: t.fitOut, added: fitsFirst)
+        OpeningChecklist.applyPremisesPapers(&s, companyID: companyID, data: data)
         return .ok
     }
 

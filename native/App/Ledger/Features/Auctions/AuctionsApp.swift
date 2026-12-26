@@ -128,7 +128,7 @@ struct AuctionsApp: View {
             }
             .padding(.horizontal, MB.Space.page)
             .padding(.top, MB.Space.xs)
-            MBPager(items: [Part.live, Part.mine], selection: $tab, swipes: false) { (t: Part) in
+            MBPager(items: [Part.live, Part.mine], selection: $tab) { (t: Part) in
                 ScrollView {
                     VStack(spacing: MB.Space.l) {
                         if session.auctions == nil {

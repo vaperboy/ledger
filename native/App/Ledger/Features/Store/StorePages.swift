@@ -3,7 +3,7 @@ import Simulation
 import GameCore
 
 enum StorePage: String, Hashable {
-    case looks, cards, offers, boxes, freeGold, swap, plans, pass, rules, more
+    case looks, cards, offers, boxes, freeGold, swap, plans, rules, more
 }
 
 struct StorePageFrame<Content: View>: View {
@@ -65,7 +65,6 @@ struct StoreSubPage: View {
         case .freeGold: StoreFreeGoldPage()
         case .swap: StoreSwapPage()
         case .plans: StorePlansPage()
-        case .pass: StoreSeasonPassPage()
         case .rules: StoreRulesPage()
         case .more: StoreMorePage()
         }
@@ -94,10 +93,12 @@ struct StoreLooksPage: View {
         StorePageFrame(title: "Looks") {
             headline
             MBSegmented(selection: $part, items: Part.allCases, title: { (p: Part) -> String in p.rawValue }, style: .tabs, label: "Kind of look", identifier: { (p: Part) -> String in "store-looks-" + p.rawValue })
-            switch part {
-            case .backdrops: StoreLookShelf(part: .backdrops, open: show)
-            case .cards: StoreLookShelf(part: .cards, open: show)
-            case .offers: offers
+            MBTabPages(items: Part.allCases, selection: $part) { (p: Part) in
+                switch p {
+                case .backdrops: StoreLookShelf(part: .backdrops, open: show)
+                case .cards: StoreLookShelf(part: .cards, open: show)
+                case .offers: offers
+                }
             }
             Text("Clothes and hair are in My look, on your Profile.").storeText(.note, MBStoreTone.soft)
                 .frame(maxWidth: .infinity)
@@ -163,15 +164,17 @@ struct StoreBoxesPage: View {
                 StoreReadyBoxes(stock: stock, openAll: { shop.openAll(paidAllowed: paidAllowed) }, see: see)
             }
             MBSegmented(selection: $part, items: Part.allCases, title: { (p: Part) -> String in p.rawValue }, style: .tabs, label: "Kind of box", identifier: { (p: Part) -> String in "store-boxes-" + p.rawValue })
-            switch part {
-            case .boxes:
-                StoreBoxesShelf(title: "Boxes", kinds: BoxKind.standard.filter { $0.isPaid }.sorted { $0.price > $1.price },
-                                note: paidAllowed ? "" : "Where you are, boxes are sold with X-ray: you see the item inside first and buy that item.", see: see)
-            case .cards:
-                StoreBoxesShelf(title: "Card packs", kinds: BoxKind.cardPacks, see: see)
-            case .bundles:
-                StoreBundleShelf(starter: paidAllowed ? session.starter : nil, sets: [], bundles: StoreSummary.bundles(session: session), ask: shop.ask,
-                                 open: { (o: StorePageOffer) in shop.offer = o })
+            MBTabPages(items: Part.allCases, selection: $part) { (p: Part) in
+                switch p {
+                case .boxes:
+                    StoreBoxesShelf(title: "Boxes", kinds: BoxKind.standard.filter { $0.isPaid }.sorted { $0.price > $1.price },
+                                    note: paidAllowed ? "" : "Where you are, boxes are sold with X-ray: you see the item inside first and buy that item.", see: see)
+                case .cards:
+                    StoreBoxesShelf(title: "Card packs", kinds: BoxKind.cardPacks, see: see)
+                case .bundles:
+                    StoreBundleShelf(starter: paidAllowed ? session.starter : nil, sets: [], bundles: StoreSummary.bundles(session: session), ask: shop.ask,
+                                     open: { (o: StorePageOffer) in shop.offer = o })
+                }
             }
             if let next = EventBoxes.set(rotation: EventBoxes.currentRotation() + 1)?.title {
                 HStack(spacing: MB.Space.s) {
@@ -255,7 +258,7 @@ struct StorePlansPage: View {
         let left: String = RealTimeWords.daysLeft(pass.daysLeft(today: season.today))
         let fraction: Double = pass.isComplete ? 1 : (Double(pass.tier) + pass.tierProgress) / Double(SeasonPass.tierCount)
         StoreHeadline(title: ready == 0 ? "Season \(pass.seasonNumber) Pass" : ready == 1 ? "A reward is ready for you" : "\(ready) rewards are ready for you",
-                      line: "Step \(pass.tier) of \(SeasonPass.tierCount) in Season \(pass.seasonNumber). " + left)
+                      line: "Tier \(pass.tier) of \(SeasonPass.tierCount) in Season \(pass.seasonNumber). " + left)
         MBProgressBar(fraction: fraction, tint: MBStoreTone.gold, height: 8)
         if ready > 0 {
             Button(ready == 1 ? "Collect it" : "Collect them") { MBHaptics.play(.tick); store.openGoals(tab: .pass) }
@@ -276,7 +279,7 @@ struct StorePlansPage: View {
     private var passRow: some View {
         let price: String = premium ? "Owned" : purchases.priceText(.seasonBundle)
         return StorePlanRow(art: "offer.battlepass", title: "Season Pass", fact: "Every reward this season", price: price, per: premium ? "" : "once", identifier: "store-pass-row") {
-            store.push(.storePage(.pass))
+            store.push(.passBuy, hereWhenLocked: true)
         }
     }
 }
@@ -291,19 +294,6 @@ struct StoreAdFreeDay: View {
                 Task { if !(await ads.watchForPass()) { store.tell("", AdCoordinator.missedLine, tone: "n") } }
             }
             .disabled(ads.isShowing)
-        }
-    }
-}
-
-struct StoreSeasonPassPage: View {
-    @Environment(Entitlements.self) private var ent
-    @ObservedObject private var season = SeasonModel.shared
-
-    var body: some View {
-        StorePageFrame(title: "Season Pass") {
-            StorePassShelf(offer: StoreSummary.offer(session: StoreSession.shared, season: season,
-                                                     premium: season.premiumOpen(plus: ent.hasPlusPerks, founder: ent.isFounder)))
-            StoreLegalFooter()
         }
     }
 }

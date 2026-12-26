@@ -24,91 +24,54 @@ struct ApplicantCardSummary: Equatable, Sendable, Identifiable {
     var order: Int
     var stars: Int = 0
     var minutes: Int? = nil
-}
 
-struct ApplicantPerson: View {
-    var people: [ApplicantCardSummary]
-    var a: ApplicantCardSummary
-    var currency: Currency
-    var more: Bool
-    var onPick: (Int) -> Void
-    var onTrial: () -> Void
-
-    private var experienceWords: String {
-        guard let y = a.experienceYears else { return "Not given" }
+    var experienceWords: String {
+        guard let y = experienceYears else { return "Not given" }
         let n = Int(saturating: y.rounded())
         return "\(n) \(n == 1 ? "year" : "years")"
     }
 
-    private var figures: [PeopleFigure] {
-        var out: [PeopleFigure] = [PeopleFigure(id: "hire-figure-ask", value: currency.amount(a.ask),
-                                                caption: a.market > 0 ? "a month, average is \(currency.amount(a.market))" : "a month")]
-        if a.stars > 0 { out.append(PeopleFigure(id: "hire-figure-skill", value: "\(a.stars) of \(StaffProfile.topStars)", caption: "skill")) }
-        out.append(PeopleFigure(id: "hire-figure-start", value: "Today", caption: "can start"))
-        return out
+    func face(_ currency: Currency) -> HireFace {
+        var figures: [PeopleFigure] = [PeopleFigure(id: "hire-figure-ask", value: currency.amount(ask),
+                                                    caption: market > 0 ? "a month, average is \(currency.amount(market))" : "a month")]
+        if stars > 0 { figures.append(PeopleFigure(id: "hire-figure-skill", value: "\(stars) of \(StaffProfile.topStars)", caption: "skill")) }
+        figures.append(PeopleFigure(id: "hire-figure-start", value: "Today", caption: "can start"))
+        let said: String = resume.isEmpty ? "\(roleName)." : resume
+        return HireFace(id: id, name: name, face: self.face, line: "Aged \(age). \(said)", figures: figures)
     }
+}
+
+struct ApplicantCheck: View {
+    var a: ApplicantCardSummary
+    var currency: Currency
+    var waiting: Bool
+    var onTrial: () -> Void
+    var onWait: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            PeopleCutout(face: a.face, name: a.name, height: 300)
-            if people.count > 1 { strip }
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(a.name).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                Text("\(a.roleName), \(a.age)").mbText(.caption, color: MB.inkSoft)
-                if !a.resume.isEmpty {
-                    Text("\u{201C}\(a.resume)\u{201D}").mbText(.body).fixedSize(horizontal: false, vertical: true)
-                }
-                if !a.trialLines.isEmpty { MBStatusPill(text: "Trial seen", state: .ok) }
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            HStack(spacing: MB.Space.m) {
+                PeopleRoundFace(face: a.face, name: a.name)
+                PeopleHeadline(title: a.name, line: "\(a.roleName), \(a.age)")
             }
-            PeopleFigures(figures: figures)
-            if more { details.transition(.opacity.combined(with: .move(edge: .top))) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(MBMotion.fade, value: a.id)
-        .accessibilityElement(children: .contain)
-    }
-
-    private var strip: some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: MB.Space.s) {
-                ForEach(people) { (p: ApplicantCardSummary) in
-                    Button { MBHaptics.play(.select); onPick(p.id) } label: {
-                        MBPortrait(face: p.face.map { MBArtKey.face($0) }, name: p.name, mood: nil, size: .m, label: p.name, ring: .none)
-                            .overlay { Circle().strokeBorder(p.id == a.id ? MB.ink : Color.clear, lineWidth: 2) }
-                            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(p.id == a.id ? .isSelected : [])
-                    .accessibilityIdentifier("hire-applicant-\(p.id)")
+            MBRowStack(inset: 0) {
+                MBRow(title: "CV") { Text(a.cvImpression).mbText(.caption, color: MB.inkSoft) }
+                MBRow(title: "Seems") { Text(a.seems).mbText(.caption, color: MB.inkSoft) }
+                MBRow(title: "Experience") { Text(a.experienceWords).mbText(.caption, color: MB.inkSoft) }
+                MBRow(title: "References") { Text(a.referencesChecked ? "Checked" : "Not checked").mbText(.caption, color: MB.inkSoft) }
+                if let minutes = a.minutes {
+                    MBRow(title: "Travel") { Text("\(minutes) min away").mbText(.caption, color: MB.inkSoft) }
                 }
-            }
-        }
-        .scrollIndicators(.hidden)
-        .frame(height: MBPortrait.Size.m.rawValue + MB.Space.s)
-    }
-
-    private var details: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBRow(title: "CV") { Text(a.cvImpression).mbText(.caption, color: MB.inkSoft) }
-            MBRow(title: "Seems") { Text(a.seems).mbText(.caption, color: MB.inkSoft) }
-            MBRow(title: "Experience") { Text(experienceWords).mbText(.caption, color: MB.inkSoft) }
-            MBRow(title: "References") { Text(a.referencesChecked ? "Checked" : "Unchecked").mbText(.caption, color: MB.inkSoft) }
-            if let minutes = a.minutes {
-                MBRow(title: "Travel") { Text("\(minutes) min away").mbText(.caption, color: MB.inkSoft) }
             }
             ForEach(a.trialLines, id: \.self) { (line: String) in
-                HStack(alignment: .top, spacing: MB.Space.s) {
-                    MBIconView(.check, size: MB.Icon.s, color: MB.gain)
-                    Text(line).mbText(.caption).fixedSize(horizontal: false, vertical: true)
-                }
+                PeopleReason(text: line, good: true)
             }
             if a.trialLines.isEmpty {
-                Button("Trial week \u{00B7} \(currency.amount(a.trialCost))") { onTrial() }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .small, onGold: false))
-                    .accessibilityIdentifier("hire-cv-\(a.id)")
+                PeopleWideButton(title: "Trial week \u{00B7} \(currency.amount(a.trialCost))", primary: false, id: "hire-cv-\(a.id)", action: onTrial)
             }
+            PeopleWideButton(title: waiting ? "Asked to wait" : "Wait a week", primary: false, disabled: waiting, id: "hire-wait-week", action: onWait)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

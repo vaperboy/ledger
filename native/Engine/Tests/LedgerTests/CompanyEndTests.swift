@@ -48,7 +48,9 @@ final class CompanyEndTests: XCTestCase {
     func testClosingForGoodKeepsTheLastBill() throws {
         var (e, id) = try game()
         let terms = try XCTUnwrap(e.windUpTerms(companyID: id))
-        XCTAssertTrue(e.windUpCompany(companyID: id))
+        XCTAssertTrue(e.windUpCompany(companyID: id, now: 0))
+        XCTAssertEqual(e.state.company(id)?.end?.bill?.paid, 0)
+        e.settleClosingAuctions(now: 3 * 86_400)
         let end = try XCTUnwrap(e.state.company(id)?.end)
         XCTAssertEqual(end.kind, .closed)
         XCTAssertEqual(end.week, e.state.week)

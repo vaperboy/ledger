@@ -9,7 +9,7 @@ final class ManagerHiringPagesTests: XCTestCase {
     }
 
     func testBothWaysIntoTheManagerPageReadTheSavedShortlist() throws {
-        for path in ["Features/Staff/ManagerHomeRow.swift", "Features/Company/CompanySettingsScreen.swift", "Features/Staff/ManagerPage.swift"] {
+        for path in ["Features/Staff/ManagerHomeRow.swift", "Features/Staff/ManagerPage.swift"] {
             XCTAssertFalse(try source(path).contains("candidates: $"), path)
         }
         XCTAssertTrue(try source("Features/Staff/ManagerPage.swift").contains("e.successorCandidates(companyID: cid)"))

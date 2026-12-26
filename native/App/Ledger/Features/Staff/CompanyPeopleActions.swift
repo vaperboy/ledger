@@ -11,10 +11,7 @@ struct PerksSummary: ScreenSummary {
         var name: String
         var detail: String
         var isOn: Bool
-        var monthly: Double
-        var costText: String
-        var costLine: String
-        var quitWord: String
+        var waits: String?
         var carRecipients: [String]
     }
 
@@ -35,21 +32,10 @@ struct PerksSummary: ScreenSummary {
         }
         let rows: [Row] = e.staffPerkOptions.map { p in
             let on = e.staffPerkIsOn(companyID: companyID, perk: p.id)
-            let monthly = e.staffPerkMonthlyCost(companyID: companyID, perk: p.id)
-            let cost = cur.compact(monthly)
             let start: StaffPerkStart? = e.staffPerkStart(companyID: companyID, perk: p.id)
-            let costLine: String
-            if let start, start.coveredPeople == 0 {
-                costLine = PerkWords.startsWith(start, each: cur.compact(start.monthlyPerPerson))
-            } else if monthly < 0.5 {
-                costLine = "Costs nothing yet"
-            } else {
-                costLine = on ? "Costs \(cost) a month while it is on" : "Would cost \(cost) a month"
-            }
-            let f = 1 - p.quitFactor
-            let word = f >= 0.2 ? "much fewer" : f >= 0.1 ? "fewer" : "slightly fewer"
-            return Row(id: p.id, name: p.name, detail: p.detail, isOn: on, monthly: monthly, costText: cost, costLine: costLine,
-                       quitWord: word, carRecipients: p.id == "car" && on ? recipients : [])
+            let waits: String? = start.flatMap { $0.coveredPeople == 0 ? PerkWords.startsWith($0, each: cur.compact($0.monthlyPerPerson)) : nil }
+            return Row(id: p.id, name: p.name, detail: p.detail, isOn: on, waits: waits,
+                       carRecipients: p.id == "car" && on ? recipients : [])
         }
         return PerksSummary(
             currencyCode: cur.country.currencyCode, total: total,
@@ -107,6 +93,31 @@ struct TeamPageArt: View {
     }
 }
 
+struct PerksPicture: View {
+    var key: MBArtKey
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var type
+
+    static let height: CGFloat = 270
+    static let lift: CGFloat = 120
+    static let shade: CGFloat = 180
+
+    var body: some View {
+        MBArtCover(key: key)
+            .frame(height: Self.height)
+            .overlay(alignment: .top) {
+                LinearGradient(stops: [.init(color: palette.ground.opacity(0.92), location: 0), .init(color: palette.ground.opacity(0.8), location: 0.65),
+                                       .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: Self.shade)
+            }
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0.6), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+            .padding(.horizontal, -MB.Space.page)
+            .padding(.top, -(type.isAccessibilitySize ? MB.Space.m : Self.lift))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 struct CompanyPerksPopup: View {
     @Environment(GameStore.self) var store
     var companyID: Int
@@ -120,8 +131,8 @@ struct CompanyPerksPopup: View {
         if let summary = store.summary("perks.\(id)", { PerksSummary.make($0, companyID: id) }) ?? nil {
             let saved: Set<String> = Set(summary.rows.filter { $0.isOn }.map { $0.id })
             let picked: Set<String> = chosen ?? saved
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                TeamPageArt(key: summary.picture)
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                PerksPicture(key: summary.picture)
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(preview.map { PerksSummary.headline($0) } ?? "Perks").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -152,12 +163,11 @@ struct CompanyPerksPopup: View {
     private func row(_ p: PerksSummary.Row, picked: Set<String>) -> some View {
         let on: Bool = picked.contains(p.id)
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack(alignment: .top, spacing: MB.Space.m) {
-                MBIconView(PerksSummary.icon(p.id), size: MB.Icon.m, color: MB.brass)
+            HStack(alignment: .center, spacing: MB.Space.m) {
+                MBIconView(PerksSummary.icon(p.id), size: MB.Icon.m, color: MB.brass).frame(width: MBRowMetrics.slot)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(p.name).mbText(.name)
-                    Text(p.detail).mbText(.caption, color: MB.inkSoft)
-                    Text(p.costLine + " \u{00B7} " + p.quitWord + " people leave").mbText(.caption, color: p.isOn ? MB.gain : MB.inkSoft)
+                    Text(on ? p.waits ?? p.detail : p.detail).mbText(.caption, color: MB.inkSoft)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: MB.Space.s)
@@ -172,7 +182,7 @@ struct CompanyPerksPopup: View {
                 Text(line).mbText(.caption).mbStagger(n)
             }
         }
-        .padding(.vertical, MB.Space.m)
+        .padding(.vertical, MB.Space.s)
     }
 
     private func totals(_ preview: StaffPerksPreview, _ currency: Currency) -> some View {
@@ -215,80 +225,5 @@ struct CompanyPerksPopup: View {
         }
         store.show(lines.joined(separator: ", ") + ".", tone: "good")
         onClose()
-    }
-}
-
-struct SuccessorSummary: ScreenSummary {
-    struct Candidate: Equatable, Sendable, Identifiable {
-        let id: Int
-        var claims: String
-        var market: Double
-    }
-
-    var currencyCode: String
-    var fee: Double
-    var feeText: String
-    var hasList: Bool
-    var candidates: [Candidate]
-
-    static func make(_ e: GameEngine, companyID: Int) -> SuccessorSummary? {
-        guard let co = e.state.company(companyID) else { return nil }
-        let cur = e.currency(for: co)
-        let waiting = e.successorCandidates(companyID: companyID)
-        let market = e.goingRate(for: .manager, companyID: companyID)
-        let fee = ManagerModel.searchFee(currency: cur)
-        return SuccessorSummary(
-            currencyCode: cur.country.currencyCode, fee: fee, feeText: cur.compact(fee), hasList: !waiting.isEmpty,
-            candidates: waiting.filter { $0.employerID == 0 }.map { Candidate(id: $0.id, claims: CandidateClaims.line(e, $0), market: market) })
-    }
-}
-
-struct SuccessorSection: View {
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
-    var company: Company
-
-    var body: some View {
-        let id = company.id
-        let cur = engine.currency(for: company)
-        if let summary = store.summary("successor.\(id)", { SuccessorSummary.make($0, companyID: id) }) ?? nil {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                HStack(spacing: MB.Space.m) {
-                    MBIconView(.magnifier, size: MB.Icon.m, color: MB.brass)
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text("Succession").mbText(.name)
-                        Text(summary.hasList ? "Candidates for the handover" : "Find someone before they leave").mbText(.caption)
-                    }
-                    Spacer(minLength: 0)
-                }
-                if !summary.hasList {
-                    VStack(alignment: .leading, spacing: MB.Space.xs) {
-                        (Text("Costs  ").foregroundColor(MB.inkSoft) + Text("the executive search fee, \(summary.feeText).").foregroundColor(MB.ink)).mbText(.caption)
-                        (Text("Gives  ").foregroundColor(MB.gain) + Text("four candidates to choose from before the handover, so the company is not left without a manager.").foregroundColor(MB.ink)).mbText(.caption)
-                        (Text("Risk  ").foregroundColor(MB.caution) + Text("none may suit, and the fee is not refunded.").foregroundColor(MB.ink)).mbText(.caption)
-                    }
-                    Button("Search \u{00B7} \(summary.feeText)") { search(summary.feeText) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                } else {
-                    CandidateHireList(people: summary.candidates.compactMap { engine.state.people[$0.id] }, emptyText: "Everyone on the list has taken another job. Search again.") { p in
-                        let request = HireRequest(post: .manager, companyID: id, personID: p.id, roleTitle: "Manager")
-                        let c = summary.candidates.first { $0.id == p.id }
-                        CandidateHireRow(person: p, currency: cur, subtitle: c?.claims ?? "", market: c?.market ?? 0, request: request, roleKey: "manager") {
-                            ManagerCandidateChecks(person: p, companyID: id, currency: cur)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func search(_ fee: String) {
-        let id = company.id
-        if let list = store.act({ $0.findSuccessor(companyID: id) }) ?? nil, !list.isEmpty {
-            store.show("\(list.count.countText("candidate")) found. Search paid: \(fee).", tone: "good")
-        } else {
-            MBHaptics.play(.refuse)
-            store.show("The search found no one, or the company cannot pay \(fee).", tone: "warn")
-        }
     }
 }

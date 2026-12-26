@@ -180,6 +180,7 @@ enum SupplierRestock {
 
     static func buyOpeningStock(_ s: inout GameState, businessID: Int, data: GameData) -> Double {
         guard let i = s.companyIndex(businessID), let bd = data.catalog[s.companies[i].type], let plan = GoodsFlow.plan(s.companies[i]) else { return 0 }
+        GameEngine.pickOwn(&s, data: data, companyID: businessID)
         GameEngine.pickCheapest(&s, data: data, companyID: businessID)
         let co = s.companies[i]
         let w = World(state: s, data: data)
@@ -280,7 +281,7 @@ enum SupplierRestock {
                 s.marketWorld = world
                 for miss in failed where SupplierFailure.ask(&s, data: data, company: co, contract: miss.contract, missing: miss.missing) { asked = true }
             }
-            if !asked, missing > 0, list.contains(where: { !$0.isOwn && $0.sellerID.map(s.supplierIsFiller) != true }),
+            if !asked, missing > 0, list.contains(where: { $0.isOwn ? openingTargets != nil : $0.sellerID.map(s.supplierIsFiller) != true }),
                GoodsMarket.priceClass(of: good) != nil, let listing = s.importListing(of: good, countryCode: co.countryCode, world: world).map(s.supplierStandingOrder) {
                 let price = listing.unitPrice
                 let units = min(missing, Int(budget / max(0.01, price)))

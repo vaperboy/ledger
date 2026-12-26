@@ -35,7 +35,7 @@ final class HireScreenFilmTests: XCTestCase {
         url("open?route=hire:cafe")
         hold(1.5)
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'hire-role-'")).firstMatch.tap()
-        app.buttons["Agency"].firstMatch.tap()
+        app.buttons["hire-find-role"].tap()
         app.buttons["hire-engage-agency"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pay'")).firstMatch.tap()
         hold(3)

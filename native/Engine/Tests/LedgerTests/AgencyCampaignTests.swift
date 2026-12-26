@@ -17,17 +17,20 @@ final class AgencyCampaignTests: XCTestCase {
         Agencies.Brief(goal: goal, crowd: .offices, budget: try XCTUnwrap(e.agencyBudgets(companyID: id).last))
     }
 
-    func testThreeAgenciesAnswerWithinTheBudget() throws {
+    func testTheCityPrintShopFillsAllThreePlacesWithinTheBudget() throws {
         let (e, id) = try cafe()
         let b = try brief(e, id)
         let offers = e.agencyOffers(companyID: id, brief: b)
         XCTAssertEqual(offers.count, 3)
         XCTAssertEqual(offers.map(\.nerve), [.safe, .mixed, .risky])
-        XCTAssertEqual(Set(offers.map(\.agency)).count, 3)
+        XCTAssertEqual(Set(offers.map(\.agency)), [Agencies.printShop])
         for o in offers {
             XCTAssertFalse(o.channels.isEmpty)
             XCTAssertLessThanOrEqual(o.price, b.budget + Double(o.weeks * 2))
             XCTAssertGreaterThan(o.price, 0)
+            XCTAssertNil(o.orderID)
+            XCTAssertGreaterThan(o.surcharge, 0)
+            XCTAssertGreaterThan(o.price, o.channels.values.reduce(0, +) * Double(o.weeks) * 1.25)
         }
         XCTAssertEqual(offers, e.agencyOffers(companyID: id, brief: b))
     }

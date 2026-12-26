@@ -270,6 +270,7 @@ public enum PlayerMarketSettlements {
             s.releaseListedGoods { $0.serverID == item.meta["listingID"].string }
         }
         guard item.kind == saleKind else { return true }
+        if s.bookClosingSale(listingID: item.meta["listingID"].string, quantity: item.meta["quantity"].int, amount: amount) { return true }
         if let kind = ListingKind(rawValue: item.meta["kind"].string), kind == .plot || kind == .buildingForSale || kind == .equipmentOrVehicle {
             for row in item.meta["assets"].array {
                 guard let assetKind = AssetKind(rawValue: row["kind"].string) else { continue }

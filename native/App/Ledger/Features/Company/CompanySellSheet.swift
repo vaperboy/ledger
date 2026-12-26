@@ -10,38 +10,67 @@ struct SellCompanyPage: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online: OnlineSession?
     var companyID: Int
-    @State private var whole = false
+    @State private var whole = true
     @State private var percent: Double = 10
     @State private var toFriend = false
-    @State private var toPublic = false
+    @State private var refusal: String?
     @State private var friendsOpen = false
 
     var body: some View {
-        MBTaskPage(title: "Sell", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
+        MBTaskPage(title: "Put it up for sale") {
             if let e = store.engine, let co = e.state.company(companyID), let s = SaleSummary.make(e, companyID: companyID) {
-                content(e, co, s)
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    CompanyPictureCard(face: CompanyFace.of(e, co), height: 80, slim: true)
+                    content(e, co, s)
+                }
             } else {
                 Text("This company cannot be sold now.").mbText(.body, color: MB.inkSoft)
             }
         }
         .modifier(CompanyColours(companyID: companyID))
-        .navigationDestination(isPresented: $toPublic) { GoPublicPage(companyID: companyID).environment(store) }
         .navigationDestination(isPresented: $friendsOpen) { FriendsScreen().environment(store).environment(online) }
     }
 
     @ViewBuilder private func content(_ e: GameEngine, _ co: Company, _ s: SaleSummary) -> some View {
         let cur: Currency = e.currency(for: co)
         if s.isListedInMarketplace && !s.isListedPublic {
+            listing(e, co, s)
+        } else {
+            form(e, co, s, cur)
+        }
+    }
+
+    @ViewBuilder private func listing(_ e: GameEngine, _ co: Company, _ s: SaleSummary) -> some View {
+        if let key = e.myServerListings.first(where: { $0.status == "open" && e.companyID(forListingKey: $0.key) == co.id })?.key {
+            CompanyBidsView(key: key)
+            if let listingID = e.businessListingID(companyID: co.id) {
+                if let refusal { Text(refusal).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
+                HStack(spacing: MB.Space.s) {
+                    MBConfirmButton(title: "Renew for " + RealTimeWords.days(e.marketListingDays), doneTitle: "Renewed", identifier: "mk-renew", awaits: true,
+                                    action: { await answer(await MarketOwnWrite.renew(store, listingID), done: "Renewed.") })
+                    MBConfirmButton(title: "Withdraw listing", doneTitle: "Withdrawn", tone: .danger, identifier: "mk-withdraw", awaits: true,
+                                    action: { await answer(await MarketOwnWrite.withdraw(store, listingID), done: "Withdrawn.") })
+                }
+            }
+        } else {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 Text("For sale in Marketplace. Bids arrive there.").mbText(.body, color: MB.inkSoft)
-                if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
                 Button("Open Marketplace") { MBHaptics.play(.tick); store.openApp(.marketplace) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("sell-open-marketplace")
             }
-        } else {
-            form(e, co, s, cur)
         }
+    }
+
+    @MainActor private func answer(_ result: MarketActionResult, done: String) -> Bool {
+        if case .refused(let why) = result {
+            MBHaptics.play(.refuse)
+            refusal = why
+            return false
+        }
+        MBHaptics.play(.sealThud)
+        store.show(done, tone: "good")
+        return true
     }
 
     private func form(_ e: GameEngine, _ co: Company, _ s: SaleSummary, _ cur: Currency) -> some View {
@@ -57,15 +86,8 @@ struct SellCompanyPage: View {
         let pct: Double = min(max(percent.rounded(), lowest), highest)
         let after: Double = friend ? co.ownership * (1 - pct / 100) : max(0, co.ownership - pct)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("Worth about \(cur.amount(s.value))").mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                if s.ownership < 99.99 {
-                    Text("Your \(Figures.percentPoints(s.ownership, decimals: 0)) is worth about \(cur.amount(s.yourPartWorth)).").mbText(.caption, color: MB.inkSoft)
-                }
-                if s.isListedPublic { Text("Its shares are on the stock exchange.").mbText(.caption, color: MB.inkSoft) }
-            }
             if canPart && canAll {
-                MBSegmented(selection: $whole, items: [false, true], title: { (w: Bool) -> String in w ? "All of it" : "A part" }, label: "How much",
+                MBSegmented(selection: $whole, items: [true, false], title: { (w: Bool) -> String in w ? "Whole business" : "A part of it" }, label: "How much",
                             identifier: { (w: Bool) -> String in w ? "sell-all" : "sell-some" })
             }
             if canPart && !canAll, let why = offer?.block {
@@ -101,12 +123,6 @@ struct SellCompanyPage: View {
                 TradeListingEditor(target: .business(companyID), listed: {}, heading: false, share: share)
                     .environment(store)
                     .id(share)
-                if let worth = s.worth { CompanyWorthRow(worth: worth, currency: cur) }
-                if !s.isListedPublic {
-                    Button("Or put it on the stock exchange") { MBHaptics.play(.tick); toPublic = true }
-                        .buttonStyle(MBQuietButtonStyle())
-                        .accessibilityIdentifier("sell-open-public")
-                }
             }
         }
     }

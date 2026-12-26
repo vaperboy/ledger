@@ -21,7 +21,7 @@ struct LoopDay {
 class LoopTourCase: XCTestCase {
     static let freshFlags: [String] = ["-showcase", "-showcase-no-game", "-ui-no-prompts"]
     static let founderSteps: [String] = ["start-new", "terms-accept", "avatar-continue", "founder-next-name", "country-UK", "founder-start"]
-    static let foundingSteps: [String] = ["new-company-start", "new-company-review", "new-company-pay"]
+    static let foundingSteps: [String] = ["new-company-start", "new-company-pay", "new-company-set-up"]
     static let fallbackSteps: [String: String] = ["country-UK": "country-NO"]
     static let optionalSteps: Set<String> = ["terms-accept"]
     static let dismissButtons: [String] = ["moment-continue", "alarm-choice-0", "alert-continue", "report-continue", "coach-next", "popup-close", "confirm-cancel"]
@@ -237,14 +237,12 @@ class LoopTourCase: XCTestCase {
         start.tap()
         guard chooseFirstTrade() else { return }
         for id in Self.foundingSteps {
-            if id == "new-company-pay" { app.walkToFoundingSign() }
-            if id == "new-company-review" { app.leaveFoundingMap() }
+            if id == "new-company-pay" { app.signFounding() }
             let button: XCUIElement = app.buttons[id]
             guard waitFor("founding: \(id) is ready", within: LoopBudget.screen, { button.exists && button.isEnabled }) != nil else { return }
             button.tap()
         }
-        let moment: XCUIElement = app.buttons["founding-continue"]
-        if moment.waitForExistence(timeout: LoopBudget.founding) { moment.tap() }
+        openTestEvent("setup.finish")
     }
 
     @discardableResult
@@ -321,32 +319,9 @@ enum DayCoverBudget {
 
 extension XCUIApplication {
     func walkToFoundingSign() {
-        leaveFoundingMap()
-        for _ in 0..<6 {
-            if buttons["new-company-pay"].exists { break }
-            let next: XCUIElement = buttons["new-company-review"]
-            guard next.waitForExistence(timeout: 10) else { break }
-            next.tap()
-            Thread.sleep(forTimeInterval: 0.6)
-        }
+        let write: XCUIElement = buttons["new-company-start"]
+        if write.waitForExistence(timeout: 4) { write.tap() }
         signFounding()
-    }
-
-    func leaveFoundingMap() {
-        let list: XCUIElement = buttons["founding-map-list"]
-        if list.waitForExistence(timeout: 4) { list.tap() }
-        takeFirstPlace()
-    }
-
-    func takeFirstPlace() {
-        let next: XCUIElement = buttons["new-company-review"]
-        guard next.waitForExistence(timeout: 4), !next.isEnabled else { return }
-        let row: XCUIElement = buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'premises-' AND enabled == true")).firstMatch
-        guard row.waitForExistence(timeout: 4) else { return }
-        row.tap()
-        let rent: XCUIElement = buttons["place-rent"]
-        if rent.waitForExistence(timeout: 4) { rent.tap() }
-        Thread.sleep(forTimeInterval: 0.6)
     }
 
     func signFounding() {

@@ -53,13 +53,13 @@ final class NavigationBackTests: XCTestCase {
         XCTAssertEqual(CompanyDetailView.switched(to: 2, segment: .dashboard, salesPart: .sales), .company(2))
         XCTAssertEqual(CompanyDetailView.switched(to: 2, segment: .results, salesPart: .sales), .companyPart(2, .results, CompanyTab.results.rawValue))
         XCTAssertEqual(CompanyDetailView.switched(to: 2, segment: .manage, salesPart: .sales), .companyPart(2, .operations, CompanyTab.manage.rawValue))
-        XCTAssertEqual(CompanyDetailView.switched(to: 2, segment: .sales, salesPart: .customers), .companyPart(2, .customers, CompanyLanding.customers.rawValue))
+        XCTAssertEqual(CompanyDetailView.switched(to: 2, segment: .sales, salesPart: .work), .companyPart(2, .projects, CompanyLanding.work.rawValue))
     }
 
     func testEscapeLeavesExactlyOnePage() {
         let store = GameStore()
         store.tab = .company
-        store.setPath([.company(1), .companySettings(1)], for: .company)
+        store.setPath([.company(1), .ops(1, "licences")], for: .company)
         store.escapeBack()
         XCTAssertEqual(store.tab, .company)
         XCTAssertEqual(store.path(for: .company), [.company(1)])
@@ -97,7 +97,7 @@ final class NavigationBackTests: XCTestCase {
 
     func testStepFlowsGiveSwipeBackOneStepOnTheShownTabOnly() throws {
         XCTAssertTrue(try source("Features/Company/CompanyDetailView.swift").contains(".swipeBackEnabled(canStep: { returnSegment != nil }"))
-        XCTAssertTrue(try source("Features/Founding/FoundCompanyScreen.swift").contains(".swipeBackEnabled(canStep: { backMove != .leave }"))
+        XCTAssertTrue(try source("Features/Founding/StartCompanyScreen.swift").contains(".swipeBackEnabled(canStep: { backMove != .leave }"))
         XCTAssertTrue(try source("Features/Staff/ManagerPage.swift").contains(".swipeBackEnabled(canStep: { page != .main }"))
         XCTAssertTrue(try source("Design/Navigation/SwipeBack.swift").contains("context.environment.mbTabActive"))
     }
@@ -122,7 +122,7 @@ final class NavigationBackTests: XCTestCase {
             "GroupGrowScreen": "Features/Group/GroupEntityPage.swift", "GroupEntityPage": "Features/Group/GroupEntityPage.swift",
             "PartnersPage": "Features/JointVentures/PartnersPage.swift", "GivingView": "Features/Company/GivingView.swift",
             "CompanyDetailView": "Features/Company/CompanyDetailView.swift", "ManagerPage": "Features/Staff/ManagerPage.swift",
-            "FoundCompanyScreen": "Features/Founding/FoundCompanyScreen.swift", "PaperSignPage": "Features/Contracts/ContractPaperKit.swift",
+            "StartCompanyScreen": "Features/Founding/StartCompanyScreen.swift", "PaperSignPage": "Features/Contracts/ContractPaperKit.swift",
         ]
         let controls: [String] = ["LookPage(", ".mbScreen(", "MBHeader(", "MBAppBack(", "PictureButton(icon: .back", "ContractDesk("]
         for (name, path) in pages {

@@ -119,9 +119,9 @@ final class GuestAccountTests: XCTestCase {
     }
 
     func testTheFirstTradeButtonReadsAsASentence() {
-        XCTAssertEqual(FirstTradeWords.open("barber", noun: "hair salon"), "Open a hair salon")
-        XCTAssertEqual(FirstTradeWords.open("event", noun: "event agency"), "Open an event agency")
-        XCTAssertEqual(FirstTradeWords.open("photo", noun: "photographer"), "Open a photographer business")
+        XCTAssertEqual(FirstTradeWords.choose("barber", noun: "hair salon"), "Choose the hair salon")
+        XCTAssertEqual(FirstTradeWords.choose("event", noun: "event agency"), "Choose the event agency")
+        XCTAssertEqual(FirstTradeWords.choose("photo", noun: "photographer"), "Choose the photographer business")
     }
 
     func testAPlanIsSentAgainForANewAccountButOnceForEach() {

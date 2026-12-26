@@ -35,6 +35,7 @@ enum MBBreakEvents {
             alarm.paragraph = m.body
             if row == .fire {
                 alarm.picture = MBEventKit.picture(ctx, companyID: m.companyID)
+                if m.status == "open" && !m.options.isEmpty { alarm.costLabel = "What it can cost" }
                 alarm.cost = m.options.compactMap { option -> Double? in
                     let loss = option["fx"]["loss"]
                     return loss.isNull ? nil : loss.double

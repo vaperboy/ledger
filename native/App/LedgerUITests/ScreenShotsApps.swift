@@ -28,6 +28,7 @@ extension ScreenShotsTests {
         phoneApp("Marketplace", "app-marketplace")
         phoneApp("Marketplace", "app-auctions", tab: "Auctions")
         phoneApp("AirStay", "app-airstay")
+        phoneApp("Reviews", "app-reviews")
         phoneApp("Rankings", "app-rankings")
         screen("app-rankings-second-board") {
             inApp("no board-kind selector") {
@@ -105,10 +106,9 @@ extension ScreenShotsTests {
             season = has("goals-app", wait: 1) && tapID("goals-tab-Pass", wait: 2)
             return ok(season, "no Battle Pass tab on the Goals screen")
         }
-        screen("season-collection") { when(season, off: "the Battle Pass did not open", "no Collection tab") { seekID("season-tab-Collection") } }
+        screen("season-collection") { when(season, off: "the Battle Pass did not open", "no season rewards row") { seekID("season-collection") } }
         screen("season-claimed", settle: 2) {
             guard season else { return "the Battle Pass did not open" }
-            guard seekID("season-tab-Track") else { return "no Track tab" }
             return ok(seekLabelPrefix("Claim "), "no reward ready to claim in this game")
         }
         act { clearPopups() }

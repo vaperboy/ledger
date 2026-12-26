@@ -652,13 +652,6 @@ extension FeatureToursTests {
             guard goTab("Group"), tapID("group-add", wait: 4, search: true), tapID("group-add-company", wait: 4) else { return false }
             return find(wait: 5, { $0.id.hasPrefix("trade-") && $0.type == .button }) != nil
         }
-        func toSetup() -> Bool {
-            if has("new-company-review", wait: 1) { return true }
-            guard openNewCompany(), tapWhere(wait: 4, { $0.type == .button && $0.enabled && $0.id.hasPrefix("trade-") }) else { return false }
-            guard tapEnabled("new-company-start", wait: 3) else { return false }
-            app.leaveFoundingMap()
-            return has("new-company-review", wait: 4)
-        }
         step("new company: Group > Add > New company opens the trade table, Back returns to Group") {
             guard openNewCompany() else { return .fail("Group > Add > New company shows no trades: " + tabState()) }
             pause(1.8)
@@ -667,53 +660,23 @@ extension FeatureToursTests {
             guard tapBack() else { return .fail("no Back on the trade table") }
             return has("group-add", wait: 4) ? h : .fail("Back did not return to Group: \(signature().text)")
         }
-        step("new company: a trade and Continue show the set-up with Review in view") {
-            guard toSetup() else { return .fail("could not reach the set-up step: " + tabState()) }
+        step("new company: name, sign, registered, and the set-up list") {
+            guard openNewCompany(), tapWhere(wait: 4, { $0.type == .button && $0.enabled && $0.id.hasPrefix("trade-") }) else { return .fail("no trade could be chosen: " + tabState()) }
             var problems: [String] = []
             pause(2.0)
-            snap("founding-setup")
-            app.swipeUp(velocity: .slow)
-            pause(1.5)
-            snap("founding-setup-end")
-            if case .fail(let m) = primaryInView("new-company-review") { problems.append(m) }
-            if case .fail(let m) = health("new company set-up") { problems.append(m) }
-            return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
-        }
-        step("new company: Review, Found, the founding moment, Continue lands on the new company") {
-            guard toSetup() else { return .skip("set-up step not reachable") }
-            guard tapEnabled("new-company-review", wait: 3) else { return .fail("the set-up step cannot go on (blocked?)") }
-            app.walkToFoundingSign()
-            guard has("new-company-pay", wait: 4) else { return .fail("no sign step (new-company-pay): \(signature().text)") }
-            var problems: [String] = []
+            snap("founding-name")
+            if case .fail(let m) = primaryInView("new-company-start") { problems.append(m) }
+            guard tapEnabled("new-company-start", wait: 3) else { return .fail("the papers cannot be written: " + tabState()) }
+            app.signFounding()
             pause(2.0)
-            snap("founding-review")
-            if tapID("founding-details", wait: 3, search: true) || tapWhere(wait: 2, search: true, { $0.label.hasSuffix("all price details.") }) {
-                pause(1.5)
-                snap("founding-details")
-                if !has("founding-details-sheet", wait: 2) { problems.append("the details row opened no sheet") }
-                if !tapID("popup-close", wait: 2) { problems.append("the details sheet has no close button") }
-                pause(0.8)
-            } else {
-                problems.append("no price details row on the review step")
-            }
-            if case .fail(let m) = primaryInView("new-company-pay") { problems.append(m) }
-            if !tapEnabled("new-company-pay", wait: 3) { problems.append("Found is not tappable") }
-            guard has("founding-continue", wait: 8) else { return .fail("no founding-continue after founding: \(signature().text)") }
-            guard tapID("founding-continue", wait: 2) else { return .fail("founding-continue is not tappable") }
-            if bringIn({ $0.id.hasPrefix("home-company-") || $0.id == "company-tab-dashboard" }, wait: 6, search: true) == nil { problems.append("the founding moment did not land on a company: \(signature().text)") }
+            snap("founding-papers")
+            guard tapEnabled("new-company-pay", wait: 3) else { return .fail("Pay and register is not tappable") }
+            guard has("new-company-set-up", wait: 8) else { return .fail("no registered page: \(signature().text)") }
+            snap("founding-registered")
+            guard tapID("new-company-set-up", wait: 2) else { return .fail("Set up is not tappable") }
+            guard has("setup-open", wait: 8) else { return .fail("no set-up list: \(signature().text)") }
+            snap("founding-set-up")
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
-        }
-        step("new company: a trade that needs premises shows the premises picture cards") {
-            guard openNewCompany() else { return .fail("could not open the trade table: " + tabState()) }
-            guard tapID("trade-bakery", wait: 4, search: true) else { return .fail("no bakery trade") }
-            guard tapEnabled("new-company-start", wait: 3) else { return .fail("bakery set-up not reached: " + tabState()) }
-            app.leaveFoundingMap()
-            guard has("new-company-review", wait: 4) else { return .fail("bakery set-up not reached: " + tabState()) }
-            pause(2.0)
-            app.swipeUp(velocity: .slow)
-            pause(1.5)
-            snap("founding-premises")
-            return has("premises-0", wait: 2) || find(wait: 1, { $0.id.hasPrefix("premises-") }) != nil ? .pass() : .fail("no premises picture card")
         }
     }
 

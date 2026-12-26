@@ -77,7 +77,7 @@ final class PhoneOneWayInTests: XCTestCase {
     }
 
     func testAReviewStillSaysTheAgeOfTheCustomer() throws {
-        XCTAssertTrue(try source("Features/Company/CompanyCustomers.swift").contains("line.age"))
+        XCTAssertTrue(try source("Features/Reviews/ReviewsApp.swift").contains("line.age"))
     }
 
     func testOtherPlayersPagesDoNotInvite() throws {

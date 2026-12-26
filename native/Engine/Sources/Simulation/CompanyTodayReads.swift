@@ -98,12 +98,17 @@ public extension GameEngine {
     func salesNeed(companyID: Int) -> SalesNeed? {
         guard let week = companyWeek(companyID: companyID), week.wentOut > 0, !companyDayProfits(companyID: companyID).isEmpty else { return nil }
         let items = salesItems(companyID: companyID)
-        guard let best = items.max(by: { $0.recentRevenue < $1.recentRevenue }),
-              let page = itemPage(companyID: companyID, itemID: best.id) else { return nil }
-        let margin = best.price * (1 - best.discountPercent / 100) - page.unitCost
-        guard margin > 0 else { return nil }
         let sold = items.reduce(0) { $0 + $1.recentUnits }
-        let fixed = max(0, week.wentOut - sold * page.unitCost)
+        let costs = items.reduce(0) { total, item in total + item.recentUnits * (itemPage(companyID: companyID, itemID: item.id)?.unitCost ?? 0) }
+        let margin: Double
+        if sold > 0 {
+            margin = (week.cameIn - costs) / sold
+        } else {
+            guard let first = items.first, let page = itemPage(companyID: companyID, itemID: first.id) else { return nil }
+            margin = first.price * (1 - first.discountPercent / 100) - page.unitCost
+        }
+        guard margin > 0 else { return nil }
+        let fixed = max(0, week.wentOut - costs)
         let needed = Int(saturating: (fixed / margin).rounded(.up))
         guard needed > 0 else { return nil }
         return SalesNeed(sold: sold, needed: needed)

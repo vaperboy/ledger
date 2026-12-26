@@ -155,7 +155,7 @@ final class LandScreensTests: XCTestCase {
         let map = BuildCityChoice.forMap(BuildRootSummary.make(e), rows: CityTownRow.rows(e.cityTownFacts()))
         XCTAssertEqual(map.filter(\.choosable).map(\.id), ["oslo"])
         XCTAssertEqual(BuyLandSummary.make(e, city: "", kind: .house, district: "Outskirts").cities.filter(\.choosable).map(\.id), ["oslo"])
-        let found = FoundCompanySummary.make(e, draft: NewCompanyDraft(tradeID: "", cityID: "oslo", name: "", pick: nil), estimates: [:])
+        let found = StartTradeSummary.make(e, cityID: "oslo", starts: [], estimates: [:])
         XCTAssertEqual(found.cities.filter(\.choosable).map(\.id), ["oslo"])
     }
 

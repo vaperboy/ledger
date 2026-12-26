@@ -62,7 +62,7 @@ struct CompanyLicences: View {
         }?.lines ?? []
         let shown: LicenceLine? = LicenceWords.card(lines)
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            CompanyPageArt(height: 240) { MBArt(.file("moment.contract")) }
+            CompanyPageArt(height: 200) { MBArt(.file("moment.contract"), anchor: .top) }
             if lines.isEmpty {
                 MBEmptyState(drawing: .emptyLicences, title: "This business has no licences to add.")
                     .accessibilityIdentifier("empty-licences")
@@ -104,7 +104,6 @@ struct CompanyLicences: View {
                 .fixedSize(horizontal: false, vertical: true)
             MBHairline()
             fact(renewal.label, renewal.value)
-            if l.form.renewalFee > 0 { fact("Renewal each year", store.compact(l.form.renewalFee, in: company)) }
             if let note = LicenceWords.coming(l.form, fee: store.compact(l.form.renewalFee, in: company)) {
                 Text(note).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
             }
@@ -133,8 +132,8 @@ struct CompanyLicences: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(l.form.name).mbText(.name)
-                Text(LicenceWords.detail(l)).mbText(.caption, color: MB.inkSoft)
-                if !held { Text(LicenceWords.need(l)).mbText(.caption, color: l.required ? MB.loss : MB.inkFaint) }
+                Text(held ? "Held" : LicenceWords.detail(l)).mbText(.caption, color: MB.inkSoft)
+                if !held && l.required { Text(LicenceWords.need(l)).mbText(.caption, color: MB.loss) }
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: MB.Space.s)
@@ -144,8 +143,6 @@ struct CompanyLicences: View {
                     Text(renewal.value).mbText(.rowFigure)
                     if let note = LicenceWords.coming(l.form, fee: store.compact(l.form.renewalFee, in: company)) {
                         Text(note).mbText(.caption, color: MB.caution)
-                    } else if l.form.validUntilWeek != nil {
-                        Text("renews then, " + store.compact(l.form.renewalFee, in: company)).mbText(.caption, color: MB.inkSoft)
                     }
                 }
             } else if LicenceWords.canApply(l.form.status) {

@@ -76,6 +76,7 @@ extension FeatureToursTests {
         step("build: a production line opens the factory page with automatic selling") {
             guard find(wait: 2, { (h: Hit) -> Bool in h.id.hasPrefix("building-line-") }) != nil || bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("building-line-") }, wait: 2, search: true) != nil else { return .skip("no production line in this game") }
             guard tapPrefix("building-line-", wait: 3), has("factory-status", wait: 5) else { return .fail("the factory page did not open: " + signature().text) }
+            guard tapID("factory-stock", wait: 3, search: true) else { return .fail("no stock and sales row: " + signature().text) }
             guard bringIn({ (h: Hit) -> Bool in h.id == "factory-auto-sell" }, wait: 3, search: true) != nil else { return .fail("no automatic selling switch: " + signature().text) }
             snap("build-factory")
             let checked = health("factory page")

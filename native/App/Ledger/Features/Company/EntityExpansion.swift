@@ -13,8 +13,8 @@ struct ExpansionSummary: ScreenSummary {
 
     @MainActor static func make(_ e: GameEngine, co: Company) -> ExpansionSummary {
         let places: Int = e.state.locationCount(ofBusiness: co.id)
-        let franchisee: Bool = !co.value("franchise").isNull
-        let franchisor: Bool = e.isFranchisor(companyID: co.id)
+        let franchisee: Bool = LaterFeatures.offers(.franchise) && !co.value("franchise").isNull
+        let franchisor: Bool = LaterFeatures.offers(.franchise) && e.isFranchisor(companyID: co.id)
         let units: Int = franchisor ? e.franchiseSystem(companyID: co.id)["units"].array.count : 0
         var title: String = "One location"
         if places > 1 {
@@ -30,7 +30,7 @@ struct ExpansionSummary: ScreenSummary {
         if franchisor { current = 2 }
         if !Abroad.foreignCountries(e.state).isEmpty { current = 3 }
         return ExpansionSummary(title: title, current: current, open: [true, e.levelOpen(.chain), e.levelOpen(.franchise), e.levelOpen(.abroad)],
-                                franchising: franchisor || LaterFeatures.offers(.franchise))
+                                franchising: LaterFeatures.offers(.franchise))
     }
 }
 
@@ -128,7 +128,7 @@ struct EntityExpansionView: View {
 
     @ViewBuilder private func stage(_ e: GameEngine, _ co: Company, franchisee: Bool) -> some View {
         if franchisee {
-            FranchiseeCard(engine: e, company: co)
+            if LaterFeatures.offers(.franchise) { FranchiseeCard(engine: e, company: co) }
         } else {
             FranchisingEntry(companyID: co.id)
         }

@@ -31,17 +31,17 @@ final class LaterFeaturesTests: XCTestCase {
         ("Features/Luxury/MuseumPages.swift", "items: rooms(read)", ""),
         ("Features/Staff/ManagerPage.swift", "manager-assistant", "showsAssistantManager"),
         ("Features/Company/CompanyManagement.swift", "OrgNode(id: \"a\"", "showsAssistantManager"),
-        ("Features/Founding/FoundCompanySteps.swift", "new-company-franchise", "offers(.franchise)"),
+        ("Features/Founding/StartCompanyPages.swift", "new-company-franchise", "offers(.franchise)"),
         ("Features/Franchise/CompanyFranchise.swift", "store.push(.franchising(companyID))", "showsFranchising"),
-        ("Features/Company/GrowthBrandResearch.swift", "growth-tab-", "showsMarketResearch"),
-        ("Features/Company/GrowthBrandResearch.swift", "growth-survey", "offers(.marketResearch)"),
+        ("Features/Company/EntityExpansion.swift", "FranchiseeCard(engine: e", "offers(.franchise)"),
+        ("Features/Group/GroupHome.swift", "Figures.counted(units, \"franchise unit\"", "offers(.franchise)"),
         ("Features/Company/GrowthBrandResearch.swift", "openRow\n", "showsMarketResearch"),
         ("Features/Company/CompanySales.swift", "allPrices(words) }", "offers(.allPrices)"),
         ("Features/Company/CompanySales.swift", "CompanyDiscountCard(", "offers(.discounts)"),
         ("Features/Company/ItemPriceSheet.swift", "item-price-all", "offers(.allPrices)"),
         ("Features/Company/ItemPriceSheet.swift", "promotion(promotions(pg.item)", ""),
         ("Features/Company/NewItemSheet.swift", "{ ownName }", "offers(.ownProducts)"),
-        ("Features/Company/CompanySettingsScreen.swift", "{ switcher(e, co) }", "offers(.companySwitching)"),
+        ("Features/Company/CompanyOwnership.swift", "owners-pause", "offers(.closeForAWhile)"),
         ("Features/Company/PremisesUpgradePage.swift", "premises-looks", "showsBuildingLooks"),
         ("Features/Build/BuildingFloorsPage.swift", "building-change-style", "showsBuildingStyles"),
         ("Features/Build/BuildHereScreen.swift", "HouseLookPicker(plotID", "offers(.buildingCustomising)"),
@@ -49,6 +49,18 @@ final class LaterFeaturesTests: XCTestCase {
         ("Features/Suppliers/CompanySuppliers.swift", "suppliers-warehouse", "offers(.harbourWarehouse)"),
         ("Features/Suppliers/CompanySuppliers.swift", "CompanyVansCard(", "offers(.deliveryVans)"),
         ("Features/Wardrobe/CompanyLookModel.swift", "var parts: [BuildingLookPart]", "showsBuildingLooks"),
+        ("Features/Build/PlaceLandSection.swift", "city-protect", "offers(.placeProtection)"),
+        ("Features/Build/PlotScreen.swift", "plot-protect", "offers(.placeProtection)"),
+        ("Features/Build/CityPlaceCard.swift", "city-filter", "offers(.placeProtection)"),
+        ("Features/Build/CityPlaceCard.swift", "city-contest-ask", "offers(.placeContests)"),
+        ("Features/Build/CityPlaceCard.swift", "out.append(.contest)", "offers(.placeContests)"),
+        ("Features/Build/CityNeighbourActions.swift", "city-contests-open", "offers(.placeContests)"),
+        ("Features/Build/CityNeighbourActions.swift", "city-contest-ask", "offers(.placeContests)"),
+        ("Features/Build/CityNeighbourActions.swift", "city-records-contests", "offers(.placeContests)"),
+        ("Features/Build/CityContestPages.swift", "city-contest-again", "offers(.placeContests)"),
+        ("Features/Build/CityMapSearch.swift", "city-layer-vans", "offers(.deliveryVans)"),
+        ("Features/Wardrobe/CompanyLookPage.swift", ".companyShows(companyID)", "offers(.companyShowcase)"),
+        ("Features/Wardrobe/CompanyLookPage.swift", "company-card-share", "offers(.companyShowcase)"),
     ]
 
     func testEveryWayInAsksTheOneList() throws {
@@ -57,6 +69,14 @@ final class LaterFeaturesTests: XCTestCase {
             let found = try XCTUnwrap(source.range(of: way.entrance), "\(way.file): \(way.entrance)")
             guard !way.guardedBy.isEmpty else { continue }
             XCTAssertTrue(source[..<found.upperBound].suffix(1000).contains(way.guardedBy), "\(way.file): \(way.entrance) is not behind \(way.guardedBy)")
+        }
+    }
+
+    func testTheCompanyLookHasNoCompanySwitcher() throws {
+        for name in ["CompanyLookPage.swift", "CompanyLookPages.swift"] {
+            let source = try String(contentsOf: app.appendingPathComponent("Features/Wardrobe/" + name), encoding: .utf8)
+            XCTAssertFalse(source.contains("company-switch"), name)
+            XCTAssertFalse(source.contains("CompanyWhichPage"), name)
         }
     }
 
@@ -122,7 +142,7 @@ final class LaterFeaturesTests: XCTestCase {
         XCTAssertTrue(e.showsAssistantManager(companyID: cafe))
     }
 
-    func testARunningFranchiseStaysAndANewOneIsNotOffered() throws {
+    func testARunningFranchiseKeepsRunningWithoutAnyFranchisePage() throws {
         var e = try game()
         let cafe = ScenarioTests.start(&e, "cafe")
         XCTAssertFalse(e.showsFranchising(companyID: cafe))
@@ -134,12 +154,13 @@ final class LaterFeaturesTests: XCTestCase {
         }
         XCTAssertEqual(e.startFranchise(companyID: cafe), .ok)
         pass(&e, weeks: 4)
-        XCTAssertTrue(e.showsFranchising(companyID: cafe))
-        XCTAssertTrue(e.showsFranchiseAlerts)
+        XCTAssertFalse(e.showsFranchising(companyID: cafe))
+        XCTAssertFalse(e.showsFranchiseAlerts)
+        XCTAssertTrue(e.isFranchisor(companyID: cafe))
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testAFranchiseShopKeepsItsAlerts() throws {
+    func testAFranchiseShopKeepsRunningWithoutAnyFranchisePage() throws {
         var e = try game()
         let cafe = ScenarioTests.start(&e, "cafe")
         e.update { s, _, _ in
@@ -147,7 +168,9 @@ final class LaterFeaturesTests: XCTestCase {
             s.companies[i].status = .open
             s.companies[i].set(CompanyKey.franchisee, .object(["brandId": "x", "brandName": "X"]))
         }
-        XCTAssertTrue(e.showsFranchiseAlerts)
+        XCTAssertFalse(e.showsFranchiseAlerts)
+        pass(&e, weeks: 1)
+        XCTAssertFalse(try XCTUnwrap(e.state.company(cafe)).value(CompanyKey.franchisee).isNull)
     }
 
     func testAPaidResearchOrderStillArrives() throws {

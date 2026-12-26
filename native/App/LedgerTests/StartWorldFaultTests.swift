@@ -26,7 +26,7 @@ final class StartWorldFaultTests: XCTestCase {
     }
 
     func testTheTradePageShowsTheTradesOwnPicture() throws {
-        XCTAssertTrue(try source("Features/Founding/FoundCompanySteps.swift").contains("TradeTilePicture(trade: choice.id"))
+        XCTAssertTrue(try source("Features/Founding/FirstTradePage.swift").contains("TradeTilePicture(trade: choice.id"))
     }
 
     func testEveryCountryCardNamesItsMoney() {

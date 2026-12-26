@@ -241,14 +241,14 @@ struct PurchaseOffer: Equatable {
     }
 
     @MainActor private static func season(_ bundle: SeasonBundle, art: String) -> PurchaseOffer {
-        var gains: [String] = ["The premium rewards of this season", StorePurchase.boxText(bundle)]
+        var gains: [String] = ["The pass rewards of this season", StorePurchase.boxText(bundle)]
         let climbed: Int = SeasonCatalog.active(SeasonModel.shared.pass.seasonNumber)?.rewards
             .filter { (r: SeasonReward) -> Bool in r.premium && r.kind == .gold }
             .reduce(0) { (sum: Int, r: SeasonReward) -> Int in sum + r.amount } ?? 0
-        if climbed > 0 { gains.append(StoreText.gold(climbed) + " on the premium steps as you reach them") }
+        if climbed > 0 { gains.append(StoreText.gold(climbed) + " on the pass tiers as you reach them") }
         if bundle.gold > 0 { gains.append(StoreText.gold(bundle.gold)) }
-        if bundle.tiers > 0 { gains.append("\(bundle.tiers) steps unlocked at once") }
-        return PurchaseOffer(title: bundle.name, gains: gains, terms: StorePassShelf.termsLine(bundle), art: art)
+        if bundle.tiers > 0 { gains.append("\(bundle.tiers) tiers unlocked at once") }
+        return PurchaseOffer(title: bundle.name, gains: gains, terms: PassBuyContent.termsLine(bundle), art: art)
     }
 }
 
