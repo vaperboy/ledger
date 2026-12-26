@@ -49,3 +49,5 @@ Nothing here has been looked at on a phone. Compile and test results are at the 
 See native/plans/REMOVALS.md, the last four lines.
 
 ## Checks
+- Engine, golden, save and determinism suites: 218 tests, 1 skipped, 5 failures. The same 5 failures appear with the course change removed: testTheCurrentFormatGoldenSaveIsWhatTheGeneratorWrites, testAGoalSavedBeforeTakingsCountedDailyKeepsItsOldCount, testOldSavesEarnWhatTheyEarnedBeforeStoresHadTheirOwnTeams (two saves), testStoresFromBeforeKeepSellingAsTheyDid.
+- StaffFactsTests and EmploymentTests: 39 tests, 1 failure (testNoProbabilitiesOrScoresInPlayerVisibleEngineText), which also fails without the change.
