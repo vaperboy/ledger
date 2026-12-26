@@ -81,3 +81,5 @@ Engine tests on Linux (golden, old save, supplier, market, manager and farm suit
 - `UsedCarDealerTests.testASaleShowsItsRealProfitInTheBooks` fails with and without these changes.
 
 GitHub run 51951558647 (which=build) passed design-guard and app-build on 18513f4a. The app's own tests and pictures were not run.
+
+For the coordinator: `claude/w-80-join` fails keep-guard since f70e2e35 renamed `testAShopWithNoStockStillSellsAndPaysTheOpenMarketForItsGoods`. a7d2bc08 adds the line to `native/plans/REMOVALS.md`; merge it before compiling the join branch.
