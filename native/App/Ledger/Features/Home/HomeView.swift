@@ -155,9 +155,9 @@ private struct HomeListMask: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            LinearGradient(colors: [Color.black.opacity(edge.passed ? 0 : 1), Color.black], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [MB.ground.opacity(edge.passed ? 0 : 1), MB.ground], startPoint: .top, endPoint: .bottom)
                 .frame(height: MB.Space.l)
-            Rectangle()
+            Rectangle().fill(MB.ground)
         }
         .ignoresSafeArea(edges: [.bottom, .horizontal])
         .animation(MBMotion.fade, value: edge.passed)
