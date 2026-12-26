@@ -20,6 +20,11 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 | new-company-suppliers-2.jpg | new-company | suppliers | new-suppliers |
 | new-company-suppliers.jpg | new-company | suppliers | new-suppliers |
 | new-company-team.jpg | new-company | team | new-team |
+| p19-goals-2.jpg | p19 | goals | home-goals |
+| p19-goals-3.jpg | p19 | goals | home-goals |
+| p19-goals-4.jpg | p19 | goals | home-goals |
+| p19-goals-5.jpg | p19 | goals | home-goals |
+| p19-goals.jpg | p19 | goals | home-goals |
 | p22-today-manager-2.jpg | p22 | today-manager | managed-overview |
 | p22-today-manager.jpg | p22 | today-manager | managed-overview |
 | p22-today-second.jpg | p22 | today-second | second-company-overview |
@@ -53,6 +58,8 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 | p29-campaign.jpg | p29 | campaign | managed-campaign |
 | p29-marketing.jpg | p29 | marketing | company-marketing |
 | p33-licences.jpg | p33 | licences | company-licences |
+| p41-franchise.jpg | p41 | franchise | group-add-menu |
+| p42-sell-company.jpg | p42 | sell-company | group-company-owners |
 | p44-team-manager.jpg | p44 | team-manager | managed-team |
 | p44-team-second.jpg | p44 | team-second | second-company-team |
 | p44-team-v2.jpg | p44 | team | company-team |
@@ -83,6 +90,7 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 
 ## Steps the tours could not reach
 
+- normal, testB_HomeAndTabs: B13-group-company-management: no group-tab-Management
 - normal, testC2_Management: C50-managed-hire-applicant: no applicant after the agency
 - normal, testC2_Management: C49-managed-hire: no team-hire-workers button
 - normal, testC2_Management: C48-managed-worker: no worker row in the roster
