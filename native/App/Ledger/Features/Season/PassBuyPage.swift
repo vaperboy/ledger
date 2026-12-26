@@ -63,7 +63,7 @@ struct PassBuyContent: View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
         return HStack(alignment: .bottom, spacing: 0) {
             ForEach(shown) { (slot: PassSlot) in
-                PassFigure(reward: slot.node.reward, width: slot.id == top?.id ? 130 : 96, height: slot.id == top?.id ? 180 : 134)
+                PassFigure(reward: slot.node.reward, width: slot.id == top?.id ? 120 : 84, height: slot.id == top?.id ? 166 : 118)
             }
         }
         .frame(maxWidth: .infinity)
