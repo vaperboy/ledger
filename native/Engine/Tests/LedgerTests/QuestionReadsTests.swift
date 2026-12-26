@@ -56,6 +56,27 @@ final class QuestionReadsTests: XCTestCase {
         XCTAssertNil(e.noAnswerLine(messageID: -1))
     }
 
+    func testAQuestionSaysWhichAnswerIsChosenWhenNobodyAnswers() throws {
+        var (e, company, person) = try shopWithWorker()
+        e.update { s, d, _ in ContractTalk.employeeAsks(&s, companyIndex: s.companyIndex(company)!, staffID: person, topic: .payRise, data: d) }
+        let message = try XCTUnwrap(e.state.messages.last { $0.actionID == "staffx" })
+        XCTAssertEqual(e.noAnswer(messageID: message.id), .picks(try XCTUnwrap(message.options.last)["label"].string))
+        XCTAssertNil(e.noAnswer(messageID: -1))
+    }
+
+    func testEveryQuestionThatCanLapseHasPlainWords() {
+        for (id, words) in NoAnswer.plain {
+            XCTAssertNotNil(EventCatalogue.definition(id), id)
+            XCTAssertTrue(words.hasSuffix(".") && !words.hasPrefix("Nobody"), id)
+        }
+        for definition in CodeEvents.definitions {
+            guard case .choice = definition.ignoreOutcome.kind else {
+                XCTAssertNotNil(NoAnswer.plain[definition.id], definition.id)
+                continue
+            }
+        }
+    }
+
     func testASoldCompanySaysWhatWasPaidAndWhatCameToYou() throws {
         var (e, company, _) = try shopWithWorker()
         e.update { s, d, c in Shareholders.sellOut(&s, s.companyIndex(company)!, why: "The owners voted to sell", data: d, context: c) }

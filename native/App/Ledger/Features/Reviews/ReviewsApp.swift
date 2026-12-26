@@ -23,7 +23,7 @@ struct ReviewsAppSummary: ScreenSummary {
     static func make(_ e: GameEngine, seen: (Int) -> Int?) -> ReviewsAppSummary {
         ReviewsAppSummary(companies: e.state.companies.filter { $0.status.isLive }.map { (co: Company) -> ReviewsCompanyRow in
             let reviewed: Bool = ReviewMarks.reviewed(family: e.tradeInfo(companyID: co.id)?.family)
-            let review: ReviewSummary = e.reviewSummary(co, limit: max(12, co.value("rv41").array.count))
+            let review: ReviewSummary = e.reviewSummary(co)
             let rating: String = !reviewed ? "No customer reviews"
                 : review.enough ? review.word + " \u{00B7} " + NumberStyle.home.number(review.rating, decimals: 1) + " out of 5" : "No rating yet"
             return ReviewsCompanyRow(id: co.id, name: co.name, logoID: e.companyLogoID(companyID: co.id), tradeID: co.type,
@@ -167,19 +167,21 @@ struct ReviewsApp: View {
     }
 
     private func score(_ s: CustomersSummary, reviewed: Bool) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            if reviewed {
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text(s.review.enough ? NumberStyle.home.number(s.review.rating, decimals: 1) : "No rating yet")
-                        .mbText(s.review.enough ? .bigFigure : .pageTitle, color: MB.inkBright)
-                    if s.review.enough { Text("out of 5").mbText(.body, color: MB.ink) }
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            if !reviewed {
+                Text(ReviewMarks.noReviews).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            } else if s.review.enough {
+                HStack(alignment: .lastTextBaseline, spacing: MB.Space.s) {
+                    Text(NumberStyle.home.number(s.review.rating, decimals: 1)).mbText(.scoreFigure, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.5)
+                    Text("out of 5").mbText(.name, color: MB.ink)
                 }
-                Text(s.review.count == 0 ? "No reviews yet. Customers write once they have bought."
-                     : s.review.word + " \u{00B7} " + s.review.count.countText("review") + " \u{00B7} reputation " + s.reputationWord)
-                    .mbText(.caption, color: MB.inkSoft)
+                MBStarRow(rating: s.review.rating, size: 32, animated: false)
+                Text(s.review.word + " \u{00B7} " + s.review.count.countText("review") + " \u{00B7} reputation " + s.reputationWord)
+                    .mbText(.body, color: MB.ink)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(ReviewMarks.noReviews).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text("No rating yet").mbText(.pageTitle)
+                Text("No reviews yet. Customers write once they have bought.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .combine)
@@ -218,7 +220,8 @@ struct ReviewsApp: View {
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             ReviewBubble(who: line.who, text: line.text)
             HStack(spacing: MB.Space.s) {
-                Text("\(who) \u{00B7} \(line.stars) of 5 \u{00B7} \(when)").mbText(.caption, color: MB.inkSoft)
+                Text([who, "\(line.stars) of 5", when, line.reason].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")).mbText(.caption, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
                 if isNew { MBNewDot() }
             }
         }

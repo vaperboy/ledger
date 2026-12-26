@@ -414,47 +414,55 @@ struct DecisionChoices: View {
         let isOpen: Bool = opened == o.id
         let folded: Bool = opened != nil && !isOpen
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.m) {
-                Text(o.title).mbText(.name, color: o.refusal == nil && !folded ? MB.ink : MB.inkFaint).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: MB.Space.s)
-                Text(price).mbText(.rowFigure, color: folded ? MB.inkFaint : MB.ink).lineLimit(1).minimumScaleFactor(0.6)
-            }
-            if !folded {
-                if isOpen {
-                    effect(o)
-                    if let currency, let cash = store.engine?.state.cash {
-                        DecisionSumRow(label: "You have", value: currency.amount(cash))
-                        if let cost = sums.cost { DecisionSumRow(label: "Left after you pay", value: currency.amount(cash - cost)) }
+            if isOpen {
+                optionHeading(o, price: price, folded: folded)
+                effect(o)
+                if let currency, let cash = store.engine?.state.cash {
+                    DecisionSumRow(label: "You have", value: currency.amount(cash))
+                    if let cost = sums.cost { DecisionSumRow(label: "Left after you pay", value: currency.amount(cash - cost)) }
+                }
+                HStack(spacing: MB.Space.s) {
+                    Button("Back") { withAnimation(MBMotion.enter) { opened = nil } }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                        .fixedSize()
+                        .accessibilityIdentifier("choice-back")
+                    Button { commit(o) } label: {
+                        Text(sums.cost.flatMap { (c: Double) -> String? in currency.map { (cur: Currency) -> String in "Pay " + cur.amount(c) } } ?? "Yes, do it")
+                            .frame(maxWidth: .infinity)
                     }
-                    HStack(spacing: MB.Space.s) {
-                        Button("Back") { withAnimation(MBMotion.enter) { opened = nil } }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .large))
-                            .fixedSize()
-                            .accessibilityIdentifier("choice-back")
-                        Button { commit(o) } label: {
-                            Text(sums.cost.flatMap { (c: Double) -> String? in currency.map { (cur: Currency) -> String in "Pay " + cur.amount(c) } } ?? "Yes, do it")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                        .accessibilityIdentifier("home-decision-confirm")
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("home-decision-confirm")
+                }
+            } else if folded {
+                optionHeading(o, price: price, folded: folded)
+            } else {
+                let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s)) : AnyLayout(HStackLayout(alignment: .center, spacing: MB.Space.m))
+                layout {
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        optionHeading(o, price: price, folded: folded)
+                        effect(o)
                     }
-                } else {
-                    let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: MB.Space.m))
-                    layout {
-                        effect(o).frame(maxWidth: .infinity, alignment: .leading)
-                        Button("Choose") { choose(o) }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .compact))
-                            .fixedSize()
-                            .disabled(o.refusal != nil)
-                            .accessibilityLabel("Choose " + o.title)
-                            .accessibilityIdentifier("home-decision-option-\(o.id)")
-                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Choose") { choose(o) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                        .fixedSize()
+                        .disabled(o.refusal != nil)
+                        .accessibilityLabel("Choose " + o.title)
+                        .accessibilityIdentifier("home-decision-option-\(o.id)")
                 }
             }
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBInk(MB.well)))
+    }
+
+    private func optionHeading(_ o: DecisionOptionSummary, price: String, folded: Bool) -> some View {
+        HStack(spacing: MB.Space.m) {
+            Text(o.title).mbText(.name, color: o.refusal == nil && !folded ? MB.ink : MB.inkFaint).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: MB.Space.s)
+            Text(price).mbText(.rowFigure, color: folded ? MB.inkFaint : MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+        }
     }
 
     @ViewBuilder private func effect(_ o: DecisionOptionSummary) -> some View {

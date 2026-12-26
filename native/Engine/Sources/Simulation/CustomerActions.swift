@@ -12,6 +12,7 @@ public struct ReviewLine: Identifiable, Equatable {
     public var age: Int
     public var weeksAgo: Int
     public var flag: String = ""
+    public var reason: String = ""
 }
 
 public struct ReviewSummary: Equatable {
@@ -71,7 +72,7 @@ public extension GameEngine {
         let country = data.countries.resolve(co.countryCode, orHome: state.homeCountryCode)
         let r = Reviews.rating(co), n = Reviews.count(co)
         return ReviewSummary(rating: r, count: n, histogram: Reviews.histogram(co),
-                             lines: Reviews.latest(co, limit: limit).map { ReviewLine(id: $0.id, who: Reviews.reviewerName($0, country: $0.isTourist ? data.countries.resolve($0.origin, orHome: co.countryCode) : country), stars: $0.stars, text: $0.text, age: $0.age, weeksAgo: max(0, state.week - $0.week), flag: $0.isTourist ? data.countries[$0.origin]?.flag ?? "" : "") },
+                             lines: Reviews.latest(co, limit: limit).map { ReviewLine(id: $0.id, who: Reviews.reviewerName($0, country: $0.isTourist ? data.countries.resolve($0.origin, orHome: co.countryCode) : country), stars: $0.stars, text: $0.text, age: $0.age, weeksAgo: max(0, state.week - $0.week), flag: $0.isTourist ? data.countries[$0.origin]?.flag ?? "" : "", reason: $0.cause?.title ?? "") },
                              word: n < 1 ? "No rating yet" : Reviews.word(r), enough: n >= 1)
     }
 

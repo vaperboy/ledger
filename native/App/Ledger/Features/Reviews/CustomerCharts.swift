@@ -10,77 +10,24 @@ struct CustomerRatingCard: View {
     var body: some View {
         let total: Double = Double(max(1, review.count))
         let h: [Int] = review.histogram
-        let happy: Double = Double(h.count > 4 ? h[3] + h[4] : 0) / total
-        let neutral: Double = Double(h.count > 2 ? h[2] : 0) / total
-        let unhappy: Double = Double(h.count > 1 ? h[0] + h[1] : 0) / total
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if review.count > 0 {
-                StarRow(rating: review.enough ? review.rating : 0)
-                RatioBar(parts: [(happy, MB.gain), (neutral, MB.inkFaint), (unhappy, MB.loss)], track: false, height: 8)
-                    .padding(.top, MB.Space.s)
-                HStack {
-                    splitLabel("Happy", happy, MB.gain)
-                    Spacer()
-                    splitLabel("Neutral", neutral, MB.inkSoft)
-                    Spacer()
-                    splitLabel("Unhappy", unhappy, unhappy > 0.25 ? MB.loss : MB.inkSoft)
-                }
-                VStack(spacing: 0) {
-                    ForEach(Array((0..<h.count).reversed()), id: \.self) { i in
-                        HStack(spacing: MB.Space.m) {
-                            Text("\(i + 1)").mbText(.caption, color: MB.inkSoft).frame(width: 14, alignment: .trailing)
-                            RatioBar(parts: [(Double(h[i]) / total, i >= 3 ? MB.gain : (i == 2 ? MB.brass : MB.loss))], track: true, height: 6)
-                            Text("\(h[i])").mbText(.caption, color: MB.inkSoft).frame(width: 32, alignment: .trailing)
+                Text("Stars given").mbText(.name).accessibilityAddTraits(.isHeader)
+                ForEach(Array((0..<h.count).reversed()), id: \.self) { (i: Int) in
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(i == 0 ? "1 star" : "\(i + 1) stars").mbText(.body, color: MB.ink)
+                            Spacer(minLength: MB.Space.s)
+                            Text("\(h[i])").mbText(.rowFigure, color: MB.ink)
                         }
-                        .frame(minHeight: MB.Space.row / 2)
+                        RatioBar(parts: [(Double(h[i]) / total, MB.ink)], track: true, height: 8)
                     }
+                    .accessibilityElement(children: .combine)
                 }
-                .padding(.top, MB.Space.s)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func splitLabel(_ title: String, _ share: Double, _ tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(Figures.percent(share, decimals: 0)).mbText(.rowFigure, color: tint)
-            Text(title).mbText(.caption, color: MB.inkSoft)
-        }
-    }
-}
-
-private struct StarRow: View {
-    var rating: Double
-
-    var body: some View {
-        HStack(spacing: MB.Space.xxs) {
-            ForEach(0..<5, id: \.self) { i in
-                Star(fill: min(1, max(0, rating - Double(i))), index: i)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-private struct Star: View {
-    var fill: Double
-    var index: Int
-    @State private var lit = false
-    @Environment(\.mbMotion) private var motion
-
-    var body: some View {
-        ZStack(alignment: .leading) {
-            MBIconView(.star, size: MB.Icon.m, color: MB.hair)
-            MBIconView(.star, size: MB.Icon.m, color: MB.brassHi)
-                .mask(alignment: .leading) { Rectangle().frame(width: MB.Icon.m * fill) }
-                .opacity(lit ? 1 : 0)
-        }
-        .frame(width: MB.Icon.m, height: MB.Icon.m)
-        .onAppear {
-            let delay: Double = motion.reduceMotion ? 0 : Double(index) * MBMotion.stagger
-            withAnimation(MBMotion.enter.delay(delay)) { lit = true }
-        }
+        .accessibilityIdentifier("reviews-stars-given")
     }
 }
 

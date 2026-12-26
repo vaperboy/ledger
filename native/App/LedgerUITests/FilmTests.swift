@@ -38,6 +38,47 @@ final class FilmTests: XCTestCase {
         launch([])
     }
 
+    private func still(_ name: String) {
+        hold(1.5)
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    private func tapped(_ id: String, _ drags: Int = 8) {
+        let button = app.buttons[id].firstMatch
+        expect(button, 12)
+        var left = drags
+        while !button.isHittable && left > 0 {
+            app.swipeUp()
+            left -= 1
+        }
+        button.tap()
+    }
+
+    func testF80_ReviewsPages() {
+        launch(["-ui-open", "app:reviews"])
+        still("reviews-top")
+        app.swipeUp()
+        still("reviews-lower")
+        tapped("reviews-regulars")
+        still("reviews-regulars")
+        tapped("back-button")
+        tapped("customers-business")
+        still("reviews-business-customers")
+    }
+
+    func testF81_PayRequest() {
+        launch([])
+        url("open?route=payAsk")
+        url("open?route=app:inbox")
+        expect(app.buttons["home-decision-option-0"].firstMatch, 20)
+        still("pay-request")
+        tapped("home-decision-option-0")
+        still("pay-confirm")
+    }
+
     func testF01_DayTurn() {
         launch(["-ui-slow", "4"])
         hold(1.5)

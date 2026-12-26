@@ -206,7 +206,7 @@ public enum ProjectModel {
 
     static func reviewRate(_ bd: Trade) -> Double { Reviews.rate(bd) }
 
-    static func addReview(_ s: inout GameState, _ i: Int, bias: Double) { Reviews.add(&s, i, bias: bias) }
+    static func addReview(_ s: inout GameState, _ i: Int, bias: Double, late: Bool) { Reviews.add(&s, i, bias: bias, also: late ? [.late] : []) }
 
     public static func averageRating(_ co: Company) -> Double { Reviews.rating(co) }
 
