@@ -33,6 +33,8 @@ enum FoundingPriceWords {
         return out
     }
 
+    static func haveNow(_ plan: NewCompanyPlan) -> Double { plan.firstRun?.savings ?? plan.available }
+
     static func openRows(_ plan: NewCompanyPlan) -> [(id: String, title: String, amount: Double)] {
         var out: [(id: String, title: String, amount: Double)] = []
         if plan.estimate.shareCapital > 0 { out.append(("capital", "Money you put in", plan.estimate.shareCapital)) }
@@ -177,7 +179,7 @@ struct FoundingDetailsSheet: View {
     @ViewBuilder private var openTab: some View {
         if let quote = plan.firstRun {
             FoundingMoneySources(quote: quote, currency: currency)
-            row("Paid from your savings", "You have \(currency.amount(plan.available)) now", quote.paidFromSavings)
+            row("Paid from your savings", "You have \(currency.amount(FoundingPriceWords.haveNow(plan))) now", quote.paidFromSavings)
             if quote.loan > 0 {
                 row("Bank loan", quote.monthlyPayment > 0 ? "About \(currency.amount(quote.monthlyPayment)) a month for 5 years" : nil, quote.loan)
             }

@@ -75,6 +75,18 @@ final class FoundingPaybackTests: XCTestCase {
         XCTAssertEqual(rows.first { $0.id == "capital" }?.amount, plan.estimate.shareCapital)
     }
 
+    private func firstCafePlan() throws -> (cash: Double, rate: Double, plan: NewCompanyPlan) {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .fresh, tutorial: true)
+        let city: String = e.state.player.cityID
+        let size: Double = try XCTUnwrap(e.openingSize(tradeID: "cafe", cityID: city))
+        return (e.state.cash, e.homeCurrency.rate, try XCTUnwrap(e.newCompanyPlan(tradeID: "cafe", cityID: city, size: size)))
+    }
+
+    func testTheFirstFoundingSaysTheMoneyThePlayerReallyHas() throws {
+        let made = try firstCafePlan()
+        XCTAssertEqual(FoundingPriceWords.haveNow(made.plan), made.cash, accuracy: 0.5)
+    }
+
     func testNoTradeMarkedLowCostCostsMoreThanOneThatIsNot() throws {
         let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .fresh, tutorial: true)
         let city: String = e.state.player.cityID
