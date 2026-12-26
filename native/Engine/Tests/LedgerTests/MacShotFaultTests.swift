@@ -94,6 +94,7 @@ extension MacShotFaultTests {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9, story: .fresh, tutorial: true)
         let city: String = e.state.player.cityID
         guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: city, size: nil, name: nil, pick: nil) else { return XCTFail("not founded") }
+        for choice in e.salesItemChoices(companyID: out.companyID) { _ = e.setItemOffered(companyID: out.companyID, itemID: choice.id, on: true) }
         var seen = 0
         for _ in 0..<40 {
             _ = e.nextDay()

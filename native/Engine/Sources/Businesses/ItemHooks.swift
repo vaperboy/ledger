@@ -20,6 +20,7 @@ public enum ItemHooks {
         RetailItems.install(&s, companyID: companyID, data: data)
         IndustrialItems.install(&s, companyID: companyID, data: data)
         AppointmentServices.install(&s, companyID: companyID, data: data)
+        if let i = s.companyIndex(companyID), SalesItems.isBare(s.companies[i]) { ProfessionalServices.prepare(&s, companyID: companyID, data: data) }
         JobContracts.install(&s, companyID: companyID, data: data)
         _ = FoodRecipes.apply(&s, companyID: companyID, data: data, trades: ItemTradeGroups.food)
     }
