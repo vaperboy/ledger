@@ -280,7 +280,7 @@ private struct TeamEmpty: View {
                 }
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(TeamWords.counted(r.count, r.name)).mbText(.name).fixedSize(horizontal: false, vertical: true)
-                    Text(currency.amount(r.pay)).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(currency.amount(r.pay)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true).padding(.leading, MB.Stroke.hair)
                 }
                 .multilineTextAlignment(.leading)
             }

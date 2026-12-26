@@ -259,12 +259,14 @@ final class TutorialTour: LoopTourCase {
         guard role.waitForExistence(timeout: 8) else { return record(false, "hire: a kind of worker to tap", "none") }
         role.tap()
         expectGuide(Self.findPeople, "hire-find")
-        let agency: XCUIElement = app.buttons["Agency"].firstMatch
+        let find: XCUIElement = app.buttons["hire-find-role"].firstMatch
+        guard find.waitForExistence(timeout: 8) else { return record(false, "hire: the button to find people", "none") }
+        find.tap()
+        let agency: XCUIElement = app.buttons["hire-engage-agency"].firstMatch
         var tries: Int = 0
         while !(agency.exists && agency.isHittable) && tries < 6 { app.swipeUp(velocity: .slow); tries += 1 }
-        guard agency.exists else { return record(false, "hire: the agency choice", "none") }
+        guard agency.exists else { return record(false, "hire: the agency row", "none") }
         agency.tap()
-        app.buttons["hire-engage-agency"].firstMatch.tap()
         let pay: XCUIElement = app.buttons["confirm-go"].firstMatch
         guard pay.waitForExistence(timeout: 8) else { return record(false, "hire: the agency asks before it charges", "no confirm box") }
         record(says() != Self.findPeople, "hire: the guide waits while the box is open", says())

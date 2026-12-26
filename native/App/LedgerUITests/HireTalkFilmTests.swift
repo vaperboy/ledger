@@ -6,20 +6,14 @@ extension FilmTests {
         url("open?route=hire:cafe")
         hold(1.5)
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'hire-role-'")).firstMatch.tap()
-        app.buttons["hire-method-agency"].tap()
+        app.buttons["hire-find-role"].tap()
         app.buttons["hire-engage-agency"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pay'")).firstMatch.tap()
         hold(1.5)
         app.buttons["hire-talk-terms"].firstMatch.tap()
         hold(3)
         expect(app.buttons["chat-answer-0"])
-        if app.buttons["hire-talk-send"].waitForExistence(timeout: 3) {
-            app.buttons["chat-answer-2"].tap()
-            app.buttons["hire-talk-send"].tap()
-        } else {
-            expect(app.buttons["chat-answer-0"])
-            app.buttons["chat-answer-0"].tapConfirming(app)
-        }
+        app.buttons["chat-answer-2"].tap()
         hold(3)
     }
 

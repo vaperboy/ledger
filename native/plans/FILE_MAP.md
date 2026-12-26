@@ -38,7 +38,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 7 | 7 | 11 | 1 |
-| Hiring, staff, wages | system | 6 | 11 | 0 | 3 |
+| Hiring, staff, wages | system | 6 | 11 | 0 | 4 |
 | Shared job market per town (roles wanted by many players cost more; a place far from homes and without a tram stop costs more to staff); owner's town tools (next town, new street, tram stop, park, town tax, all logged) | system | 1 | 2 | 2 | 0 |
 | Managers | system | 2 | 21 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
@@ -375,7 +375,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: Hiring, HiringAds, HiringAsk, HiringRebuild
   - `E:Employees/`: EmployerCost, FaceCatalog, FaceTraits, Labour, StaffModel, StaffWeek, Wages
-- Tours: HireScreenFilmTests, HireTalkFilmTests, TeamFilmTests
+- Tours: FeatureToursCompany, HireScreenFilmTests, HireTalkFilmTests, TeamFilmTests
 
 ### Shared job market per town (roles wanted by many players cost more; a place far from homes and without a tram stop costs more to staff); owner's town tools (next town, new street, tram stop, park, town tax, all logged) (system)
 - Screens and app logic:
