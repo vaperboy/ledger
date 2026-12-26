@@ -28,6 +28,76 @@ Seen: the road for a player without the pass at step 0, and the Goals page.
 - Page 19, the Battle Pass card under the level card: fixed, it is back.
 - Not reached: the reward page, the step 50 prize, buying the pass, claiming, the last 7 days. The save has no reward ready.
 
+### Company pages
+
+All of them: still there, the Home tab is lit where the drawings light Group. Fixed: the rating reads "3.1".
+
+**22, Today**
+- Fixed: the extra staff row under the hours chart, bar values under the profit chart, "George runs the café".
+- Still there: one explaining line under the hours chart; the gym's notice says "From Your landlord"; the manager's third figure is "customers served"; the manager state has a decision card; its headline says "You need 1007 a week" while the self-run page says 82.
+- Not reached: sold, shut down, closed, no longer exists.
+
+**23, Manage**
+- Fixed: the extra "Jobs and offers" row, the Stock tile says how many days.
+- Still there: no Customers tile ("Licences" is in that place). The player photo is square, the drawing has a round one.
+
+**24, Results**
+- Not compared at the top: the three pictures start below the header, so the state pill, the profit line and the 30 days switch are unseen.
+
+**26, what you sell**
+- Fixed: stock bar and days left, the "Order cheese" button.
+- Still there: the gym's headline is "1 on sale."; a "More" row; a "Not on sale" list with switches that the drawing does not have.
+
+**27, one price**
+- Fixed: the repeated average line, "Use this price", the manager state has its switch.
+- Still there: no competitor prices on the scale; no third figure ("Fair, they think"). The price is small thin type where the drawing has it large and bold.
+
+**29, marketing**
+- Still there: the agency is the letters "CP" and its row runs outside the margin; no message button ("..." instead).
+- Not reached: three ideas, running now, how it went.
+
+**32, place page**
+- Only the player's own finished building was pictured. It has no headline sentence and no three figures, and it stacks buttons, floor cards, tiles and insurance where the drawings have one short page. Not reached: a place with a company, in any of its states.
+
+**33, licences**
+- Still there: a board room picture where the drawing has a court; "0 of 2 held" while two documents show "Held"; the "Documents and permits" block; the "..." button.
+
+**44, team**
+- Fixed: the pound sign under "1 barista".
+- The line under the headline is about sold-out stock, on the team page. Not reached: applicants waiting.
+
+**45, hire**
+- Fixed: one job card for one open place, the button says "Pick a job first".
+- Still there: the chart shows no lost customers.
+
+**46, one worker**
+- Fixed: the grey box behind the photo.
+- Still there: a round photo where the drawing has a cut-out portrait; "..." instead of the message button; the notice line repeats the headline.
+
+**50, perks**
+- Still there: five perks, not the drawn four; "pay applicants ask"; Save is below the first screen; the company name in the header is hard to read over the picture.
+
+**55, manager**
+- Fixed: the grey box behind the photo.
+- Still there: no message button; "Put it to the vote" where the drawing has "Dismiss Piotr"; "Guest manager"; greyed rows on the pay talk; round photo.
+- New: the manager is "he" in "What he may decide" and "they" on "What George did".
+
+**59, supplies**
+- The manager state is still right. Not reached: things running out without a manager.
+
+**60, choose a seller**
+- Still one seller only, so the choice in the drawing cannot be judged.
+
+**64, equipment**
+- Still there: "Optional extras" under the list.
+
+**65, one machine**
+- Still there: one rising line where the drawing has two falling ones; gear and "..." buttons.
+- Not reached: after the service.
+
+**68, name and sign**
+- Not reached again: tapping the company's logo, banner and name rows opened no page in the tour.
+
 ## Older build `22f596f00`
 
 App: `claude/w-80-join` `22f596f00`. Pictures: `docs/qa/shots79/`. Drawings: `docs/mockups/owner-review/` on `claude/ecstatic-brahmagupta-454xy4`. Only what can be seen in the pictures is listed; no button was pressed to check behaviour. A page not listed here has not been compared yet.
