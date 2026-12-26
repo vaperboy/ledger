@@ -98,7 +98,7 @@ final class SupplierPageFaultTests: XCTestCase {
         XCTAssertEqual(SupplierListModel.shownUnits(weekly: 40, pack: 10), 10)
         let e = try engine()
         var o = try someOffer(e)
-        o.priceAfterGroup = 43.6
+        o.listedPrice = 43.6
         o.packUnits = 10
         o.packName = "10 pcs"
         o.weeklyOrder = 2
@@ -126,19 +126,18 @@ final class SupplierPageFaultTests: XCTestCase {
         let e = try engine()
         var mine = try someOffer(e)
         mine.sellerID = "mine"
-        mine.priceAfterGroup = 675
         mine.listedPrice = 675
         mine.isFull = false
         var cheap = mine
         cheap.sellerID = "cheap"
-        cheap.priceAfterGroup = 436
+        cheap.listedPrice = 436
         var full = cheap
         full.sellerID = "full"
-        full.priceAfterGroup = 100
+        full.listedPrice = 100
         full.isFull = true
         var dear = mine
         dear.sellerID = "dear"
-        dear.priceAfterGroup = 900
+        dear.listedPrice = 900
         XCTAssertEqual(try page([mine, cheap, full, dear], signed: "mine", e: e).standing.title, "One seller asks less.")
         XCTAssertEqual(try page([mine, full, dear], signed: "mine", e: e).standing.title, "You have the cheapest seller.")
         XCTAssertEqual(try page([mine, cheap], signed: "mine", e: e).standing.title, "You pay the most.")
@@ -154,8 +153,8 @@ final class SupplierPageFaultTests: XCTestCase {
         var e = try engine()
         for co in e.state.liveCompanies {
             for row in e.supplierGoods(companyID: co.id) {
-                let offers = e.supplierOffers(companyID: co.id, good: row.good).filter { !$0.isFull && $0.listedPrice > 0 }.sorted { $0.priceAfterGroup < $1.priceAfterGroup }
-                guard let best = offers.first, let dearest = offers.last, dearest.priceAfterGroup > best.priceAfterGroup + 1,
+                let offers = e.supplierOffers(companyID: co.id, good: row.good).filter { !$0.isFull && $0.listedPrice > 0 }.sorted { (a: SupplierOffer, b: SupplierOffer) -> Bool in a.listedPrice < b.listedPrice }
+                guard let best = offers.first, let dearest = offers.last, dearest.listedPrice > best.listedPrice + 1,
                       case .signed = e.supplierChoose(companyID: co.id, good: row.good, sellerID: dearest.sellerID) else { continue }
                 let now = e.supplierOffers(companyID: co.id, good: row.good)
                 XCTAssertNotEqual(try page(now, signed: dearest.sellerID, e: e).standing.title, "You have the cheapest seller.")
@@ -198,7 +197,7 @@ final class SupplierPageFaultTests: XCTestCase {
         XCTAssertEqual(SupplierListModel.amountWords(2, unit: "h"), "2 hours")
         let more: String = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Ledger/Features/Suppliers/SupplierMoreScreen.swift"), encoding: .utf8)
-        for part in ["\\(c.unitsPerWeek) a week", "c.priceAfterGroup * Double(shown)", "SupplierListModel.coverageLine(c.coverage)", "group discount"] {
+        for part in ["\\(c.unitsPerWeek) a week", "c.listedPrice * Double(shown)", "SupplierListModel.coverageLine(c.coverage)", "group discount"] {
             XCTAssertTrue(more.contains(part), part)
         }
     }
