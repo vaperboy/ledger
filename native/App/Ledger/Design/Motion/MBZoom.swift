@@ -27,6 +27,11 @@ final class MBZoomTaps {
         named[Named(space: source.space, name: name)] = source.token
     }
 
+    func press(_ name: String, in space: Namespace.ID?) {
+        guard let space, let found = source(named: name, in: space) else { return }
+        note(found)
+    }
+
     func forget() {
         last = nil
     }

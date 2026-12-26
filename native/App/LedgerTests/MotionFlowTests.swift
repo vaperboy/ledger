@@ -45,6 +45,39 @@ final class MotionFlowTests: XCTestCase {
         XCTAssertEqual(ZoomGesture.kind(nil), .other)
     }
 
+    func testACardThatOpensFromItsOwnActionStillGrows() throws {
+        let card: MBZoomID = source()
+        MBZoomTaps.shared.register(NavRoute.company(9).key, card)
+        MBZoomTaps.shared.press(NavRoute.company(9).key, in: space)
+        MBZoomTaps.shared.claim(.company(9), still: false)
+        XCTAssertEqual(MBZoomTaps.shared.claimed(.company(9)), card)
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
+        let cards = try String(contentsOf: app.appendingPathComponent("Features/Home/HomeCards.swift"), encoding: .utf8)
+        let pressed = try XCTUnwrap(cards.range(of: "MBZoomTaps.shared.press("))
+        XCTAssertNotNil(cards.range(of: "store.push(.company(summary.id))", range: pressed.upperBound..<cards.endIndex))
+    }
+
+    func testTheBarNeverPassesThroughGreyBetweenALightAndADarkPage() {
+        let dark = TabShades(bar: .black, ink: .white, accent: .white, accentInk: .black, ground: .black)
+        let light = TabShades(bar: .white, ink: .black, accent: .black, accentInk: .white, ground: .white)
+        for step in 0...10 {
+            let mixed: TabShades = TabShades.blend(light, dark, Double(step) / 10)
+            XCTAssertTrue(mixed.bar == light.bar || mixed.bar == dark.bar)
+        }
+        XCTAssertTrue(TabShades.flips(["home": light], ["home": dark]))
+        XCTAssertFalse(TabShades.flips(["home": dark], ["home": dark]))
+    }
+
+    func testTheLogoAndThePhoneIconsAreThereOnTheFirstFrame() throws {
+        let logo: MBArtKey = try XCTUnwrap(TradeArt.logo(LogoTile.drawn(logoID: "", tradeID: "cafe")))
+        let source: ArtSource = try XCTUnwrap(MBArt.source(logo))
+        XCTAssertNotNil(ArtLoader.shared.ready(source, pixels: ReadyPicture.pixels(side: 40, scale: 3), scale: 3))
+        for app in PhoneApp.allCases where ArtIndex.has(MBAppIcon.picture(app)) {
+            let icon: ArtSource = try XCTUnwrap(MBArt.source(.file(MBAppIcon.picture(app))))
+            XCTAssertNotNil(ArtLoader.shared.ready(icon, pixels: ReadyPicture.pixels(side: 56, scale: 3), scale: 3), app.title)
+        }
+    }
+
     func testANamedSourceIsFoundAgain() {
         let mine: MBZoomID = source()
         MBZoomTaps.shared.register("worker.7", mine)

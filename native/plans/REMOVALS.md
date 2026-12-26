@@ -514,3 +514,4 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - The net worth lines above the bank card (HomeNetWorth) and the large card without them (HomeBankCard): one slim card, WorthCard, holds both. It opens nothing; Bank is the button under it (D122).
 - `test testTheBankCardIsAsLargeAsTheDrawnOne`: owner, 26 Dec 2026. Now testNetWorthSitsInsideOneSlimBankCard.
 - `native/App/Ledger/Design/Look/HomeBankCard.swift`: owner, 26 Dec 2026. Replaced by Design/Look/WorthCard.swift, one card for net worth and bank.
+- The one-time slide-in of the Phone icons (PhoneEntrance): owner, 26 Dec 2026, icons must not fade in late.

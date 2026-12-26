@@ -69,6 +69,26 @@ struct PictureContain: View {
     }
 }
 
+struct ReadyPicture: View {
+    var source: ArtSource?
+    var side: CGFloat
+    @Environment(\.displayScale) private var scale
+
+    static func pixels(side: CGFloat, scale: CGFloat) -> Int {
+        ArtLoader.bucket(points: CGSize(width: side, height: side), scale: scale)
+    }
+
+    var body: some View {
+        Group {
+            if let source, let image = ArtLoader.shared.ready(source, pixels: Self.pixels(side: side, scale: scale), scale: scale) {
+                Image(uiImage: image).resizable().interpolation(.high).scaledToFit()
+            }
+        }
+        .frame(width: side, height: side)
+        .accessibilityHidden(true)
+    }
+}
+
 struct PictureButton: View {
     var icon: MBIcon
     var label: String
