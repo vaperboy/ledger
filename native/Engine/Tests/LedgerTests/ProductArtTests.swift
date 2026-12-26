@@ -76,7 +76,7 @@ final class ProductArtTests: XCTestCase {
         let data = try Data(contentsOf: Self.native.appendingPathComponent("Engine/Sources/Production/Resources/production.json"))
         let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let goods = try XCTUnwrap(root["goods"] as? [[String: Any]]).compactMap { $0["id"] as? String }
-        XCTAssertEqual(own.count, 16)
+        XCTAssertEqual(own.count, 19)
         for good in own {
             XCTAssertTrue(goods.contains(good), good)
             XCTAssertEqual(m["good_" + good], "products/good_" + good + ".jpg", good)
