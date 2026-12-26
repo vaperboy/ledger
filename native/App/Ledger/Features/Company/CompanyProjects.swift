@@ -211,28 +211,12 @@ struct CompanyProjects: View {
                     : ProjectFigure(value: Self.ahead(board), label: board.isEvent ? "booked" : "booked ahead")
             ])
         }
-        VStack(alignment: .leading, spacing: 0) {
-            MBRow(title: "Still to be paid") { MBMoney(amount: board.outstandingPayments, currency: engine.currency(for: company), role: .rowFigure, kind: .amount) }
-            MBHairline()
-            MBRow(title: "Hours booked") {
-                Text("\(Int(saturating: board.bookedHours.rounded())) of \(Int(saturating: board.hoursPerWeek.rounded())) h a week, \(Self.ahead(board)) ahead").mbText(.caption, color: MB.ink)
-            }
-            MBHairline()
-            MBRow(title: "Requests taken in the last 7 days") {
-                Text("\(board.lastWeekTaken) of \(board.lastWeekRequests)").mbText(.caption, color: MB.ink)
-            }
-        }
         Button("Find more work") {
             MBHaptics.play(.tick)
             if ProjectTenders.catalog[company.type] != nil { tab = .bids } else { store.openCompany(company.id, section: .marketing) }
         }
         .buttonStyle(MBPrimaryButtonStyle())
         .accessibilityIdentifier("project-find-work")
-        Text(board.isEvent
-             ? "Clients pay 30% when they book, the rest after the event. A booking is turned away if the team cannot prepare in time."
-             : "Short jobs pay when done; big ones 30% at the start, 40% halfway, the rest at the end. Business clients pay weeks later. Requests stop at three weeks booked.")
-            .mbText(.caption)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private func developments(_ summary: ProjectPageSummary, _ board: ProjectBoard) -> some View {
@@ -412,7 +396,7 @@ struct JobBidPage: View {
     @ViewBuilder private func content(_ row: ProjectBoard.TenderRow, _ weeks: ClosedRange<Int>?) -> some View {
         let factor: Double = row.myBid ?? percent / 100
         let price: Double = row.worth * factor
-        Text("\(row.buyer) wants a price. Bids close in \(Figures.counted(row.weeksToBid, "week", "weeks")), decided \(GameCalendar.dateString(week: row.awardWeek)). Other bidders: \(row.rivals.lowercased()).")
+        Text("\(row.buyer) wants a price within \(Figures.counted(row.weeksToBid, "week", "weeks")). Others bidding: \(row.rivals.lowercased()).")
             .mbText(.body, color: MB.inkSoft)
             .fixedSize(horizontal: false, vertical: true)
         if !row.qualifies {
@@ -441,7 +425,13 @@ struct JobBidPage: View {
             MBProgressBar(fraction: chance, height: 8)
         }
         ProjectFigureRow(figures: figures(row, price, weeks))
+        CityDisclosureRow(title: "More", identifier: "tender-more") { extras(row) }
+    }
+
+    private func extras(_ row: ProjectBoard.TenderRow) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            MBRow(title: "Decided") { Text(GameCalendar.dateString(week: row.awardWeek)).mbText(.caption, color: MB.ink) }
+            MBHairline()
             MBRow(title: "Scored on") {
                 Text(row.priceWeight >= 1 ? "Price only" : "Price \(Figures.percent(row.priceWeight, decimals: 0)) · quality \(Figures.percent(1 - row.priceWeight, decimals: 0))")
                     .mbText(.caption, color: MB.ink)
@@ -462,8 +452,8 @@ struct JobBidPage: View {
             } else if row.myBid != nil && row.myBidHigherQuality {
                 MBRow(title: "Higher quality promised")
             }
+            Text(MBTalkRouter.riskText(bid)).mbText(.caption).fixedSize(horizontal: false, vertical: true)
         }
-        Text(MBTalkRouter.riskText(bid)).mbText(.caption).fixedSize(horizontal: false, vertical: true)
     }
 
     private func figures(_ row: ProjectBoard.TenderRow, _ price: Double, _ weeks: ClosedRange<Int>?) -> [ProjectFigure] {
@@ -472,7 +462,7 @@ struct JobBidPage: View {
             out.append(ProjectFigure(value: money(cost), label: "materials cost you"))
             out.append(ProjectFigure(value: (price >= cost ? "+" : "") + money(price - cost), label: "you keep before pay"))
         }
-        if let weeks { out.append(ProjectFigure(value: ProjectWords.weeks(weeks), label: "to finish")) }
+        if let weeks { out.append(ProjectFigure(value: ProjectWords.weeks(weeks), label: "of work")) }
         return out
     }
 
