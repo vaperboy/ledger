@@ -241,20 +241,25 @@ struct CompanyToday: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("company-headline")
-        CompanyFacts(facts: managedFacts(page, cur))
+        CompanyFacts(facts: managedFacts(page, cur, s))
+        if let week = s.week, week.oneOff != 0 {
+            Text(CompanyTodayWords.oneOffLine(cur.amount(abs(week.oneOff)), cost: week.oneOff < 0)).mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("company-one-off")
+        }
         mainCard(s.main)
         if page.week.count >= 2 {
-            CompanyDayBars(chart: CompanyDashboardSummary.Chart(kind: .profit, values: page.week, labels: CompanyDashboardSummary.dayLabels(page.week.count, engine.state)), currency: cur, showsFigures: true)
+            CompanyDayBars(chart: CompanyDashboardSummary.Chart(kind: .profit, values: page.week, labels: CompanyDashboardSummary.dayLabels(page.week.count, engine.state)), currency: cur, showsFigures: true, total: s.week?.left)
         }
         managerRow(managerID)
     }
 
-    private func managedFacts(_ page: CompanyDashboardSummary, _ cur: Currency) -> [CompanyFact] {
+    private func managedFacts(_ page: CompanyDashboardSummary, _ cur: Currency, _ s: CompanyTodaySummary) -> [CompanyFact] {
         var out: [CompanyFact] = []
         if let today = page.today {
             out.append(CompanyFact(value: cur.amount(today), label: "today", tone: today < -0.5 ? MB.loss : MB.gain))
         }
-        let week: Double = page.week.reduce(0, +)
+        let week: Double = s.week?.left ?? page.week.reduce(0, +)
         out.append(CompanyFact(value: cur.amount(week), label: "in 7 days", tone: week < -0.5 ? MB.loss : MB.gain))
         if let live = page.live, live.hasData { out.append(CompanyFact(value: live.centre, label: live.label.lowercased())) }
         return out
@@ -337,9 +342,10 @@ struct CompanyDayBars: View {
     var chart: CompanyDashboardSummary.Chart
     var currency: Currency
     var showsFigures = false
+    var total: Double? = nil
 
     var body: some View {
-        let words: (title: String, total: String) = CompanyDashboardSummary.chartWords(chart, currency: currency)
+        let words: (title: String, total: String) = CompanyDashboardSummary.chartWords(chart, currency: currency, total: total)
         CompanyBars(title: words.title, total: words.total, values: chart.values, labels: chart.labels, spoken: words.title + ", " + words.total,
                     figures: showsFigures ? chart.values.map { (v: Double) -> String in currency.compact(v) } : [])
             .accessibilityIdentifier("company-week-profit")

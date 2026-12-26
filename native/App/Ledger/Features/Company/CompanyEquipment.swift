@@ -170,6 +170,7 @@ struct CompanyEquipmentScreen: View {
     @State private var detail: EquipmentTarget? = nil
     @State private var summary: EquipmentSummary? = nil
     @State private var selling: SpareSale? = nil
+    @State private var showsExtras = false
 
     private struct SpareSale: Identifiable {
         var ref: AssetRef
@@ -231,8 +232,21 @@ struct CompanyEquipmentScreen: View {
         shortList("Missing but needed", s.missing.filter { $0.essential }, s)
     }
 
-    private func extras(_ s: EquipmentSummary) -> some View {
-        shortList("Optional extras", s.missing.filter { !$0.essential }, s)
+    @ViewBuilder private func extras(_ s: EquipmentSummary) -> some View {
+        let rows: [EquipmentSummary.Missing] = s.missing.filter { !$0.essential }
+        if !rows.isEmpty {
+            if showsExtras {
+                shortList("Optional extras", rows, s)
+            } else {
+                Button { MBHaptics.play(.tick); showsExtras = true } label: {
+                    MBRow(title: "Optional extras", chevron: true, leading: { MBIconView(.plus, size: MB.Icon.m, color: MB.brass) }, trailing: {
+                        Text("\(rows.count)").mbText(.rowFigure, color: MB.inkSoft)
+                    })
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("equipment-extras")
+            }
+        }
     }
 
     @ViewBuilder private func shortList(_ title: String, _ rows: [EquipmentSummary.Missing], _ s: EquipmentSummary) -> some View {

@@ -54,18 +54,7 @@ struct EquipmentDetailScreen: View {
         .onChange(of: store.revision, initial: true) { _, _ in refresh() }
         .mbConfirm($pending)
         .accessibilityIdentifier("equipment-detail")
-        .mbScreen(title: summary?.name ?? "Equipment", subtitle: summary?.companyName ?? "", trailing: {
-            if let f = summary, !serviced, hasMenu(f) {
-                Button { MBHaptics.play(.tick); menuOpen = true } label: {
-                    MBIconView(.settings, size: MB.Icon.m, color: MB.ink)
-                        .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(MBPressStyle())
-                .accessibilityLabel("Sell, take out of use and details")
-                .accessibilityIdentifier("equipment-menu")
-            }
-        })
+        .mbScreen(title: summary?.name ?? "Equipment", subtitle: summary?.companyName ?? "")
     }
 
     private func refresh() {
@@ -138,6 +127,13 @@ struct EquipmentDetailScreen: View {
                 MBStatusPill(text: f.status, state: f.state)
             }
             if !f.choosable { facts(f.lines) }
+            if hasMenu(f) {
+                Button { MBHaptics.play(.tick); menuOpen = true } label: {
+                    MBRow(title: "Sell, take out of use and details", chevron: true, leading: { MBIconView(.settings, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("equipment-menu")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -201,6 +197,12 @@ struct EquipmentDetailScreen: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("equipment-risk")
             BreakRiskLine(lines: riskLines(f), chosen: f.choosable ? choice.title : Choice.wait.title, week: n)
+            if riskLines(f).count > 1 {
+                HStack(spacing: MB.Space.l) {
+                    key(choice.title, thick: true)
+                    key("Do nothing", thick: false)
+                }
+            }
             MBSlider(value: $weeks, range: 1...26, step: 1, label: "Weeks ahead")
                 .accessibilityIdentifier("equipment-weeks")
             if f.choosable { choices(f, over: n) }
@@ -220,7 +222,19 @@ struct EquipmentDetailScreen: View {
     private func riskLines(_ f: EquipmentDetailSummary) -> [BreakRiskLine.Line] {
         let waiting = BreakRiskLine.Line(id: Choice.wait.title, weekly: f.weekly)
         guard f.choosable else { return [waiting] }
-        return [BreakRiskLine.Line(id: Choice.service.title, weekly: f.servicedWeekly), BreakRiskLine.Line(id: Choice.replace.title, weekly: f.newWeekly), waiting]
+        switch choice {
+        case .service: return [BreakRiskLine.Line(id: Choice.service.title, weekly: f.servicedWeekly), waiting]
+        case .replace: return [BreakRiskLine.Line(id: Choice.replace.title, weekly: f.newWeekly), waiting]
+        case .wait: return [waiting]
+        }
+    }
+
+    private func key(_ title: String, thick: Bool) -> some View {
+        HStack(spacing: MB.Space.xs) {
+            Capsule().fill(MB.ink.opacity(thick ? 1 : 0.4)).frame(width: MB.Space.l, height: thick ? 3 : 1.5)
+            Text(title).mbText(.caption, color: MB.inkSoft)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func choices(_ f: EquipmentDetailSummary, over n: Int) -> some View {

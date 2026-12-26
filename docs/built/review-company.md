@@ -30,6 +30,17 @@ Branch `claude/w-80-company`. Nothing here has been seen on a phone: no picture,
 - Ratings use one format on Today and Manage.
 - "You need 1072 a week" was a fault, not only wages: the figure used today's price of one item, so a price change rewrote it (85 became 1826 in the test). It now uses what the last 7 days of sales actually brought in. Test: `SalesNeedTests`.
 
+## After the pictures at 5b7252b0a
+
+- "4,780 lost" against "-2 in 7 days" was the manager's hiring fee: it was in the manager page's figure and not in Today's daily figures. Today, the manager's page, Home and Group now show the same 7 day total, and Today and the manager's page name the one-off amount on its own line. "You need" leaves one-off costs out. Tests: `OneOffWeekTests`.
+- Price page: larger bold price; with a manager only the controls are off.
+- What you sell: the headline names the best seller and its pace; items that cannot be switched on yet are listed behind "Add something new".
+- Rent letters come from "City of <city>". A real player as landlord still reads "Your landlord": the save holds no name for them.
+- Licences: documents and licences are one list with one count.
+- Car showroom profit in whole pounds; optional extras behind one row; machine page draws the chosen action against doing nothing, and the gear is now a row on the page; "Room for one more?" shows the company's own place.
+- Tour steps `testT55_closed/bust/sold/gone` picture the four stopped states. Not run yet.
+- Not done: the cream bottom bar on "Room for one more?" (the page already has the company colours; the bar is the app's), and the headline near the top bar on a scrolled list.
+
 ## Where everything from the settings page went
 
 | Was on settings | Now |

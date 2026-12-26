@@ -70,6 +70,18 @@ struct NewItemSheet: View {
         }
     }
 
+    @ViewBuilder private func blockedItems(_ e: GameEngine) -> some View {
+        let blocked: [SalesItemChoice] = e.salesItemChoices(companyID: companyID).filter { !$0.isOffered && $0.reason != nil }
+        if !blocked.isEmpty {
+            MBRowStack(inset: 0) {
+                ForEach(blocked) { (c: SalesItemChoice) in
+                    MBRow(title: c.name, subtitle: c.reason, leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
+                }
+            }
+            .accessibilityIdentifier("new-item-blocked")
+        }
+    }
+
     private func content(_ e: GameEngine, _ co: Company) -> some View {
         let cur: Currency = e.currency(for: co)
         let choices: [NewItemChoice] = NewItemChoice.all(e, company: co, isService: isService)
@@ -89,6 +101,7 @@ struct NewItemSheet: View {
             }
             if LaterFeatures.offers(.ownProducts) { ownName }
             CompanyAddOns(companyID: companyID, cur: cur)
+            blockedItems(e)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbConfirm($pending)

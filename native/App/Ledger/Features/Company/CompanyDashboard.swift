@@ -146,8 +146,8 @@ struct CompanyDashboardSummary: ScreenSummary {
         return (0..<max(0, count)).map { (i: Int) -> String in weekdays[((now - (count - 1 - i)) % 7 + 7) % 7] }
     }
 
-    static func chartWords(_ chart: Chart, currency: Currency) -> (title: String, total: String) {
-        let sum: Double = chart.values.reduce(0, +)
+    static func chartWords(_ chart: Chart, currency: Currency, total: Double? = nil) -> (title: String, total: String) {
+        let sum: Double = total ?? chart.values.reduce(0, +)
         let days: String = Figures.counted(chart.values.count, "day", "days")
         switch chart.kind {
         case .units: return ("Sold each day", ItemPriceWords.units(sum) + " in \(days)")
