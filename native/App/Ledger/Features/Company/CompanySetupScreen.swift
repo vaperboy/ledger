@@ -57,15 +57,9 @@ enum SetUpWords {
         }
     }
 
-    static func anchor(_ step: SetUpStep) -> CoachStop? {
-        switch step.kind {
-        case .place: return .setUpPlace
-        case .equipment: return .setUpGear
-        case .sell: return .setUpSell
-        case .goods: return .setUpGoods
-        case .team, .other: return nil
-        }
-    }
+    private static let anchors: [String: CoachStop] = ["place": .setUpPlace, "equipment": .setUpGear, "sell": .setUpSell, "goods": .setUpGoods]
+
+    static func anchor(_ step: SetUpStep) -> CoachStop? { anchors["\(step.kind)"] }
 }
 
 struct CompanySetupScreen: View {
