@@ -644,8 +644,8 @@
     "Features/Company/BreakRiskLine.swift",
     "Features/Company/ItemSourceWords.swift",
     "Features/Company/StoreForecastPanel.swift",
-    "Features/Company/CustomersRegulars.swift",
-    "Features/Company/CustomersNearby.swift"
+    "Features/Reviews/CustomersRegulars.swift",
+    "Features/Reviews/CustomersNearby.swift"
    ],
    "tours": [
     "CompanyBatchTourTests.swift",

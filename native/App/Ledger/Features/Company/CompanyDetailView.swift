@@ -475,23 +475,6 @@ struct CompanyDetailView: View {
 
     private var here: CompanyStop { CompanyStop(tab: segment, part: salesPart, offset: mark.offset) }
 
-    private func jump(to section: CompanySection, _ co: Company, _ e: GameEngine) {
-        guard let t = Self.tab(for: section, co, e) else {
-            store.openCompany(companyID, section: section)
-            return
-        }
-        let from: CompanyStop = here
-        if section == .customers { salesPart = .customers }
-        if section == .salesMarket { salesPart = .sales }
-        guard t != from.tab || salesPart != from.part else { return }
-        backSteps.jump(from: from)
-        NavMeter.begin("section")
-        withAnimation(MBMotion.enter) {
-            segment = t
-            position.scrollTo(edge: .top)
-        }
-    }
-
     private func stepBack() {
         guard let stop = backSteps.back() ?? Self.stepTarget(backSteps, current: segment, hasManage: hasManage) else { return }
         NavMeter.begin("section")
@@ -512,11 +495,8 @@ struct CompanyDetailView: View {
     @ViewBuilder private func salesParts(_ co: Company, _ e: GameEngine, _ summary: CompanyPageSummary) -> some View {
         let current: SalesPart = salesPart == .work && !summary.hasProjects ? .sales : salesPart
         switch current {
-        case .sales: CompanySales(engine: e, company: co)
+        case .sales, .customers: CompanySales(engine: e, company: co)
         case .work: CompanyProjectsPage(engine: e, company: co)
-        case .customers:
-            CompanyCustomers(engine: e, company: co, jump: { (s: CompanySection) in jump(to: s, co, e) }).coachAnchor(.customersPage)
-            if co.status == .open { CompanyComplaints(engine: e, company: co) }
         }
     }
 

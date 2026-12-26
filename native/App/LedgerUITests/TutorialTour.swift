@@ -20,7 +20,7 @@ final class TutorialTour: LoopTourCase {
         "Read your wish, then tap Ask three agencies.": "marketing-ask",
         "Read the deal, then tap this button.": "contract-continue",
         "Tap this button to sign the deal.": "contract-sign",
-        "Tap Customers to see who buys.": "manage-customers",
+        "Tap Reviews to see who buys.": "phone-app-Reviews",
         "Tap Suppliers to see who sends your stock.": "manage-suppliers",
         "Tap Stock: the things you have to sell.": "manage-stock",
         "Tap Team to hire a helper.": "company-tab-team",

@@ -42,6 +42,8 @@ struct PhoneAppContent: View {
             AirStayApp()
         case .goals:
             GoalsApp()
+        case .reviews:
+            ReviewsApp()
         case .settings:
             SettingsView()
         case .profile:

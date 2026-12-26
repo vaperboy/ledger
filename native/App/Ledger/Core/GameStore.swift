@@ -54,6 +54,7 @@ enum AppRequest: Equatable {
     case marketLook(String)
     case marketMode(MarketMode)
     case privateOffers
+    case reviews(companyID: Int)
 
     var servesCompany: Bool {
         switch self {
@@ -996,6 +997,7 @@ final class GameStore {
 
     func openCompany(_ id: Int, section: CompanySection? = nil, part: String? = nil) {
         if section == .market { openMarket(companyID: id); return }
+        if section == .customers { openReviews(companyID: id); return }
         if section == .growth { openGroupEntity(companyID: id); return }
         let route = NavRoute.make(id, section, part)
         let origin: AppTab = tab
@@ -1163,6 +1165,10 @@ final class GameStore {
 
     func openMarket(companyID: Int? = nil) {
         openApp(.market, request: .market(companyID: companyID ?? 0))
+    }
+
+    func openReviews(companyID: Int) {
+        openApp(.reviews, request: .reviews(companyID: companyID))
     }
 
     func openMarket(tab: MarketUI.Tab) {

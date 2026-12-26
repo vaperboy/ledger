@@ -28,6 +28,7 @@ extension ScreenShotsTests {
         phoneApp("Marketplace", "app-marketplace")
         phoneApp("Marketplace", "app-auctions", tab: "Auctions")
         phoneApp("AirStay", "app-airstay")
+        phoneApp("Reviews", "app-reviews")
         phoneApp("Rankings", "app-rankings")
         screen("app-rankings-second-board") {
             inApp("no board-kind selector") {

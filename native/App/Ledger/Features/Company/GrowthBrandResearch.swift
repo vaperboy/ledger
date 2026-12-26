@@ -61,13 +61,12 @@ private struct GrowthPagePresenter: ViewModifier {
     @Binding var isPresented: Bool
     var companyID: Int
     var tab: GrowthTab
-    var customers: (() -> Void)?
 
     func body(content: Content) -> some View {
         content.background {
             Color.clear
                 .mbSheet(isPresented: $isPresented, title: "Growth", detent: .page) {
-                    GrowthPage(companyID: companyID, tab: tab, close: { isPresented = false }, customers: customers)
+                    GrowthPage(companyID: companyID, tab: tab, close: { isPresented = false })
                         .environment(store)
                 }
                 .modifier(CompanyColours(companyID: companyID))
@@ -76,8 +75,8 @@ private struct GrowthPagePresenter: ViewModifier {
 }
 
 extension View {
-    func companyGrowthPage(isPresented: Binding<Bool>, companyID: Int, tab: GrowthTab = .brand, customers: (() -> Void)? = nil) -> some View {
-        modifier(GrowthPagePresenter(isPresented: isPresented, companyID: companyID, tab: tab, customers: customers))
+    func companyGrowthPage(isPresented: Binding<Bool>, companyID: Int, tab: GrowthTab = .brand) -> some View {
+        modifier(GrowthPagePresenter(isPresented: isPresented, companyID: companyID, tab: tab))
     }
 }
 
@@ -120,16 +119,14 @@ struct GrowthPage: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     var close: () -> Void
-    var customers: (() -> Void)?
     @State private var tab: GrowthTab
     @State private var pending: PendingAction?
     @State private var shown: ResearchReport?
     @State private var addingService: Bool?
 
-    init(companyID: Int, tab: GrowthTab = .brand, close: @escaping () -> Void, customers: (() -> Void)? = nil) {
+    init(companyID: Int, tab: GrowthTab = .brand, close: @escaping () -> Void) {
         self.companyID = companyID
         self.close = close
-        self.customers = customers
         _tab = State(initialValue: tab)
     }
 
@@ -185,7 +182,6 @@ struct GrowthPage: View {
             surveyRow(e)
             stronger(.star, "Marketing", "More people hear of you", "growth-marketing") { store.openCompany(companyID, section: .marketing) }
             MBHairline()
-            stronger(.team, "Customers", "What they think of you", "growth-customers") { openCustomers() }
             MBMeterRow(title: "Brand strength", value: BrandWords.label(score: s.brand.score), fraction: s.brand.score / 100)
                 .padding(.top, MB.Space.m)
             strength("Reputation", BrandWords.level(value: s.brand.reputation, of: 40))
@@ -210,15 +206,6 @@ struct GrowthPage: View {
             .accessibilityIdentifier("growth-survey")
             MBHairline()
         }
-    }
-
-    private func openCustomers() {
-        guard let customers else {
-            store.openCompany(companyID, section: .customers)
-            return
-        }
-        close()
-        customers()
     }
 
     @ViewBuilder private func brandActionRow(_ o: BrandActions.Offer, _ e: GameEngine) -> some View {

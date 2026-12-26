@@ -269,15 +269,10 @@ struct CompanyToday: View {
     }
 
     @ViewBuilder private func facts(_ page: CompanyDashboardSummary) -> some View {
-        if page.places != nil || page.rating != nil {
+        if page.places != nil {
             VStack(spacing: 0) {
                 if let p = page.places {
                     factRow("team", .team, "Team", CompanyPlaceWords.filled(p), p.open.isEmpty ? MB.inkSoft : MB.caution) { run(.tab(.team)) }
-                }
-                if let rating = page.rating {
-                    if page.places != nil { MBHairline() }
-                    factRow("customers", .person, "Customers",
-                            rating.formatted(.number.precision(.fractionLength(1))) + " of 5, " + page.reviews.countText("review"), MB.inkSoft) { run(.page(.customers)) }
                 }
             }
         }

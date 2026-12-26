@@ -42,7 +42,6 @@ struct ManageTilesSummary: ScreenSummary {
         }
         if sections.contains(.operations) {
             out.append(marketing(e, co))
-            out.append(customers(page))
             out.append(growth(e, co))
             out.append(ManageTile(id: "manage-services", icon: .handshake, title: "Jobs and offers", state: "From other players", warning: false, target: .services))
             if sections.contains(.projects) {
@@ -98,12 +97,6 @@ struct ManageTilesSummary: ScreenSummary {
         let state: String = BrandWords.label(score: e.brandValue(companyID: co.id))
         return ManageTile(id: "manage-growth", icon: .chartUp, title: e.showsMarketResearch(companyID: co.id) ? "Brand and research" : "Brand", state: state, warning: false, target: .growth)
     }
-
-    private static func customers(_ page: CompanyDashboardSummary) -> ManageTile {
-        let state: String = page.rating.map { (r: Double) -> String in r.oneDecimal + " of 5" }
-            ?? (page.reviews == 0 ? "No reviews yet" : page.reviews.countText("review"))
-        return ManageTile(id: "manage-customers", icon: .star, title: "Customers", state: state, warning: false, target: .customers)
-    }
 }
 
 struct CompanyManageGrid: View {
@@ -116,7 +109,7 @@ struct CompanyManageGrid: View {
         return type.isAccessibilitySize ? [one] : [one, one]
     }
 
-    private static let anchors: [String: CoachStop] = ["company-tab-team": .manageTeam, "company-tab-sales": .managePrices, "manage-customers": .manageCustomers,
+    private static let anchors: [String: CoachStop] = ["company-tab-team": .manageTeam, "company-tab-sales": .managePrices,
                                                        "manage-stock": .manageStock, "manage-suppliers": .manageSuppliers, "manage-marketing": .manageMarketing]
 
     var body: some View {
