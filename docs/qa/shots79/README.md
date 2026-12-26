@@ -8,11 +8,37 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 
 | File | Page | State | Name in the tour |
 |---|---|---|---|
+| new-company-equipment.jpg | new-company | equipment | new-equipment |
+| new-company-hire.jpg | new-company | hire | new-hire |
+| new-company-manage-2.jpg | new-company | manage | new-manage |
+| new-company-manage.jpg | new-company | manage | new-manage |
+| new-company-marketing-offers.jpg | new-company | marketing-offers | new-marketing-offers |
+| new-company-marketing.jpg | new-company | marketing | new-marketing |
+| new-company-overview.jpg | new-company | overview | new-overview |
+| new-company-sales-2.jpg | new-company | sales | new-sales |
+| new-company-sales.jpg | new-company | sales | new-sales |
+| new-company-suppliers-2.jpg | new-company | suppliers | new-suppliers |
+| new-company-suppliers.jpg | new-company | suppliers | new-suppliers |
+| new-company-team.jpg | new-company | team | new-team |
+| p22-today-manager-2.jpg | p22 | today-manager | managed-overview |
+| p22-today-manager.jpg | p22 | today-manager | managed-overview |
 | p22-today-second.jpg | p22 | today-second | second-company-overview |
 | p22-today-self-2.jpg | p22 | today-self | company-overview |
 | p22-today-self-v2.jpg | p22 | today-self | company-overview |
 | p22-today-self.jpg | p22 | today-self | company-overview-lower |
 | p23-manage-2.jpg | p23 | manage | company-manage |
+| p23-manage-manager-2.jpg | p23 | manage-manager | managed-manage |
+| p23-manage-manager-again-2.jpg | p23 | manage-manager-again | managed-manage-again |
+| p23-manage-manager-again.jpg | p23 | manage-manager-again | managed-manage-again |
+| p23-manage-manager.jpg | p23 | manage-manager | managed-manage |
+| p23-manage-managerr-2.jpg | p23 | manage-managerr | managed-manager |
+| p23-manage-managerr-3.jpg | p23 | manage-managerr | managed-manager |
+| p23-manage-managerr-did.jpg | p23 | manage-managerr-did | managed-manager-did |
+| p23-manage-managerr-free.jpg | p23 | manage-managerr-free | managed-manager-free |
+| p23-manage-managerr-pay-2.jpg | p23 | manage-managerr-pay | managed-manager-pay |
+| p23-manage-managerr-pay.jpg | p23 | manage-managerr-pay | managed-manager-pay |
+| p23-manage-managerr-talk.jpg | p23 | manage-managerr-talk | managed-manager-talk |
+| p23-manage-managerr.jpg | p23 | manage-managerr | managed-manager |
 | p23-manage-second-2.jpg | p23 | manage-second | second-company-manage |
 | p23-manage-second.jpg | p23 | manage-second | second-company-manage |
 | p23-manage-v2.jpg | p23 | manage | company-manage |
@@ -23,14 +49,19 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 | p24-results-v2.jpg | p24 | results | company-results |
 | p24-results.jpg | p24 | results | company-results-lower |
 | p26-selling-2.jpg | p26 | selling | company-sales |
+| p26-selling-manager-2.jpg | p26 | selling-manager | managed-sales |
+| p26-selling-manager.jpg | p26 | selling-manager | managed-sales |
 | p26-selling-second-2.jpg | p26 | selling-second | second-company-sales |
 | p26-selling-second.jpg | p26 | selling-second | second-company-sales |
 | p26-selling-v2.jpg | p26 | selling | company-sales |
 | p26-selling.jpg | p26 | selling | company-sales-lower |
 | p27-price-2.jpg | p27 | price | company-sales-item |
+| p27-price-manager.jpg | p27 | price-manager | managed-price |
 | p27-price.jpg | p27 | price | company-sales-item |
+| p29-campaign.jpg | p29 | campaign | managed-campaign |
 | p29-marketing.jpg | p29 | marketing | company-marketing |
 | p33-licences.jpg | p33 | licences | company-licences |
+| p44-team-manager.jpg | p44 | team-manager | managed-team |
 | p44-team-second.jpg | p44 | team-second | second-company-team |
 | p44-team-v2.jpg | p44 | team | company-team |
 | p44-team.jpg | p44 | team | company-team-lower |
@@ -39,13 +70,22 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 | p46-worker.jpg | p46 | worker | company-worker |
 | p50-perks-2.jpg | p50 | perks | company-perks |
 | p50-perks.jpg | p50 | perks | company-perks |
+| p59-supplies-manager-2.jpg | p59 | supplies-manager | managed-suppliers |
+| p59-supplies-manager.jpg | p59 | supplies-manager | managed-suppliers |
+| p60-choose-seller.jpg | p60 | choose-seller | managed-supplier-list |
+| p61-seller.jpg | p61 | seller | managed-supplier |
+| p64-equipment-manager.jpg | p64 | equipment-manager | managed-equipment |
 | p64-equipment.jpg | p64 | equipment | company-equipment |
+| p65-machine.jpg | p65 | machine | managed-equipment-item |
 | p66-company-look.jpg | p66 | company-look | company-customise |
 | p68-name-and-sign-2.jpg | p68 | name-and-sign | company-customise-name |
 | p68-name-and-sign.jpg | p68 | name-and-sign | company-customise-name |
 
 ## Steps the tours could not reach
 
+- normal, testC2_Management: C50-managed-hire-applicant: no applicant after the agency
+- normal, testC2_Management: C49-managed-hire: no team-hire-workers button
+- normal, testC2_Management: C48-managed-worker: no worker row in the roster
 - normal, testC_Company: C20-company-customise-banner: tapping it did not open a page
 - normal, testC_Company: C19-company-customise-logo: tapping it did not open a page
 - normal, testC_Company: C17-company-partners: no partners card on the overview of this company
