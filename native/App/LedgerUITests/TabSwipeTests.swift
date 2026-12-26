@@ -53,7 +53,9 @@ final class TabSwipeTests: TourCase {
 
     func testThePassRoadKeepsItsOwnSwipe() {
         XCTAssertTrue(waitForHome())
-        openTestRoute("seasonPass")
+        app.open(URL(string: "ledger://test/open?route=seasonPass")!)
+        let open = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+        if open.waitForExistence(timeout: 2) { open.tap() }
         let road = app.scrollViews["season-track"].firstMatch
         XCTAssertTrue(road.waitForExistence(timeout: 10))
         let tab = app.buttons["goals-tab-Pass"]
