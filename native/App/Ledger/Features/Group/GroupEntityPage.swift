@@ -42,7 +42,7 @@ struct EntityOverviewSummary: ScreenSummary {
         for c in cos {
             staff += e.state.staff(of: c).count + (c.managerID != nil ? 1 : 0)
             if c.status == .open { open += 1 }
-            if e.isFranchisor(companyID: c.id) { franchised += e.franchiseSystem(companyID: c.id)["units"].array.count }
+            if LaterFeatures.offers(.franchise) && e.isFranchisor(companyID: c.id) { franchised += e.franchiseSystem(companyID: c.id)["units"].array.count }
             let f = e.businessResults(companyID: c.id)
             revenue += f?.lastThirtyDays.sales ?? 0
             profit += f?.lastThirtyDays.estimatedProfit ?? 0
@@ -65,7 +65,7 @@ struct EntityOverviewSummary: ScreenSummary {
             crest = EmpireArt.company(co.id, in: e)
             ownership = co.ownership
             place = "\(e.tradeName(co)) in \(e.cityName(co))"
-            if !co.value("franchise").isNull { place = "Franchise \u{00B7} " + place }
+            if LaterFeatures.offers(.franchise) && !co.value("franchise").isNull { place = "Franchise \u{00B7} " + place }
             let places: Int = e.state.locationCount(ofBusiness: co.id)
             if places > 1 { place += " \u{00B7} \(places) locations" }
         }

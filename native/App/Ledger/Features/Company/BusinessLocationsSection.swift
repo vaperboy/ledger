@@ -179,11 +179,7 @@ struct BusinessLocationsSection: View {
     }
 
     private func open(_ line: BusinessLocations.Line) {
-        if let spot = store.cityKey(of: line.building) {
-            store.push(.cityPlace(countryCode: spot.key.countryCode, cityID: spot.key.cityID, placeID: spot.placeID))
-        } else {
-            store.push(.businessPlace(companyID, line.building.id))
-        }
+        store.push(.businessPlace(companyID, line.building.id))
     }
 
     private func row(_ r: PlaceRow) -> some View {

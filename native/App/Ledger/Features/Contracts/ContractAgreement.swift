@@ -88,7 +88,7 @@ struct ContractAgreementSummary: ScreenSummary {
         case .plot: return "Land contract"
         case .construction: return "Building contract"
         case .premises: return "Premises contract"
-        case .franchiseSite: return "Franchise contract"
+        case .franchiseSite: return "Site contract"
         case .home: return "Home contract"
         case .expansion: return "Expansion contract"
         }

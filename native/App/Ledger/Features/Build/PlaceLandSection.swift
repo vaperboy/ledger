@@ -29,7 +29,7 @@ struct PlaceLandSection: View {
                 .buttonStyle(BuildButtonStyle())
                 .accessibilityIdentifier("city-survey")
             }
-            if protect {
+            if protect && LaterFeatures.offers(.placeProtection) {
                 Button(CityPlaceWords.protect(floorM2: place.place.floorM2)) { store.push(.cityMeasures(placeID: place.id)) }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
                     .accessibilityIdentifier("city-protect")

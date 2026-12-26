@@ -592,7 +592,7 @@ struct GroupBrandSummary: ScreenSummary {
     }
 
     static func line(units: Int, reviews: Int, rating: Double, awareness: Double) -> String {
-        if units > 0 { return Figures.counted(units, "franchise unit", "franchise units") }
+        if LaterFeatures.offers(.franchise) && units > 0 { return Figures.counted(units, "franchise unit", "franchise units") }
         if reviews > 0 { return "Rated \(rating.oneDecimal) of 5" }
         return StandingWords.awareness(awareness)
     }
@@ -617,7 +617,7 @@ struct GroupBrandPage: View {
 
     var body: some View {
         let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
-        let franchisors: [GroupEntity] = list.filter { (g: GroupEntity) -> Bool in engine.isFranchisor(companyID: g.companyID) }
+        let franchisors: [GroupEntity] = list.filter { (g: GroupEntity) -> Bool in LaterFeatures.offers(.franchise) && engine.isFranchisor(companyID: g.companyID) }
         let sum: GroupBrandSummary? = store.summary("groupBrandNames") { (e: GameEngine) -> GroupBrandSummary in GroupBrandSummary.make(e) }
         let look: PlayerLook = PlayerLook.current(store)
         LookPage(title: "Brand", detail: engine.groupName) {

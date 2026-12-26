@@ -11,6 +11,8 @@ public enum LaterFeature: String, CaseIterable, Sendable {
     case companySwitching
     case deliveryVans
     case harbourWarehouse
+    case placeProtection
+    case placeContests
 }
 
 public enum LaterFeatures {
@@ -27,6 +29,8 @@ public enum LaterFeatures {
         .companySwitching,
         .deliveryVans,
         .harbourWarehouse,
+        .placeProtection,
+        .placeContests,
     ]
 
     public static func offers(_ feature: LaterFeature) -> Bool { !hidden.contains(feature) }

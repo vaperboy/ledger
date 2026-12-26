@@ -223,7 +223,7 @@ struct MarketingPage: View {
         let brief = Agencies.Brief(goal: goal, crowd: crowd, budget: budget)
         let found = e.agencyOffers(companyID: companyID, brief: brief)
         if found.isEmpty {
-            store.show("Your franchise brand does not allow adverts of your own.", tone: "warn")
+            store.show("The brand you trade under does not allow adverts of your own.", tone: "warn")
             return
         }
         shown = found.first?.id
