@@ -17,7 +17,18 @@ Branch `claude/w-80-company`. Nothing here has been seen on a phone: no picture,
 | 43 Close | Built | See the rules below. |
 | New company Today / Manage | Built | "New" pill in the first two weeks and the first-day box. Manage follows the page 23 drawing. The build 75 question and Partners cards were not added back. |
 
-Page 27 (price of one item) was left alone.
+| 27 Price | Built | No right price (D133): no Fair button, no Cheap or Premium, no verdict. Slider, how many would buy, up to two shops of real players nearby (nothing shown when there are none), "Use this price" at the bottom, everything else on "More". With a manager or adviser setting the price the same page shows with the switch "Let the manager set the price". |
+
+## After the coordinator's pictures (SHOTS79)
+
+- Company page: the header picture fades and scrolls away with the page; the name in the bar is centred.
+- Today: no staff row or line legend under the hours chart; values under the manager's daily bars; no "From X" line when the title already names them.
+- State pill is back ("No staff yet", "New", "Closed", "Shut down", "Sold"). `CompanyStatePagesTests` opens the closed, shut down and sold pages; app tests are not run by the build.
+- Manage: the Customers tile is left out because Customers lives on Phone (D131). Licences shows only when there is something to get. Stock always says days left. "Jobs and offers" only for trades that have jobs.
+- What you sell: items on sale have pictures, the headline names what runs out, days left on rows, one Order button, extras behind "Add something new". The game only knows what goods a trade needs, not what each item needs, so the count is of the trade's ingredients.
+- Licences: the picture is framed from the top. It is still the same picture.
+- Ratings use one format on Today and Manage.
+- "You need 1072 a week" was a fault, not only wages: the figure used today's price of one item, so a price change rewrote it (85 became 1826 in the test). It now uses what the last 7 days of sales actually brought in. Test: `SalesNeedTests`.
 
 ## Where everything from the settings page went
 
@@ -50,7 +61,7 @@ Page 27 (price of one item) was left alone.
 
 ## Open questions for the owner or coordinator
 
-1. "Auction" is a fixed-price sale in Bargains, not bidding. A bidding auction needs a new server table and functions; say if you want it. Computer buyers were not added (D127).
+1. "Auction" is a fixed-price sale in Bargains, not bidding. The server's auctions hold only collectible pieces (an item definition, a serial number in the server's collection, rarity limits), so they cannot carry closing lots. Missing for bidding on machines, vehicles and stock: auction rows with lot kind, good or asset, quantity and seller company; server holding of the lot while bidding runs; minimum and top price rules for these kinds; and paying the winning bid into the closing sale. Computer buyers were not added (D127).
 2. Debts larger than the sale still come out of the player's account. Should they?
 3. Posting a sale to Bargains was not tried against the server. If the server refuses a lot, the city buys it at the end.
 4. A player offline at the end gets the city price; if another player had bought in the last minutes, only the difference is added later.
@@ -59,6 +70,7 @@ Page 27 (price of one item) was left alone.
 
 - Every test group was run one by one. After the fixes, no test was found that fails with these changes and passes without them.
 - These fail both with and without them (already broken on the base commit 1744e8b5, not touched here): CountedOneWay, Employment, FailureAndGrowth, GoldenSaveGenerator, HireOnePath, FoodRecipes, ItemModels, MileageAndCommissionFloor, MissionPace, MoneyLiteralLint, MoneyLoopMarket (crashes), PlayerMarketScreenReads, PricingDividendsDelegation, Pricing, PrimeTimeChannel, ProductArt, SalesRules, Scenario, StoreOldSave, OwnerAttention, StoreForecast, UsedCarDealer, TransportItems, VenueItems. Compared by test name, not by each assertion.
+- After the last changes only the groups they touch were run again (NearbyShopPrices, NothingOnSale, Tutorial, LaterFeatures, ClosingAuction, SalesNeed, CompanyToday, StorePlans): all passed.
 - Not finished within 55 minutes, with or without the changes, so not checked: BalanceGuard, BalanceGuardCityTrades, Playtest (2 tests passed), PriceCeiling. BalanceProbe was skipped.
 
 ## Tests changed because the rule changed
@@ -67,5 +79,5 @@ Closing: CompanyEnd, DayAccrual, TogetherPhone, WindUpAndFigures, OneAccountLimi
 
 ## Not checked
 
-- The app compiles (CI run 51928283061). App unit tests were edited but not run.
+- App unit tests were edited but not run.
 - No screen pictures, films or UI tests. UI tours that used the removed settings page or the old switches on goods on sale were only partly updated (`FeatureToursCompany`, `FeatureToursNavCompany`).
