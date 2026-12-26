@@ -136,8 +136,11 @@ extension SalesRulesTests {
     func testAnAddedItemIsListedWithItsOwnSwitch() throws {
         var e = try engine()
         let id = try openShop(&e, "cafe")
-        let spare = try XCTUnwrap(e.salesItemChoices(companyID: id).dropFirst().first { $0.isOffered })
-        XCTAssertEqual(e.setItemOffered(companyID: id, itemID: spare.id, on: false), .applied, "the team runs as many items as it can: make room first")
+        let spares = e.salesItemChoices(companyID: id).dropFirst().filter { $0.isOffered }.dropFirst()
+        XCTAssertFalse(spares.isEmpty)
+        for spare in spares {
+            XCTAssertEqual(e.setItemOffered(companyID: id, itemID: spare.id, on: false), .applied, "the team runs as many items as it can: make room first")
+        }
         let before = e.salesItemChoices(companyID: id).count
         XCTAssertEqual(e.addSalesItem(companyID: id, name: "House special", isService: false), .applied)
         let added = try XCTUnwrap(e.salesItemChoices(companyID: id).first { $0.name == "House special" })
