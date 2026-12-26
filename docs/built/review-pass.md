@@ -33,13 +33,14 @@ Season 2 (17): 1 free Sprout apron, 1 Mint cardigan, 2 Painted-egg smock, 6 Spri
 Season 3 (24): 1 free Deck-shoe polo, 1 Azure linen suit, 2 Sailor stripe top, 6 Coral polo blazer, 9 Harbour windbreaker, 11 Sunset silk shirt, 12 White regatta jacket, 13 free Terrace shirt, 17 Marina evening jacket, 22 Terracotta linen coat, 26 Yacht-club blazer, 27 Casino-night tux, 30 free Riviera finisher blazer, 30 Riviera crown suit, 31 Pastel seersucker, 33 free Striped boat tee, 34 Cabana robe, 37 Cannes gala jacket, 40 free Linen resort shirt, 41 Sand-dune kaftan, 44 Sapphire dinner jacket, 47 Millionaire's white tux, 50 free Riviera season coat, 50 Sunset yacht robe.
 
 ## Checked
+- The app compiles on GitHub (run 51943199745, build only).
 - Linux engine tests for the season pass, plan unlock, season bonus and cosmetics pass.
 - Four engine tests fail the same way with and without this work: StoreOldSaveTests (3 assertions) and GoldenSaveGeneratorTests.
 - design-guard and parse-check pass.
 
 ## Not checked
 - No picture or film of any of these pages; none seen on an iPhone, at large text or on a small phone.
-- App tests and UI tours were not run.
+- App tests and UI tours were not run, and the build job does not compile them, so the edited test files are not proven to compile.
 - Buying was not tried against StoreKit.
 
 ## Open questions for the owner
