@@ -38,7 +38,7 @@ struct HomeScreen: View {
                         .padding(.horizontal, -MB.Space.page)
                 }
             }
-            .mask { HomeListMask(edge: edge) }
+            .mask(alignment: .top) { LookHeaderEdge(soft: edge.passed).ignoresSafeArea(edges: [.bottom, .horizontal]) }
         }
         .frame(minWidth: 0, maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
@@ -147,20 +147,6 @@ struct HomeScreen: View {
             if next != summary { withAnimation(MBMotion.enter) { summary = next } }
             flashes = [:]
         }
-    }
-}
-
-private struct HomeListMask: View {
-    let edge: MBScrollEdge
-
-    var body: some View {
-        VStack(spacing: 0) {
-            LinearGradient(colors: [MB.ground.opacity(edge.passed ? 0 : 1), MB.ground], startPoint: .top, endPoint: .bottom)
-                .frame(height: MB.Space.l)
-            Rectangle().fill(MB.ground)
-        }
-        .ignoresSafeArea(edges: [.bottom, .horizontal])
-        .animation(MBMotion.fade, value: edge.passed)
     }
 }
 
