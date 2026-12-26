@@ -515,3 +515,4 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testTheBankCardIsAsLargeAsTheDrawnOne`: owner, 26 Dec 2026. Now testNetWorthSitsInsideOneSlimBankCard.
 - `native/App/Ledger/Design/Look/HomeBankCard.swift`: owner, 26 Dec 2026. Replaced by Design/Look/WorthCard.swift, one card for net worth and bank.
 - The one-time slide-in of the Phone icons (PhoneEntrance): owner, 26 Dec 2026, icons must not fade in late.
+- The solid band behind the Home top bar (headerFade, headerShown): owner, 26 Dec 2026, a black band covered the top when scrolling.

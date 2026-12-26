@@ -53,6 +53,8 @@ public enum FirstSteps {
 
     public static let storeKey = "first"
     public static let giveUpWeek = 26
+    public static let experiencedLevel = 10
+    public static let experiencedCompanies = 2
     public static let xp: Int = PlayMissions.rewardXP(.day, .hard)
     public static let gold: Int = PlayMissions.rewardGold(.day, .easy)
 
@@ -102,8 +104,12 @@ public enum FirstSteps {
 
     public static func ready(_ s: GameState) -> [Line] { lines(s).filter { (l: Line) -> Bool in l.ready } }
 
+    public static func isExperienced(_ s: GameState) -> Bool {
+        PlayerLevel.info(s).level >= experiencedLevel || s.companies.filter { (c: Company) -> Bool in c.status == .open }.count >= experiencedCompanies
+    }
+
     public static func isVisible(_ s: GameState) -> Bool {
-        guard s.rest[storeKey]?["off"].int != 1 else { return false }
+        guard s.rest[storeKey]?["off"].int != 1, !isExperienced(s) else { return false }
         let claimed: Set<String> = claimedIDs(s)
         if Step.allCases.allSatisfy({ (st: Step) -> Bool in claimed.contains(st.rawValue) }) { return false }
         return s.week < giveUpWeek || Step.allCases.contains { (st: Step) -> Bool in st.keepsCardOpen && !claimed.contains(st.rawValue) && isDone(st, s) }

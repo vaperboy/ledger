@@ -148,6 +148,25 @@ final class FirstStepsTests: XCTestCase {
         XCTAssertTrue(e.firstStepsVisible)
     }
 
+    func testAPlayerWithSeveralCompaniesSeesNoFirstSteps() throws {
+        var e = try fresh()
+        e.update { s, data, ctx in
+            _ = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx)
+            for i in s.companies.indices { s.companies[i].status = .open }
+        }
+        XCTAssertGreaterThanOrEqual(e.state.companies.count, FirstSteps.experiencedCompanies)
+        XCTAssertFalse(e.firstStepsVisible)
+    }
+
+    func testAHighLevelPlayerSeesNoFirstSteps() throws {
+        var e = try fresh()
+        e.update { s, _, _ in
+            for i in s.companies.indices { s.companies[i].status = .open }
+            PlayerLevel.award(&s, PlayerLevel.threshold(FirstSteps.experiencedLevel))
+        }
+        XCTAssertFalse(e.firstStepsVisible)
+    }
+
     func testSyncDoesNotWriteWhenNothingChanged() throws {
         var e = try fresh()
         e.update { s, _, _ in s.rest[FirstSteps.storeKey] = nil; FirstSteps.sync(&s) }

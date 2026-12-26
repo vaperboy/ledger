@@ -242,9 +242,10 @@ final class HomeInboxFaultTests: XCTestCase {
     }
 
     func testNothingScrolledCanBeReadThroughTheHomeTopBar() throws {
-        XCTAssertEqual(HomeScreen.headerShown, 1)
+        XCTAssertFalse(try source("Features/Home/HomeView.swift").contains("headerFade"), "no band is painted over the chosen backdrop")
+        XCTAssertTrue(try source("Features/Home/HomeView.swift").contains(".ignoresSafeArea(edges: [.bottom, .horizontal])"))
         let view = try part(source("Features/Home/HomeView.swift"), from: "MBScroll(lazy: false)", to: ".mbClearsTabBar")
-        XCTAssertTrue(view.contains(".mask { Rectangle().ignoresSafeArea(edges: [.bottom, .horizontal]) }"), "the list is cut off at the bar")
+        XCTAssertTrue(view.contains(".mask { HomeListMask(edge: edge) }"), "the list is cut off at the bar")
     }
 
     func testTheBestFigureNeverReadsAsAnOldFigureAgo() {

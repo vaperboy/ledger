@@ -22,21 +22,12 @@ struct HomeScreen: View {
     private var cardID: String { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).id }
     private var cardWidth: CGFloat { Self.cardWidth(page: pageWidth) }
 
-    static let headerShown: Double = 1
-
     static func cardWidth(page: CGFloat) -> CGFloat { max(200, min(page, 560) - MB.Space.page * 2) }
 
     var body: some View {
         let look: PlayerLook = PlayerLook.forBackground(id: backgroundID)
         VStack(spacing: 0) {
             HomeTopBar(header: summary.header, waiting: summary.bell, openBell: { openBell() })
-                .background(alignment: .top) {
-                    headerFade(look)
-                        .padding(.bottom, -MB.Space.xl)
-                        .ignoresSafeArea(edges: .top)
-                        .allowsHitTesting(false)
-                        .modifier(MBScrollEdgeReveal(edge: edge, shown: Self.headerShown))
-                }
                 .zIndex(1)
             MBScroll(lazy: false) {
                 worthCard
@@ -47,7 +38,7 @@ struct HomeScreen: View {
                         .padding(.horizontal, -MB.Space.page)
                 }
             }
-            .mask { Rectangle().ignoresSafeArea(edges: [.bottom, .horizontal]) }
+            .mask { HomeListMask(edge: edge) }
         }
         .frame(minWidth: 0, maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
@@ -73,15 +64,6 @@ struct HomeScreen: View {
         }
         .onChange(of: ent.hasPlusPerks) { _, plus in
             store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: plus, founder: ent.isFounder)
-        }
-    }
-
-    private func headerFade(_ look: PlayerLook) -> some View {
-        let tone: Color = look.isDark ? look.solid : LookTone.scrimColour.color
-        return VStack(spacing: 0) {
-            tone
-            LinearGradient(colors: [tone, tone.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: MB.Space.xl)
         }
     }
 
@@ -165,6 +147,20 @@ struct HomeScreen: View {
             if next != summary { withAnimation(MBMotion.enter) { summary = next } }
             flashes = [:]
         }
+    }
+}
+
+private struct HomeListMask: View {
+    let edge: MBScrollEdge
+
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [Color.black.opacity(edge.passed ? 0 : 1), Color.black], startPoint: .top, endPoint: .bottom)
+                .frame(height: MB.Space.l)
+            Rectangle()
+        }
+        .ignoresSafeArea(edges: [.bottom, .horizontal])
+        .animation(MBMotion.fade, value: edge.passed)
     }
 }
 
