@@ -87,6 +87,7 @@ struct CompanyOwnershipSection: View {
     var engine: GameEngine
     var company: Company
     var titled: Bool = true
+    var sells: Bool = true
     var open: (OwnerPage) -> Void
     @State private var pending: PendingAction?
     @State private var gone: Set<String> = []
@@ -202,7 +203,9 @@ struct CompanyOwnershipSection: View {
             if s.paysOwners && !live.isEmpty {
                 link(.pay(id), icon: .gift, title: "Pay to owners", detail: DividendWords.headline(s.policy), identifier: "owners-pay")
             }
-            link(.sell(id), icon: .handshake, title: "Sell", detail: "A part or all of it", identifier: "owners-sell-part")
+            if sells {
+                link(.sell(id), icon: .handshake, title: "Sell", detail: "A part or all of it", identifier: "owners-sell-part")
+            }
             if !live.isEmpty && engine.isFranchisor(companyID: id) {
                 FranchisingEntry(companyID: id)
             }

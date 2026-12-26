@@ -12,6 +12,26 @@ final class CompanyPagesBuild75Tests: XCTestCase {
         return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
+    private func callers(of call: String) throws -> [String] {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
+        var found: [String] = []
+        for case let url as URL in files where url.pathExtension == "swift" {
+            if try String(contentsOf: url, encoding: .utf8).contains(call) { found.append(url.lastPathComponent) }
+        }
+        return found.sorted()
+    }
+
+    func testThereIsOneWayToSellACompanyOrAPartOfIt() throws {
+        XCTAssertEqual(try callers(of: "SellCompanyPage(companyID:"), ["GroupEntityOwners.swift"])
+        XCTAssertEqual(try callers(of: "link(.sell("), ["CompanyOwnership.swift"])
+        XCTAssertEqual(try callers(of: "GoPublicPage(companyID:"), ["CompanySellSheet.swift"])
+        XCTAssertEqual(try callers(of: "TradeListingEditor(target: .business"), ["CompanySellSheet.swift"])
+        XCTAssertEqual(try callers(of: "JVInviteSheet(companyID:"), ["CompanySellSheet.swift", "PartnersPage.swift"])
+        XCTAssertEqual(try callers(of: "PartnerPickPage()"), ["GroupAddMenu.swift"])
+        XCTAssertTrue(try source("Features/Company/CompanySettings.swift").contains("sells: store.tabLockReason(.group) != nil"))
+    }
+
     func testBackFromTeamOrSalesReturnsToManageEvenWhenNothingWasRecorded() {
         for tab in [CompanyTab.team, .sales] {
             XCTAssertEqual(CompanyDetailView.stepTarget(CompanyBackSteps(), current: tab, hasManage: true)?.tab, .manage)

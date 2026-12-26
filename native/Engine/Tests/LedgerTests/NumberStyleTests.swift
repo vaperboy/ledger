@@ -10,6 +10,12 @@ final class NumberStyleTests: XCTestCase {
 
     override func setUp() { NumberStyle.home = .english }
 
+    func testGroupingKeepsTheMinusSign() {
+        XCTAssertEqual(NumberStyle.english.grouped(-23), "\u{2212}23")
+        XCTAssertEqual(NumberStyle.english.grouped(-0.2), "0")
+        XCTAssertEqual(NumberStyle.english.grouped(1234), "1,234")
+    }
+
     func testAmountUsesTheSymbolAndGroupsWithNoCurrencyCode() throws {
         let c: Currency = try currency("UK")
         let text: String = c.amount(1240 * c.rate)

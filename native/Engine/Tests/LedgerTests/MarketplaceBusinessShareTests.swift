@@ -35,6 +35,15 @@ final class MarketplaceBusinessShareTests: XCTestCase {
 
     private func youPercent(_ e: GameEngine, _ id: Int) -> Double { CapTable.table(e.state.company(id)!).youPct }
 
+    func testAListedPartHasTheShareAndThePriceThePlayerChose() throws {
+        var (e, id) = try shop()
+        let price = try fairSharePrice(e, id, percent: 37) + 7
+        XCTAssertNotNil(e.listBusinessShare(companyID: id, percent: 37, price: price).listingID)
+        let listing = try XCTUnwrap(e.state.liveShareListing(companyID: id))
+        XCTAssertEqual(listing.bundle?.share?.percent, 37)
+        XCTAssertEqual(listing.unitPrice, price, accuracy: 0.005)
+    }
+
     func testTheSellerReceivesThePriceLessTheMarketplaceFeeThroughTheLedger() throws {
         var (e, id) = try shop()
         let price = try fairSharePrice(e, id, percent: 20)

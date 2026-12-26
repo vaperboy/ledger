@@ -44,7 +44,7 @@ struct GroupGrowPage: View {
                 if d == .friend { partnersOpen = true } else { onPick(d) }
             }, forSale: sum?.forSale ?? 0)
         }
-        .navigationDestination(isPresented: $partnersOpen) { PartnersPage().environment(store).environment(online) }
+        .navigationDestination(isPresented: $partnersOpen) { PartnerPickPage().environment(store).environment(online) }
     }
 }
 

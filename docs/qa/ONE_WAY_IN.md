@@ -62,7 +62,7 @@ In short: 97 features. 34 have two pages for the same job, 76 have more than one
 | Licences and papers | one Licences page | company More > Papers and licences | missing-licence alarm | both |
 | Owners, dividends | Owners tab in Group | that tab (Q5) | franchising; messages | both |
 | Boardroom | Boardroom tab in Group | that tab | gold vote bar | ok |
-| Inviting a friend into a company | the Sell page, "A friend" (26 Dec) | Owners > Sell | empty Boardroom, partners card and Partners page still open the invite (JVInvitePage) | extra ways |
+| Inviting a friend into a company | the Sell page, "A friend" (26 Dec) | Owners > Sell | the plus in Group, "Open with a friend" | ok |
 | Sell a company or a part of it | SellCompanyPage: how much, then to whom (26 Dec) | Group > the company > Owners > Sell | nothing | ok |
 | Company look | CompanyLookPage | brush on the company page | building style on the Map | extra ways |
 | Getting ready checklist | CompanySetupScreen as the company page | the company itself | nothing | two pages |

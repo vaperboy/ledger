@@ -14,7 +14,6 @@ struct JointVenturePartnersCard: View {
     @Environment(OnlineSession.self) private var online
     var engine: GameEngine
     var company: Company
-    @State private var inviteOpen = false
     @State private var meetingsOpen = false
     @State private var rulesOpen = false
     @State private var buyTarget: BuyTarget?
@@ -40,14 +39,10 @@ struct JointVenturePartnersCard: View {
                 MBRoundButton(icon: .info, label: "How partners work", size: 32) { rulesOpen = true }
             }
             if solo {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text(others > 0.5 ? "Others own \(Figures.percentPoints(others, decimals: 0)) of it and vote with you. Invite a friend to take a share." : "You own it alone. Invite a friend to take a share.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                    Button { MBHaptics.play(.tick); inviteOpen = true } label: { Text("Invite a friend").frame(maxWidth: .infinity) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                        .accessibilityIdentifier("jv-invite-first")
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("empty-partners")
+                Text(others > 0.5 ? "Others own \(Figures.percentPoints(others, decimals: 0)) of it and vote with you." : "You own it alone.")
+                    .mbText(.body, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("empty-partners")
             } else {
                 OwnershipBar(segments: stakes.map { (s: JointVenture.Stake) -> OwnershipBar.Segment in
                     OwnershipBar.Segment(id: s.id, label: s.isYou ? "You" : jvFirstName(s.name), percent: s.pct, isYou: s.isYou)
@@ -64,17 +59,9 @@ struct JointVenturePartnersCard: View {
                     if let st { meetingsRow(st, waiting: waiting) }
                 }
             }
-            if !solo && stakes.count - 1 + sent.count < JVRules.maxPartners {
-                Button { MBHaptics.play(.tick); inviteOpen = true } label: { Text("Invite a friend").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("jv-invite")
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-        .navigationDestination(isPresented: $inviteOpen) {
-            JVInvitePage(companyID: company.id).environment(store).environment(online)
-        }
         .mbSheet(isPresented: $rulesOpen, title: "How partners work", detent: .card) {
             PartnerRulesText()
                 .mbText(.body, color: MB.inkSoft)
@@ -155,20 +142,6 @@ struct JointVenturePartnersCard: View {
         }
         .buttonStyle(MBPressStyle())
         .accessibilityIdentifier("jv-meetings")
-    }
-}
-
-struct JVInvitePage: View {
-    @Environment(GameStore.self) var store
-    @Environment(OnlineSession.self) private var online
-    var companyID: Int
-    @State private var friendsOpen = false
-
-    var body: some View {
-        MBTaskPage(title: "Invite a friend", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
-            JVInviteSheet(companyID: companyID, onFindFriends: { friendsOpen = true }).environment(store).environment(online)
-        }
-        .navigationDestination(isPresented: $friendsOpen) { FriendsScreen().environment(store).environment(online) }
     }
 }
 

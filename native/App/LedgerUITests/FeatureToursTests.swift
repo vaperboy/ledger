@@ -239,10 +239,11 @@ final class FeatureToursTests: FeatureTourCase {
             return has("group-add", wait: 4) ? .pass() : .fail("Back did not return to Group: " + signature().text)
         }
         var board: String = ""
-        step("boardroom: a company owned alone shows the invite card and no board meeting") {
+        step("boardroom: a company owned alone offers no invite and no board meeting") {
             guard goGroup("Overview") else { return .fail("no Group overview") }
             for id in ids(prefix: "group-entity-", wait: 4) where openEntityTab(id, "Boardroom") {
-                if bringIn({ (h: Hit) -> Bool in (h.id == "jv-invite" || h.label == "Invite a friend") && h.type == .button }, wait: 3, search: true) != nil {
+                if has("empty-partners", wait: 3) {
+                    if bringIn({ (h: Hit) -> Bool in h.label == "Invite a friend" && h.type == .button }, wait: 2, search: true) != nil { return .fail("the Boardroom offers an invite") }
                     if has("board-call-meeting") { return .fail("a company owned alone offers a board meeting: \(signature().text)") }
                     return health("boardroom owned alone", title: false)
                 }

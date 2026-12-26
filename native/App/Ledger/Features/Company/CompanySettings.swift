@@ -245,7 +245,7 @@ struct CompanyOwnersPage: View {
         MBTaskPage(title: "Owners and dividends", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
             if let e = store.engine, let co = e.state.company(companyID) {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    CompanyOwnershipSection(engine: e, company: co) { (p: OwnerPage) in page = p }
+                    CompanyOwnershipSection(engine: e, company: co, sells: store.tabLockReason(.group) != nil) { (p: OwnerPage) in page = p }
                     if e.isListed(companyID: co.id) || co.ownership < 99.99 { dividends(e, co) }
                     if co.ownership < 99.99 { board(co) }
                 }
