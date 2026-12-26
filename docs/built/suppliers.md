@@ -82,3 +82,7 @@ Test changes that follow from D127: offers from a computer seller are replaced b
 | Factory | 54741959 / 55342311 / 65752979 | 54741959 / 55342307 / 65751423 | 5329204 / 5329204 | 0 / 0 |
 
 The cafe and the kiosk close in every run of this unattended probe, before and after alike. With server prices the import costs what the server says, which this probe does not measure.
+
+## Balance guards
+
+BalanceGuardTests was run. testCapitalHeavyTradesEarnModestReturns fails, as it did on build 77: one trade is under -10% a year (now -11.9%). The first two returns in its list are lower than in the build 77 record (21.6% to 11.2%, 43.7% to 35.3%). Which change did that was not measured; advice: compare this test on claude/w-79-join alone before any tuning. Nothing was tuned. BalanceGuardCityTradesTests did not finish and has no result.
