@@ -1,5 +1,30 @@
 # Films
 
+## Movement repairs on claude/w-79-join (merged into claude/mac-films), 26 Dec
+
+Debug build, iOS 27 simulator. Frame numbers are at 30 per second. The commits to take are the ones after "Merge claude/w-79-join into the films branch".
+
+| Letter | Fault | State | Proof |
+|---|---|---|---|
+| a | Tapped tab holds, then jumps | Fixed. It now crosses over in about 100 ms (approved design: 34 pt cross-over, not a full slide). Drag is unchanged. | Tabs 1400 to 1411, 1686 to 1696, 2262 to 2269 |
+| b | Report folds into Next day with cut words and a blank box | Fixed: the page fades as it folds. | Day turn 1142 to 1154, 1813 to 1821 |
+| c | Company page arrives without its picture | Already fixed by join. No change. | Company 645 to 655 |
+| d | Box heading cut off | Fixed: two lines. | Box 1307 onwards |
+| e | "See the place" has an empty top third | Fixed. The art slot had an `EmptyView` fallback, measured 0 by 0 (logged), so it never loaded. With a sized slot the art still took about 4 s the first time, so it now starts when the map card opens. | Place page 2040 to 2070 |
+| f | Launch shows "Level 1" and £0 | Already fixed by join. No change. | Company 421 to 426 |
+
+For a: my earlier guess (`heading` not observed) was wrong. A log showed the right page was told to be on top, yet the screen kept the old one above. Why the stacking order is not followed is not known, so the fix no longer depends on it.
+
+`MotionFlowTests` and `StoreWordsTests`: 19 tests, 0 failures. The tab test there was changed: it used to require the old page to stay fully visible.
+
+### Not checked
+
+- No real iPhone, and no Release build.
+- After the last changes to b and e, `MotionFlowTests` was not run again, and tabs, company and box were not filmed again.
+- b was seen on the two report closes that lead to a question. A close back to Home by Continue did not occur.
+- On the first of three days no report was visible before Home. I could not tell whether the recorder dropped it or the app did.
+- e was checked on one rented building. Other places that use the same art slot were not looked at.
+
 ## next-build 99cd42ad8 (includes c14743864)
 
 Debug build, iOS 27 simulator (iPhone 18 Pro), rich showcase game, 26 Dec. Films: day turn, tab switches, company open and close, a place on the map, opening a box. All five tests passed, with no crash report. Frame numbers are at 30 per second. Tab switches were recorded twice. Pictures are on the test Mac only.

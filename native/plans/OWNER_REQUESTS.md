@@ -7,6 +7,7 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 Batch 39 (mac-fixes 28b0cc7e3) crashes at launch in a Debug simulator build (main thread runs out of stack while building the first screen): docs/qa/FILMS.md. Release and device not checked.
 Batch 44 (7bf0ed0a2) launches. Films: report-close animation cuts its text, company page picture arrives late, clipped headings on box reveal and Profile, messages cover content (docs/qa/FILMS.md).
 next-build 99cd42ad8, filmed 26 Dec: tapping a bar tab jumps instead of sliding (the new page stays under the old one until the end); the batch 44 report-close, company picture and box heading faults remain (docs/qa/FILMS.md).
+26 Dec, on claude/mac-films over w-79-join (in no build): tapped tabs, report close, box heading and the empty place page are repaired; company picture and launch figures were already right on join (docs/qa/FILMS.md).
 ## 25 Dec: one page and one way in, the Store (D122, D123)
 On claude/w-m-store (app not compiled, app tests and tours not run, in no build). Row by row: docs/built/store.md. Removals with their new home: native/plans/REMOVALS.md.
 - One item page, one price and one purchase code for the Store, My look and box prizes. The second premium page, the paywall and the odds sheet are gone.
