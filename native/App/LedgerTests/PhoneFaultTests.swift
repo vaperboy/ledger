@@ -67,6 +67,10 @@ final class PhoneStayWordsTests: XCTestCase {
         for sentence in note.components(separatedBy: ". ") { XCTAssertLessThanOrEqual(sentence.count, 60) }
     }
 
+    func testAnOfficeTakesAn() {
+        XCTAssertEqual(StayWords.needsCompany(type: "Office", city: "Oslo"), "This is an office in Oslo. None of your companies can use it.")
+    }
+
     func testTwoNeighbouringPlacesDoNotShowTheSamePicture() throws {
         let currency = try GameEngine.newGame(countryCode: "NO", playerName: "Tester", seed: 7, story: .fresh, tradeID: "cafe").homeCurrency
         func card(_ id: String, _ picture: String) -> StayCard {
