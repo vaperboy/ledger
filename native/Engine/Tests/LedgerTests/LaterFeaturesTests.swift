@@ -49,6 +49,8 @@ final class LaterFeaturesTests: XCTestCase {
         ("Features/Suppliers/CompanySuppliers.swift", "suppliers-warehouse", "offers(.harbourWarehouse)"),
         ("Features/Suppliers/CompanySuppliers.swift", "CompanyVansCard(", "offers(.deliveryVans)"),
         ("Features/Wardrobe/CompanyLookModel.swift", "var parts: [BuildingLookPart]", "showsBuildingLooks"),
+        ("Features/Wardrobe/CompanyLookPage.swift", ".companyShows(companyID)", "offers(.companyShowcase)"),
+        ("Features/Wardrobe/CompanyLookPage.swift", "company-card-share", "offers(.companyShowcase)"),
     ]
 
     func testEveryWayInAsksTheOneList() throws {
@@ -57,6 +59,14 @@ final class LaterFeaturesTests: XCTestCase {
             let found = try XCTUnwrap(source.range(of: way.entrance), "\(way.file): \(way.entrance)")
             guard !way.guardedBy.isEmpty else { continue }
             XCTAssertTrue(source[..<found.upperBound].suffix(1000).contains(way.guardedBy), "\(way.file): \(way.entrance) is not behind \(way.guardedBy)")
+        }
+    }
+
+    func testTheCompanyLookHasNoCompanySwitcher() throws {
+        for name in ["CompanyLookPage.swift", "CompanyLookPages.swift"] {
+            let source = try String(contentsOf: app.appendingPathComponent("Features/Wardrobe/" + name), encoding: .utf8)
+            XCTAssertFalse(source.contains("company-switch"), name)
+            XCTAssertFalse(source.contains("CompanyWhichPage"), name)
         }
     }
 

@@ -162,7 +162,8 @@ struct CompanyBannerItem: Identifiable, Equatable {
             CompanyBannerItem(id: c.id, title: c.item.title, owned: false, worn: false, price: prices.price(c.id),
                               collection: c.source == .collection, usedOn: nil)
         }
-        return mine.filter(\.worn) + mine.filter { !$0.worn } + [plain] + rest
+        let first: [CompanyBannerItem] = mine.filter(\.worn) + (plain.worn ? [plain] : [])
+        return first + mine.filter { !$0.worn } + (plain.worn ? [] : [plain]) + rest
     }
 }
 
@@ -174,6 +175,18 @@ enum CompanyLookWords {
     static let seen = "This is how others see you."
     static let sign = "People find you by this sign."
     static let renamedLately = "You changed the name lately."
+    static let colours = "The page takes its colours from the banner."
+
+    static func waysToWin(_ sources: [LogoCatalogue.Source]) -> String {
+        var ways: [String] = []
+        if sources.contains(where: { if case .box = $0 { return true } else { return false } }) { ways.append("in boxes") }
+        if sources.contains(where: { if case .level = $0 { return true } else { return false } }) { ways.append("with levels") }
+        if sources.contains(where: { if case .plan(let perk) = $0 { return perk == "founder" } else { return false } }) { ways.append("with the Founder plan") }
+        if sources.contains(where: { if case .plan(let perk) = $0 { return perk != "founder" } else { return false } }) { ways.append("with a plan") }
+        guard let last = ways.popLast() else { return "" }
+        let joined: String = ways.isEmpty ? last : ways.joined(separator: ", ") + " and " + last
+        return joined.prefix(1).uppercased() + joined.dropFirst()
+    }
 
     static func wait(weeks: Int) -> String {
         "You can change it again in \(weeks) game \(weeks == 1 ? "week" : "weeks")."

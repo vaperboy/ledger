@@ -188,11 +188,12 @@ struct CompanyEquipmentScreen: View {
                     } else {
                         header(s)
                         let lead: EquipmentSummary.Item? = leading(s)
-                        if s.onlyMissing { missing(s) }
+                        if s.onlyMissing { needed(s) }
                         if let lead { hero(lead, s) }
-                        if !s.onlyMissing { missing(s) }
-                        if s.machines { units(title: "Machines", items: s.machineItems.filter { $0.id != lead?.id }, plans: s.machinePlans, total: s.machineItems.count, s) }
+                        if !s.onlyMissing { needed(s) }
+                        if s.machines { units(title: s.vehicles ? "Machines" : "", items: s.machineItems.filter { $0.id != lead?.id }, plans: s.machinePlans, total: s.machineItems.count, s) }
                         if s.vehicles { units(title: "Vehicles", items: s.vehicleItems.filter { $0.id != lead?.id }, plans: [], total: s.vehicleItems.count, s) }
+                        extras(s)
                         spareSection(s)
                         if s.software { software(s) }
                         if !s.running.isEmpty { runningCosts(s) }
@@ -222,19 +223,15 @@ struct CompanyEquipmentScreen: View {
     }
 
     private func header(_ s: EquipmentSummary) -> some View {
-        var parts: [String] = []
-        if s.machines { parts.append(s.machineCount == 1 ? "1 piece of equipment" : "\(s.machineCount) pieces of equipment") }
-        if s.vehicles { parts.append(s.vehicleCount.countText("vehicle")) }
-        return VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(EquipmentSummary.headline(s.attention, missing: s.missing.count)).mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
-            Text(parts.joined(separator: " \u{00B7} ")).mbText(.caption, color: MB.inkSoft)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        Text(EquipmentSummary.headline(s.attention, missing: s.missing.count)).mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder private func missing(_ s: EquipmentSummary) -> some View {
+    private func needed(_ s: EquipmentSummary) -> some View {
         shortList("Missing but needed", s.missing.filter { $0.essential }, s)
+    }
+
+    private func extras(_ s: EquipmentSummary) -> some View {
         shortList("Optional extras", s.missing.filter { !$0.essential }, s)
     }
 
@@ -292,7 +289,7 @@ struct CompanyEquipmentScreen: View {
     @ViewBuilder private func units(title: String, items: [EquipmentSummary.Item], plans: [EquipmentSummary.Plan], total: Int, _ s: EquipmentSummary) -> some View {
         if !items.isEmpty || !plans.isEmpty || total == 0 {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text(title).mbText(.caption, color: MB.inkSoft).accessibilityAddTraits(.isHeader)
+                if !title.isEmpty { Text(title).mbText(.caption, color: MB.inkSoft).accessibilityAddTraits(.isHeader) }
                 if total == 0 && plans.isEmpty {
                     Text("None owned").mbText(.caption, color: MB.inkSoft)
                 }
