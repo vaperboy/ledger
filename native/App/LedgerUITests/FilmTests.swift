@@ -39,16 +39,17 @@ final class FilmTests: XCTestCase {
     }
 
     func testF90_PlaceStates() {
-        launch(["-ui-tour-world", "-ui-tour-build-funds", "-ui-no-prompts"])
-        hold(3)
         for state in ["rented", "well", "full", "late", "owned"] {
-            url("open?route=place:" + state)
-            expect(app.descendants(matching: .any)["business-place-page"].firstMatch, 20)
+            app = XCUIApplication()
+            app.launchArguments = ScreenShotsTests.showcaseArguments + ["-ui-calm", "-ui-tour-world", "-ui-no-prompts", "-ui-open", "place:" + state]
+            app.launch()
+            expect(app.descendants(matching: .any)["business-place-page"].firstMatch, 120)
             hold(4)
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "place-" + state
             shot.lifetime = .keepAlways
             add(shot)
+            app.terminate()
         }
     }
 
