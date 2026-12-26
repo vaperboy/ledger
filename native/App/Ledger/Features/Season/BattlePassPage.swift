@@ -24,7 +24,7 @@ struct BattlePassPage: View {
     private var playXPToday: Int { store.engine.map { (e: GameEngine) -> Int in PlayerLevel.passPlayXPUsed(e.state) } ?? 0 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             if let s = summary {
                 header(s)
                 if s.lastDays, let ending = s.ending { endingCard(ending, s) }
@@ -82,7 +82,7 @@ struct BattlePassPage: View {
     }
 
     private func seasonTitle(_ s: SeasonSummary) -> some View {
-        let days: String = s.daysLeft == 1 ? "1 day left" : "\(s.daysLeft) days left"
+        let days: String = RealTimeWords.daysLeft(s.daysLeft)
         return HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
             Text(s.name).mbText(.cardTitle).accessibilityAddTraits(.isHeader)
             if s.lastDays { MBStatusPill(text: days, state: .tight) }
@@ -119,19 +119,19 @@ struct BattlePassPage: View {
         let overline: String = (ready ? "Ready" : (slot.track == .premium ? "Pass reward" : "Free reward")) + " \u{00B7} Tier \(slot.tier)"
         return Button { open(slot) } label: {
             HStack(alignment: .bottom, spacing: MB.Space.s) {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(overline.uppercased()).mbText(.overline, color: MB.brass)
                     Text(slot.node.title).mbText(.cardTitle).multilineTextAlignment(.leading)
                     Text(spotState(slot, s)).mbText(.caption)
                         .padding(.horizontal, MB.Space.s).padding(.vertical, MB.Space.xs)
                         .background(Capsule().fill(palette.well))
-                    Spacer(minLength: MB.Space.s)
+                    Spacer(minLength: MB.Space.xs)
                     Text("See it big").mbText(.caption, color: MB.brass)
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, MB.Space.l)
+                .padding(.vertical, MB.Space.m)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if !type.isAccessibilitySize { PassFigure(reward: slot.node.reward, width: 144, height: 176) }
+                if !type.isAccessibilitySize { PassFigure(reward: slot.node.reward, width: 112, height: 124) }
             }
             .padding(.leading, MB.Space.l)
             .padding(.trailing, type.isAccessibilitySize ? MB.Space.l : MB.Space.s)

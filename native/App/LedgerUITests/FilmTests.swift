@@ -746,27 +746,52 @@ final class FilmTests: XCTestCase {
         hold(3)
     }
 
-    func testF95_SeasonClaimAll() {
-        launch(["-ui-event", "season.ready", "-ui-slow", "1"])
+    private func season(_ event: String) {
+        launch(["-ui-event", event])
         url("open?route=seasonPass")
-        hold(1.5)
+        expect(app.buttons["season-end-prize"])
+        hold(3)
+    }
+
+    private func picture(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testF95_SeasonClaimAll() {
+        season("season.pass")
+        picture("pass-owner")
         app.buttons["season-claim-all"].tap()
         hold(1.5)
+        picture("claim-sheet")
         app.buttons["season-claim-confirm"].tap()
         hold(2)
+        picture("claimed")
     }
 
     func testF95b_SeasonRoad() {
-        launch(["-ui-event", "season.ready"])
-        url("open?route=seasonPass")
-        expect(app.scrollViews["season-track"])
+        season("season.ready")
+        picture("road-free")
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'season-reward-pass-'")).firstMatch.tap()
         hold(3)
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'season-reward-'")).firstMatch.tap()
-        hold(3)
+        picture("reward-page")
         app.buttons["back-button"].firstMatch.tap()
         expect(app.buttons["season-end-prize"])
         app.buttons["season-end-prize"].tap()
         hold(3)
+        picture("grand-prize")
+        app.buttons["back-button"].firstMatch.tap()
+        expect(app.buttons["unlock-battle-pass"])
+        app.buttons["unlock-battle-pass"].tap()
+        hold(3)
+        picture("buy-pass")
+    }
+
+    func testF95c_SeasonLastDays() {
+        season("season.last")
+        picture("last-days")
     }
 
     func testF96_ProfileOpen() {

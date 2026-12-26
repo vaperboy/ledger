@@ -71,6 +71,14 @@ final class SeasonModel: ObservableObject {
 
     var today: Int { SeasonCatalog.today() }
 
+    func stage(tiers: Int, premium: Bool) {
+        var p: SeasonPass = pass
+        p.earned = tiers * SeasonPass.xpPerTier + 40
+        p.claimed = []
+        if p != pass { pass = p; persist() }
+        if premium { unlockPremium() }
+    }
+
     func observe(_ state: GameState) {
         var p: SeasonPass = pass
         p.observe(ProfileStore.current, today: today)

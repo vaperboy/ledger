@@ -54,6 +54,6 @@ struct GoalsPassStrip: View {
 
     private var passLine: String {
         let tier: String = pass.complete ? "All \(SeasonPass.tierCount) tiers reached" : "Tier \(pass.tier) of \(SeasonPass.tierCount)"
-        return tier + " \u{00B7} " + (pass.daysLeft == 1 ? "1 day left" : "\(pass.daysLeft) days left")
+        return tier + " \u{00B7} " + RealTimeWords.daysLeft(pass.daysLeft)
     }
 }

@@ -1,5 +1,19 @@
 import SwiftUI
 
+struct MBSegmentInks: Equatable {
+    let pill: Color
+    let chosen: Color
+    let rest: Color
+    let well: Color
+
+    init(player look: PlayerLook) {
+        pill = look.button
+        chosen = look.buttonInk
+        rest = look.soft
+        well = look.tile
+    }
+}
+
 struct MBSegmented<T: Hashable>: View {
     enum Style { case range, tabs }
 
@@ -43,13 +57,14 @@ struct MBSegmented<T: Hashable>: View {
         return CGRect(x: a.minX + (b.minX - a.minX) * share, y: a.minY, width: a.width + (b.width - a.width) * share, height: a.height)
     }
 
-    private var selectedText: Color { filled ? accent.ink : palette.isPhone ? MB.ink : (accent == .brass ? palette.onPage(MB.brass) : accent.color) }
-    private var selectedRing: Color { palette.isPhone ? Color.clear : (accent == .brass ? palette.onPage(MB.selectedEdge) : accent.color.opacity(0.55)) }
+    private var dressed: MBSegmentInks? { palette.player.map { (look: PlayerLook) -> MBSegmentInks in MBSegmentInks(player: look) } }
+    private var selectedText: Color { filled ? accent.ink : dressed != nil ? (dressed?.chosen ?? MB.ink) : palette.isPhone ? MB.ink : (accent == .brass ? palette.onPage(MB.brass) : accent.color) }
+    private var selectedRing: Color { palette.isPhone || dressed != nil ? Color.clear : (accent == .brass ? palette.onPage(MB.selectedEdge) : accent.color.opacity(0.55)) }
     private var containerRadius: CGFloat { palette.isPhone ? palette.look.radii.control : MB.Radius.control }
     private var pillRadius: CGFloat { palette.isPhone ? palette.look.radii.segment : MB.Radius.thumb }
     private var containerFill: Color { palette.isPhone ? (palette.look.isLight ? palette.well : palette.surface) : palette.onPage(MB.well) }
     private var containerEdge: Color { palette.isPhone ? (palette.look.isLight ? Color.clear : palette.edge) : palette.onPage(MB.hair) }
-    private var pillFill: Color { filled ? accent.color : palette.isPhone ? palette.look.selected : palette.onPage(MB.selectedTop) }
+    private var pillFill: Color { filled ? accent.color : dressed != nil ? (dressed?.pill ?? MB.selectedTop) : palette.isPhone ? palette.look.selected : palette.onPage(MB.selectedTop) }
     private var filled: Bool { companyTabs && style == .tabs }
 
     var body: some View {

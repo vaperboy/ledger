@@ -50,3 +50,12 @@ Season 3 (24): 1 free Deck-shoe polo, 1 Azure linen suit, 2 Sailor stripe top, 6
 3. Walnut waistcoat and Brass-button vest look alike, and card.gilt and card.p.gilt share a picture (from the drawer's notes, not changed).
 4. The box odds page says "You win it, you never buy it" while the pass holds boxes. Change the line?
 5. Season 1 starts on 1 January 2027; before that the page counts the days to its end, as before.
+
+## After the join (coordinator's list, 26 Dec)
+- Chosen small tab on a player backdrop: dark ink on the backdrop's button colour (MBSegmented, so every page). SegmentInkTests computes both inks on all 26 backdrops.
+- PASS label sits above the pass cards; road cards are wider and shorter, the spotlight smaller; "Advisor: patience pays" reads "Patience pays" on the road (full name on the reward page).
+- Days left use the real-days wording on the pass page and the Goals card. Season 1: 1 Jan 2027 plus 90 days; "96" today counts the 6 days before it starts.
+- Test events season.ready, season.pass, season.last (there was no handler for season.ready, so F95 could not pass before). Films F95, F95b, F95c keep still pictures.
+
+## Open question
+- The coordinator asked for "Step" instead of "Tier". The session brief says the player word is "tier", as in the App Store product "Season Pass + 10 tiers". Left as "tier" until the owner says otherwise.

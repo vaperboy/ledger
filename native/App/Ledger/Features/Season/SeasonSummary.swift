@@ -11,6 +11,12 @@ struct NodeReward: Equatable, Sendable {
 
     var title: String { reward.title }
 
+    var roadTitle: String {
+        guard let cut = title.range(of: ": ") else { return title }
+        let short: Substring = title[cut.upperBound...]
+        return short.prefix(1).uppercased() + short.dropFirst()
+    }
+
     static func == (a: NodeReward, b: NodeReward) -> Bool { a.reward.id == b.reward.id && a.state == b.state && a.drawn == b.drawn }
 }
 
