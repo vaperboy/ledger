@@ -97,7 +97,7 @@ public enum SalesItems {
         var out = Set(pick["hide"].array.map(\.string))
         guard pick["only"].bool else { return out }
         var chosen = Set(pick["keep"].array.map(\.string))
-        if let core = coreID(co) { chosen.insert(core) }
+        if !pick["bare"].bool, let core = coreID(co) { chosen.insert(core) }
         for id in co.value(key).array.map({ $0["id"].string }) where !chosen.contains(id) && !isOwnerItemID(id) { out.insert(id) }
         return out
     }

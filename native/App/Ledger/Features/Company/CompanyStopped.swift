@@ -32,11 +32,15 @@ struct CompanyStatePill: View {
     var companyID: Int
 
     var body: some View {
-        if let co = store.engine?.state.company(companyID), let pill = Self.pill(co) {
+        if let e = store.engine, let co = e.state.company(companyID), let pill = Self.pill(co) ?? Self.new(co, week: e.state.week) {
             MBStatusPill(text: pill.text, state: pill.state)
                 .background(Capsule().fill(MB.ground.opacity(0.72)))
                 .accessibilityIdentifier("company-state")
         }
+    }
+
+    static func new(_ co: Company, week: Int) -> (text: String, state: MBStatusPill.State)? {
+        co.status == .open && week - co.foundedWeek < 2 ? ("New", .live) : nil
     }
 
     static func pill(_ co: Company) -> (text: String, state: MBStatusPill.State)? {

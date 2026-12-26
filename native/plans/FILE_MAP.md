@@ -287,7 +287,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, FeatureToursLayout, FeatureToursTests, ScreenShotsTests, FeatureToursUx, TutorialTour, FeatureToursNavCompany, FilmTests7CC, FilmTests7CF, MotionFilmTests (+3 more)
+- Tours: FeatureToursCompany, FeatureToursTests, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, TutorialTour, FeatureToursNavCompany, FilmTests7CC, FilmTests7CF, MotionFilmTests (+3 more)
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
@@ -313,7 +313,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, FeatureToursLayout, FeatureToursTests, ScreenShotsTests, FeatureToursUx, TutorialTour, FeatureToursNavCompany, FilmTests7CC, FilmTests7CF, MotionFilmTests (+3 more)
+- Tours: FeatureToursCompany, FeatureToursTests, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, TutorialTour, FeatureToursNavCompany, FilmTests7CC, FilmTests7CF, MotionFilmTests (+3 more)
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
@@ -339,7 +339,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, FeatureToursLayout, FeatureToursTests, ScreenShotsTests, FeatureToursUx, TutorialTour, FeatureToursNavCompany, FilmTests7CC, FilmTests7CF, MotionFilmTests (+3 more)
+- Tours: FeatureToursCompany, FeatureToursTests, ScreenShotsTests, FeatureToursLayout, FeatureToursUx, TutorialTour, FeatureToursNavCompany, FilmTests7CC, FilmTests7CF, MotionFilmTests (+3 more)
 
 ### Set prices and marketing (system)
 - Screens and app logic:

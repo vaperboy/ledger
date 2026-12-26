@@ -74,7 +74,7 @@ final class FoundingPlaceTests: XCTestCase {
         }
         XCTAssertEqual(out.premises, .ok)
         XCTAssertEqual(e.state.cityRecord(placeID: spot.placeID)?.usedBy, out.companyID)
-        XCTAssertEqual(e.tutorialStep, .setPrice)
+        XCTAssertEqual(e.tutorialStep, .pickProduct)
     }
 
     func testATakenPlaceIsRefusedAndNoMoneyMoves() throws {

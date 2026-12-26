@@ -25,7 +25,7 @@ final class CompanyPagesBuild75Tests: XCTestCase {
     func testThereIsOneWayToSellACompanyOrAPartOfIt() throws {
         XCTAssertEqual(try callers(of: "SellCompanyPage(companyID:"), ["GroupEntityOwners.swift"])
         XCTAssertEqual(try callers(of: "link(.sell("), ["CompanyOwnership.swift"])
-        XCTAssertEqual(try callers(of: "GoPublicPage(companyID:"), ["CompanySellSheet.swift"])
+        XCTAssertEqual(try callers(of: "GoPublicPage(companyID:"), ["CompanyOwnership.swift"])
         XCTAssertEqual(try callers(of: "TradeListingEditor(target: .business"), ["CompanySellSheet.swift"])
         XCTAssertEqual(try callers(of: "JVInviteSheet(companyID:"), ["CompanySellSheet.swift", "PartnersPage.swift"])
         XCTAssertEqual(try callers(of: "PartnerPickPage()"), ["GroupAddMenu.swift"])

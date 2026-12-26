@@ -516,7 +516,7 @@ struct CompanyDetailView: View {
     }
 
     private func openSalesForGuide(_ tabs: [CompanyTab]) {
-        guard part == nil, tabs.contains(.sales), store.tutorialStep == .setPrice else { return }
+        guard part == nil, tabs.contains(.sales), store.tutorialStep == .setPrice || store.tutorialStep == .pickProduct else { return }
         segment = .sales
     }
 

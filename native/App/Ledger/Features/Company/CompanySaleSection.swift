@@ -61,18 +61,25 @@ struct CompanyBidsView: View {
 
     private func content(_ e: GameEngine, _ listing: ServerMyListing) -> some View {
         let bid: ServerBid? = listing.bids.first { $0.id == chosen } ?? listing.bids.first
+        let kind: String = e.companyID(forListingKey: listing.key).flatMap { e.state.company($0) }.map { e.tradeName($0).lowercased() } ?? "company"
+        let count: Int = listing.bids.count
+        let days: Int? = e.companyID(forListingKey: listing.key)
+            .flatMap { e.businessListingID(companyID: $0) }
+            .flatMap { e.marketListingRow($0)?.daysLeft }
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("\(listing.name) is worth about \(store.amount(listing.value))").mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
-            CompanyWorthRow(worth: listing.worth, currency: e.homeCurrency)
-            if listing.bids.isEmpty {
-                Text("No bids yet. Asking \(store.amount(listing.ask)).").mbText(.body, color: MB.inkSoft)
-            } else {
+            Text(count == 0 ? "No bids yet." : count == 1 ? "1 player wants your \(kind)" : "\(count) players want your \(kind)")
+                .mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            if let days { RealTimeLabel("\(RealTimeWords.daysLeft(days)), you ask \(store.amount(listing.ask))") }
+            if !listing.bids.isEmpty {
                 MBRowStack {
                     ForEach(listing.bids) { (row: ServerBid) in
                         Button { chosen = row.id } label: {
                             MBRow(title: row.name, subtitle: "Level \(row.level), " + RealTimeWords.daysLeft(row.daysLeft),
-                                  leading: { MBIconWell(icon: row.id == bid?.id ? .signature : .people) }) {
-                                Text(store.amount(row.price)).mbText(.rowFigure).monospacedDigit()
+                                  leading: { OwnerFace(name: row.name, isYou: false) }) {
+                                HStack(spacing: MB.Space.s) {
+                                    Text(store.amount(row.price)).mbText(.rowFigure).monospacedDigit()
+                                    MBIconView(row.id == bid?.id ? .check : .minus, size: MB.Icon.s, color: row.id == bid?.id ? MB.gain : MB.inkFaint)
+                                }
                             }
                             .subtitleClock(.real)
                         }
@@ -84,17 +91,23 @@ struct CompanyBidsView: View {
                 .animation(MBMotion.enter, value: listing.bids.map(\.id))
             }
             if let bid {
-                if let kept = kept(e, listing, bid) {
-                    Text("After fee and tax you get about \(store.amount(kept)).").mbText(.caption, color: MB.inkSoft)
-                }
-                if listing.worth.debts > 0 { Text("Debts of \(store.amount(listing.worth.debts)) go to the buyer.").mbText(.caption, color: MB.inkSoft) }
                 NavigationLink {
                     CompanyDealPage(key: key, offerID: bid.id, name: bid.name).environment(store)
                 } label: {
                     Text("Deal with \(bid.name)")
                 }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .accessibilityIdentifier("sell-accept")
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("sell-accept")
+                if let kept = kept(e, listing, bid) {
+                    Text("After fee and tax you get about \(store.amount(kept)).").mbText(.caption, color: MB.inkSoft)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            MBRowStack(inset: 0) {
+                MBRow(title: "Worth about", trailing: { Text(store.amount(listing.value)).mbText(.rowFigure, color: MB.ink) })
+                if listing.worth.debts > 0 {
+                    MBRow(title: "Loans that go to the buyer", trailing: { Text(store.amount(listing.worth.debts)).mbText(.rowFigure, color: MB.ink) })
+                }
             }
         }
     }

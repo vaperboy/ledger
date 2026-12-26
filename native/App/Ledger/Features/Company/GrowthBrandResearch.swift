@@ -103,8 +103,7 @@ struct GrowthPage: View {
 
     var body: some View {
         if let service = addingService {
-            NewItemSheet(companyID: companyID, isService: service, onClose: { addingService = nil },
-                         onHireAdvisor: { close(); store.push(.hire(companyID)) }, onAdded: { (_: String) in addingService = nil })
+            NewItemSheet(companyID: companyID, isService: service, onClose: { addingService = nil }, onAdded: { (_: String) in addingService = nil })
         } else if let report = shown, let e = store.engine, let co = e.state.company(companyID) {
             ResearchReportPaper(engine: e, company: co, report: report, back: { shown = nil }, close: close,
                                 add: { (service: Bool) in addingService = service })
