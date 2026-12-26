@@ -50,7 +50,10 @@ final class FilmTests: XCTestCase {
     }
 
     func testF80_ReviewsPages() {
-        launch(["-ui-open", "app:reviews"])
+        launch([])
+        tapped("tab-Phone")
+        tapped("phone-app-Reviews")
+        expect(app.buttons["reviews-regulars"].firstMatch, 20)
         hold(1.5)
         still("reviews-top")
         app.swipeUp()
@@ -69,6 +72,7 @@ final class FilmTests: XCTestCase {
         launch([])
         url("open?route=payAsk")
         url("open?route=app:inbox")
+        tapped("inbox-question-answer")
         expect(app.buttons["home-decision-option-0"].firstMatch, 20)
         hold(1.5)
         still("pay-request")
