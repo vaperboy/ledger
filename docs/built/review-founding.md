@@ -23,8 +23,13 @@ Branch claude/w-80-founding, from claude/w-80-company. Drawings founding-1 and f
 - Found while testing: a café and other food trades swapped their item list on opening, so the picked item went off sale. The real list is now installed at registration.
 
 ## Tests
-- Engine, on Linux: CompanyRegistrationTests, TutorialTests, NothingOnSaleTests, founding, first-run funding, start choices and setup affordability suites passed. Golden and old save suites: see below.
-- App and UI tests were rewritten for the new pages and have not been run.
+- Engine, on Linux: CompanyRegistrationTests, TutorialTests, NothingOnSaleTests, founding, first-run funding, start choices and setup affordability suites passed.
+- Golden and old save suites: the full engine run was compared with claude/w-80-join as it was then. GoldenSaveGenerator and two StoreOldSave tests failed on both. Not re-run against the latest join.
+- App and every test target compile on Xcode 27 (run 51996148146).
+- App unit tests, six classes in that run: 67 passed, 4 failed. One was this part (guide set-up marks), fixed in 11a087af8; CoachDirectorTests then passed 28 of 28 (run 52005691377).
+- Still failing: three CompanyPagesBuild75Tests (company bar, price footer, price page). That test file and the source it reads match claude/w-80-join.
+- Screen tours testF69_StartCompany and testF70_SecondCompany: each hit the 600 second limit with an empty log, so they are not verified. In the no-video mode a failing tour ends its lane without printing FAIL.
+- The other app unit and UI tests have not been run.
 
 ## Removed
 The old founding pages and the founding moment. Listed in native/plans/REMOVALS.md.
@@ -45,4 +50,4 @@ The engine's old "found and open at once" path (used by the family café start, 
 4. The tutorial bubble has its own strip under the header on Home, the start pages and the set-up list, so it covers nothing there. Other pages keep the floating bubble. Not looked at on a screen.
 5. The chosen name is filled into a light name box. The "..." button is off the founding and set-up pages.
 6. The bank offer uses the page's card, with body-size text.
-7. New films testF69_StartCompany and testF70_SecondCompany, and the screenshot tour now goes through Registered and the set-up list. Not run.
+7. New films testF69_StartCompany and testF70_SecondCompany, and the screenshot tour now goes through Registered and the set-up list. See Tests.
