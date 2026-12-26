@@ -649,4 +649,4 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `native/App/Ledger/Design/Components/MBSeasonTrack.swift`: same decision. Replaced by Features/Season/PassRoad.swift.
 - `native/App/Ledger/Features/Season/PassPiece.swift`: same decision. The buy page counts the rewards instead.
 - `test testPassShelfFits`: same decision. Now testPassBuyPageFits.
-- `test testAShopWithNoStockStillSellsAndPaysTheOpenMarketForItsGoods`: owner, 26 Dec 2026, D134: without a manager the player orders the goods, so an empty shop sells nothing until then. Renamed in commit f70e2e35. Now testAShopWithNoStockAndNoManagerSellsNothingUntilThePlayerOrders.
+- `test testAShopWithNoStockStillSellsAndPaysTheOpenMarketForItsGoods`: owner, D115 ("If no manager you order a day or two before"), goods no longer arrive by themselves without a manager. Now testAShopWithNoStockAndNoManagerSellsNothingUntilThePlayerOrders.
