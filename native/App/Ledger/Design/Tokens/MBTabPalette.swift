@@ -131,9 +131,13 @@ struct TabShades: Equatable, Sendable {
         return TabTint.white.contrast(back) >= TabTint.black.contrast(back) ? .white : .black
     }
 
+    static func flips<Key: Hashable>(_ old: [Key: TabShades], _ new: [Key: TabShades]) -> Bool {
+        new.contains { (key: Key, value: TabShades) -> Bool in old[key].map { (was: TabShades) -> Bool in was.isLight != value.isLight } ?? false }
+    }
+
     static func blend(_ a: TabShades, _ b: TabShades, _ t: Double) -> TabShades {
         let k: Double = min(max(t, 0), 1)
-        let s: Double = k * k * (3 - 2 * k)
+        let s: Double = a.isLight == b.isLight ? k * k * (3 - 2 * k) : (k < 0.5 ? 0 : 1)
         let bar: TabTint = a.bar.mix(b.bar, s)
         let accent: TabTint = a.accent.mix(b.accent, s)
         var made = TabShades(bar: bar,

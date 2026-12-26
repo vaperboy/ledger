@@ -73,9 +73,6 @@ private enum PartnersRoute: Hashable {
     case detail(PartnerSheet)
     case company(Int)
     case meetings(Int)
-    case pick
-    case invite(Int)
-    case friends
 }
 
 struct PartnersPage: View {
@@ -163,7 +160,6 @@ struct PartnersPage: View {
                         .buttonStyle(MBQuietButtonStyle())
                 }
             }
-            start(sum)
             Button("How partners work") { MBHaptics.play(.tick); rulesOpen = true }
                 .buttonStyle(MBQuietButtonStyle())
                 .accessibilityIdentifier("partners-how")
@@ -276,33 +272,6 @@ struct PartnersPage: View {
         return out
     }
 
-    @ViewBuilder private func start(_ sum: PartnersSummary) -> some View {
-        if store.levelOpen(.jointVentures) {
-            VStack(spacing: MB.Space.s) {
-                if sum.canInvite.isEmpty {
-                    Text("Open a company first, then invite a friend into it.").mbText(.caption, color: MB.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Button {
-                    MBHaptics.play(.tick)
-                    if sum.canInvite.count == 1, let only = sum.canInvite.first { route = .invite(only.id) } else { route = .pick }
-                } label: { Text("Start one with a friend").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .disabled(sum.canInvite.isEmpty)
-                    .accessibilityIdentifier("partners-start")
-            }
-        } else {
-            LevelLockCard(feature: .jointVentures)
-        }
-    }
-
-    private func findFriends() {
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(450))
-            route = .friends
-        }
-    }
-
     @ViewBuilder private func destination(_ r: PartnersRoute) -> some View {
         switch r {
         case .detail(let s):
@@ -311,12 +280,6 @@ struct PartnersPage: View {
             PartnerCompanyPage(companyID: id).environment(store).environment(online)
         case .meetings(let id):
             JointVentureMeetingsView(companyID: id)
-        case .pick:
-            PartnerPickPage().environment(store).environment(online)
-        case .invite(let id):
-            PartnerInvitePage(companyID: id, onFindFriends: { findFriends() }).environment(store).environment(online)
-        case .friends:
-            FriendsScreen().environment(store).environment(online)
         }
     }
 }
@@ -346,7 +309,7 @@ private struct PartnerInvitePage: View {
     }
 }
 
-private struct PartnerPickPage: View {
+struct PartnerPickPage: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @State private var picked: Int?
@@ -354,7 +317,13 @@ private struct PartnerPickPage: View {
 
     var body: some View {
         MBTaskPage(title: "Which company?") {
-            if let sum = store.summary("partners", { (g: GameEngine) -> PartnersSummary in PartnersSummary.make(g) }) {
+            if !store.levelOpen(.jointVentures) {
+                LevelLockCard(feature: .jointVentures)
+            } else if let sum = store.summary("partners", { (g: GameEngine) -> PartnersSummary in PartnersSummary.make(g) }) {
+                if sum.canInvite.isEmpty {
+                    Text("Open a company first, then invite a friend into it.").mbText(.body, color: MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 MBRowStack {
                     ForEach(sum.canInvite) { (c: PartnersSummary.Choice) in
                         Button { MBHaptics.play(.tick); picked = c.id } label: {

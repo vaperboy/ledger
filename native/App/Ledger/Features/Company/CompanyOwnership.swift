@@ -24,7 +24,6 @@ struct OwnershipSummary: ScreenSummary {
     var value: Double
     var listed: Bool
     var policy: String
-    var canInvite: Bool
     var lastEvent: String
 
     var paysOwners: Bool { !listed && youPercent < 100 && !holders.isEmpty }
@@ -43,7 +42,6 @@ struct OwnershipSummary: ScreenSummary {
             value: e.state.company(companyID).map { Valuation.companyValue($0, state: e.state, trades: e.data.catalog) } ?? 0,
             listed: e.isListed(companyID: companyID),
             policy: e.dividendPolicy(companyID: companyID),
-            canInvite: e.jvCanStart(companyID: companyID),
             lastEvent: e.shareEvents(companyID: companyID).first.map { (v: ShareEvent) -> String in ShareWords.title(v) } ?? "Nothing yet"
         )
     }
@@ -84,31 +82,12 @@ extension OwnerActionRow where Trailing == EmptyView {
     }
 }
 
-struct OwnerInviteRow: View {
-    @Environment(GameStore.self) var store
-    @Environment(OnlineSession.self) private var online: OnlineSession?
-    var companyID: Int
-    var title: String
-    var detail: String
-    @State private var inviteOpen = false
-
-    var body: some View {
-        if let online, store.levelOpen(.jointVentures) {
-            Button { MBHaptics.play(.tick); inviteOpen = true } label: {
-                OwnerActionRow(icon: .personPlus, title: title, detail: detail)
-            }
-            .buttonStyle(MBRowButtonStyle())
-            .accessibilityIdentifier("owners-invite")
-            .navigationDestination(isPresented: $inviteOpen) { JVInvitePage(companyID: companyID).environment(store).environment(online) }
-        }
-    }
-}
-
 struct CompanyOwnershipSection: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     var titled: Bool = true
+    var sells: Bool = true
     var open: (OwnerPage) -> Void
     @State private var pending: PendingAction?
     @State private var gone: Set<String> = []
@@ -224,17 +203,16 @@ struct CompanyOwnershipSection: View {
             if s.paysOwners && !live.isEmpty {
                 link(.pay(id), icon: .gift, title: "Pay to owners", detail: DividendWords.headline(s.policy), identifier: "owners-pay")
             }
-            link(.sell(id), icon: .handshake, title: "Sell a part", detail: "Keep control above \(Figures.percentPoints(PublicRules.controlAbove, decimals: 0))", identifier: "owners-sell-part")
+            if sells {
+                link(.sell(id), icon: .handshake, title: "Sell", detail: "A part or all of it", identifier: "owners-sell-part")
+            }
             if !live.isEmpty && engine.isFranchisor(companyID: id) {
                 FranchisingEntry(companyID: id)
             }
             ForEach(live.filter { (h: OwnershipSummary.HolderLine) -> Bool in h.buyBackPrice != nil }) { (h: OwnershipSummary.HolderLine) in
                 buyRow(h, ask: asks.first { (a: GroupDealsSummary.Ask) -> Bool in a.sender == h.name }, cur: cur)
             }
-            if s.canInvite {
-                OwnerInviteRow(companyID: id, title: "Invite a friend", detail: "To own a part")
-            }
-            link(.more(id), icon: .list, title: "More", detail: live.isEmpty ? "Sell it all, franchise, guests" : "Sell it all, history, guests", identifier: "owners-more")
+            link(.more(id), icon: .list, title: "More", detail: live.isEmpty ? "Franchise, guests" : "History, franchise, guests", identifier: "owners-more")
         }
     }
 
@@ -303,20 +281,9 @@ struct OwnershipMorePage: View {
     private func content(_ e: GameEngine, _ co: Company) -> some View {
         let s: OwnershipSummary = OwnershipSummary.make(e, companyID: co.id)
         let cur: Currency = e.currency(for: co)
-        let sale: SaleSummary? = SaleSummary.make(e, companyID: co.id)
         return VStack(alignment: .leading, spacing: MB.Space.gutter) {
             Text("Everything else about owning it.").mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             MBRowStack {
-                if let sale, !sale.isListedPublic && !sale.isListedInMarketplace {
-                    NavigationLink {
-                        CompanySalePage(companyID: co.id).environment(store)
-                    } label: {
-                        OwnerActionRow(icon: .handshake, title: "Sell the company",
-                                       detail: sale.ownership < 99.99 ? "You get your \(Figures.percentPoints(sale.ownership, decimals: 0)) of the price" : "Worth about \(cur.amount(sale.value))")
-                    }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityIdentifier("sell-open")
-                }
                 if s.youPercent >= 99.99 || !e.isFranchisor(companyID: co.id) {
                     FranchisingEntry(companyID: co.id)
                 }

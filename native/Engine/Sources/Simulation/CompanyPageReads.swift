@@ -112,6 +112,14 @@ public extension GameEngine {
                              queueLastWeek: Int(saturating: queue.rounded()))
     }
 
+    func priceJudgement(companyID: Int) -> PriceTier? {
+        let items = salesItems(companyID: companyID).filter { $0.marketPrice > 0 }
+        guard !items.isEmpty else { return nil }
+        let sold = items.reduce(0) { $0 + $1.recentUnits }
+        let ratio = items.reduce(0) { $0 + $1.price / $1.marketPrice * (sold > 0 ? $1.recentUnits / sold : 1 / Double(items.count)) }
+        return PriceTier.feeling(price: ratio, market: 1)
+    }
+
     func lostCauses(companyID: Int) -> [LostCause] {
         guard let co = state.company(companyID), co.status == .open, co.hasLastWeek, let bd = data.catalog[co.type] else { return [] }
         let w = World(state: state, data: data)
@@ -136,7 +144,8 @@ public extension GameEngine {
         for f in factors { product *= f.factor }
         guard product < 0.9999 else { return out }
         let missing = demand * (1 / product - 1)
-        for (kind, factor) in factors where factor < 1 {
+        let dear: Bool = priceJudgement(companyID: companyID).map { $0 == .premium } ?? true
+        for (kind, factor) in factors where factor < 1 && (kind != .price || dear) {
             let count = Int(saturating: (missing * log(factor) / log(product)).rounded())
             if count > 0 { out.append(LostCause(kind: kind, count: count)) }
         }

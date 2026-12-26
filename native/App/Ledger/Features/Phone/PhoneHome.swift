@@ -11,7 +11,6 @@ struct PhoneHome: View {
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.mbTabActive) private var tabActive
     @State private var order: [PhoneApp] = PhoneLayout.saved()
-    @State private var entering: Bool = !PhoneHomeEntrance.played
     @State private var unlocking: Set<PhoneApp> = []
     @State private var rim: Set<PhoneApp> = PhoneLayout.rimApps()
     @State private var shake: [PhoneApp: Int] = [:]
@@ -146,7 +145,6 @@ struct PhoneHome: View {
         welcomed = true
         store.endVisits()
         sweep(open)
-        PhoneHomeEntrance.played = true
     }
 
     private func openApp(_ app: PhoneApp) {
@@ -157,9 +155,8 @@ struct PhoneHome: View {
         let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.xs, alignment: .top),
                                         count: type.isAccessibilitySize ? 1 : PhoneHomeFit.columns)
         return LazyVGrid(columns: columns, spacing: MB.Space.page) {
-            ForEach(Array(ordered.enumerated()), id: \.element.id) { (i: Int, app: PhoneApp) in
+            ForEach(ordered) { (app: PhoneApp) in
                 cell(app, state: states[app] ?? .open, badge: badges[app] ?? 0, progress: progress[app], ordered: ordered)
-                    .modifier(PhoneEntrance(index: i, active: entering))
             }
         }
     }
@@ -197,23 +194,9 @@ struct PhoneHome: View {
     }
 }
 
-enum PhoneHomeEntrance {
-    static var played = false
-}
-
 enum PhoneHomeFit {
     static let columns = 5
     static let icon: CGFloat = 56
-}
-
-private struct PhoneEntrance: ViewModifier {
-    let index: Int
-    let active: Bool
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if active { content.mbStagger(index) } else { content }
-    }
 }
 
 private struct PhoneIconLabel: View {

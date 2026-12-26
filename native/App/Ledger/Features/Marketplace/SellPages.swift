@@ -7,7 +7,7 @@ import PlayerMarket
 import Simulation
 
 enum SellTab: String, CaseIterable, Hashable {
-    case machines = "Machines", places = "Places", businesses = "Businesses"
+    case machines = "Machines", places = "Places"
 }
 
 enum SellWords {
@@ -20,7 +20,6 @@ enum SellWords {
         switch tab {
         case .machines: word = n == 1 ? "machine is" : "machines are"
         case .places: word = n == 1 ? "place is" : "places are"
-        case .businesses: word = n == 1 ? "business is" : "businesses are"
         }
         return n == 0 ? "Nothing here is free to sell" : "\(n.whole) \(word) free to sell"
     }
@@ -85,12 +84,11 @@ struct MarketSellView: View {
             let working: MarketWorkingMachines = e.marketWorkingMachines()
             let machines: [MarketOwnedMachine] = summary.machines.filter { (m: MarketOwnedMachine) -> Bool in SellWords.block(m) == nil }
             let places: [MarketSellableProperty] = summary.properties.filter { (p: MarketSellableProperty) -> Bool in p.saleBlock == nil }
-            let businesses: [MarketSellableBusiness] = summary.businesses.filter { (b: MarketSellableBusiness) -> Bool in b.block == nil || b.largestShare > 0 }
             let items: [InventoryItem] = e.inventoryItems
             let pieces: [Luxury.Piece] = OwnedThings.pieces(e)
             let sellableLooks: [LookOwned] = looks.sellable.filter { (l: LookOwned) -> Bool in LookMarketWords.block(l) == nil }
-            let total: Int = machines.count + places.count + businesses.count + items.count + pieces.count + sellableLooks.count
-            let nothing: Bool = summary.machines.isEmpty && summary.properties.isEmpty && summary.businesses.isEmpty && items.isEmpty && pieces.isEmpty && looks.sellable.isEmpty && leased == 0 && working.count == 0
+            let total: Int = machines.count + places.count + items.count + pieces.count + sellableLooks.count
+            let nothing: Bool = summary.machines.isEmpty && summary.properties.isEmpty && items.isEmpty && pieces.isEmpty && looks.sellable.isEmpty && leased == 0 && working.count == 0
             let spare: MarketOwnedMachine? = machines.filter { (m: MarketOwnedMachine) -> Bool in m.state == .idle }
                 .max { (a: MarketOwnedMachine, b: MarketOwnedMachine) -> Bool in (a.band?.referencePrice ?? 0) < (b.band?.referencePrice ?? 0) }
             MBScroll {
@@ -116,10 +114,6 @@ struct MarketSellView: View {
                             SellGroupRow(source: summary.properties.first.flatMap { MarketPictures.property($0) }, icon: .building, title: "Buildings and plots",
                                          detail: SellWords.places(buildings: places.filter { !$0.isPlot }.count, plots: places.filter(\.isPlot).count),
                                          count: places.count, identifier: "mk-sell-places") { open(.sellPicker(.places)) }
-                        }
-                        if !summary.businesses.isEmpty {
-                            SellGroupRow(source: summary.businesses.first.flatMap { MarketPictures.business($0.companyID) }, icon: .storefront, title: "Whole businesses",
-                                         detail: "Or a part of one", count: businesses.count, identifier: "mk-sell-businesses") { open(.sellPicker(.businesses)) }
                         }
                         if !items.isEmpty || !pieces.isEmpty {
                             SellGroupRow(source: items.first.flatMap { OwnedThings.picture($0) } ?? pieces.first.flatMap { ArtLibrary.luxurySource(itemID: $0.item.id) }, icon: .cart,

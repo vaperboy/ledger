@@ -4,11 +4,11 @@ import Countries
 
 enum MBFullMoney {
     static func text(_ value: Double, _ currency: Currency) -> String {
-        MBMoneyFormat.parts(abs(value), currency: currency, signed: false, short: false).text
+        MBMoneyFormat.parts(value, currency: currency, signed: false, short: false).text
     }
 
     static func signed(_ value: Double, _ currency: Currency) -> String {
-        (value < 0 ? "\u{2212}" : "+") + text(value, currency)
+        (value < 0 ? "\u{2212}" : "+") + text(abs(value), currency)
     }
 }
 

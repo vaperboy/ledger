@@ -12,6 +12,26 @@ final class CompanyPagesBuild75Tests: XCTestCase {
         return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
+    private func callers(of call: String) throws -> [String] {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Ledger")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
+        var found: [String] = []
+        for case let url as URL in files where url.pathExtension == "swift" {
+            if try String(contentsOf: url, encoding: .utf8).contains(call) { found.append(url.lastPathComponent) }
+        }
+        return found.sorted()
+    }
+
+    func testThereIsOneWayToSellACompanyOrAPartOfIt() throws {
+        XCTAssertEqual(try callers(of: "SellCompanyPage(companyID:"), ["GroupEntityOwners.swift"])
+        XCTAssertEqual(try callers(of: "link(.sell("), ["CompanyOwnership.swift"])
+        XCTAssertEqual(try callers(of: "GoPublicPage(companyID:"), ["CompanySellSheet.swift"])
+        XCTAssertEqual(try callers(of: "TradeListingEditor(target: .business"), ["CompanySellSheet.swift"])
+        XCTAssertEqual(try callers(of: "JVInviteSheet(companyID:"), ["CompanySellSheet.swift", "PartnersPage.swift"])
+        XCTAssertEqual(try callers(of: "PartnerPickPage()"), ["GroupAddMenu.swift"])
+        XCTAssertTrue(try source("Features/Company/CompanySettings.swift").contains("sells: store.tabLockReason(.group) != nil"))
+    }
+
     func testBackFromTeamOrSalesReturnsToManageEvenWhenNothingWasRecorded() {
         for tab in [CompanyTab.team, .sales] {
             XCTAssertEqual(CompanyDetailView.stepTarget(CompanyBackSteps(), current: tab, hasManage: true)?.tab, .manage)
@@ -59,12 +79,24 @@ final class CompanyPagesBuild75Tests: XCTestCase {
         XCTAssertTrue(PriceDraft.changed(520, from: 510.42, range: 100...900, cent: 0.01))
     }
 
-    func testThePricePageSaysWhoSetsThePriceAndAlwaysShowsThePicture() throws {
-        XCTAssertEqual(ItemPriceSheet.setterWords(.manager(name: "Piotr Henriksen")), "Piotr set it.")
+    func testThePricePageIsOnePageAgain() throws {
+        XCTAssertEqual(ItemPriceSheet.managerName(.manager(name: "Piotr Henriksen")), "Piotr Henriksen")
+        XCTAssertNil(ItemPriceSheet.managerName(.advisor))
+        XCTAssertNil(ItemPriceSheet.managerName(.owner))
         let text = try source("Features/Company/ItemPriceSheet.swift")
-        XCTAssertFalse(text.contains("setBy"))
-        XCTAssertFalse(text.contains("Cost each"))
-        XCTAssertTrue(text.contains("What is in "))
+        for part in ["priceControls(", "moreSection(", "stopSelling(", "item-price-parts", "item-price-all"] {
+            XCTAssertTrue(text.contains(part), part)
+        }
+        for gone in ["morePage", "salePage", "PriceSourcePage"] {
+            XCTAssertFalse(text.contains(gone), gone)
+        }
+    }
+
+    func testALossKeepsItsMinusSign() throws {
+        let e = try GameEngine.showcase(wealthy: false)
+        let co = try XCTUnwrap(e.state.liveCompanies.first)
+        let cur = e.currency(for: co)
+        XCTAssertEqual(itemAmount(-23 * cur.rate, cur), "\u{2212}" + itemAmount(23 * cur.rate, cur))
     }
 
     func testSalesWordsArePlain() {

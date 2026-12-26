@@ -31,6 +31,16 @@ extension GameStore {
         let stepsSame: Bool = probe.state.rest[FirstSteps.storeKey] == e.state.rest[FirstSteps.storeKey]
         guard !(missionsSame && stepsSame) else { return }
         commit(probe)
+        payFirstStepGold(since: e.state)
+    }
+
+    func payFirstStepGold(since before: GameState) {
+        guard let now = engine?.state else { return }
+        for step in FirstSteps.goldNewlyPaid(from: before, to: now) { receiveFirstStepGold(step, step.gold) }
+    }
+
+    private func receiveFirstStepGold(_ step: FirstSteps.Step, _ gold: Int) {
+        StoreSession.shared.receiveMission(id: "first-" + step.rawValue, period: "first", gold: gold)
     }
 
     var missionsReady: [PlayMissions.Entry] { engine?.missionsReady ?? [] }
@@ -59,7 +69,7 @@ extension GameStore {
     @discardableResult
     func claimFirstStep(_ step: FirstSteps.Step) -> RewardClaim? {
         guard case .claimed(_, let title, let xp, let gold)? = act({ (x: inout GameEngine) -> FirstSteps.Result in x.claimFirstStep(step) }) else { return nil }
-        if gold > 0 { StoreSession.shared.receiveMission(id: "first-" + step.rawValue, period: "first", gold: gold) }
+        if gold > 0 { receiveFirstStepGold(step, gold) }
         return RewardClaim(id: "first:" + step.rawValue, title: title, xp: xp, gold: gold, item: nil)
     }
 

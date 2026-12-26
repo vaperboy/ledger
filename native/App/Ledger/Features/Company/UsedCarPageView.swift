@@ -391,7 +391,7 @@ struct UsedCarPageView: View {
         if let offerID = s.offerID, !sold {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 Text("Wholesaler offer").mbText(.cardTitle, color: MB.ink)
-                MBRow(title: "A wholesaler offers", subtitle: usedCarMoney(s.offerDiff, s.cur) + (s.offerDiff >= 0 ? " over what it cost you" : " under what it cost you"), leading: {
+                MBRow(title: "A wholesaler offers", subtitle: usedCarMoney(abs(s.offerDiff), s.cur) + (s.offerDiff >= 0 ? " over what it cost you" : " under what it cost you"), leading: {
                     MBIconView(.handshake, size: 20, color: MB.brass)
                 }, trailing: {
                     Text(usedCarMoney(s.offerPrice, s.cur)).mbText(.rowFigure, color: s.offerDiff >= 0 ? MB.gain : MB.loss)

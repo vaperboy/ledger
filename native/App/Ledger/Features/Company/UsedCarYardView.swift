@@ -5,13 +5,12 @@ import Businesses
 import Simulation
 
 func usedCarMoney(_ v: Double, _ cur: Currency) -> String {
-    let a: Double = abs(v)
-    return a / cur.rate >= 100 ? cur.compact(a) : itemAmount(a, cur)
+    abs(v) / cur.rate >= 100 ? cur.compact(v) : itemAmount(v, cur)
 }
 
 func usedCarProfitReading(_ q: UsedCarQuote, _ cur: Currency) -> String {
     if abs(q.profit) / cur.rate < 0.005 { return "Break-even" }
-    return q.verdict + " " + usedCarMoney(q.profit, cur)
+    return q.verdict + " " + usedCarMoney(abs(q.profit), cur)
 }
 
 func usedCarStatusText(_ c: UsedCarStockItem) -> String {
@@ -101,7 +100,7 @@ struct UsedCarYardSummary {
         let wait: String = waits.isEmpty ? "-" : waitText(waits.reduce(0, +) / Double(waits.count))
         let facts: [MBFigureItem] = [
             MBFigureItem(label: "repairs now", value: usedCarMoney(repairsNow, cur)),
-            MBFigureItem(label: "expected", value: (expected >= 0 ? "+" : "-") + usedCarMoney(expected, cur), tint: expected >= 0 ? MB.ink : MB.loss),
+            MBFigureItem(label: "expected", value: (expected >= 0 ? "+" : "-") + usedCarMoney(abs(expected), cur), tint: expected >= 0 ? MB.ink : MB.loss),
             MBFigureItem(label: "until sold", value: wait),
         ]
         let buyers: [Buyer] = e.usedCarBuyers(companyID: company.id).map { (r: UsedCarBuyerRecord) -> Buyer in
@@ -135,7 +134,7 @@ struct UsedCarYardSummary {
     private static func saleReading(_ s: UsedCarSale, _ cur: Currency) -> (text: String, tint: Color) {
         if abs(s.profit) / cur.rate < 0.005 { return ("Break-even", MB.inkSoft) }
         let word: String = s.profit >= 0 ? "Profit " : "Loss "
-        return (word + usedCarMoney(s.profit, cur), s.profit >= 0 ? MB.gain : MB.loss)
+        return (word + usedCarMoney(abs(s.profit), cur), s.profit >= 0 ? MB.gain : MB.loss)
     }
 
     private static func saleNote(_ s: UsedCarSale) -> String {

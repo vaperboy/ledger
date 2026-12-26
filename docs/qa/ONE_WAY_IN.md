@@ -60,10 +60,10 @@ In short: 97 features. 34 have two pages for the same job, 76 have more than one
 | Take a franchise | FranchisesView | step in the founding flow | nothing | ok |
 | Places, here and abroad | Places page; AbroadOptionsView behind it | company More > Places | "Ready to grow"; unlock message | both |
 | Licences and papers | one Licences page | company More > Papers and licences | missing-licence alarm | both |
-| Owners, dividends, sell a part | Owners tab in Group | that tab (Q5) | franchising; messages | both |
+| Owners, dividends | Owners tab in Group | that tab (Q5) | franchising; messages | both |
 | Boardroom | Boardroom tab in Group | that tab | gold vote bar | ok |
-| Inviting a friend into a company | JVInvitePage | Owners tab | empty Boardroom; "Offer it to a friend" in Sell a part | both |
-| Sell the whole company | CompanySalePage | company More > Sell the company | "Sell it instead" on Close for good | extra ways |
+| Inviting a friend into a company | the Sell page, "A friend" (26 Dec) | Owners > Sell | the plus in Group, "Open with a friend" | ok |
+| Sell a company or a part of it | SellCompanyPage: how much, then to whom (26 Dec) | Group > the company > Owners > Sell | nothing | ok |
 | Company look | CompanyLookPage | brush on the company page | building style on the Map | extra ways |
 | Getting ready checklist | CompanySetupScreen as the company page | the company itself | nothing | two pages |
 

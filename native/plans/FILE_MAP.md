@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 84 (tabs 5, phone apps 11, systems 64, screens 4).
 - Features with no files: 2.
-- Files read: app 1054, engine 1071, tours 88, migrations 319, server functions 12, SQL tests 220.
-- Shared infrastructure files (design system, core, test kits; not a feature): 363.
+- Files read: app 1053, engine 1071, tours 88, migrations 319, server functions 12, SQL tests 220.
+- Shared infrastructure files (design system, core, test kits; not a feature): 362.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -32,9 +32,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 26 | 0 | 10 | 1 |
 | Found a business, trades (72) | system | 21 | 280 | 11 | 12 |
-| Run a business (sales, prices, products, customers, marketing) | system | 109 | 308 | 4 | 14 |
-| Run a business (sales, prices, products, customers, marketing) | system | 109 | 308 | 4 | 14 |
-| Run a business (sales, prices, products, customers, marketing) | system | 109 | 308 | 4 | 14 |
+| Run a business (sales, prices, products, customers, marketing) | system | 109 | 308 | 4 | 15 |
+| Run a business (sales, prices, products, customers, marketing) | system | 109 | 308 | 4 | 15 |
+| Run a business (sales, prices, products, customers, marketing) | system | 109 | 308 | 4 | 15 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
 | Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 7 | 6 | 10 | 1 |
@@ -132,7 +132,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels, 0191_open_company_apps_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, FeatureToursTests, ScreenShotsTests, FeatureToursNavHome, FeatureToursPrivateDeals, TutorialTour, DeviceCheckTour, FeatureToursKit, FilmTests+10 (+15 more)
+- Tours: FeatureToursFlows, LoopTourKit, FeatureToursTests, ScreenShotsTests, FeatureToursNavHome, FeatureToursPrivateDeals, TutorialTour, DeviceCheckTour, FeatureToursKit, FilmTests (+15 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -287,7 +287,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, FeatureToursLayout, ScreenShotsTests, FeatureToursTests, FeatureToursUx, FeatureToursNavCompany, TutorialTour, FilmTests7CF, MotionFilmTests, NavigationBackUITests (+4 more)
+- Tours: FeatureToursCompany, FeatureToursLayout, ScreenShotsTests, FeatureToursTests, FeatureToursUx, FeatureToursNavCompany, TutorialTour, FilmTests7CC, FilmTests7CF, MotionFilmTests (+5 more)
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
@@ -313,7 +313,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, FeatureToursLayout, ScreenShotsTests, FeatureToursTests, FeatureToursUx, FeatureToursNavCompany, TutorialTour, FilmTests7CF, MotionFilmTests, NavigationBackUITests (+4 more)
+- Tours: FeatureToursCompany, FeatureToursLayout, ScreenShotsTests, FeatureToursTests, FeatureToursUx, FeatureToursNavCompany, TutorialTour, FilmTests7CC, FilmTests7CF, MotionFilmTests (+5 more)
 
 ### Run a business (sales, prices, products, customers, marketing) (system)
 - Screens and app logic:
@@ -339,7 +339,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
 - Server migrations: 0260_new_trade_equipment_prices, 0261_city_trades_new, 0290_agencies, 0291_agency_orders
 - Server SQL tests: agency_orders
-- Tours: FeatureToursCompany, FeatureToursLayout, ScreenShotsTests, FeatureToursTests, FeatureToursUx, FeatureToursNavCompany, TutorialTour, FilmTests7CF, MotionFilmTests, NavigationBackUITests (+4 more)
+- Tours: FeatureToursCompany, FeatureToursLayout, ScreenShotsTests, FeatureToursTests, FeatureToursUx, FeatureToursNavCompany, TutorialTour, FilmTests7CC, FilmTests7CF, MotionFilmTests (+5 more)
 
 ### Set prices and marketing (system)
 - Screens and app logic:
@@ -845,7 +845,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Art/`: ArtLibrary, ArtLoader, ArtTone, BuildingArt, BuildingComposer, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, PlateInsets, ProductPicture, TileSet, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBDayBars, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
   - `A:Design/Chat/`: MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatMessage, MBChatOfferCard, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
-  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, ClockLabels, CompanyCardFace, CompanyChrome, CompanyLook, CompanyPictureCard, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBMore, MBMoreLine, MBNetworkMap, MBNumbers, MBObjectCard, MBOrb, MBOrderTicket, MBPageParts, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, MBTradeSheet, PersonCutout, PictureFill, PlayerCardFace, PriceCup, PriceSlip, ProfileFront, SeasonColor, WrapRow
+  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, ClockLabels, CompanyCardFace, CompanyChrome, CompanyLook, CompanyPictureCard, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBMore, MBMoreLine, MBNetworkMap, MBNumbers, MBObjectCard, MBOrb, MBOrderTicket, MBPageParts, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, MBTradeSheet, PersonCutout, PictureFill, PlayerCardFace, PriceCup, ProfileFront, SeasonColor, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
   - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBToast
   - `A:Design/Events/Families/`: MBBoardEvents, MBBreakEvents, MBDealLostEvents, MBDealSignedEvents, MBDebtEvents, MBDecisionEvents, MBEconomyEvents, MBLawEvents, MBMoneyInEvents, MBMoneyOutEvents, MBPeopleJoinEvents, MBPeopleLeaveEvents, MBRewardEvents, MBRivalEvents, MBSeriousDecisionEvents, MBWeatherEvents
@@ -853,7 +853,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Gallery/`: MBGallery, MBSample
   - `A:Design/Icons/`: MBGlyph, MBIcon
   - `A:Design/Identity/`: CompanyBanner, CompanyCrest, CompanyIdentity, CompanyStanding, PlayerBadgeLine, PlayerIdentity, PlayerRow, PosterColours, SenderMark
-  - `A:Design/Look/`: HomeBankCard, LookPage, PlayerLook, TradeTint
+  - `A:Design/Look/`: LookPage, PlayerLook, TradeTint, WorthCard
   - `A:Design/Motion/`: MBAmbient, MBAnimations, MBCardIn, MBCountUp, MBDayTurn, MBLetterSet, MBLivePulse, MBMotion, MBRewardFlight, MBRise, MBRollingFigure, MBSkySweep, MBZoom
   - `A:Design/Navigation/`: MBInputGate, NavigationHomes, NavigationRoutes, PageChrome, SwipeBack, TabRetap
   - `A:Design/Sound/`: MBSound, MBSoundCue

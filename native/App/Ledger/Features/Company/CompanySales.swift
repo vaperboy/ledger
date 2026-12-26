@@ -50,7 +50,7 @@ struct SalesSummary: ScreenSummary {
             let reading: (text: String, tone: NoteTone) = page.map { (p: ItemPageData) -> (text: String, tone: NoteTone) in
                 switch p.live.outcome {
                 case .profit: return ("profit " + itemAmount(p.live.amount, cur), .gain)
-                case .loss: return ("loss " + itemAmount(p.live.amount, cur), .loss)
+                case .loss: return ("loss " + itemAmount(abs(p.live.amount), cur), .loss)
                 case .breakEven: return ("break-even", .neutral)
                 }
             } ?? ("", .neutral)

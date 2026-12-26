@@ -97,6 +97,13 @@ final class ArtLoader: @unchecked Sendable {
         return pinned.values.first { $0.key == key }?.image
     }
 
+    func ready(_ source: ArtSource, pixels: Int, scale: CGFloat) -> UIImage? {
+        if let hit = cached(source, pixels: pixels) { return hit }
+        guard let image = Self.load(source, pixels: pixels, scale: scale) else { return nil }
+        cache.setObject(image, forKey: Self.key(source, pixels) as NSString, cost: Self.cost(image))
+        return image
+    }
+
     func pin(_ image: UIImage, source: ArtSource, pixels: Int, slot: String) {
         lock.lock()
         defer { lock.unlock() }

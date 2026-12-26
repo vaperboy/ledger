@@ -70,13 +70,12 @@ struct CompanyCloseForGoodPage: View {
         let cur: Currency = e.currency(for: co)
         let receipt: CloseReceipt = CloseReceipt.make(terms)
         let staff: Int = e.state.staff(of: co).count
-        let canSell: Bool = CompanySale.canSell(e.state, companyID: co.id)
         let refusal: String? = e.windUpRefusal(companyID: co.id)
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             CompanyPageArt(height: 240) { MBArt(.file("moment.exit")) }
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text("Say goodbye to \(co.name)?").mbText(.pageTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                Text(canSell ? "This cannot be undone. You could also sell it." : "This cannot be undone.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text("This cannot be undone.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 if let refusal {
                     Text(refusal).mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("close-refused")
                 }
@@ -102,15 +101,6 @@ struct CompanyCloseForGoodPage: View {
         }
         .mbSheetFooter {
             HStack(spacing: MB.Space.m) {
-                if canSell {
-                    NavigationLink {
-                        CompanySalePage(companyID: co.id).environment(store)
-                    } label: {
-                        Text("Sell it instead").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("company-sell-instead")
-                }
                 Button("Close for good") { open(e, co, terms) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("company-close")

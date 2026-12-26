@@ -93,6 +93,16 @@ final class CityMapSceneTests: XCTestCase {
         }
     }
 
+    func testTheCityIsReadyBeforeTheMapOfAFirstPlaceOpens() async throws {
+        let store = GameStore()
+        store.engine = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
+        let city: String = try XCTUnwrap(store.engine?.state.player.cityID)
+        let need = CityPlaceNeed(trade: "cafe", use: nil, cityID: city, countryCode: "UK")
+        await store.prepareCityScene(need: need)
+        let kept: CityMapScene = try XCTUnwrap(CitySceneKeep.scene(CityKey(countryCode: "UK", cityID: city)))
+        XCTAssertFalse(kept.bare, "the whole city is drawn, not only the ground")
+    }
+
     func testAReloadDrawsOverTheShownMapInsteadOfClearingIt() throws {
         let city = try read()
         let view = CityMapScrollView(frame: CGRect(x: 0, y: 0, width: 390, height: 700))

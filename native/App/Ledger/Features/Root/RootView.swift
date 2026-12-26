@@ -327,8 +327,8 @@ struct TabDock: View {
             }
             .onChange(of: shown) { (_: [AppTab], now: [AppTab]) in travel.configure(stops: now, locked: barred) }
             .onChange(of: barred) { (_: Set<AppTab>, now: Set<AppTab>) in travel.configure(stops: shown, locked: now) }
-            .onChange(of: shades) { (_: [AppTab: TabShades], now: [AppTab: TabShades]) in
-                withAnimation(MBMotion.zoom) { travel.paint(now) }
+            .onChange(of: shades) { (old: [AppTab: TabShades], now: [AppTab: TabShades]) in
+                if TabShades.flips(old, now) { travel.paint(now) } else { withAnimation(MBMotion.zoom) { travel.paint(now) } }
             }
     }
 

@@ -39,6 +39,8 @@ extension GameStore {
     }
 
     func adminResetDailyMissions() {
+        let before: GameState? = engine?.state
+        defer { if let before { payFirstStepGold(since: before) } }
         _ = act { (x: inout GameEngine) -> Void in
             x.update { s, _, _ in
                 guard var root = s.rest[PlayMissions.storeKey] else { return }
