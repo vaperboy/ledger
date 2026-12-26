@@ -64,7 +64,7 @@ public enum WeeklyFocus {
             else if cur["w"].int < s.week { s.rest[StateKey.weeklyFocus]?["cur"] = .null }
             else if cur["w"].int == s.week, !cur["pick"].string.isEmpty { return }
         }
-        offer(&s, data: data)
+        if LaterFeatures.offers(.weeklyPlan) { offer(&s, data: data) }
     }
 
     static func recordWeek(_ s: inout GameState) {

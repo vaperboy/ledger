@@ -89,7 +89,7 @@ extension LivingWorld {
             let row = DailyTrade.soldOn(co, week: stamp / 7, day: stamp % 7)
             if !row.isNull && shape[DailyTrade.weekday(week: stamp / 7, day: stamp % 7)] > 0 {
                 let soldOut = max(0, row["so"].int)
-                rows.append((stamp, Int(max(0, row["u"].double).rounded()), row["x"].isNull ? nil : max(0, row["x"].int - soldOut), soldOut))
+                rows.append((stamp, Int(saturating: max(0, row["u"].double).rounded()), row["x"].isNull ? nil : max(0, row["x"].int - soldOut), soldOut))
             }
             stamp -= 1
         }

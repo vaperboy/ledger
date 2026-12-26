@@ -70,7 +70,7 @@ public extension GameEngine {
     func unfairClaimAfterWeeks(companyID: Int) -> Int? {
         guard let co = state.company(companyID) else { return nil }
         let rules = World(state: state, data: data).labour(co)
-        return rules.atWill ? nil : Int(rules.probationWeeks.rounded(.up))
+        return rules.atWill ? nil : Int(saturating: rules.probationWeeks.rounded(.up))
     }
     func layoffPreview(companyID: Int, count: Int) -> (names: [String], savesPerMonth: Double, severance: Double) {
         StaffProfile.layoffPreview(state, companyID: companyID, count: count, data: data)

@@ -16,7 +16,7 @@ extension MarketError {
     public var refusalText: String {
         switch self {
         case .invalidListing: return "That listing is not valid."
-        case .priceOutsideBand(let reference): return "The price must stay between half and double the market price (\(Int(reference.rounded())))."
+        case .priceOutsideBand(let reference): return "The price must stay between half and double the market price (\(Int(saturating: reference.rounded())))."
         case .alreadyListed: return "That is already for sale."
         case .alreadyLeased: return "That building is already let."
         case .tenantCannotList: return "A tenant cannot sell or sublet the building."
@@ -25,7 +25,7 @@ extension MarketError {
         case .notTheSeller: return "That is not your listing."
         case .buyerIsSeller: return "You cannot buy your own listing."
         case .quantityUnavailable: return "That quantity is not available."
-        case .insufficientFunds(let needed): return "You need \(Int(needed.rounded())) in the account."
+        case .insufficientFunds(let needed): return "You need \(Int(saturating: needed.rounded())) in the account."
         case .leaseNotFound: return "That lease is gone."
         case .notALeaseParty: return "You are not part of that lease."
         case .noticeAlreadyGiven: return "Notice was already given."

@@ -6,5 +6,5 @@ public enum LeaseTerms {
 
     public static func weekly(monthly: Double) -> Double { monthly * monthsPerYear / weeksPerYear }
     public static func monthly(weekly: Double) -> Double { weekly * weeksPerYear / monthsPerYear }
-    public static func weeks(months: Int) -> Int { Int((Double(months) * weeksPerYear / monthsPerYear).rounded()) }
+    public static func weeks(months: Int) -> Int { Int(saturating: (Double(months) * weeksPerYear / monthsPerYear).rounded()) }
 }

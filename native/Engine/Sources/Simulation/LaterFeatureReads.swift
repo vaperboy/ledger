@@ -30,3 +30,10 @@ public extension GameEngine {
         return state.holdings.record(ref)?.detail[BuildingDetail.look] != nil
     }
 }
+
+extension GameState {
+    mutating func closeHiddenOffers() {
+        if !LaterFeatures.offers(.weeklyPlan) { closeQuestions { $0.actionID == WeeklyFocus.action } }
+        if !LaterFeatures.offers(.inventedDayOffers) && DayLoop.offer(self) != nil { DayOffers.skip(&self) }
+    }
+}

@@ -17,7 +17,7 @@ public extension GameEngine {
         guard let co = state.company(companyID), co.status == .open else { return nil }
         let options = PriceMoves.discountOptions(co.type)
         guard !options.isEmpty else { return nil }
-        let percent = Int((Pricing.discount(co, state.week) * 100).rounded())
+        let percent = Int(saturating: (Pricing.discount(co, state.week) * 100).rounded())
         let end = co.value(CompanyKey.campaign)["end"].int
         return DiscountRead(options: options, percent: percent, weeksLeft: percent > 0 ? max(0, end - state.week) : 0,
                             raisedWeeksAgo: PriceMoves.raisedWeeksAgo(co, week: state.week, balance: data.balance))

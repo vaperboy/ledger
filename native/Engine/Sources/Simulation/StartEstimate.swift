@@ -156,8 +156,8 @@ public struct StartEstimate: Equatable, Sendable {
         runsCount = rs.count
         closeReturn = runs.closeReturn
         let paying = rs.filter { !$0.ranOut && $0.weeklyRate > 0 }.map { facts.payNow / $0.weeklyRate }.filter { $0.isFinite && $0 < 1_000_000 }
-        paybackLow = paying.min().map { max(1, Int($0.rounded(.down))) }
-        paybackHigh = paying.max().map { max(1, Int($0.rounded(.up))) }
+        paybackLow = paying.min().map { max(1, Int(saturating: $0.rounded(.down))) }
+        paybackHigh = paying.max().map { max(1, Int(saturating: $0.rounded(.up))) }
         someNeverPayBack = paying.count < rs.count
         firstMonthLow = rs.map { $0.firstMonth }.min() ?? 0
         firstMonthHigh = rs.map { $0.firstMonth }.max() ?? 0
@@ -220,7 +220,7 @@ public extension GameEngine {
               let monthly = monthlyFixedCostEstimate(tradeID: tradeID, cityID: city) else { return nil }
         let weekly = monthly.total / (52.0 / 12)
         let companyCash = max(0, plan.companyCashAfterSetup)
-        let runway: Int? = weekly > 0 ? Int((companyCash / weekly).rounded(.down)) : nil
+        let runway: Int? = weekly > 0 ? Int(saturating: (companyCash / weekly).rounded(.down)) : nil
         let est = plan.estimate
         return StartFacts(tradeID: tradeID, name: bd.name, family: bd.category, cityID: city, cityName: c.name, size: size, staffCount: monthly.staffCount,
                           startCost: plan.total, payNow: plan.intoCompany + est.shareCapital + est.registration + est.abroad, cashLeft: plan.accountsAfter,

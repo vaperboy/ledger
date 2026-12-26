@@ -166,7 +166,7 @@ public enum CashWatch {
             if o.taxDue > s.cash { lines.append("You owe \(money(o.taxDue)) in tax, more than you have.") }
             else if o.taxDue > 0 { lines.append("\(money(o.taxDue)) of it is owed in tax.") }
             lines.append("Running costs are about \(money(gap)) a week more than your income.")
-            let whole = Int(o.weeksLeft.rounded(.down))
+            let whole = Int(saturating: o.weeksLeft.rounded(.down))
             lasts = whole < 1 ? "less than a week" : "about \(whole) week\(whole == 1 ? "" : "s")"
             lines.append("At this rate your cash lasts \(lasts).")
             if let id = o.worst, let co = s.company(id) { lines.append("\(co.name) loses the most: about \(money(-(o.results[id] ?? 0))) a week.") }

@@ -99,7 +99,7 @@ enum SupplierFunFact: CaseIterable {
             return "Rated \(NumberStyle.home.rating(i.rating)) stars from \(Figures.counted(i.reviewCount, "review", "reviews"))."
         case .cheaperThanGovernment:
             guard let gov = i.governmentPrice, gov > 0, i.price > 0 else { return nil }
-            let percent = Int(((1 - i.price / gov) * 100).rounded())
+            let percent = Int(saturating: ((1 - i.price / gov) * 100).rounded())
             guard percent >= 1 else { return nil }
             return "\(Figures.percentPoints(Double(percent), decimals: 0)) cheaper than Government import."
         case .openForYears:

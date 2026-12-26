@@ -67,7 +67,7 @@ public extension SalesItems {
         }
         var rows = listed(s, companyID: companyID, data: data)
         if let co = s.company(companyID), rows.allSatisfy({ $0.recentUnits == 0 }), co.lastWeek.units > 0 {
-            let counts = allocateUnits(Int(co.lastWeek.units.rounded()), weights: rows.map { max(0, $0.revenueWeight) })
+            let counts = allocateUnits(Int(saturating: co.lastWeek.units.rounded()), weights: rows.map { max(0, $0.revenueWeight) })
             for k in rows.indices { rows[k].recentUnits = Double(counts[k]); rows[k].recentRevenue = Double(counts[k]) * rows[k].price }
         }
         return Array(rows.sorted(by: order).prefix(limit))

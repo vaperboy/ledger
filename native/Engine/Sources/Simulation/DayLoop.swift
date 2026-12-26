@@ -229,7 +229,7 @@ public enum DayLoop {
                     v["claim"] = claim
                 }
             case .offer:
-                if let o = DayOffers.make(&s, data: data, figures: td.figures, random: &drops) {
+                if LaterFeatures.offers(.inventedDayOffers), let o = DayOffers.make(&s, data: data, figures: td.figures, random: &drops) {
                     result.drops.append(.offer(o))
                     edit(&s) { (v: inout JSONValue) -> Void in v["offer"] = DayOffers.json(o) }
                 }

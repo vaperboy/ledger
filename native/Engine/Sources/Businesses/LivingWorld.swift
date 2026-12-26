@@ -45,7 +45,7 @@ public enum LivingWorld {
         let sum = w.reduce(0, +)
         guard total > 0, sum > 0 else { return Array(repeating: 0, count: w.count) }
         let exact = w.map { Double(total) * $0 / sum }
-        var out = exact.map { Int($0.rounded(.down)) }
+        var out = exact.map { Int(saturating: $0.rounded(.down)) }
         var left = total - out.reduce(0, +)
         let rest = exact.indices.map { exact[$0] - Double(out[$0]) }
         let order = exact.indices.sorted { rest[$0] != rest[$1] ? rest[$0] > rest[$1] : $0 < $1 }
@@ -93,7 +93,7 @@ public enum LivingWorld {
         let p = profile(shape)
         let closed = shape[wd] <= 0
         let sold = DailyTrade.soldOn(co, week: s.week, day: s.day)["u"].double
-        let arrivals = closed ? Array(repeating: 0, count: 24) : spread(Int(max(0, sold).rounded()), weights(p))
+        let arrivals = closed ? Array(repeating: 0, count: 24) : spread(Int(saturating: max(0, sold).rounded()), weights(p))
         let tradingDays = Double(max(1, shape.filter { $0 > 0 }.count))
         let shifts: (byHour: [Int], total: Int) = closed ? (Array(repeating: 0, count: 24), 0) : shifts(s, co, p, tradingDays: tradingDays)
         var delivery: Int?
