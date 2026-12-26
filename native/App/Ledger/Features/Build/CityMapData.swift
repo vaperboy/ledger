@@ -379,6 +379,8 @@ enum CityMapText {
         return words.indices.contains(value) ? words[value] : String(value)
     }
 
+    static func mineCount(_ count: Int) -> String { count == 1 ? "1 is yours" : "\(count) are yours" }
+
     static func yours(_ value: Int) -> String {
         value == 0 ? "Nothing here is yours yet." : value == 1 ? "One place is yours." : "\(count(value)) places are yours."
     }

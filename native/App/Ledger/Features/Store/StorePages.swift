@@ -114,8 +114,8 @@ struct StoreLooksPage: View {
         let deals: Int = session.deals.count
         return Group {
             switch part {
-            case .backdrops: StoreHeadline(title: "You wear " + wornBackdrop, line: "\(items.count) backdrops, \(mine) are yours.")
-            case .cards: StoreHeadline(title: "You use " + MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).title, line: "\(items.count) bank cards, \(mine) are yours.")
+            case .backdrops: StoreHeadline(title: "You wear " + wornBackdrop, line: "\(items.count) backdrops, \(CityMapText.mineCount(mine)).")
+            case .cards: StoreHeadline(title: "You use " + MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]).title, line: "\(items.count) bank cards, \(CityMapText.mineCount(mine)).")
             case .offers: StoreHeadline(title: deals == 0 ? "Offers" : deals == 1 ? "1 look costs less today" : "\(deals) looks cost less today")
             }
         }

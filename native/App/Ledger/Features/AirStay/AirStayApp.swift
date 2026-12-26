@@ -90,7 +90,8 @@ struct StayCard: Equatable, Identifiable, Sendable {
 enum StayWords {
     static func needsCompany(type: String, city: String) -> String {
         let plain: String = (type.components(separatedBy: "/").first ?? type).trimmingCharacters(in: .whitespaces).lowercased()
-        return "This is a \(plain) in \(city). None of your companies can use it."
+        let article: String = "aeiou".contains(plain.prefix(1)) ? "an" : "a"
+        return "This is \(article) \(plain) in \(city). None of your companies can use it."
     }
 
     static func shortDay(_ day: Int) -> String {
