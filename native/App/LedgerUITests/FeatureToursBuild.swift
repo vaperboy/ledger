@@ -61,7 +61,7 @@ extension FeatureToursTests {
         step("build: a building opens with its use, rent, insurance and upgrade") {
             guard openBuildList(), tapWhere(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("build-building-") }) else { return .fail("no building row to open") }
             guard find(wait: 5, { (h: Hit) -> Bool in h.id == "building-overview" }) != nil else { return .fail("the building page did not open: " + signature().text) }
-            for id in ["building-usage", "building-insured", "building-upgrade"] where find(wait: 2, { (h: Hit) -> Bool in h.id == id }) == nil && bringIn({ (h: Hit) -> Bool in h.id == id }, wait: 2, search: true) == nil {
+            for id in ["building-usage", "building-insurance", "building-bigger"] where find(wait: 2, { (h: Hit) -> Bool in h.id == id }) == nil && bringIn({ (h: Hit) -> Bool in h.id == id }, wait: 2, search: true) == nil {
                 return .fail("missing \(id) on the building page")
             }
             return health("building page")
@@ -74,6 +74,7 @@ extension FeatureToursTests {
             return usage.label.contains("Rented to the town") ? .pass() : .fail("usage says: " + usage.label)
         }
         step("build: a production line opens the factory page with automatic selling") {
+            _ = tapID("building-production", wait: 3, search: true)
             guard find(wait: 2, { (h: Hit) -> Bool in h.id.hasPrefix("building-line-") }) != nil || bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("building-line-") }, wait: 2, search: true) != nil else { return .skip("no production line in this game") }
             guard tapPrefix("building-line-", wait: 3), has("factory-status", wait: 5) else { return .fail("the factory page did not open: " + signature().text) }
             guard tapID("factory-stock", wait: 3, search: true) else { return .fail("no stock and sales row: " + signature().text) }

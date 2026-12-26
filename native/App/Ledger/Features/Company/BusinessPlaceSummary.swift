@@ -8,6 +8,7 @@ import Simulation
 
 enum BusinessPlaceSituation: Equatable {
     case late
+    case rentLate
     case closed
     case opening
     case losing
@@ -51,6 +52,7 @@ struct BusinessPlaceSummary: ScreenSummary {
     var steps: Stores.Steps?
     var others: [String] = []
     var debt: PlaceDebt?
+    var arrears: Double = 0
     var propertyID: Int?
     var worth: Double = 0
     var rentIn: Double = 0
@@ -103,6 +105,9 @@ struct BusinessPlaceSummary: ScreenSummary {
         if !line.owned, let lease = PremisesLease.lease(e.state, building: line.building) {
             out.monthsLeft = max(0, (lease.endsOnDay ?? lease.termEndDay) - PremisesLease.today(e.state)) / MarketCalendar.monthDays
         }
+        if !line.owned, let lease = PremisesLease.lease(e.state, building: line.building), lease.missedPayments > 0 {
+            out.arrears = lease.arrears
+        }
         let open = e.state.openContracts(on: line.building)
         if let contract = open.first(where: { $0.state == .late }) ?? open.first {
             let days: Int = contract.lateSince.map { max(0, PremisesLease.today(e.state) - $0) } ?? 0
@@ -127,6 +132,7 @@ struct BusinessPlaceSummary: ScreenSummary {
     var situation: BusinessPlaceSituation {
         guard let line else { return .fine }
         if debt?.late == true { return .late }
+        if arrears > 0 { return .rentLate }
         switch line.status {
         case .noStaff, .noEquipment: return .closed
         case .fittingOut: return .opening
@@ -143,13 +149,16 @@ struct BusinessPlaceSummary: ScreenSummary {
         }
         switch situation {
         case .late: return "A payment is late"
+        case .rentLate: return "The rent is late"
         case .closed: return "This \(tradeName) is closed today"
         case .opening:
             guard case .fittingOut(let weeks) = line.status, weeks > 0 else { return "It opens soon" }
             return weeks == 1 ? "It opens in 1 week" : "It opens in \(weeks) weeks"
         case .losing: return "It loses \(currency.compact(abs(profit ?? 0))) a month"
         case .paying: return "You are still paying for this one"
-        case .fine: return line.owned ? "\(companyName) works here." : "\(companyName) is here."
+        case .fine:
+            if let profit, profit >= 1 { return "It makes \(currency.compact(profit)) a month" }
+            return line.owned ? "\(companyName) works here." : "\(companyName) is here."
         }
     }
 
@@ -161,6 +170,7 @@ struct BusinessPlaceSummary: ScreenSummary {
         }
         switch situation {
         case .late: return "Pay it, and everything works again. Until then you cannot sell or close this place."
+        case .rentLate: return "It is taken from your account when rent is next due. If it stays unpaid, the landlord can end the lease."
         case .closed: return closedSentence(line)
         case .opening: return openingSentence
         case .losing:

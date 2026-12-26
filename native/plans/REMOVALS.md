@@ -650,3 +650,7 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `native/App/Ledger/Features/Season/PassPiece.swift`: same decision. The buy page counts the rewards instead.
 - `test testPassShelfFits`: same decision. Now testPassBuyPageFits.
 - `test testAShopWithNoStockStillSellsAndPaysTheOpenMarketForItsGoods`: owner, D115 ("If no manager you order a day or two before"), goods no longer arrive by themselves without a manager. Now testAShopWithNoStockAndNoManagerSellsNothingUntilThePlayerOrders.
+- `button: Let it out in AirStay on the building page`: owner, 26 Dec 2026 (D131, one way in). "Rent it out" opens the rent page, which has the AirStay button.
+- `button: Stop renting on the building page`: same decision. Moved to the rent page.
+- `page: the Map's own page for a finished building you own`: same decision. The Map shows the building page.
+- `tiles: Rent, Use it yourself, Extend, Sell on the building page`: same decision. They are short rows; Extend and Rebuild bigger are inside "Make it bigger".

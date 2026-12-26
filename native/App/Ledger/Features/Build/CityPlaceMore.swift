@@ -10,6 +10,7 @@ struct CityPlaceMore: View {
     var key: CityKey
     var placeID: String
     var business: (company: Int, building: Int)? = nil
+    var showsResidents = false
     var closed: () -> Void = {}
     @Environment(GameStore.self) private var store
     @State private var dressing: PlotToDress?
@@ -34,7 +35,7 @@ struct CityPlaceMore: View {
             PlaceFacts(facts: [PlaceFact(value: place.place.floorM2 > 0 ? "\(place.customerCapacity)" : "\(place.place.landM2) m\u{00B2}", label: place.place.floorM2 > 0 ? "customers fit" : "land"),
                                PlaceFact(value: place.place.footfall.formatted(), label: "people pass a day"),
                                PlaceFact(value: held.currency.compact(Double(place.monthlyLandTax)), label: CityPlaceWords.taxLabel(floorM2: place.place.floorM2))])
-            if business != nil && place.place.residents() > 0 {
+            if (business != nil || showsResidents) && place.place.residents() > 0 {
                 PlaceLinkRow(icon: .team, title: "Who lives here", detail: Figures.counted(place.place.residents(), "person", "people"), identifier: "city-page-residents") {
                     store.push(.cityResidents(placeID: place.id))
                 }

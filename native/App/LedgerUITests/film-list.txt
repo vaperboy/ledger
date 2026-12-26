@@ -1,5 +1,6 @@
 # FilmTests method, window seconds, slow factor. The proof job films every line; filmstrip.sh reads the same file.
 testF01_DayTurn 8 4
+testF90_PlaceStates 30 1
 testF02_WeekClose 10 4
 testF03_Trophy 10 4
 testF04_TabSwitch 6 4

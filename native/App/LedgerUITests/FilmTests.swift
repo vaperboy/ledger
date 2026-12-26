@@ -38,6 +38,21 @@ final class FilmTests: XCTestCase {
         launch([])
     }
 
+    func testF90_PlaceStates() {
+        for state in ["rented", "well", "full", "late", "owned"] {
+            app = XCUIApplication()
+            app.launchArguments = ScreenShotsTests.showcaseArguments + ["-ui-calm", "-ui-tour-world", "-ui-no-prompts", "-ui-open", "place:" + state]
+            app.launch()
+            expect(app.descendants(matching: .any)["business-place-page"].firstMatch, 120)
+            hold(4)
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "place-" + state
+            shot.lifetime = .keepAlways
+            add(shot)
+            app.terminate()
+        }
+    }
+
     func testF01_DayTurn() {
         launch(["-ui-slow", "4"])
         hold(1.5)
