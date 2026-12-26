@@ -78,3 +78,4 @@ See native/plans/REMOVALS.md, the last four lines.
 - Manager: the pay talk lists only what can be talked about (workers too). "Manager" instead of the trade title. "They" replaced with names or the person's pronoun on the staff pages. "Put it to the vote" only when you own less than half; with most of the shares it says "Dismiss". The page fades under the header instead of cutting the bubble.
 - Marketing agency row ("CP", outside the margin): not my part, not changed. For the coder who owns marketing.
 - Film: testP10_HireTalk now goes on to the starts page. Not run. The game's hire starts today, so the page says "starts today", not "starts on Monday".
+- Compile of the second-look fixes (run 51974809944, code 408dbd32): not compiled. Four attempts on 26 Dec got no hosted Mac runner. Parse check and design guard pass.
