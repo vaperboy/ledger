@@ -49,7 +49,7 @@ Branch `claude/w-79-faults`, cut from `claude/w-79-join` (985b23243) as the coor
 
 | Seen | Note |
 |---|---|
-| The map page of a rented floor unit (17 Williams Row) has an empty area where the picture should be | The picture store gives no picture for that place; why was not found. Picture: place-picture-blank |
+| The map page of a rented floor unit (17 Williams Row) has an empty area where the picture should be | Fixed by another helper on `claude/w-79-join` (251b414ae); I did not look at it after. Picture before: place-picture-blank |
 | "6 609 people pass a day" uses a space, money uses a comma | The figure follows the phone's region setting |
 | "Soil found 104%" | Still shown; the right rule is not known |
 | Menu list "about 9 a day", price page "10 buy a day" | Not a fault: one is last week's sales, the other today's forecast |
