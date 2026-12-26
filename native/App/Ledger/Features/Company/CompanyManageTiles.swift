@@ -6,7 +6,7 @@ import Businesses
 
 struct ManageTile: Identifiable, Equatable, Sendable {
     enum Target: Equatable, Sendable {
-        case team, sales, stock, customers, work, marketing, services
+        case team, sales, stock, work, marketing, services
         case station(StationSummary)
     }
 
@@ -21,7 +21,7 @@ struct ManageTile: Identifiable, Equatable, Sendable {
 struct ManageTilesSummary: ScreenSummary {
     var tiles: [ManageTile]
 
-    static let order: [String] = ["company-tab-team", "company-tab-sales", "manage-suppliers", "manage-stock", "manage-equipment", "manage-marketing", "manage-customers", "manage-licences"]
+    static let order: [String] = ["company-tab-team", "company-tab-sales", "manage-suppliers", "manage-stock", "manage-equipment", "manage-marketing", "manage-licences"]
 
     static func make(_ e: GameEngine, companyID: Int, page held: CompanyDashboardSummary? = nil) -> ManageTilesSummary {
         guard let co = e.state.company(companyID) else { return ManageTilesSummary(tiles: []) }
@@ -45,7 +45,6 @@ struct ManageTilesSummary: ScreenSummary {
                                                                       statusText: nil, statusState: nil, target: .licences, sheet: false, leaf: nil))))
             }
             out.append(marketing(e, co))
-            out.append(customers(page))
             if sections.contains(.projects) {
                 out.append(ManageTile(id: "manage-work", icon: .projects, title: CompanyDetailView.workTitle(co, e), state: "", warning: false, target: .work))
             }
@@ -100,11 +99,6 @@ struct ManageTilesSummary: ScreenSummary {
         return ManageTile(id: "manage-marketing", icon: .bell, title: "Marketing", state: text, warning: false, target: .marketing)
     }
 
-    private static func customers(_ page: CompanyDashboardSummary) -> ManageTile {
-        let state: String = page.rating.map { (r: Double) -> String in r.oneDecimal + " of 5" }
-            ?? (page.reviews == 0 ? "No reviews yet" : page.reviews.countText("review"))
-        return ManageTile(id: "manage-customers", icon: .star, title: "Customers", state: state, warning: false, target: .customers)
-    }
 }
 
 struct CompanyManageGrid: View {
@@ -117,7 +111,7 @@ struct CompanyManageGrid: View {
         return type.isAccessibilitySize ? [one] : [one, one]
     }
 
-    private static let anchors: [String: CoachStop] = ["company-tab-team": .manageTeam, "company-tab-sales": .managePrices, "manage-customers": .manageCustomers,
+    private static let anchors: [String: CoachStop] = ["company-tab-team": .manageTeam, "company-tab-sales": .managePrices,
                                                        "manage-stock": .manageStock, "manage-suppliers": .manageSuppliers, "manage-marketing": .manageMarketing]
 
     var body: some View {

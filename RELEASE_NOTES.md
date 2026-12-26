@@ -1,7 +1,7 @@
 # What's new
 - New characters. New faces, hair and clothes in one style, with moods that follow how your business is going. Everything you own is kept; pieces without a new drawing say so.
 - My look has Extras: glasses, hats, caps and scarves. Work hats are earned by doing well in that trade.
-- Suppliers are simple: your own goods first, then one Government import that always costs a little more. Invented suppliers and group discounts are gone. Car dealers still order from their old distributor for now.
+- Suppliers are simple: your own goods first, then one Government import that always costs a little more. Invented suppliers and group discounts are gone.
 - The weekly plan, invented bulk and special orders, and invented rent and press offers are gone.
 - Home shows your companies' numbers again, and the company page has its full Today back.
 - One way to sell a company or a part of it.

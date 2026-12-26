@@ -85,8 +85,11 @@ struct CompanyTitle: View {
 struct CompanyPartsBar: View {
     var parts: [(id: String, title: String)]
     var selected: String
+    var identifier: (String) -> String = { "company-tab-" + $0 }
+    var follow: MBPageProgress
     var pick: (String) -> Void
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         let layout: AnyLayout = type.isAccessibilitySize
@@ -95,6 +98,9 @@ struct CompanyPartsBar: View {
         layout {
             ForEach(parts, id: \.id) { (part: (id: String, title: String)) in button(part) }
         }
+        .mbTabHighlight(pages: parts.map { $0.id }, selected: selected, progress: follow) {
+            RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(accent.color)
+        }
         .padding(MB.Space.xs)
         .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(Color(hex: LookContrast.ground, opacity: 0.55)))
         .accessibilityElement(children: .contain)
@@ -102,14 +108,16 @@ struct CompanyPartsBar: View {
     }
 
     private func button(_ part: (id: String, title: String)) -> some View {
-        CompanyPartButton(title: part.title, isOn: part.id == selected) { pick(part.id) }
-            .accessibilityIdentifier("company-tab-" + part.id)
+        CompanyPartButton(title: part.title, isOn: part.id == selected, filled: false) { pick(part.id) }
+            .accessibilityIdentifier(identifier(part.id))
+            .mbTabMarked(part.id)
     }
 }
 
 struct CompanyPartButton: View {
     var title: String
     var isOn: Bool
+    var filled = true
     var action: () -> Void
     @Environment(\.mbAccent) private var accent
 
@@ -123,7 +131,7 @@ struct CompanyPartButton: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(isOn ? accent.color : Color.clear))
+                .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(isOn && filled ? accent.color : Color.clear))
                 .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())

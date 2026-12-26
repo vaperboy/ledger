@@ -18,6 +18,8 @@ A feature, rule, picture, file or test may only leave the game when it is listed
 - `native/Engine/Sources/Businesses/LocationDemand.swift`: owner, 24 Dec 2026, opening a new store follows the same principle as buying or renting a place. Replaced by Stores.swift.
 - `test testOneBusinessHoldsThreeLocationsAndCapacitySumsPerBuilding`: same request, a store now sells only when fitted out, staffed and equipped. Now testOneBusinessHoldsThreeLocationsAndEachStoreKeepsItsOwnSpace.
 - `native/App/Ledger/Resources/Content/art/building.brick.*`: the four test cut-outs, replaced by the full sprite set (building.<country>.<style>.<look>); owner approved picture buildings, 24 Dec 2026, sent through the coordinator.
+- Luxury filter page, "45 pieces / Your vault" switch and Filter button: owner, 26 Dec 2026, Luxury like build 75. Replaced by the Vault link, category tabs and the sort line on the showroom.
+- `test testNetWorthSitsInsideOneSlimBankCard`: owner, 26 Dec 2026, Home top like build 77 with net worth inside the card. Now testNetWorthSitsInsideOneTallBankCard.
 
 
 - `native/Engine/Sources/Property/Resources/buildings.json:/floorHeightM`: not an owner removal. Commit 207d89231 restored the building rules file that mockup commit 1272dbc12 had replaced by mistake (owner, 24 Dec 2026, no rule replaced by accident); no code on this branch reads the key.
@@ -578,3 +580,35 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testMoreShowsAtMostTwoCompanyCards` and the Company look Switch company page: D131, review page 25.
 - The locked "Profit and market figures" row on the new item page, and the on or off switch on goods already on sale (switching off is Stop selling on the price page): owner, 26 Dec 2026 (review page 26).
 - "Or put it on the stock exchange" on the sell page, the second and third showing of the company's worth, the two safety rows and the fee card: owner, 26 Dec 2026 (review page 42). Go public is in Owners > More.
+- `native/App/Ledger/Features/Company/CompanyCustomers.swift`: owner, 26 Dec 2026 (D131): customers, regulars and reviews are one Phone app for all companies. The Customers box on Manage, the Customers row on Today, the Customers row on the closed company page and on the Brand page, and the separate Reviews page are gone. Replaced by Features/Reviews.
+- `native/App/Ledger/Features/Company/CompanyComplaints.swift`: owner, 26 Dec 2026 (D131), moved, not dropped: answering complaints is in Features/Reviews/CompanyComplaints.swift, inside the Reviews app.
+- Invented marketing agencies and your own agency among the three offers: owner, 26 Dec 2026 (D131, D127): other players' agencies and the city print shop only; nobody sees their own agency. A campaign already running keeps running and can still be rated.
+- `test testThreeAgenciesAnswerWithinTheBudget`: same request. Now testTheCityPrintShopFillsAllThreePlacesWithinTheBudget.
+- `test testAnOwnAgencyAnswersWithItsRealSkill`: same request. Now testNobodySeesTheirOwnAgency.
+- `test testAnAgencyIsRatedOnceAfterTheCampaign`: same request, only campaigns from before have an own agency. Now testAnAgencyFromAnOldSaveIsRatedOnceAfterTheCampaign.
+- `test testARunningFranchiseStaysAndANewOneIsNotOffered`: owner, 26 Dec 2026 (D131, D132 "hide everything about franchise", in old games too). Now testARunningFranchiseKeepsRunningWithoutAnyFranchisePage.
+- `test testAFranchiseShopKeepsItsAlerts`: same decision. Now testAFranchiseShopKeepsRunningWithoutAnyFranchisePage.
+- `page: the Map's own page for a company's building`: owner, 26 Dec 2026 (D129/D131, one place page). The company's place page is used from both.
+- `button: Choose on the city map in Open another location`: owner's picked drawing p39, 26 Dec 2026. Replaced by the price map in the same step; renting from the city map stays on the Map tab.
+
+- The hiring chat (greeting, figure cards, "Change the terms" answers, "Meet in the middle", "Offer the going rate"): owner, 26 Dec 2026, review page 54 "Use this for all hiring". Replaced by one offer page with three pay cards; the exact amount, chance of a yes, contract terms, staff flat and promises are behind "Terms and extras" on it.
+- The separate candidate lists for a leaving manager's successor, the data analyst, head office seats and Group open posts: same words. All use the one search and candidate pages.
+- The worker page's mood bar and its second layout for a pay request: owner's pick, review page 46. Mood is the row "How she is doing".
+- `test testABehindManagerGetsButtonsToHelpOnTheMainPage`: owner's pick, review page 55, help choices move into Talk to. Now testABehindManagerGetsButtonsToHelpInTalk.
+- The Company look start page (hero picture, "Make it yours", Logo, Banner, Name and Where seen tiles), owner, 26 Dec 2026, D132: the look opens straight on Logo, Banner and Name, titled Company look. Where seen and Share the company card are hidden through LaterFeatures (companyShowcase).
+- The Switch company button and the "Which company?" page in Company look, owner, 26 Dec 2026, page 66 of the review: company switching was already removed.
+- The Company page and Block in Group preview pictures under the company card, owner's pick for page 67, 26 Dec 2026.
+- The big picture, condition pill, value figure and condition ring at the top of one machine, and the second sell button beside "Sell on Marketplace", owner's pick for page 65, 26 Dec 2026. Value, condition and the other details are in the menu at the top of the page; "List for sale" shows only when the machine cannot go to the inventory.
+- The count of equipment under the Equipment headline and the "Machines" heading when there are only machines, owner's pick for page 64, 26 Dec 2026.
+- The price and the stock bar on each row of Supplies, owner's pick for page 59, 26 Dec 2026. The days left stand on the right; the price is on the good's own page. Bought hours moved from More into the same list.
+- The large average price header, the More rows and the feedback row on a good's sellers page, owner, 26 Dec 2026, page 60: "Remove the more". Tapping a seller now selects it; See the seller opens its page.
+- "More about them" and its long sections on your current supplier's page, owner's pick for page 61, 26 Dec 2026. The page is the supply deal layout.
+- The "Message <name>" button on a supply deal, 26 Dec 2026: it only opened the player's profile, which cannot send a message, and the server has no message thread for supply deals.
+- Money trouble page: the "Ways out" heading, "The bank sells first" list and the "Your loans" button, review page 16, owner's picked drawing, 26 Dec 2026. Loans stay in the Bank app; smaller payments stay as "Talk to the bank" rows; the order the bank sells in is the footnote.
+- Alarm cards: the small ring gauge, review page 15. The time left is now a large figure with a week bar.
+- Opening a question from the Inbox list no longer shows the after-Next-day pop-up, review page 14. It opens the Message page.
+- `test testSwitchingCompanyKeepsTheSection`: owner, 26 Dec 2026 (D131, review page 25), there is no company switcher left. Now testTheCompanyPageOffersNoCompanySwitcher.
+- The perks page's long perk descriptions and the price and "fewer people leave" line under each perk: owner, 26 Dec 2026, D133 "Today's five, new look". Price and effect are in the totals box.
+- `native/App/Ledger/Features/Bank/MoneyTroublePage.swift:BankLoansPage` and its route: coordinator, 26 Dec 2026, no door led to it once "Your loans" left Money trouble (review page 16). Loans live in the Bank app.
+- `test testYourLoansKeepsTheMoneyPageUnderneath`: same request; the page it opened is gone.
+- `mbSectionSlide` (the slide-in modifier for tab content): D134, 26 Dec 2026. Replaced by `MBTabPages`, which slides the same way and also follows the finger. The direction rule `MBSectionSlide.edge` stays.

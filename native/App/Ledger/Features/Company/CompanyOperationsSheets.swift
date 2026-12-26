@@ -110,5 +110,6 @@ struct CompanyColours: ViewModifier {
 
     func body(content: Content) -> some View {
         content.mbPhoneStyle(store.engine.flatMap { (e: GameEngine) -> MBAppLook? in Self.look(e, companyID) })
+            .environment(\.mbCompanyTabs, true)
     }
 }

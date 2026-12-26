@@ -99,21 +99,88 @@ struct FactoryScreen: View {
             ahead(factory, company: company)
             farmButtons(factory)
             facts(factory, outlook: outlook)
-            if let company { power(company) }
-            resting(factory)
-            selling(factory)
         } else {
             makes(factory, lines: lines)
             facts(factory, outlook: outlook)
             factoryButtons(factory)
-            if let company { power(company) }
-            selling(factory)
-            ahead(factory, company: company)
-            forwardButton(factory)
         }
-        machines(factory)
-        workers(factory.line)
-        actions(factory, farm: farm)
+        behind(factory, company: company, farm: farm)
+    }
+
+    private func behind(_ factory: FactoryLineRead, company: Company?, farm: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MBHairline()
+            CityDisclosureRow(title: "Stock and sales", identifier: "factory-stock") { stock(factory) }
+            if hasContracts(factory, company: company, farm: farm) {
+                MBHairline()
+                CityDisclosureRow(title: "Contracts", identifier: "factory-contracts") { contracts(factory, company: company, farm: farm) }
+            }
+            if let company, store.engine?.companyAreaPower(company.id) != nil {
+                MBHairline()
+                CityDisclosureRow(title: "Power", identifier: "factory-power-row") { power(company) }
+            }
+            MBHairline()
+            CityDisclosureRow(title: farm ? "Machines and fields" : "Machines and lines", identifier: "factory-machines") {
+                VStack(alignment: .leading, spacing: MB.Space.m) {
+                    machines(factory)
+                    if farm { resting(factory) }
+                    lineActions(factory, farm: farm)
+                }
+            }
+            MBHairline()
+            CityDisclosureRow(title: "Workers \u{00B7} \(factory.line.workersAssigned) of \(factory.line.workersNeeded)", identifier: "factory-workers") { workers(factory.line) }
+        }
+    }
+
+    private func stock(_ factory: FactoryLineRead) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            BuildLine(label: "Last week", value: "\(factory.line.lastBatches) batches", ruled: false)
+            ForEach(factory.inputs) { (input: FactoryInputRead) in
+                BuildLine(label: "\(input.name) in stock", value: "\(input.stock.buildQuantity) \(input.unit.title)", ruled: false)
+                if let weeks = input.weeksLeft {
+                    BuildNote(text: "\(input.name) lasts \(Int(saturating: weeks.rounded(.down))) weeks.", color: weeks < 1 ? MB.caution : MB.inkSoft)
+                }
+            }
+            selling(factory)
+            Button("List at my price") { sheet = .list }
+                .buttonStyle(BuildButtonStyle())
+                .disabled(factory.sellable < 1)
+                .accessibilityIdentifier("factory-list")
+        }
+    }
+
+    private func hasContracts(_ factory: FactoryLineRead, company: Company?, farm: Bool) -> Bool {
+        if store.engine?.supplyContractOffer(line: factory.line.id) != nil { return true }
+        if farm { return false }
+        if store.engine?.forwardOffer(line: factory.line.id) != nil { return true }
+        return company.map { (c: Company) -> Bool in store.engine?.forwardOrders(companyID: c.id).contains { $0.good == factory.good } ?? false } ?? false
+    }
+
+    private func contracts(_ factory: FactoryLineRead, company: Company?, farm: Bool) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            if !farm {
+                ahead(factory, company: company)
+                forwardButton(factory)
+            }
+            if store.engine?.supplyContractOffer(line: factory.line.id) != nil {
+                Button("Offer a contract") { offering = SupplyLine(id: factory.line.id) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("factory-offer-contract")
+            }
+        }
+    }
+
+    private func lineActions(_ factory: FactoryLineRead, farm: Bool) -> some View {
+        VStack(spacing: MB.Space.s) {
+            if !farm {
+                Button("Production plan") { store.push(.productionPlan(factory.line.recipeID)) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .accessibilityIdentifier("factory-plan")
+            }
+            Button("Add a second line") { sheet = .line }
+                .buttonStyle(BuildButtonStyle(kind: .outline))
+                .accessibilityIdentifier("factory-add-line")
+        }
     }
 
     private func factoryButtons(_ factory: FactoryLineRead) -> some View {
@@ -128,18 +195,22 @@ struct FactoryScreen: View {
                 MBConfirmButton(title: "Buy a \(line.machine.title.lowercased()) \u{00B7} \(store.compact(line.machinePrice))", doneTitle: "Bought") { buyMachine(line) }
                     .disabled(cash < line.machinePrice)
             }
-            BuildNote(text: "A night shift means longer hours, more wear and night pay \(Figures.percent(NightShift.premium, decimals: 0)) higher.")
             if cash < line.machinePrice { BuildNote(text: BuildRefusal.notEnoughCash.message, color: MB.caution).accessibilityIdentifier("build-why-not") }
         }
     }
 
     private func farmButtons(_ factory: FactoryLineRead) -> some View {
         TradeButtons {
-            Button("Production plan") { store.push(.productionPlan(factory.line.recipeID)) }
+            Button("Plan \(nextSeason)") { store.push(.productionPlan(factory.line.recipeID)) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .large))
                 .accessibilityIdentifier("factory-plan")
             forwardButton(factory)
         }
+    }
+
+    private var nextSeason: String {
+        let now = ProductionSeason(week: store.engine?.state.week ?? 0)
+        return ProductionSeason.allCases[(now.index + 1) % ProductionSeason.allCases.count].rawValue
     }
 
     @ViewBuilder private func forwardButton(_ factory: FactoryLineRead) -> some View {
@@ -231,13 +302,6 @@ struct FactoryScreen: View {
                 MBFigureItem(label: "Costs each", value: outlook?.costEach.map { (c: Double) -> String in store.unitPrice(c) } ?? "None"),
                 MBFigureItem(label: "Market price", value: store.unitPrice(factory.price)),
             ])
-            BuildLine(label: "Last week", value: "\(factory.line.lastBatches) batches", ruled: false)
-            ForEach(factory.inputs) { (input: FactoryInputRead) in
-                BuildLine(label: "\(input.name) in stock", value: "\(input.stock.buildQuantity) \(input.unit.title)", ruled: false)
-                if let weeks = input.weeksLeft {
-                    BuildNote(text: "\(input.name) lasts \(Int(saturating: weeks.rounded(.down))) weeks.", color: weeks < 1 ? MB.caution : MB.inkSoft)
-                }
-            }
         }
         .mbCard()
     }
@@ -342,7 +406,6 @@ struct FactoryScreen: View {
     private func workers(_ line: BuildLineRead) -> some View {
         let workers: [ProductionWorkerRead] = store.engine?.productionWorkers(line: line.id) ?? []
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Workers \u{00B7} \(line.workersAssigned) of \(line.workersNeeded)").mbText(.name, color: MB.ink)
             if workers.isEmpty { BuildNote(text: "The business has no staff. Hire workers on the business page, then assign them here.") }
             ForEach(workers) { (w: ProductionWorkerRead) in
                 let here: Bool = w.lineID == line.id
@@ -357,30 +420,6 @@ struct FactoryScreen: View {
                 .frame(minHeight: MB.Space.touch)
                 .accessibilityIdentifier("line-worker-\(w.id)")
             }
-        }
-    }
-
-    private func actions(_ factory: FactoryLineRead, farm: Bool) -> some View {
-        VStack(spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.s) {
-                if !farm {
-                    Button("Production plan") { store.push(.productionPlan(factory.line.recipeID)) }
-                        .buttonStyle(BuildButtonStyle(kind: .outline))
-                        .accessibilityIdentifier("factory-plan")
-                }
-                Button("List at my price") { sheet = .list }
-                    .buttonStyle(BuildButtonStyle())
-                    .disabled(factory.sellable < 1)
-                    .accessibilityIdentifier("factory-list")
-            }
-            if store.engine?.supplyContractOffer(line: factory.line.id) != nil {
-                Button("Offer a contract") { offering = SupplyLine(id: factory.line.id) }
-                    .buttonStyle(BuildButtonStyle(kind: .outline))
-                    .accessibilityIdentifier("factory-offer-contract")
-            }
-            Button("Add a second line") { sheet = .line }
-                .buttonStyle(BuildButtonStyle(kind: .outline))
-                .accessibilityIdentifier("factory-add-line")
         }
     }
 

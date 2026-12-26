@@ -184,10 +184,10 @@ struct MarketTabs: View {
     let items: [MarketSection]
     let deals: Int
     let choose: (MarketSection) -> Void
+    var pages: [MarketSection] = []
     @Environment(\.mbPalette) private var palette
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var type
-    @Namespace private var thumb
 
     var body: some View {
         Group {
@@ -215,7 +215,10 @@ struct MarketTabs: View {
 
     private var strip: some View {
         HStack(spacing: MB.Space.xxs) {
-            ForEach(items, id: \.self) { (item: MarketSection) in segment(item) }
+            ForEach(items, id: \.self) { (item: MarketSection) in segment(item).mbTabMarked(item) }
+        }
+        .mbTabHighlight(pages: pages.isEmpty ? items : pages, selected: current, progress: MBPageProgress.channel(MarketSection.self)) {
+            RoundedRectangle(cornerRadius: palette.look.radii.segment, style: .continuous).fill(palette.surface)
         }
     }
 
@@ -237,13 +240,6 @@ struct MarketTabs: View {
             }
             .padding(.horizontal, MB.Space.s)
             .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
-            .background {
-                if on {
-                    RoundedRectangle(cornerRadius: palette.look.radii.segment, style: .continuous)
-                        .fill(palette.surface)
-                        .matchedGeometryEffect(id: "thumb", in: thumb)
-                }
-            }
             .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle())

@@ -20,7 +20,24 @@ enum SupplyWords {
         return outlook.byHand ? "Nothing to order yet." : "Everything arrives by itself."
     }
 
+    static func fine(_ names: [String]) -> String {
+        let shown: [String] = names.enumerated().map { (n: Int, name: String) -> String in n == 0 ? name : name.prefix(1).lowercased() + name.dropFirst() }
+        switch shown.count {
+        case 1: return "\(shown[0]) is fine."
+        case 2: return "\(shown[0]) and \(shown[1]) are fine."
+        default: return "\(shown.count) others are fine."
+        }
+    }
+
+    static func stock(_ days: Int, short: Bool) -> (top: String, bottom: String) {
+        guard short || days <= 0 else { return (left(days), "left") }
+        let top: String = when(days)
+        return (top.prefix(1).uppercased() + top.dropFirst(), "runs out")
+    }
+
     static func detail(_ outlook: SupplyOutlook) -> String {
+        let fineNames: [String] = outlook.lines.filter { !$0.isShort && $0.sellerName != nil }.map(\.name)
+        if !outlook.short.isEmpty && !fineNames.isEmpty { return fine(fineNames) }
         if let last = outlook.lastOrderInDays { return lastDay(last) }
         if let first = outlook.lines.first { return outlook.byHand ? "\(first.name) is the first to run out, \(when(first.runsOutInDays))." : "Your manager orders the goods." }
         return "This business buys no goods."

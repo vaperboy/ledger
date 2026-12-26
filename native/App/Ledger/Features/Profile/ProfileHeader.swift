@@ -26,7 +26,10 @@ struct ProfileHeader: View {
 
     private var tabs: some View {
         HStack(spacing: MB.Space.s) {
-            ForEach(ProfileTab.allCases, id: \.self) { (t: ProfileTab) in tabButton(t) }
+            ForEach(ProfileTab.allCases, id: \.self) { (t: ProfileTab) in tabButton(t).mbTabMarked(t) }
+        }
+        .mbTabHighlight(pages: ProfileTab.allCases, selected: tab, progress: MBPageProgress.channel(ProfileTab.self)) {
+            Capsule().fill(MBInk(MB.ink)).padding(.vertical, (MB.Space.touch - 30) / 2)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Profile sections")
@@ -39,7 +42,7 @@ struct ProfileHeader: View {
             MBSound.play(.select)
             withAnimation(MBMotion.pill) { tab = t }
         } label: {
-            ProfilePill(title: t.rawValue, isOn: tab == t)
+            ProfilePill(title: t.rawValue, isOn: tab == t, filled: false)
         }
         .buttonStyle(MBPressStyle())
         .accessibilityIdentifier("profile-tab-" + t.rawValue)
@@ -50,6 +53,7 @@ struct ProfileHeader: View {
 struct ProfilePill: View {
     let title: String
     let isOn: Bool
+    var filled = true
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
@@ -57,12 +61,12 @@ struct ProfilePill: View {
             .mbText(.buttonS, color: isOn ? MB.brassInk : MB.ink)
             .fixedSize()
             .padding(.horizontal, MB.Space.l)
-            .padding(.vertical, MB.Space.xxs)
+            .padding(.vertical, MB.Space.xs)
             .frame(minHeight: 30)
             .background {
-                if isOn {
+                if isOn && filled {
                     Capsule().fill(MBInk(MB.ink))
-                } else {
+                } else if !isOn {
                     Capsule().fill(palette.surface)
                 }
             }

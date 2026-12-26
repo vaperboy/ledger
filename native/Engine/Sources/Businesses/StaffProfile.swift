@@ -160,6 +160,7 @@ public enum StaffProfile {
     public static func takeCourse(_ s: inout GameState, companyID: Int, staffID: Int?, courseID: String, data: GameData) -> CourseResult {
         guard let i = s.companyIndex(companyID), let c = courses(s.companies[i], data: data).first(where: { $0.id == courseID }) else { return .none }
         if let id = staffID, !s[staffAt: i].contains(where: { $0.id == id }) { return .none }
+        if jsRound(c.cost) > s.cash { return .cash }
         if !Payments.companyPays(&s, companyID: companyID, amount: c.cost, category: "oth", label: "Course: \(c.name)") { return .cash }
         let roll = s.random.next()
         var gain = 0.0, msg = "No noticeable change"

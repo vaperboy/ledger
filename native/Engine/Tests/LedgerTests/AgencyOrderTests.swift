@@ -27,13 +27,51 @@ final class AgencyOrderTests: XCTestCase {
                          meta: .object(["amount": .number(amount), "name": .string("North Ads")]))
     }
 
-    func testAnOwnAgencyAnswersWithItsRealSkill() throws {
+    func testNobodySeesTheirOwnAgency() throws {
         let (e, id, agency) = try cafeAndAgency()
-        let co = try XCTUnwrap(e.state.company(agency))
-        let offer = try XCTUnwrap(e.agencyOffers(companyID: id, brief: try brief(e, id)).first)
-        XCTAssertEqual(offer.ownCompanyID, agency)
-        XCTAssertEqual(offer.quality, Agencies.quality(e.state, co))
+        let offers = e.agencyOffers(companyID: id, brief: try brief(e, id))
+        XCTAssertFalse(offers.contains { $0.ownCompanyID == agency || $0.agency == e.state.company(agency)?.name })
         XCTAssertEqual(e.agencyListings().map(\.key), ["own.\(agency)"])
+        XCTAssertNil(e.agencyListings().first?.listing)
+    }
+
+    func testAnOfferSetAheadNeverPromisesMoreThanTheTeamCanDo() throws {
+        var (e, _, agency) = try cafeAndAgency()
+        let most = e.agencyCapacity(agencyID: agency)
+        XCTAssertGreaterThanOrEqual(most, 1)
+        let good = Agencies.Listing(nerve: .mixed, price: 5_000, jobs: most)
+        XCTAssertEqual(e.setAgencyListing(agencyID: agency, listing: good), .done)
+        XCTAssertEqual(e.agencyListing(agencyID: agency), good)
+        XCTAssertEqual(e.agencyListings().first?.listing, good)
+        if case .refused = e.setAgencyListing(agencyID: agency, listing: Agencies.Listing(nerve: .safe, price: 5_000, jobs: most + 1)) {} else { XCTFail("more jobs than the team can do") }
+        if case .refused = e.setAgencyListing(agencyID: agency, listing: Agencies.Listing(nerve: .safe, price: 0, jobs: 1)) {} else { XCTFail("a price is needed") }
+        XCTAssertEqual(e.agencyListing(agencyID: agency), good)
+        let back = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
+        XCTAssertEqual(back.company(agency).flatMap { Agencies.listing($0) }, good)
+        XCTAssertEqual(e.setAgencyListing(agencyID: agency, listing: nil), .done)
+        XCTAssertNil(e.agencyListing(agencyID: agency))
+    }
+
+    func testPlayerAgenciesComeFirstAndTheShopFillsTheRest() throws {
+        let (e, id, _) = try cafeAndAgency()
+        let b = try brief(e, id)
+        let shop = e.agencyOffers(companyID: id, brief: b)
+        let player = try XCTUnwrap(e.agencyOffer(companyID: id, brief: b, bid: bid(b.budget * 0.8), slot: 0))
+        let all = Agencies.filled(shop: shop, players: [player])
+        XCTAssertEqual(all.map(\.agency), ["North Ads", Agencies.printShop, Agencies.printShop])
+        XCTAssertEqual(all.map(\.id), [0, 1, 2])
+        XCTAssertEqual(Set(all.map(\.nerve)).count, 3)
+        XCTAssertEqual(Agencies.filled(shop: shop, players: [player, player, player, player]).map(\.agency), Array(repeating: "North Ads", count: 3))
+    }
+
+    func testTheShopsExtraIsPaidOnceAtTheStart() throws {
+        var (e, id, _) = try cafeAndAgency()
+        let b = try brief(e, id)
+        let offer = e.agencyOffers(companyID: id, brief: b)[0]
+        let cash = e.state.cash
+        XCTAssertEqual(e.launchCampaign(companyID: id, brief: b, offer: offer), .done)
+        XCTAssertEqual(e.state.cash, cash - offer.surcharge, accuracy: 0.01)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
     func testBetterAgenciesCostMoreAndNeverMoreThanTheBudget() {
@@ -87,10 +125,12 @@ final class AgencyOrderTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testAnAgencyIsRatedOnceAfterTheCampaign() throws {
+    func testAnAgencyFromAnOldSaveIsRatedOnceAfterTheCampaign() throws {
         var (e, id, agency) = try cafeAndAgency()
         let b = try brief(e, id)
-        e.launchCampaign(companyID: id, brief: b, offer: e.agencyOffers(companyID: id, brief: b)[0])
+        var old = e.agencyOffers(companyID: id, brief: b)[0]
+        old.ownCompanyID = agency
+        e.launchCampaign(companyID: id, brief: b, offer: old)
         XCTAssertFalse(e.rateCampaign(companyID: id, stars: 5))
         e.stopCampaign(companyID: id)
         let before = try XCTUnwrap(e.state.company(agency)).reputation

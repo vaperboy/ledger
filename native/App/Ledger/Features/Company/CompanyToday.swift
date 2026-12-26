@@ -220,7 +220,7 @@ struct CompanyToday: View {
 
     @ViewBuilder private func rating(_ page: CompanyDashboardSummary, _ alignment: HorizontalAlignment) -> some View {
         if let rating = page.rating {
-            Button { MBHaptics.play(.select); run(.page(.customers)) } label: {
+            Button { MBHaptics.play(.select); store.openReviews(companyID: company.id) } label: {
                 VStack(alignment: alignment, spacing: MB.Space.xxs) {
                     Text(rating.formatted(.number.precision(.fractionLength(1))) + " of 5").mbText(.body, color: MB.ink)
                     Text(page.reviews.countText("review")).mbText(.caption, color: MB.inkSoft)

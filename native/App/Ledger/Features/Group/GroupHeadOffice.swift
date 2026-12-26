@@ -380,46 +380,52 @@ struct GroupDirectorHirePage: View {
     @State private var picked: Int?
 
     var body: some View {
-        let look: PlayerLook = PlayerLook.current(store)
         let title: String = store.engine?.officeRoles.first { (r: Headquarters.Role) -> Bool in r.id == role }?.title ?? "Director"
         let room: Headquarters.RoomResult = store.engine?.directorRoom(role: role) ?? .bad
         let people: [DirectorCandidateRead] = store.engine?.directorCandidates(role: role) ?? []
-        let chosen: DirectorCandidateRead? = people.first { (p: DirectorCandidateRead) -> Bool in p.id == picked } ?? people.first
-        LookPage(title: title, detail: store.engine?.groupName ?? "") {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                Text(HeadOfficeWords.question(role)).mbText(.cardTitle, color: look.ink).fixedSize(horizontal: false, vertical: true)
-                Text(role == HeadOfficeWords.assistant ? HeadOfficeWords.saves(role) + ". Better skill decides better, and costs more." : "Better skill saves more, and costs more.")
-                    .mbText(.body, color: look.soft).fixedSize(horizontal: false, vertical: true)
-                if room == .ok {
-                    ForEach(people) { (p: DirectorCandidateRead) in card(p, on: p.id == chosen?.id, look: look) }
-                    if let chosen {
-                        Button {
-                            MBHaptics.play(.tick)
-                            talk(chosen, title: title)
-                        } label: {
-                            Text("Talk pay with \(chosen.name.split(separator: " ").first.map(String.init) ?? chosen.name)").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                        .accessibilityIdentifier("director-talk")
-                    } else {
-                        Text("Nobody in your network this month.").mbText(.body, color: look.soft)
-                    }
-                    Button("Advertise the post") { find(paid: true) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                        .accessibilityIdentifier("director-advertise")
-                } else {
-                    Text(blocked(room)).mbText(.body, color: look.ink).fixedSize(horizontal: false, vertical: true)
+        MBScroll(lazy: false) {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                if room != .ok {
+                    HireSearchPage(headline: HeadOfficeWords.question(role), line: blocked(room), candidates: "None until you search") { EmptyView() }
                     if room == .office || room == .homeoffice || room == .desks {
                         NavigationLink { GroupOfficePickerPage() } label: { Text("Get an office").frame(maxWidth: .infinity) }
                             .buttonStyle(MBPrimaryButtonStyle(size: .large))
                             .accessibilityIdentifier("director-get-office")
                     }
+                } else if people.isEmpty {
+                    HireSearchPage(headline: HeadOfficeWords.question(role), line: words, button: "Search", buttonID: "director-advertise",
+                                   candidates: "Nobody in your network this month", search: { find(paid: true) }) { EmptyView() }
+                } else {
+                    HireCandidatesPage(people: people.map { face($0) }, picked: $picked, offer: { (f: HireFace) -> Void in talk(f.id, title: title) }) { _ in
+                        PeopleLink(icon: .magnifier, title: "Search again", note: "Advertise the post", id: "director-advertise") {
+                            picked = nil
+                            find(paid: true)
+                        }
+                    }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, MB.Space.xl)
         }
+        .mbScreen(title: title, subtitle: store.engine?.groupName ?? "")
         .task(id: room) {
             if room == .ok && people.isEmpty { find(paid: false) }
         }
+    }
+
+    private var words: String {
+        role == HeadOfficeWords.assistant ? HeadOfficeWords.saves(role) + ". Better skill decides better, and costs more." : "Better skill saves more, and costs more."
+    }
+
+    private func face(_ p: DirectorCandidateRead) -> HireFace {
+        var figures: [PeopleFigure] = [PeopleFigure(id: "director-pay", value: store.amount(p.wage), caption: "pay a month")]
+        if role != HeadOfficeWords.assistant {
+            figures.append(PeopleFigure(id: "director-saves", value: store.amount(p.saves), caption: "saves a month"))
+            figures.append(PeopleFigure(id: "director-keeps", value: HeadOfficeWords.signed(p.keeps) { (v: Double) -> String in store.amount(v) },
+                                        caption: "you keep", tint: p.keeps < 0 ? MB.loss : MB.gain))
+        }
+        return HireFace(id: p.id, name: p.name, face: p.faceKey,
+                        line: "Aged \(p.age). \(p.experienceYears) years of experience. \(HeadOfficeWords.stars(p.stars))", figures: figures)
     }
 
     private func blocked(_ room: Headquarters.RoomResult) -> String {
@@ -437,57 +443,9 @@ struct GroupDirectorHirePage: View {
         if paid && !found { store.show("Not enough money to advertise.", tone: "warn") }
     }
 
-    private func talk(_ person: DirectorCandidateRead, title: String) {
-        let request = HireRequest(post: .office(role: role), companyID: nil, personID: person.id, roleTitle: title, onHired: { dismiss() })
+    private func talk(_ personID: Int, title: String) {
+        let request = HireRequest(post: .office(role: role), companyID: nil, personID: personID, roleTitle: title, onHired: { dismiss() })
         store.push(.hireTalk(request))
-    }
-
-    private func card(_ p: DirectorCandidateRead, on: Bool, look: PlayerLook) -> some View {
-        Button {
-            MBHaptics.play(.tick)
-            picked = p.id
-        } label: {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack(spacing: MB.Space.m) {
-                    MBPortrait(face: p.faceKey.map { MBArtKey.face($0) }, name: p.name, mood: nil, size: .m, label: p.name, ring: .none)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(p.name).mbText(.name, color: look.ink)
-                        Text("Age \(p.age), \(p.experienceYears) years of experience").mbText(.caption, color: look.soft).multilineTextAlignment(.leading)
-                        Text(HeadOfficeWords.stars(p.stars)).mbText(.caption, color: look.accent).accessibilityLabel("\(p.stars) of 5")
-                    }
-                    Spacer(minLength: MB.Space.s)
-                    PickMark(on: on, look: look)
-                }
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: MB.Space.l) { figures(p, look) }
-                    VStack(alignment: .leading, spacing: MB.Space.s) { figures(p, look) }
-                }
-            }
-            .padding(MB.Space.card)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(look.tile))
-            .overlay(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).strokeBorder(on ? look.accent : Color.clear, lineWidth: 1.5))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityAddTraits(on ? [.isSelected] : [])
-        .accessibilityIdentifier("director-candidate-\(p.id)")
-    }
-
-    @ViewBuilder private func figures(_ p: DirectorCandidateRead, _ look: PlayerLook) -> some View {
-        figure(store.amount(p.wage), "pay a month", look.ink, look)
-        if role != HeadOfficeWords.assistant {
-            figure(store.amount(p.saves), "saves a month", look.ink, look)
-            figure(HeadOfficeWords.signed(p.keeps) { (v: Double) -> String in store.amount(v) }, "you keep", look.money(p.keeps), look)
-        }
-    }
-
-    private func figure(_ value: String, _ words: String, _ color: Color, _ look: PlayerLook) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(value).mbText(.name, color: color).lineLimit(1).mbFixedUnlessLarge()
-            Text(words).mbText(.caption, color: look.soft)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

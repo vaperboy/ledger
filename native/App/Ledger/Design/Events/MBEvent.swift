@@ -91,6 +91,8 @@ struct MBMomentContent: Equatable, Sendable {
     struct Term: Equatable, Sendable {
         var done: Int
         var total: Int
+        var start: String = ""
+        var end: String = ""
     }
 
     var tag: String = ""
@@ -148,9 +150,21 @@ struct MBMomentContent: Equatable, Sendable {
 }
 
 struct MBAlarmContent: Equatable, Sendable {
-    struct Ring: Equatable, Sendable {
-        var fraction: Double
+    struct Figure: Equatable, Sendable {
         var label: String
+        var value: String
+        var hot: Bool = false
+    }
+
+    struct Weeks: Equatable, Sendable {
+        var total: Int
+        var left: Int
+    }
+
+    struct Proceeds: Equatable, Sendable {
+        var label: String
+        var amount: Double
+        var note: String
     }
 
     struct Tally: Equatable, Sendable {
@@ -173,7 +187,10 @@ struct MBAlarmContent: Equatable, Sendable {
     var cost: Double? = nil
     var costSuffix: String? = nil
     var paragraph: String = ""
-    var ring: Ring? = nil
+    var figures: [Figure] = []
+    var weeks: Weeks? = nil
+    var proceeds: Proceeds? = nil
+    var sides: [String] = []
     var portraits: [MBArtKey] = []
     var tally: Tally? = nil
     var votes: [Vote] = []

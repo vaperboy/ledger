@@ -17,7 +17,7 @@ final class PrimeTimeChannelTests: XCTestCase {
             let ch = try XCTUnwrap(base.offered(in: c), c.code)
             XCTAssertEqual(ch.name, c.pack["media"]["prime"][0].string, c.code)
             XCTAssertFalse(ch.name.isEmpty)
-            XCTAssertTrue(ch.note.contains("national footprint"), c.code)
+            XCTAssertTrue(ch.note.contains("all over the country"), c.code)
             let cur = Currency(country: c, rates: ExchangeRates())
             XCTAssertGreaterThan(ch.scale(in: cur), 0, c.code)
             XCTAssertTrue(ch.budgets(in: cur).dropFirst().allSatisfy { $0 > 0 }, c.code)

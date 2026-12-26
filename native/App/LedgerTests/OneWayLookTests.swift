@@ -107,7 +107,7 @@ final class OneWayLookTests: XCTestCase {
     func testMyLookHoldsEveryPartOfThePlayer() throws {
         let front = try source("Features/Wardrobe/WardrobeView.swift")
         XCTAssertTrue(front.contains("[.outfit, .hair, .face, .extras]"))
-        XCTAssertTrue(front.contains("cosmeticTryOn"))
+        XCTAssertTrue(front.contains(".storeLookPage($selling)"))
         let more = try source("Features/Wardrobe/MyLookPages.swift")
         for row in ["wardrobe-name", "wardrobe-picture", "wardrobe-bankcard", "wardrobe-backdrop", "wardrobe-things", "wardrobe-share"] {
             XCTAssertTrue(more.contains("\"" + row + "\""), row)

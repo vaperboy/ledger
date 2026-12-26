@@ -5,7 +5,7 @@ enum CoachStop: Hashable {
     case nextDay, homeCompany
     case startBusiness, tradeList, tradeOpen, foundContinue, mapChoose, cityPicker, foundPlace, foundWork, foundLook, foundSign, foundPay, dealNext, dealSign
     case firstItemRow, itemPrice
-    case companyBar, manageGrid, managePrices, manageCustomers, manageStock, manageSuppliers, manageTeam, manageMarketing, teamHire
+    case companyBar, manageGrid, managePrices, manageStock, manageSuppliers, manageTeam, manageMarketing, teamHire
     case marketingChoose, marketingAsk, marketingRunning
     case customersPage, supplierList, teamWall, results
     case hireRole, hireApplicant, hireActions, hireWait, hireTalk

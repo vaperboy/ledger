@@ -379,7 +379,7 @@ struct CompanyClosedManage: View {
         }
         if company.managerID != nil { ManagerHomeRow(companyID: company.id).mbCard(lift: .flat) }
         CompanyManageGrid(tiles: tiles(why), open: open)
-        MBMoreRow(icon: .bell, title: "Marketing and customers", value: "No ads now", id: "company-reach") { reach = true }
+        MBMoreRow(icon: .bell, title: "Marketing", value: "No ads now", id: "company-reach") { reach = true }
             .navigationDestination(isPresented: $reach) { CompanyReachPage(companyID: company.id).environment(store) }
     }
 
@@ -394,7 +394,7 @@ struct CompanyClosedManage: View {
     private func tiles(_ why: ClosedReason) -> [ManageTile] {
         let pay = CompanyStoppedWords.staffPay(company)
         return ManageTilesSummary.make(engine, companyID: company.id).tiles
-            .filter { $0.id != "manage-marketing" && $0.id != "manage-customers" }
+            .filter { $0.id != "manage-marketing" }
             .map { (tile: ManageTile) -> ManageTile in
                 var t: ManageTile = tile
                 switch t.id {
@@ -419,10 +419,9 @@ struct CompanyReachPage: View {
     var companyID: Int
 
     var body: some View {
-        MBTaskPage(title: "Marketing and customers", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
+        MBTaskPage(title: "Marketing", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
             MBRowStack(inset: 0) {
                 MBMoreRow(icon: .bell, title: "Marketing", id: "company-reach-marketing") { store.openCompany(companyID, section: .marketing) }
-                MBMoreRow(icon: .star, title: "Customers", id: "company-reach-customers") { store.openCompany(companyID, section: .customers) }
             }
         }
         .modifier(CompanyColours(companyID: companyID))

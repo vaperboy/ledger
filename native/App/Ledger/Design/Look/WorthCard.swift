@@ -8,9 +8,9 @@ struct WorthCard: View {
     var figureFrame: (CGRect) -> Void = { (_: CGRect) in }
     @Environment(\.dynamicTypeSize) private var type
 
-    static let ratio: CGFloat = 2.75
-    static let lowest: CGFloat = 124
-    static let highest: CGFloat = 138
+    static let ratio: CGFloat = 1.66
+    static let lowest: CGFloat = 196
+    static let highest: CGFloat = 236
 
     static func height(width: CGFloat) -> CGFloat { min(highest, max(lowest, width / ratio)) }
 
@@ -27,12 +27,11 @@ struct WorthCard: View {
         content
             .foregroundStyle(Color.white)
             .mbPictureText()
-            .padding(.horizontal, MB.Space.page)
-            .padding(.vertical, MB.Space.s)
+            .padding(MB.Space.l)
             .frame(width: width, alignment: .topLeading)
             .frame(minHeight: height, alignment: .topLeading)
+            .fixedSize(horizontal: false, vertical: true)
             .background { backdrop }
-            .overlay(alignment: .topTrailing) { chip }
             .clipShape(shape)
             .mbSheen(cornerRadius: MB.Radius.stage, period: 7)
             .overlay(shape.strokeBorder(Color.white.opacity(0.3), lineWidth: 1).allowsHitTesting(false))
@@ -42,47 +41,41 @@ struct WorthCard: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
+            MBCardChip().frame(width: 42, height: 32).accessibilityHidden(true)
+            Spacer(minLength: MB.Space.s)
             worth
-            Text(bank)
-                .mbText(.bodyStrong, color: .white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            Text(Self.changeLine(summary))
+                .mbText(.caption, color: .white)
+                .lineLimit(type.isAccessibilitySize ? 3 : 1)
+                .minimumScaleFactor(0.7)
                 .opacity(ready ? 1 : 0)
                 .accessibilityHidden(true)
             HStack(alignment: .lastTextBaseline, spacing: MB.Space.s) {
-                Text(Self.changeLine(summary))
-                    .mbText(.caption, color: .white)
+                Text(bank)
+                    .mbText(.bodyStrong, color: .white)
                     .lineLimit(type.isAccessibilitySize ? 3 : 1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.6)
                 Spacer(minLength: MB.Space.xs)
                 Text("\u{2022}\u{2022}\u{2022}\u{2022} " + String(summary.digits.suffix(4)))
                     .mbText(.caption, color: .white)
                     .mbFixedUnlessLarge()
             }
+            .padding(.top, MB.Space.xs)
             .opacity(ready ? 1 : 0)
             .accessibilityHidden(true)
         }
-    }
-
-    private var chip: some View {
-        MBCardChip()
-            .frame(width: 30, height: 22)
-            .padding(MB.Space.m)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 
     private var worth: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(summary.label).mbText(.caption, color: .white)
             Text(summary.currency.amount(summary.amount))
-                .font(MBFont.custom(size: 32, weight: 600, figure: true, relativeTo: .largeTitle, type: type))
+                .font(MBFont.custom(size: 42, weight: 500, figure: true, relativeTo: .largeTitle, type: type))
                 .contentTransition(.numericText())
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .opacity(ready ? 1 : 0)
         }
-        .padding(.trailing, MB.Space.touch)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { figureFrame($0) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(summary.spoken)
@@ -102,8 +95,7 @@ struct WorthCard: View {
     @ViewBuilder private var picture: some View {
         if let art = MBSkinCatalog.skin(cardID).art {
             Color.clear
-                .overlay { MBArt(art).blur(radius: 10).drawingGroup() }
-                .overlay(alignment: .trailing) { MBArt(art, contentMode: .fit) }
+                .overlay { MBArt(art) }
                 .clipped()
         } else {
             LinearGradient(colors: [MB.bankGold1, MB.bankGold3], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -112,15 +104,9 @@ struct WorthCard: View {
 
     private var shade: some View {
         let ink: Color = LookTone.scrimColour.color
-        return ZStack {
-            LinearGradient(stops: [.init(color: ink.opacity(0.84), location: 0),
-                                   .init(color: ink.opacity(0.66), location: 0.5),
-                                   .init(color: ink.opacity(0.16), location: 0.82),
-                                   .init(color: ink.opacity(0.04), location: 1)],
-                           startPoint: .leading, endPoint: .trailing)
-            LinearGradient(stops: [.init(color: ink.opacity(0), location: 0.55),
-                                   .init(color: ink.opacity(0.6), location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-        }
+        return LinearGradient(stops: [.init(color: ink.opacity(0.1), location: 0),
+                                      .init(color: ink.opacity(0.45), location: 0.45),
+                                      .init(color: ink.opacity(0.8), location: 1)],
+                              startPoint: .top, endPoint: .bottom)
     }
 }

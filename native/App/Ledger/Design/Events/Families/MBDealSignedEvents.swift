@@ -101,7 +101,7 @@ enum MBDealSignedEvents {
         mo.perLine = "a year · " + c.name.lowercased()
         mo.wellLeft = "\(months)-month term"
         mo.wellRight = GameCalendar.monthString(week: c.startWeek) + " – " + GameCalendar.monthString(week: c.endWeek)
-        mo.term = MBMomentContent.Term(done: 0, total: min(12, max(1, weeks / 4)))
+        mo.term = MBMomentContent.Term(done: 0, total: months, start: GameCalendar.monthString(week: c.startWeek), end: GameCalendar.monthString(week: c.endWeek))
         mo.copy = e.text
         mo.bold = [company, c.customer, figure + " a year"]
         mo.landFeel = .sealThud

@@ -250,8 +250,14 @@ struct HomeGarageScenePage: View {
         HomeNotice(text: problem)
         if read.locked {
             Text(HomeRefusal.isLet.message).mbText(.caption, color: MB.inkSoft)
-        } else if tab == .look && read.spaces > 0 {
-            looks(read)
+        } else if read.spaces > 0 {
+            MBTabPages(items: GarageTab.allCases, selection: $tab) { (t: GarageTab) in
+                if t == .look {
+                    looks(read)
+                } else {
+                    cars(read)
+                }
+            }
         } else {
             cars(read)
         }

@@ -114,19 +114,29 @@ struct SupplyDealScreen: View {
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text("\(d.quantity) \(name.lowercased())").mbText(.cardTitle)
                             RealTimeLabel(SupplyDealWords.every, role: .body, color: MB.ink)
-                            Text(DeliveryMoney.server(d.unitPrice, code: d.currency, e) + " each, at most").mbText(.caption, color: MB.inkSoft)
+                            Text(DeliveryMoney.server(d.unitPrice, code: d.currency, e) + " " + SupplierListModel.perUnit(e.goodUnit(good)) + ", at most").mbText(.caption, color: MB.inkSoft)
                         }
                     }
                     .mbCard()
-                    price(good, d, buying: buying, e)
+                    SupplyMarketCard(good: good, paid: d.unitPrice * OnlineSettlements.gameRate(d.currency, e.state, e.data), buying: buying)
                     facts(d, buying: buying, other: other)
-                    buttons(d, buying: buying, other: other)
+                    buttons(d, buying: buying)
                 }
                 .padding(.bottom, MB.Space.l)
             }
             .accessibilityIdentifier("supply-deal")
             .mbScreen(title: "Supply deal", subtitle: (buying ? d.buyerName : d.sellerName) ?? "")
             .mbConfirm($pending)
+        } else if deals.inbox == nil {
+            Group {
+                if let problem = deals.problem {
+                    DeliveryUnavailable(problem: problem) { Task { await load() } }
+                } else {
+                    MBSkeletonCard(kind: .half)
+                }
+            }
+            .mbScreen(title: "Supply deal")
+            .task { await load() }
         } else {
             MBEmptyState(drawing: .emptySupply, title: "This deal is over.", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, minHeight: 360)
@@ -134,22 +144,8 @@ struct SupplyDealScreen: View {
         }
     }
 
-    @ViewBuilder private func price(_ good: GoodID, _ d: GoodsDealWire, buying: Bool, _ e: GameEngine) -> some View {
-        if let market = e.averagePrice(good: good), market.price > 0 {
-            let mine: Double = d.unitPrice * OnlineSettlements.gameRate(d.currency, e.state, e.data)
-            let gap = Int(((mine / market.price - 1) * 100).rounded())
-            let verb: String = buying ? "You pay" : "You get"
-            let against: String = gap == 0 ? "\(verb) the same." : "\(verb) \(Figures.percentPoints(Double(abs(gap)), decimals: 0)) \(gap < 0 ? "less" : "more")."
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text("Market price right now").mbText(.caption, color: MB.inkBright)
-                Text(DeliveryMoney.text(market.price, DeliveryMoney.home(e))).mbText(.bigFigure, color: MB.inkBright)
-                MBHairline()
-                Text("\(market.estimated ? "Estimate from the game's goods market." : "From the goods market in your country.") \(against)")
-                    .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            }
-            .mbCard()
-            .accessibilityIdentifier("supply-deal-market")
-        }
+    private func load() async {
+        if let service = ServerWorldStore.shared.service { await deals.sync(store: store, service: service) }
     }
 
     private func facts(_ d: GoodsDealWire, buying: Bool, other: String) -> some View {
@@ -167,7 +163,7 @@ struct SupplyDealScreen: View {
         }
     }
 
-    @ViewBuilder private func buttons(_ d: GoodsDealWire, buying: Bool, other: String) -> some View {
+    @ViewBuilder private func buttons(_ d: GoodsDealWire, buying: Bool) -> some View {
         if d.status == "offered" && buying {
             HStack(spacing: MB.Space.s) {
                 Button("No thanks") { run { try await $0.goodsDealAnswer(d.id, accept: false) } }
@@ -175,20 +171,14 @@ struct SupplyDealScreen: View {
                 MBConfirmButton(title: "Accept", doneTitle: "Accepted", identifier: "supply-deal-accept") { run { try await $0.goodsDealAnswer(d.id, accept: true) } }
                     .direct()
             }
-        } else {
-            HStack(spacing: MB.Space.s) {
-                NavigationLink { PlayerProfileView(playerID: buying ? d.sellerID : d.buyerID, knownName: other) } label: { Text("Message \(other)").lineLimit(1).frame(maxWidth: .infinity) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
-                if !d.ending {
-                    Button("End the deal") {
-                        pending = PendingAction(title: "End this deal?", message: d.status == "live" ? "The next delivery still comes." : "The offer is withdrawn.", button: "End the deal", destructive: true) {
-                            run { try await $0.goodsDealStop(d.id) }
-                        }
-                    }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
-                    .accessibilityIdentifier("supply-deal-end")
+        } else if !d.ending {
+            Button {
+                pending = PendingAction(title: "End this deal?", message: d.status == "live" ? "The next delivery still comes." : "The offer is withdrawn.", button: "End the deal", destructive: true) {
+                    run { try await $0.goodsDealStop(d.id) }
                 }
-            }
+            } label: { Text("End the deal").frame(maxWidth: .infinity) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                .accessibilityIdentifier("supply-deal-end")
         }
     }
 
@@ -197,6 +187,31 @@ struct SupplyDealScreen: View {
         Task {
             do { try await work(service) } catch { store.show(GoodsDealsStore.refusal(error), tone: "warn") }
             await deals.sync(store: store, service: service)
+        }
+    }
+}
+
+struct SupplyMarketCard: View {
+    @Environment(GameStore.self) var store
+    var good: GoodID
+    var paid: Double
+    var buying: Bool
+
+    var body: some View {
+        if let e = store.engine, let market = e.averagePrice(good: good), market.price > 0 {
+            let gap = Int(((paid / market.price - 1) * 100).rounded())
+            let verb: String = buying ? "You pay" : "You get"
+            let against: String = gap == 0 ? "\(verb) the same." : "\(verb) \(Figures.percentPoints(Double(abs(gap)), decimals: 0)) \(gap < 0 ? "less" : "more")."
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("Market price right now").mbText(.caption, color: MB.inkBright)
+                Text(DeliveryMoney.text(market.price, DeliveryMoney.home(e))).mbText(.bigFigure, color: MB.inkBright)
+                MBHairline()
+                Text("\(market.estimated ? "Estimate from the game's goods market." : "From the goods market in your country.") \(against)")
+                    .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            .accessibilityIdentifier("supply-deal-market")
         }
     }
 }

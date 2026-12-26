@@ -175,6 +175,16 @@ struct MBAppLook: Equatable, Sendable {
         radii: MBLookRadii(card: 0, control: 0, button: 0, segment: 0, photo: 0), shadow: 0, bordered: false,
         fonts: MBLookFonts(title: .barlow, body: .system, figure: .barlow))
 
+    static let reviews = MBAppLook(
+        id: "reviews", isLight: true,
+        ground: Color(hex: 0xFFD21F), surface: Color(hex: 0xFFDF5E), raised: Color(hex: 0xFFD21F), well: Color(hex: 0xF5C70F),
+        hair: Color(hex: 0xDDB000), edge: Color(hex: 0x14130F), track: Color(hex: 0xE0B400),
+        ink: Color(hex: 0x14130F), inkSoft: Color(hex: 0x3F3A22), accent: Color(hex: 0x17130A), onAccent: Color(hex: 0xFFD21F),
+        gain: Color(hex: 0x0D5231), loss: Color(hex: 0x8C1C14), warn: Color(hex: 0x633C00), barTint: Color(hex: 0xFFD21F),
+        selected: Color(hex: 0xFFF0B0),
+        radii: MBLookRadii(card: 0, control: 0, button: 0, segment: 0, photo: 0), shadow: 0, bordered: false,
+        fonts: MBLookFonts(title: .barlow, body: .system, figure: .barlow))
+
     static let inbox = MBAppLook(
         id: "inbox", isLight: true,
         ground: Color(hex: 0xFFFFFF), surface: Color(hex: 0xF2F2F4), raised: Color(hex: 0xFFFFFF), well: Color(hex: 0xF2F2F4),
@@ -348,7 +358,7 @@ struct MBAppLook: Equatable, Sendable {
         return look
     }
 
-    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .contractPaper, .city, .events, .museum, .hiring]
+    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .reviews, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .contractPaper, .city, .events, .museum, .hiring]
 }
 
 extension PhoneApp {
@@ -361,6 +371,7 @@ extension PhoneApp {
         case .marketplace: return .marketplace
         case .airStay: return .airStay
         case .rankings: return .rankings
+        case .reviews: return .reviews
         case .inbox: return .inbox
         case .profile: return .profile
         case .settings: return .settings

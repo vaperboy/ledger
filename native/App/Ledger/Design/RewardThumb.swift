@@ -490,6 +490,7 @@ struct RewardUseBar: View {
     var showsPlace: Bool = true
     var links: Bool = true
     var lock: String? = nil
+    var listsAtOnce: Bool = false
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.popupClose) private var popupClose
@@ -507,7 +508,7 @@ struct RewardUseBar: View {
         Group {
             if let lock {
                 Text(lock).mbText(.caption, color: MB.inkSoft).fontWeight(.semibold).multilineTextAlignment(.center)
-            } else if choosing {
+            } else if choosing || (listsAtOnce && targetsCompany && !companies.isEmpty) {
                 companyList(use)
             } else {
                 switch use {
@@ -522,7 +523,7 @@ struct RewardUseBar: View {
                         }
                     }
                 case .character(let r, let look):
-                    useButton(inUse: look == local.avatar) { local.setAvatar(look); finish(r.title + " is on your character.") }
+                    useButton(inUse: look == local.avatar, title: "Wear it now") { local.setAvatar(look); finish(r.title + " is on your character.") }
                 case .profileCard(let i):
                     useButton(inUse: season.pass.equipped[SeasonPass.profileCardKey] == i.id) { useProfileCard(i) }
                 case .companyCard:
@@ -541,13 +542,21 @@ struct RewardUseBar: View {
         .mbConfirm($pending)
     }
 
-    private func useButton(inUse: Bool, _ action: @escaping () -> Void) -> some View {
+    private var targetsCompany: Bool {
+        switch use {
+        case .wear(let r): return !r.fitsPlayerCard
+        case .companyCard: return true
+        default: return false
+        }
+    }
+
+    private func useButton(inUse: Bool, title: String = "Use now", _ action: @escaping () -> Void) -> some View {
         Group {
             if inUse {
                 MBStatusPill(text: "In use", state: .ok)
             } else {
-                Button { action() } label: { Text("Use now").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .small))
+                Button { action() } label: { Text(title).frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: listsAtOnce ? .large : .small))
                     .accessibilityIdentifier("reward-use-now")
             }
         }
@@ -565,18 +574,44 @@ struct RewardUseBar: View {
     }
 
     private func companyList(_ use: RewardUse) -> some View {
-        VStack(spacing: MB.Space.xs) {
-            Text("Which company?").mbText(.caption)
-            ScrollView(.horizontal) {
-                HStack(spacing: MB.Space.s) {
-                    ForEach(companies) { (c: Company) in
-                        MBChip(title: c.name) { apply(use, to: c) }
-                    }
-                    Button { choosing = false } label: { Text("Cancel").mbText(.caption, color: MB.inkSoft).frame(minHeight: 40) }
-                        .buttonStyle(MBPressStyle())
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Which company?").mbText(.cardTitle)
+            ForEach(companies) { (c: Company) in
+                if c.id != companies.first?.id { MBHairline() }
+                companyRow(c, use)
+            }
+            if !listsAtOnce {
+                Button("Cancel") { choosing = false }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func companyRow(_ c: Company, _ use: RewardUse) -> some View {
+        if let e = store.engine {
+            let style = e.companyStyle(companyID: c.id)
+            let worn: String = e.companyBackdrop(companyID: c.id)
+            let now: String = SeasonRewards.item(worn).map { "Now: " + $0.title } ?? e.tradeName(c)
+            let inUse: Bool = { if case .wear(let r) = use { return worn == r.id }; return false }()
+            HStack(spacing: MB.Space.m) {
+                LogoTile(logoID: e.companyLogoID(companyID: c.id), tradeID: c.type, hue: style.theme, mark: style.badge, size: MB.Space.touch, still: true)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(c.name).mbText(.name).fixedSize(horizontal: false, vertical: true)
+                    Text(now).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: MB.Space.s)
+                if inUse {
+                    MBStatusPill(text: "In use", state: .ok)
+                } else {
+                    Button("Use here") { apply(use, to: c) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                        .fixedSize()
+                        .accessibilityLabel("Use on " + c.name)
+                        .accessibilityIdentifier("reward-use-here-\(c.id)")
                 }
             }
-            .scrollIndicators(.hidden)
         }
     }
 
@@ -668,6 +703,8 @@ struct RewardFacts: View {
 struct RewardRevealCard: View {
     var reveal: RewardReveal
     @Environment(\.popupClose) private var popupClose
+    @Environment(\.rewardPlaceOpener) private var opener
+    @Environment(GameStore.self) private var store
     @State private var index: Int = 0
     @State private var direction: CGFloat = 0
     @State private var landed: Bool = false
@@ -675,16 +712,28 @@ struct RewardRevealCard: View {
 
     private var isClaim: Bool { !reveal.title.isEmpty }
 
+    static func added(_ item: Unlockable) -> String? {
+        switch item {
+        case .gold: return "Already added to your gold"
+        case .cash: return "Already in your personal account"
+        case .xp: return "Already added to your level"
+        default: return nil
+        }
+    }
+
+    static func split(_ items: [Unlockable]) -> (shown: [Unlockable], added: [Unlockable]) {
+        let shown: [Unlockable] = items.filter { added($0) == nil }
+        if shown.isEmpty { return (items, []) }
+        return (shown, items.filter { added($0) != nil })
+    }
+
     var body: some View {
-        let items: [Unlockable] = reveal.items
+        let parts = Self.split(reveal.items)
+        let items: [Unlockable] = parts.shown
         let at: Int = min(max(0, index), max(0, items.count - 1))
         VStack(spacing: MB.Space.m) {
-            MBIconView(MBEventFamily.reward.glyph, size: MB.Icon.l, color: MB.brass)
-                .frame(width: MBPortrait.Size.l.rawValue, height: MBPortrait.Size.l.rawValue)
-                .mbFixedWell(radius: MBPortrait.Size.l.rawValue / 2)
-                .scaleEffect(!isClaim || landed || reduceMotion ? 1 : 0.5)
-                .opacity(!isClaim || landed ? 1 : 0)
             if items.count > 1 {
+                Text("\(at + 1) of \(items.count) rewards").mbText(.caption, color: MB.inkSoft)
                 ScrollView(.horizontal) {
                     HStack(spacing: MB.Space.s) {
                         ForEach(Array(items.enumerated()), id: \.offset) { (i: Int, it: Unlockable) in
@@ -702,40 +751,17 @@ struct RewardRevealCard: View {
                 .scrollIndicators(.hidden)
             }
             if !items.isEmpty {
-                let item: Unlockable = items[at]
-                let lifted: Bool = !isClaim || landed
-                let tone: Color = item.rarity.map { (r: BoxRarity) -> Color in MBRarity(r).color } ?? item.tint
-                VStack(spacing: MB.Space.m) {
-                    RewardStage(item: item, size: CGSize(width: 320, height: 300))
-                        .background(
-                            RadialGradient(colors: [(isClaim ? tone : item.tint).opacity(0.35), Color.clear], center: .center, startRadius: 4, endRadius: 150)
-                                .frame(width: 300, height: 300)
-                                .opacity(lifted ? 1 : 0)
-                                .animation(MBMotion.timed(.easeOut, MBMotion.short), value: landed)
-                        )
-                        .scaleEffect(lifted || reduceMotion ? 1 : 0.6)
-                        .opacity(lifted ? 1 : 0)
-                    RewardFacts(item: item)
-                    if !item.note.isEmpty {
-                        Text(item.note).mbText(.caption).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                    }
-                    if items.count > 1 { Text("\(at + 1) of \(items.count) rewards").mbText(.caption, color: MB.inkSoft) }
-                    Text("It stays yours if you close this.").mbText(.caption, color: MB.inkSoft)
-                    RewardUseBar(item: item, links: reveal.links, lock: reveal.lock).frame(maxWidth: 320)
-                    Button("Not now") { popupClose?() }
-                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                        .frame(minHeight: MB.Space.touch)
-                        .accessibilityIdentifier("reward-not-now")
-                }
-                .id(at)
-                .transition(reduceMotion ? .opacity : .asymmetric(
-                    insertion: .offset(x: 12 * direction).combined(with: .opacity),
-                    removal: .opacity))
+                page(items[at], added: parts.added)
+                    .id(at)
+                    .transition(reduceMotion ? .opacity : .asymmetric(
+                        insertion: .offset(x: 12 * direction).combined(with: .opacity),
+                        removal: .opacity))
             }
         }
         .frame(maxWidth: .infinity)
         .animation(reduceMotion ? MBMotion.fade : MBMotion.enter, value: at)
         .mbSheetTitle(isClaim ? reveal.title : (items.count == 1 ? "" : "Rewards"))
+        .mbSheetCross()
         .task {
             guard isClaim, !landed else { return }
             try? await Task.sleep(nanoseconds: 120_000_000)
@@ -743,6 +769,87 @@ struct RewardRevealCard: View {
             MBHaptics.play(.rewardRise)
             MBSound.play(.reward)
         }
+    }
+
+    private func page(_ item: Unlockable, added: [Unlockable]) -> some View {
+        let lifted: Bool = !isClaim || landed
+        let use: RewardUse = RewardUse.of(item)
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            RewardStage(item: item, size: CGSize(width: 340, height: 360), framed: false)
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+                .scaleEffect(lifted || reduceMotion ? 1 : 0.6)
+                .opacity(lifted ? 1 : 0)
+                .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    Text(item.title).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true)
+                    if let r = item.rarity {
+                        let tone: MBRarity = MBRarity(r)
+                        Text(r.title).mbText(.pill, color: tone.ink)
+                            .padding(.horizontal, 8).frame(minHeight: 20)
+                            .background(Capsule().fill(tone.color))
+                    }
+                }
+                Text(item.note.isEmpty ? item.kindLine : item.note).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            ForEach(Array(added.enumerated()), id: \.offset) { (_: Int, extra: Unlockable) in
+                MBHairline()
+                addedRow(extra)
+            }
+            RewardUseBar(item: item, links: reveal.links, lock: reveal.lock, listsAtOnce: true)
+            foot(use)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func addedRow(_ item: Unlockable) -> some View {
+        HStack(spacing: MB.Space.m) {
+            RewardThumb(item: item, size: MB.Space.touch, opensPreview: false)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(item.title).mbText(.name)
+                Text(Self.added(item) ?? "").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: MB.Space.s)
+            if reveal.links, case .kept(_, let place?) = RewardUse.of(item) {
+                Button("Show me \u{203A}") { show(place) }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .fixedSize()
+                    .accessibilityIdentifier("reward-show-me")
+            }
+        }
+    }
+
+    @ViewBuilder private func foot(_ use: RewardUse) -> some View {
+        switch use {
+        case .character:
+            line("It stays in your wardrobe if you close this.")
+        case .wear, .profileCard, .companyCard:
+            VStack(spacing: MB.Space.xxs) {
+                Button("Not now") { popupClose?() }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .frame(minHeight: MB.Space.touch)
+                    .accessibilityIdentifier("reward-not-now")
+                line("It stays in your wardrobe")
+            }
+            .frame(maxWidth: .infinity)
+        case .kept, .later:
+            line("It stays yours if you close this.")
+        }
+    }
+
+    private func line(_ words: String) -> some View {
+        Text(words).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+    }
+
+    private func show(_ place: RewardPlace) {
+        MBHaptics.play(.tick)
+        if let opener { popupClose?(); opener(place); return }
+        let s: GameStore = store
+        popupClose?()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { s.open(place) }
     }
 
     private func step(to i: Int, from at: Int) {

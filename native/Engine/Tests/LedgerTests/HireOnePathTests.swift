@@ -123,7 +123,10 @@ final class HireOnePathTests: XCTestCase {
             if text.contains("StaffMember(raw") { creators.append(url.lastPathComponent) }
             if text.contains("mutating func hire(personID") { engineHires.append(url.lastPathComponent) }
         }
-        XCTAssertEqual(creators, ["Hiring.swift", "GameState+StaffContracts.swift"], "a staff record from a candidate is made in Hiring.hire only; the contract store writes manager and main office records")
+        XCTAssertEqual(Set(creators), ["Hiring.swift", "GameState+StaffContracts.swift", "CustomerHours.swift"], "a staff record from a candidate is made in Hiring.hire only; the contract store writes manager and main office records")
+        let preview = try String(contentsOf: root.appendingPathComponent("Businesses/CustomerHours.swift"), encoding: .utf8)
+        XCTAssertTrue(preview.contains("adding role: String) -> Int? {\n        var with = s\n"), "the what-if staff member is added to a copy of the game only")
+        XCTAssertFalse(preview.contains("inout GameState"), "the preview never writes a staff record into the game")
         XCTAssertEqual(engineHires, ["MiscActions.swift"], "GameEngine has one hire(personID:) and it passes terms through")
     }
 }
