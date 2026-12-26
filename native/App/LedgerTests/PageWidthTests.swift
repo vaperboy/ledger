@@ -61,6 +61,48 @@ final class PageWidthTests: XCTestCase {
         assertFits(hosted(page, store).environment(\.dynamicTypeSize, .accessibility5), "store front, largest text")
     }
 
+    func testMyLookFigureIsLargeAndNoWiderThanThePhone() {
+        assertFits(LookStage(look: ProfileLocal.shared.avatar).padding(.horizontal, MB.Space.page), "my look figure")
+        for width in widths {
+            let column: CGFloat = width - MB.Space.page * 2
+            XCTAssertGreaterThanOrEqual(LookStage.figureWidth(column: column), column, "the character fills the page at \(width)")
+            XCTAssertLessThanOrEqual(LookStage.figureWidth(column: column), width, "the character is narrower than the phone at \(width)")
+            let size = UIHostingController(rootView: LookStage(look: ProfileLocal.shared.avatar)).sizeThatFits(in: CGSize(width: column, height: 10_000))
+            XCTAssertGreaterThan(size.height, column * 0.8, "the character has its height at \(width)")
+        }
+    }
+
+    func testMyLookFigureIsDrawn() async throws {
+        let width: CGFloat = 390
+        let view = LookStage(look: ProfileLocal.shared.avatar).frame(width: width).frame(maxHeight: .infinity, alignment: .top).background(Color.black)
+        let (window, _) = SeededPages.window(view, width: width)
+        defer { window.isHidden = true }
+        var lit: Int = 0
+        for _ in 0..<50 where lit < 200 {
+            try await Task.sleep(for: .seconds(0.1))
+            lit = Self.litPoints(window, in: CGRect(x: 95, y: 40, width: 200, height: 300))
+        }
+        XCTAssertGreaterThanOrEqual(lit, 200, "the character is not drawn")
+    }
+
+    private static func litPoints(_ window: UIWindow, in area: CGRect) -> Int {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let shot: UIImage = UIGraphicsImageRenderer(bounds: area, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        guard let cg = shot.cgImage else { return 0 }
+        var bytes = [UInt8](repeating: 0, count: cg.width * cg.height * 4)
+        let drawn: Bool = bytes.withUnsafeMutableBytes { (buffer: UnsafeMutableRawBufferPointer) -> Bool in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: cg.width, height: cg.height, bitsPerComponent: 8, bytesPerRow: cg.width * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+            return true
+        }
+        guard drawn else { return 0 }
+        return stride(from: 0, to: bytes.count, by: 4).filter { (i: Int) -> Bool in Int(bytes[i]) + Int(bytes[i + 1]) + Int(bytes[i + 2]) > 60 }.count
+    }
+
     func testLookShelfFits() {
         assertFits(StoreLookShelf(part: .cards, open: { _ in }), "card shelf")
         assertFits(StoreLookShelf(part: .backdrops, open: { _ in }), "backdrop shelf")
