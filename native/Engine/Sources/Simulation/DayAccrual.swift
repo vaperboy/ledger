@@ -261,7 +261,8 @@ public enum DayAccrual {
             if isOn {
                 if co.num("slotRun", -100) >= Double(today - 6) {
                     let daysIn = Double((s.day - slot + 7) % 7 + 1)
-                    for (category, base) in st.weekly where !(daily && (category == "rev" || category == "cogs")) {
+                    let soldOneByOne = daily || co.type == UsedCarDealer.tradeID
+                    for (category, base) in st.weekly where !(soldOneByOne && (category == "rev" || category == "cogs")) {
                         shares[category] = Self.cents(base * daysIn / 7) - (st.accrued[category] ?? 0)
                     }
                 }
