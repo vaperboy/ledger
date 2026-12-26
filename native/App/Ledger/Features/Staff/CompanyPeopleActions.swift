@@ -105,7 +105,7 @@ struct PerksPicture: View {
         MBArtCover(key: key)
             .frame(height: Self.height)
             .overlay(alignment: .top) {
-                LinearGradient(colors: [palette.appLook.ground.opacity(0.75), .clear], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [palette.ground.opacity(0.75), .clear], startPoint: .top, endPoint: .bottom)
                     .frame(height: Self.lift)
             }
             .mask(LinearGradient(stops: [.init(color: .black, location: 0.6), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
