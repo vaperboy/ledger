@@ -3,7 +3,7 @@ import GameCore
 import Businesses
 
 public enum TutorialStep: String, CaseIterable, Sendable {
-    case chooseTrade, setUpCompany, signCompany, setPrice, nextDay, customers, suppliers, hire, team, money, phone, bank, tax, insurance, goal, finish
+    case chooseTrade, setUpCompany, signCompany, setPrice, nextDay, marketing, customers, suppliers, hire, team, money, phone, bank, tax, insurance, goal, map, finish
 
     public var isFounding: Bool { self == .chooseTrade || self == .setUpCompany || self == .signCompany }
 
@@ -123,11 +123,11 @@ public extension GameEngine {
         if step.isFounding { return false }
         guard let co = tutorialCompany else { return true }
         switch step {
-        case .chooseTrade, .setUpCompany, .signCompany, .nextDay, .money, .bank, .tax, .goal, .finish:
+        case .chooseTrade, .setUpCompany, .signCompany, .nextDay, .money, .bank, .tax, .goal, .map, .finish:
             return false
         case .setPrice:
             return co.status != .open || !salesItems(companyID: co.id).contains { (i: SalesItem) -> Bool in i.priceSetter.isOwner }
-        case .customers:
+        case .marketing, .customers:
             return co.status != .open
         case .suppliers:
             return supplierGoods(companyID: co.id).isEmpty

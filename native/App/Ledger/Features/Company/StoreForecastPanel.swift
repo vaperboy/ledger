@@ -11,12 +11,14 @@ enum StoreForecastWords {
         }
     }
 
+    static func spread(_ month: Int, low: String, high: String) -> String { "After \(month == 1 ? "1 month" : "\(month) months") it could be as bad as \(low) or as good as \(high)." }
+
     static func moneyBack(_ month: Int?) -> String {
         guard let month else { return "You do not have your money back within \(StoreForecast.months) months." }
         return "You have your money back after \(month == 1 ? "1 month" : "\(month) months")."
     }
 
-    static func after(_ month: Int) -> String { "after \(month == 1 ? "1 month" : "\(month) months"), an estimate" }
+    static func after(_ month: Int) -> String { "after \(month == 1 ? "1 month" : "\(month) months") if team, menu, prices and ads stay as they are. An estimate." }
 
     static func readiness(machines: Bool, team: Bool, knownAfter weeks: Int) -> String {
         let first: String
@@ -65,12 +67,14 @@ struct StoreForecastPanel: View {
     @Binding var month: Double
     @Binding var year: StoreForecast.Year
 
+    private func signed(_ value: Double) -> String { (value < 0 ? "\u{2212}" : "") + cur.compact(abs(value)) }
+
     var body: some View {
         let at: Int = Int(month.rounded())
         let money: Double = forecast.balance(year, month: at)
         VStack(alignment: .leading, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text((money < 0 ? "\u{2212}" : "") + cur.compact(abs(money))).mbText(.dashFigure).lineLimit(1).minimumScaleFactor(0.5)
+                Text(signed(money)).mbText(.dashFigure).lineLimit(1).minimumScaleFactor(0.5)
                 Text(StoreForecastWords.after(at)).mbText(.caption, color: MB.inkSoft)
             }
             .accessibilityElement(children: .combine)
@@ -80,6 +84,9 @@ struct StoreForecastPanel: View {
                 .accessibilityIdentifier("store-forecast-months")
             MBSegmented(selection: $year, items: StoreForecast.Year.allCases, title: { (y: StoreForecast.Year) -> String in StoreForecastWords.title(y) }, style: .range, label: "Kind of year",
                         identifier: { (y: StoreForecast.Year) -> String in "store-year-\(y.rawValue)" })
+            Text(StoreForecastWords.spread(at, low: signed(forecast.balance(.bad, month: at)), high: signed(forecast.balance(.good, month: at))))
+                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("store-forecast-spread")
             Text(StoreForecastWords.moneyBack(forecast.monthsToMoneyBack(year))).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
     }

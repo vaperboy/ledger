@@ -32,11 +32,13 @@ final class StoreForecastTests: XCTestCase {
     }
 
     private func play(_ e: inout GameEngine, _ id: Int, weeks: Int, team: [String: Int]) {
+        let menu = Set(e.salesItems(companyID: id).map { $0.id })
         for _ in 0..<weeks {
             let have = roles(e, id)
             for (role, want) in team.sorted(by: { $0.key < $1.key }) where have[role, default: 0] < want {
                 for _ in have[role, default: 0]..<want { ScenarioTests.hire(&e, id, role: role) }
             }
+            for item in menu.subtracting(e.salesItems(companyID: id).map { $0.id }).sorted() { _ = e.setItemOffered(companyID: id, itemID: item, on: true) }
             e.update { s, _, _ in OwnerAttention.stamp(&s, companyID: id) }
             ScenarioTests.play(&e, days: 7)
         }
@@ -73,6 +75,14 @@ final class StoreForecastTests: XCTestCase {
 
     static let band = 0.25
 
+    func testTheBadYearCoversAnUnluckyRealYear() throws {
+        let (e, id) = try running("kiosk", seed: 7, known: 60)
+        for site in sites(e, id) {
+            let forecast = try XCTUnwrap(e.storeForecast(companyID: id, site: site, choices: StorePlans.Choices()))
+            XCTAssertLessThanOrEqual(forecast.balance(.bad, month: 12), try real(e, id, site, weeks: 52), site.id)
+        }
+    }
+
     func testTheSameChoiceGivesTheSameForecastAndChangesNothing() throws {
         let (e, id) = try running("cafe", seed: 1)
         let site = try XCTUnwrap(sites(e, id).last)
@@ -105,5 +115,16 @@ final class StoreForecastTests: XCTestCase {
         let empty = try XCTUnwrap(e.storeForecast(companyID: id, site: site, choices: StorePlans.Choices(hireTeam: false)))
         XCTAssertNil(empty.monthsToMoneyBack(.good))
         XCTAssertLessThan(empty.balance(.normal, month: 12), empty.balance(.normal, month: 1))
+    }
+
+
+    func testTheSharedEconomyStillGivesABadANormalAndAGoodYear() throws {
+        var (e, id) = try running("cafe", seed: 1)
+        let code = try XCTUnwrap(e.state.company(id)).countryCode
+        e.update { s, _, _ in s.rest[SharedEconomy.key] = .object([code: .object(["demand": .number(1)])]) }
+        let site = try XCTUnwrap(sites(e, id).last)
+        let forecast = try XCTUnwrap(e.storeForecast(companyID: id, site: site, choices: StorePlans.Choices()))
+        XCTAssertLessThan(forecast.balance(.bad, month: 12), forecast.balance(.normal, month: 12))
+        XCTAssertLessThan(forecast.balance(.normal, month: 12), forecast.balance(.good, month: 12))
     }
 }

@@ -3,6 +3,7 @@ import Observation
 import GameCore
 import Production
 import LateGame
+import Countries
 import Simulation
 
 struct CityLandmarkMark: Equatable, Sendable {
@@ -50,12 +51,26 @@ enum LandmarkWords {
 
     static func gives(_ kind: String) -> String {
         switch kind {
-        case "stadium": return "More customers for every business in the city in weeks with a hosted event."
-        case "bridge": return "A crossing over the river for the whole city."
+        case "stadium": return "More customers for every business in the city, from 3 real days before a hosted event to 3 real days after it."
+        case "bridge": return "Shorter deliveries across the river, and more customers near the crossing."
         case "airport": return "Brings visitors: more customers for every business in the city."
         default: return ""
         }
     }
+
+    static func checks(_ kind: String) -> [String] {
+        guard kind == "stadium" else { return [gives(kind)] }
+        let effect: String = LateTuning.bundled.landmarks.kinds[kind].map { Figures.percent($0.effect, decimals: 0) } ?? ""
+        return ["\(effect) more customers every day you play on an event day", "Big events with more than \(LateTuning.bundled.events.stadiumAboveStands) stands"]
+    }
+
+    static let upkeepRealDays = 4
+    static let importRealDays = 2
+    static var upkeepEvery: String { "Upkeep every \(upkeepRealDays) real days" }
+
+    static func buildTime(_ kind: String) -> String { RoadText.realDays(stages(kind)) }
+
+    static func opensIn(_ stagesLeft: Int) -> String { "Stage by stage. Opens in about \(RoadText.realDays(max(1, stagesLeft)))." }
 
     static func price(_ kind: String) -> Double {
         LandmarkKindID(rawValue: kind).map { Double(LandmarkRules.price($0)) } ?? 0
@@ -68,6 +83,15 @@ enum LandmarkWords {
     private static let goods: ProductionCatalogue? = try? ProductionCatalogue.bundled()
 
     static func good(_ id: String) -> String { goods?.good(GoodID(rawValue: id))?.name ?? id.capitalized }
+
+    static func unit(_ id: String) -> (one: String, many: String) {
+        switch goods?.good(GoodID(rawValue: id))?.unit {
+        case .tonne?: return ("tonne", "tonnes")
+        case .kilogram?: return ("kg", "kg")
+        case .cubicMetre?: return ("m\u{00B3}", "m\u{00B3}")
+        default: return ("unit", "units")
+        }
+    }
 }
 
 @MainActor @Observable
@@ -98,15 +122,16 @@ final class LandmarkShelf {
         }
         do {
             let found: [LandmarkRow] = try await online.service.landmarks(country: key.countryCode, city: key.cityID)
-            let asked: [LandmarkFundingRow] = (try? await online.service.landmarkFunding(country: key.countryCode, city: key.cityID)) ?? []
-            let held: [CityEventRow] = (try? await online.service.cityEvents(country: key.countryCode, city: key.cityID)) ?? []
+            let asked: [LandmarkFundingRow] = try await online.service.landmarkFunding(country: key.countryCode, city: key.cityID)
+            let held: [CityEventRow] = try await online.service.cityEvents(country: key.countryCode, city: key.cityID)
             rows[key.text] = found
             funding[key.text] = asked
             events[key.text] = held
             failed[key.text] = nil
             let open: [CityLandmarkOpen] = found.filter { $0.status == "open" }.map { CityLandmarkOpen(kind: $0.kind, upkeepPaid: $0.upkeepPaid) }
             let busy: Bool = held.contains { abs(EventDays.ahead($0.day)) <= 3 }
-            store.act { (e: inout GameEngine) in e.noteCityLandmarks(key.text, open: open, eventThisWeek: busy) }
+            let days: [Int] = held.compactMap { SeasonCatalog.eraDay($0.day) }
+            store.whenIdle { store.act { (e: inout GameEngine) in e.noteCityLandmarks(key.text, open: open, eventThisWeek: busy, events: days) } }
         } catch {
             failed[key.text] = (error as? OnlineError)?.errorDescription ?? "Not available right now."
         }

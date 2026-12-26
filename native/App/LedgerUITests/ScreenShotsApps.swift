@@ -28,11 +28,10 @@ extension ScreenShotsTests {
         phoneApp("Marketplace", "app-marketplace")
         phoneApp("Marketplace", "app-auctions", tab: "Auctions")
         phoneApp("AirStay", "app-airstay")
-        phoneApp("Rankings", "app-reviews", tab: "Reviews")
         phoneApp("Rankings", "app-rankings")
         screen("app-rankings-second-board") {
             inApp("no board-kind selector") {
-                tapID("board-kind-tradingResult", wait: 3)
+                tapID("rank-choose-list", wait: 3) && tapID("board-kind-tradingResult", wait: 3) && tapID("rank-show", wait: 3)
             }
         }
     }
@@ -40,7 +39,7 @@ extension ScreenShotsTests {
     func testF_AppsDailyAndYou() {
         letter = "F"
         phoneApp("Inbox", "app-inbox")
-        page("app-inbox-message") { inApp("no message row in the Inbox") { seekID("inbox-row") } }
+        page("app-inbox-message") { inApp("no message row in the Inbox") { _ = tapID("inbox-filter-All", wait: 3); return seekID("inbox-row") } }
         phoneApp("Inbox", "app-news", tab: "News")
         for part in ["players", "weather"] {
             appPart("app-news-" + part, "news-section-" + part, strip: "news-section-")
@@ -69,25 +68,26 @@ extension ScreenShotsTests {
             appOpen = goTab("Store")
             return ok(appOpen, "no Store tab")
         }
-        for aisle in ["cards", "outfits", "backdrops", "boxes", "gold", "season", "plans"] {
-            screen("store-shelf-" + aisle) {
+        for door in ["cards", "looks", "offers", "boxes", "gold", "plans"] {
+            screen("store-shelf-" + door) {
                 guard storeTop() else { return "no Store tab" }
-                return ok(tapID("store-aisle-" + aisle, wait: 3), "no shelf button for " + aisle)
+                return ok(tapID(door == "gold" ? "gold-pill-store" : "store-door-" + door, wait: 3, search: door != "gold"), "no way to " + door)
             }
         }
         act { _ = storeTop() }
-        scrolled("store", on: appOpen, why: "the Store did not open", pages: 16)
-        popup("store-odds") {
-            guard storeTop() else { return "no Store tab" }
-            return ok(tapMid("box-info"), "no odds button")
+        scrolled("store", on: appOpen, why: "the Store did not open", pages: 3)
+        screen("store-odds") {
+            guard storeTop(), tapID("store-door-boxes", wait: 3) else { return "no Boxes door" }
+            guard tapMid("store-box-elite") else { return "no box row" }
+            return ok(tapMid("box-info") && has("chances-table", wait: 4), "no chances page")
         }
-        popup("store-buy-confirm") {
-            guard storeTop() else { return "no Store tab" }
-            return ok(seek(drags: 14) { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id.hasPrefix("skin-") }, "no gold item left to buy")
+        screen("store-look-page") {
+            guard storeTop(), tapID("store-door-looks", wait: 3, search: true) else { return "no Looks door" }
+            guard seek(drags: 14, { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id.hasPrefix("skin-") }) else { return "no look to open" }
+            return ok(has("look-more", wait: 4), "no item page")
         }
         popup("store-plan-options") {
-            guard storeTop() else { return "no Store tab" }
-            _ = tapID("store-aisle-plans", wait: 3)
+            guard storeTop(), tapID("store-door-plans", wait: 3, search: true) else { return "no Plans door" }
             return ok(tapMid("plan-plus"), "no Plus plan tile")
         }
     }
@@ -151,13 +151,16 @@ extension ScreenShotsTests {
         var custom = false
         screen("customise-card") {
             guard openApp("Profile") == nil else { return "the Profile app did not open" }
-            custom = seekID("profile-customise") && buttonUp(prefix: "wardrobe-part-", wait: 4)
+            custom = seekID("profile-customise") && buttonUp(prefix: "wardrobe-tab-", wait: 4)
             return ok(custom, "no profile-customise button, or its page did not open")
         }
-        for part in ["app", "businesses", "settings", "you"] {
-            screen("customise-" + part) {
-                when(custom, off: "the wardrobe did not open", "no wardrobe-part-\(part) segment") { tapInStrip("wardrobe-part-" + part, stripPrefix: "wardrobe-part-") }
+        for tab in ["Hair", "Face", "Outfit"] {
+            screen("customise-" + tab.lowercased()) {
+                when(custom, off: "My look did not open", "no wardrobe-tab-\(tab) segment") { tapInStrip("wardrobe-tab-" + tab, stripPrefix: "wardrobe-tab-") }
             }
+        }
+        screen("customise-more") {
+            when(custom, off: "My look did not open", "no Name, card and more row") { seekID("wardrobe-more") }
         }
     }
 }

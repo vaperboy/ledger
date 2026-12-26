@@ -17,7 +17,7 @@ enum FundingWords {
         case _ where why.contains("own_listing"): return "You cannot fund this project yourself."
         case _ where why.contains("friends_only"): return "Only friends can be invited."
         case _ where why.contains("already_invited"): return "You have already invited this friend."
-        case _ where why.contains("in_grace"): return "New players cannot pledge this much yet."
+        case _ where why.contains("in_grace"): return GraceWords.blocked
         case _ where why.contains("too_small"): return "This build is too small to collect money for."
         case _ where why.contains("venture_open"): return "This place already has a plan."
         case _ where why.contains("unsuitable_place"): return "Only an empty plot you own can be funded."
@@ -41,7 +41,12 @@ enum FundingWords {
 
     static func isOld(_ kind: String) -> Bool { ["theatre", "station", "mill"].contains(kind) }
 
-    static func city(_ id: String?) -> String { (id ?? "").capitalized }
+    private static let towns: CountryBook? = try? CountryBook.bundled()
+
+    static func city(_ id: String?) -> String {
+        guard let id else { return "" }
+        return towns?.city(id)?.city.name ?? id.capitalized
+    }
 
     static func line(_ f: CityFunding) -> String {
         guard f.owned else { return f.address.map { "On state land at \($0)." } ?? "On state land." }
@@ -72,6 +77,95 @@ enum FundingWords {
     }
 }
 
+struct FundingChoice: Identifiable, Equatable {
+    var kind: BuildingKind
+    var refusal: String?
+    var id: String { kind.rawValue }
+}
+
+struct FundingPlan: Equatable {
+    static let kinds: [BuildingKind] = [.house, .apartments, .mansion, .shop, .restaurant, .office, .hotel, .casino, .factory, .warehouse, .farm, .parking, .dataCentre]
+    static let topFloor = 40
+    static let centreMinM2 = 1200
+    static let smallestLoanBuild: Double = 2_000_000
+    static let collectDays = 8
+
+    var place: CityPlace?
+    var country: String
+    var city: String
+
+    var choices: [FundingChoice] {
+        let all: [FundingChoice] = Self.kinds.map { (kind: BuildingKind) -> FundingChoice in FundingChoice(kind: kind, refusal: refusal(kind)) }
+        return all.filter { $0.refusal == nil } + all.filter { $0.refusal != nil }
+    }
+
+    func kind(wanted: BuildingKind?) -> BuildingKind? {
+        choices.first { $0.kind == wanted && $0.refusal == nil }?.kind
+    }
+
+    var limit: Int? {
+        place.flatMap { CityZones.maxFloors($0.area, block: $0.block, lot: $0.lot, country: country, city: city) }
+    }
+
+    func floorRange(_ kind: BuildingKind) -> ClosedRange<Int> {
+        var least = 1
+        if let place, Self.isHome(kind) { least = max(1, CityZones.zone(place.area).flatsFrom) }
+        return least...max(least, min(Self.topFloor, limit ?? Self.topFloor))
+    }
+
+    func floors(wanted: Int, kind: BuildingKind) -> Int {
+        let range: ClosedRange<Int> = floorRange(kind)
+        return min(range.upperBound, max(range.lowerBound, wanted))
+    }
+
+    func floorNotes(_ kind: BuildingKind) -> [String] {
+        var notes: [String] = []
+        if let limit { notes.append("At most \(limit) floors here.") }
+        if let place, let why = CityZones.flatsRefusal(kind, floors: 1, area: place.area, country: country, city: city) { notes.append(why) }
+        return notes
+    }
+
+    func title(_ kind: BuildingKind, floors: Int) -> String {
+        switch kind {
+        case .house: return "House"
+        case .apartments: return "Flats"
+        case .mansion: return "Mansion"
+        case .shop: return (place?.landM2 ?? 0) * 6 / 10 * floors >= Self.centreMinM2 ? "Shopping centre" : "Shops"
+        case .restaurant: return "Restaurant"
+        case .office: return "Offices"
+        case .hotel: return "Hotel"
+        case .casino: return "Casino"
+        case .factory: return "Factory"
+        case .warehouse: return "Warehouse"
+        case .farm: return "Farm"
+        case .parking: return "Parking house"
+        case .dataCentre: return "Data centre"
+        }
+    }
+
+    private static func isHome(_ kind: BuildingKind) -> Bool {
+        let category: String? = CityZones.category(kind)
+        return category == "house" || category == "flats"
+    }
+
+    private func refusal(_ kind: BuildingKind) -> String? {
+        place.flatMap { PlotFit.refusal(kind, at: $0, country: country, city: city) }
+    }
+}
+
+enum FundingQuoteState: Equatable {
+    case asking
+    case quoted(CityVentureQuote)
+    case refused(String)
+
+    var quote: CityVentureQuote? {
+        if case .quoted(let quote) = self { return quote }
+        return nil
+    }
+
+    var canStart: Bool { quote != nil }
+}
+
 enum FundingLink {
     static func ref(_ url: URL) -> String? {
         if url.scheme == "ledger", url.host == "fund" { return checked(url.lastPathComponent) }
@@ -95,6 +189,7 @@ struct FundingFriend: Identifiable, Equatable {
     var player: PlayerProfile
     var invited: Bool
     var gave: Int
+    var town: String? = nil
     var id: String { player.id }
 }
 
@@ -105,6 +200,7 @@ struct FundingFriend: Identifiable, Equatable {
     private(set) var funding: CityFunding?
     private(set) var badge: CityFunderBadge?
     private(set) var friends: [FundingFriend]?
+    private(set) var friendsFailure: String?
     private(set) var busy = false
     let ref: String
     private var service: any CityService { CityShared.shared.service }
@@ -125,11 +221,20 @@ struct FundingFriend: Identifiable, Equatable {
     }
 
     func loadFriends(online: OnlineSession) async {
-        let list: [PlayerProfile] = (try? await online.service.friends())?.friends ?? []
-        let states: [CityFriendState] = (try? await service.fundingFriendStates(ref: ref)) ?? []
+        let list: [PlayerProfile]
+        let states: [CityFriendState]
+        do {
+            list = try await online.service.friends().friends
+            states = try await service.fundingFriendStates(ref: ref)
+            friendsFailure = nil
+        } catch {
+            friendsFailure = FundingWords.refusal(error)
+            return
+        }
+        let towns: [String: String] = (try? await service.fundingFriendTowns()) ?? [:]
         friends = list.map { (p: PlayerProfile) -> FundingFriend in
             let state: CityFriendState? = states.first { (s: CityFriendState) -> Bool in s.playerID == p.id }
-            return FundingFriend(player: p, invited: state?.invited ?? false, gave: state?.gave ?? 0)
+            return FundingFriend(player: p, invited: state?.invited ?? false, gave: state?.gave ?? 0, town: towns[p.id.lowercased()] ?? towns[p.id])
         }
     }
 

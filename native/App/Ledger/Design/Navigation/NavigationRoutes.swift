@@ -6,7 +6,7 @@ import Property
 
 enum NavRoute: Hashable {
     case company(Int)
-    case newCompany, market
+    case newCompany
     case companyAt(Int, CompanySection)
     case companyPart(Int, CompanySection, String)
     case ops(Int, String)
@@ -17,6 +17,8 @@ enum NavRoute: Hashable {
     case app(PhoneApp)
     case appTab(PhoneTab)
     case entity(String, GroupSection)
+    case entityOwners(String)
+    case groupPage(GroupPage)
     case franchising(Int)
     case galleryEmpire(String)
     case customise
@@ -27,7 +29,6 @@ enum NavRoute: Hashable {
     case tenderTalk(TenderBid)
     case contractTalk(Int, Int, ContractTalk.Topic?)
     case reviewTalk(Int, Int)
-    case dealChat(String, String)
     case loanTalk(Double?)
     case bankTransaction(String)
     case box(BoxKind)
@@ -59,10 +60,20 @@ enum NavRoute: Hashable {
     case cityMeasures(placeID: String)
     case ownBuilding(String, OwnBuildingPage)
     case moneyTrouble
-    case allCompanies
+    case bankLoans
     case house(String)
     case cityServices(CityServicesRoute)
     case funding(String)
+    case stayListing(String)
+    case homeOffer(String)
+    case homeDesigns
+    case companyShows(Int)
+    case businessPlace(Int, Int)
+    case goldPacks
+    case storePage(StorePage)
+    case storeLook(String)
+    case boxChances(BoxKind)
+    case homeResults
 
     var key: String {
         switch self {
@@ -74,10 +85,11 @@ enum NavRoute: Hashable {
         case .companySettings(let id): return "company.\(id).settings"
         case .newCompany: return "newCompany"
         case .hire(let id): return "hire.\(id)"
-        case .market: return "market"
         case .app(let app): return "app.\(app.rawValue)"
         case .appTab(let tab): return "app.\(tab.app.rawValue)"
         case .entity(let id, _): return "entity.\(id)"
+        case .entityOwners(let id): return "entityOwners.\(id)"
+        case .groupPage(let page): return "group.\(page.rawValue)"
         case .franchising(let id): return "franchising.\(id)"
         case .galleryEmpire(let id): return "galleryEmpire.\(id)"
         case .customise: return "customise"
@@ -112,8 +124,18 @@ enum NavRoute: Hashable {
         case .cityMeasures(let place): return "build.cityMeasures.\(place)"
         case .ownBuilding(let placeID, let page): return "build.own.\(placeID).\(page)"
         case .moneyTrouble: return "money.trouble"
+        case .bankLoans: return "money.loans"
         case .funding(let ref): return "funding.\(ref)"
-        case .allCompanies: return "companies.all"
+        case .stayListing(let id): return "airStay.listing.\(id)"
+        case .homeOffer(let id): return "homes.offer.\(id)"
+        case .homeDesigns: return "homes.designs"
+        case .companyShows(let id): return "company.\(id).shows"
+        case .businessPlace(let id, let building): return "company.\(id).place.\(building)"
+        case .goldPacks: return "store.gold"
+        case .storePage(let page): return "store." + page.rawValue
+        case .storeLook(let id): return "store.look.\(id)"
+        case .boxChances(let kind): return "store.chances.\(kind.rawValue)"
+        case .homeResults: return "home.results"
         case .house(let key): return key.isEmpty ? "house" : "house.\(key)"
         case .cityServices(let page): return "services.\(page.key)"
         case .abroad(let id): return "abroad.\(id)"
@@ -121,7 +143,6 @@ enum NavRoute: Hashable {
         case .tenderTalk(let bid): return "tenderTalk.\(bid.id)"
         case .contractTalk(let c, let p, _): return "contractTalk.\(c).\(p)"
         case .reviewTalk(let c, let p): return "reviewTalk.\(c).\(p)"
-        case .dealChat(let id, _): return "dealChat.\(id)"
         case .loanTalk: return "loanTalk"
         case .bankTransaction(let id): return "bankTransaction.\(id)"
         }
@@ -136,18 +157,17 @@ enum NavRoute: Hashable {
         }
     }
 
-    var coloursOf: Int? {
+    var isCompanyPage: Bool {
         switch self {
-        case .ops(let id, _), .hire(let id): return id
-        default: return companyID
+        case .company, .companyAt, .companyPart: return true
+        default: return false
         }
     }
 
-    func with(company id: Int) -> NavRoute {
+    var coloursOf: Int? {
         switch self {
-        case .companyAt(_, let s): return .companyAt(id, s)
-        case .companyPart(_, let s, let p): return .companyPart(id, s, p)
-        default: return .company(id)
+        case .ops(let id, _), .hire(let id), .cityServices(.company(let id)): return id
+        default: return companyID
         }
     }
 
@@ -160,6 +180,20 @@ enum NavRoute: Hashable {
 }
 
 typealias CompanyRoute = NavRoute
+
+struct SegmentRequest: Equatable {
+    var route: NavRoute
+    var count: Int
+}
+
+extension CompanySection {
+    var isCompanySegment: Bool {
+        switch self {
+        case .staff, .operations, .results, .salesMarket, .projects, .customers: return true
+        default: return false
+        }
+    }
+}
 
 extension GameStore {
     @discardableResult func openLadderLink(_ link: String) -> Bool {

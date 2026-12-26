@@ -1,4 +1,5 @@
 import XCTest
+import Businesses
 @testable import Simulation
 
 final class AuctionRulesTests: XCTestCase {
@@ -276,7 +277,9 @@ final class AuctionRulesTests: XCTestCase {
     func testEveryCosmeticABoxCanDropCanBeWorn() {
         let kinds: Set<SeasonReward.Kind> = Set(BoxRarity.allCases.flatMap { GoldCosmetics.boxPool($0, owned: []).map(\.item.kind) })
         XCTAssertFalse(kinds.isEmpty)
-        XCTAssertTrue(kinds.allSatisfy { $0.isEquippable || CosmeticCatalog.avatarKinds.contains($0) }, "a drop is worn on the profile or on the avatar")
+        XCTAssertTrue(kinds.allSatisfy { $0.isEquippable || $0 == .buildingStyle || CosmeticCatalog.avatarKinds.contains($0) }, "a drop is worn on the profile, the avatar or a building")
+        let styles = BoxRarity.allCases.flatMap { GoldCosmetics.boxPool($0, owned: []) }.filter { $0.item.kind == .buildingStyle }.map(\.item.id)
+        XCTAssertTrue(Set(styles).isSubset(of: Set(PremisesLooks.items.filter(\.isSpecial).map(\.id))), "every dropped style goes on a building")
     }
 
     func testWalletNeverSpendsMoreThanItHas() {
@@ -297,7 +300,7 @@ final class AuctionRulesTests: XCTestCase {
         let sold = c.remove("abacus#1")
         XCTAssertNotNil(sold)
         XCTAssertTrue(c.add(ArtifactItem(defID: "abacus", serial: 99)).isEmpty)
-        XCTAssertEqual(ArtifactCatalog.label(ArtifactItem(defID: "strongbox", serial: 14)), "14 of 500")
+        XCTAssertEqual(ArtifactCatalog.label(ArtifactItem(defID: "strongbox", serial: 14)), "No. 14 of 500")
         XCTAssertTrue(ArtifactCatalog.collections.allSatisfy { GoldCosmetics.cosmetic($0.rewardID) != nil })
         XCTAssertEqual(Set(ArtifactCatalog.everyCollection.flatMap(\.members)), Set(ArtifactCatalog.defs.map(\.id)))
         for rarity in BoxRarity.allCases { XCTAssertFalse(ArtifactCatalog.defs(of: rarity).isEmpty) }
@@ -361,5 +364,12 @@ final class AuctionRulesTests: XCTestCase {
         }
         XCTAssertTrue(b.auctions.contains { $0.buyNow != nil }, "some listings carry a buy-now price")
         XCTAssertTrue(b.auctions.allSatisfy { a in a.buyNow.map { $0 > a.startPrice && $0 >= (a.reserve ?? 0) } ?? true })
+    }
+
+    func testAPieceNumberReadsAsANumberWithAThousandsMark() {
+        let def = ArtifactCatalog.defs.first { $0.edition >= 1500 }
+        XCTAssertNotNil(def)
+        let label = ArtifactCatalog.label(ArtifactItem(defID: def?.id ?? "", serial: 1234))
+        XCTAssertTrue(label.hasPrefix("No. 1,234 of "), label)
     }
 }

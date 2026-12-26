@@ -3,7 +3,7 @@ import GameCore
 import Simulation
 
 enum SettingsPage: String, Hashable, Identifiable {
-    case account, notifications, spending, privacy, help
+    case account, notifications, spending, colours, textSize, privacy, help
 
     var id: String { rawValue }
 
@@ -12,6 +12,8 @@ enum SettingsPage: String, Hashable, Identifiable {
         case .account: return "Account"
         case .notifications: return "Notifications"
         case .spending: return "Ask before spending"
+        case .colours: return "Colours and motion"
+        case .textSize: return "Text size"
         case .privacy: return "Privacy and data"
         case .help: return "Help and support"
         }
@@ -27,14 +29,15 @@ struct SettingsPageScreen: View {
     }
 
     private var screen: some View {
+        VStack(spacing: 0) {
+        HStack(spacing: MB.Space.s) {
+            MBAppBack(color: MB.brass)
+            SettingsTitle(title: page.title)
+            MBAppTools(place: "Settings")
+        }
+        .mbHeaderRow()
         ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.xl) {
-                HStack(spacing: MB.Space.s) {
-                    MBAppBack(color: MB.brass)
-                    SettingsTitle(title: page.title)
-                    MBAppTools(place: "Settings")
-                }
-                .mbHeaderRow(inset: 0)
                 SettingsPageContent(page: page, embedded: false)
             }
             .padding(.horizontal, MB.Space.page)
@@ -43,6 +46,7 @@ struct SettingsPageScreen: View {
         }
         .scrollIndicators(.hidden)
         .contentMargins(.bottom, MB.Space.l, for: .scrollContent)
+        }
         .mbAppPage()
         .mbPhoneStyle(PhoneApp.settings.look)
     }
@@ -59,6 +63,8 @@ struct SettingsPageContent: View {
         case .account: SettingsAccountPage(embedded: embedded)
         case .notifications: SettingsAlerts()
         case .spending: SettingsSpending()
+        case .colours: SettingsColoursPage()
+        case .textSize: SettingsTextSizePage()
         case .privacy: SettingsPrivacyPage()
         case .help: SettingsHelp(showsTutorial: store.engine != nil)
         }
@@ -67,22 +73,24 @@ struct SettingsPageContent: View {
 
 struct SettingsAccountPage: View {
     let embedded: Bool
+    @State private var privacyShown = false
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @State private var pending: PendingAction?
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xl) {
-            if store.engine != nil && !embedded {
-                SettingsGroup {
-                    SettingsLinkRow(icon: .person, tint: MBSettingsTint.motion, title: "Profile", detail: "Look, friend code and privacy",
-                                    identifier: "settings-profile", action: { store.openProfile() })
-                }
-            }
             AccountSettingsGroup()
             if store.engine != nil || online.isSignedIn { savedGame }
+            if online.isSignedIn && !embedded {
+                SettingsGroup {
+                    SettingsLinkRow(icon: .warning, tint: MBSettingsTint.privacy, title: "Delete account", detail: "In Privacy and data",
+                                    identifier: "settings-delete-link", action: { privacyShown = true })
+                }
+            }
         }
         .mbConfirm($pending)
+        .navigationDestination(isPresented: $privacyShown) { SettingsPageScreen(page: .privacy) }
     }
 
     private var savedGame: some View {
@@ -115,6 +123,57 @@ struct SettingsAccountPage: View {
                 await online.signOut()
                 if inGame { await store.quitToMenu() }
             }
+        }
+    }
+}
+
+enum TextSizeWords {
+    static func name(_ size: DynamicTypeSize) -> String {
+        if size.isAccessibilitySize { return "Accessibility" }
+        switch size {
+        case .xSmall: return "Extra small"
+        case .small: return "Small"
+        case .medium: return "Medium"
+        case .large: return "Standard"
+        case .xLarge: return "Large"
+        case .xxLarge: return "Extra large"
+        default: return "Largest"
+        }
+    }
+}
+
+struct SettingsColoursPage: View {
+    @Environment(\.ledgerSystemReduceMotion) private var systemMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+    @AppStorage(ReduceMotionSource.chosenKey) private var chosenMotion = false
+
+    var body: some View {
+        SettingsGroup {
+            SettingsRow(icon: .eye, tint: MBSettingsTint.motion, title: "Reduce Motion",
+                        detail: systemMotion ? "Turned on in iOS Settings, under Accessibility." : "Fades in place of movement.") {
+                SettingsSwitch(isOn: Binding(get: { systemMotion || chosenMotion }, set: { chosenMotion = $0 }), label: "Reduce Motion")
+                    .disabled(systemMotion)
+                    .accessibilityIdentifier("settings-motion")
+            }
+            SettingsRow(icon: .info, tint: MBSettingsTint.privacy, title: "Increase Contrast", detail: "Set in iOS Settings, Accessibility, Display & Text Size.") {
+                Text(contrast == .increased ? "On" : "Off").mbText(.body, color: MB.inkSoft)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("settings-contrast")
+        }
+    }
+}
+
+struct SettingsTextSizePage: View {
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        SettingsGroup {
+            SettingsRow(icon: .document, tint: MBSettingsTint.spending, title: "Text size", detail: "Set in iOS Settings, Accessibility, Display & Text Size.") {
+                Text(TextSizeWords.name(type)).mbText(.body, color: MB.inkSoft)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("settings-text-size-now")
         }
     }
 }

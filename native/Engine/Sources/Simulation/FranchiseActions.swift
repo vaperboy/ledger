@@ -5,6 +5,17 @@ import Finance
 import Businesses
 import Events
 
+public struct FranchiseNeed: Equatable, Sendable {
+    public static let surpriseShare = 0.15
+    public var setup: Double
+    public var fee: Double
+    public var surprises: Double
+    public var registering: Double
+    public var cover: Double
+    public var total: Double { setup + fee + surprises + registering }
+    public func missing(usable: Double) -> Double { max(0, total - usable) }
+}
+
 public extension GameEngine {
 
     func reach(companyID: Int) -> BrandReach.Reach? { state.company(companyID).map { BrandReach.reach(state, $0, data: data) } }
@@ -110,6 +121,20 @@ public extension GameEngine {
         return (plan, t.fee)
     }
 
+    func franchiseNeed(brandID: String, cityID: String, plan: NewCompanyPlan, fee: Double) -> FranchiseNeed {
+        let setup = plan.total - plan.feesNow
+        return FranchiseNeed(setup: setup, fee: fee, surprises: jsRound((setup + fee) * FranchiseNeed.surpriseShare),
+                             registering: plan.feesNow + plan.estimate.shareCapital, cover: franchiseSetupCover(brandID: brandID, cityID: cityID))
+    }
+
+    func franchiseSetupCover(brandID: String, cityID: String) -> Double {
+        guard let b = franchiseBrand(brandID), let t = franchiseAgreedTerms(brandID), let est = franchiseStartEstimate(brandID: brandID, cityID: cityID) else { return 0 }
+        let country = franchiseApplication(brandID)["country"].string
+        guard let (tmp, id) = previewCompany(tradeID: b.tradeID, cityID: cityID, size: est.size, countryCode: country.isEmpty ? nil : country),
+              let i = tmp.companyIndex(id) else { return 0 }
+        return FranchiseBrands.setupGrant(tmp, companyIndex: i, terms: t, data: data)
+    }
+
     mutating func startFranchisedCompanyChoosingPremises(brandID: String, cityID: String, name: String?, pick: NewCompanyPlan.Pick?) -> Result<NewCompanyOutcome, CompanySetup.StartError> {
         startFranchisedCompany(brandID: brandID, cityID: cityID, name: name, pick: pick, financed: nil)
     }
@@ -133,7 +158,7 @@ public extension GameEngine {
                     contract.companyID = id
                     ContractPayments.payDeposit(&s, contract: contract)
                     s.storeContract(contract)
-                    Payments.book(&s, companyID: id, category: "oth", amount: contract.cashPrice)
+                    Payments.book(&s, companyID: id, category: "oth", amount: contract.cashPrice, note: "Franchise joining price")
                 } else {
                     Payments.companyPays(&s, companyID: id, amount: t.fee, category: "oth", label: "Franchise entry fee: \(b.name)")
                 }

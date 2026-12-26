@@ -35,7 +35,7 @@ enum ChatThreadKey: Hashable {
     var thread: ChatThreadKey { get }
     var messages: [MBChatMessage] { get }
     var deliveryLine: String? { get }
-    func send(_ text: String) async
+    func send(_ text: String, id: String) async
     func retry(_ id: String) async
     func discard(_ id: String)
     func open()
@@ -48,6 +48,7 @@ final class ServerChatThread: ChatThreadSource {
     let me: String
     let other: String
     let otherName: String
+    let party: MBTalkParty
     private(set) var messages: [MBChatMessage] = []
     private(set) var delivered = 0
     private(set) var read = 0
@@ -57,11 +58,12 @@ final class ServerChatThread: ChatThreadSource {
     @ObservationIgnored private var serverIDs: [String: Int] = [:]
     @ObservationIgnored private var readTask: Task<Void, Never>?
 
-    init(thread: ChatThreadKey, me: String, other: String, otherName: String) {
+    init(thread: ChatThreadKey, me: String, other: String, otherName: String, party: MBTalkParty? = nil) {
         self.thread = thread
         self.me = me
         self.other = other
         self.otherName = otherName
+        self.party = party ?? MBTalkParty(name: otherName, role: "Player")
     }
 
     private var client: SupabaseOnlineService? { OnlineBackend.shared as? SupabaseOnlineService }
@@ -72,6 +74,12 @@ final class ServerChatThread: ChatThreadSource {
         if read >= id { return "Read" }
         if delivered >= id { return "Delivered" }
         return "Sent"
+    }
+
+    var shown: [MBChatMessage] {
+        var out: [MBChatMessage] = messages
+        if let line = deliveryLine, let i = out.lastIndex(where: { (m: MBChatMessage) -> Bool in m.kind == .yours }) { out[i].receipt = line }
+        return out
     }
 
     func open() {
@@ -92,11 +100,10 @@ final class ServerChatThread: ChatThreadSource {
         if thread.allowsTyping { OnlineLive.shared.unwatch(thread: thread.channel) }
     }
 
-    func send(_ text: String) async {
+    func send(_ text: String, id local: String) async {
         let body: String = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !body.isEmpty else { return }
         MBHaptics.play(.tick)
-        let local: String = OnlineActions.shared.makeKey()
         messages.append(MBChatMessage(id: local, kind: .yours, text: body, delivery: .sending))
         await deliver(local, text: body)
     }
@@ -134,7 +141,7 @@ final class ServerChatThread: ChatThreadSource {
         guard let client else { return }
         guard let batch = try? await client.chatSince(thread: thread.key, after: lastServerID == 0 ? nil : lastServerID) else { return }
         guard case .object(let o) = batch else { return }
-        if case .object(let theirs)? = o["theirs"], case .object(let mark)? = theirs[other.lowercased()] ?? theirs[other] {
+        if case .object(let theirs)? = o["theirs"], case .object(let mark)? = theirs[other.lowercased()] ?? theirs[other] ?? (other.isEmpty ? theirs.values.first : nil) {
             if let d = mark["delivered"].flatMap(Self.int) { withAnimation(MBMotion.fade) { delivered = d } }
             if let r = mark["read"].flatMap(Self.int) { withAnimation(MBMotion.fade) { read = r } }
         }
@@ -165,7 +172,7 @@ final class ServerChatThread: ChatThreadSource {
         return MBChatOffer.Decision(rawValue: s)
     }
 
-    private func append(_ list: JSONValue) {
+    func append(_ list: JSONValue) {
         guard case .array(let rows) = list else { return }
         for row in rows {
             guard case .object(let o) = row, let id = o["id"].flatMap(Self.int), id > lastServerID else { continue }
@@ -201,7 +208,7 @@ final class ServerChatThread: ChatThreadSource {
                 messages.append(MBChatMessage(id: "s\(id)", kind: .yours, text: body, delivery: .sent))
             } else {
                 withAnimation(MBMotion.enter) {
-                    messages.append(MBChatMessage(id: "s\(id)", kind: .theirs, text: body, delivery: .sent))
+                    messages.append(MBChatMessage(id: "s\(id)", kind: .theirs, sender: party, text: body, delivery: .sent))
                 }
             }
         }
@@ -241,13 +248,16 @@ final class ChatUnreadCounts {
     static let shared = ChatUnreadCounts()
     private(set) var byThread: [String: Int] = [:]
     @ObservationIgnored private var ticket: LiveTicket?
+    @ObservationIgnored private var account: String?
 
     var total: Int { byThread.values.reduce(0, +) }
 
     func count(_ thread: ChatThreadKey) -> Int { byThread[thread.key] ?? 0 }
 
     func start(accountID: String) {
-        guard ticket == nil else { return }
+        if account != accountID { stop() }
+        guard ticket == nil else { Task { await refetch() }; return }
+        account = accountID
         ticket = OnlineLive.shared.subscribe([.user(accountID)], screen: .other, owner: "chat-unread") { [weak self] (e: LiveEvent) in
             guard e.kind == "chat" || e.kind == "chat-read" || e.isReset else { return }
             Task { await self?.refetch() }
@@ -258,6 +268,8 @@ final class ChatUnreadCounts {
     func stop() {
         if let t = ticket { OnlineLive.shared.unsubscribe(t) }
         ticket = nil
+        account = nil
+        byThread = [:]
     }
 
     func refetch() async {
@@ -331,11 +343,12 @@ final class FriendPlayModel {
         var mine = 0.0
         var claimedGoalWeek = 0
         var baseWeek: Int? = nil
+        var boughtBase: Double? = nil
         var span: Int? = nil
         var pendingSpan: Int? = nil
 
-        var average: Double { FriendRace.perWeek(growth, weeks: span ?? 1) }
-        var pendingAverage: Double { FriendRace.perWeek(pendingGrowth, weeks: pendingSpan ?? 1) }
+        var average: Double { FriendRace.raceAverage(growth, weeks: span ?? 1) }
+        var pendingAverage: Double { FriendRace.raceAverage(pendingGrowth, weeks: pendingSpan ?? 1) }
         var mineAverage: Double {
             let weeks: Int = (counted.last ?? 0) - (counted.first ?? 0) + 1
             return FriendRace.perWeek(mine, weeks: weeks).rounded()
@@ -377,16 +390,20 @@ final class FriendPlayModel {
                 if saved.raceWeek != 0 { saved.pendingWeek = saved.raceWeek; saved.pendingGrowth = saved.growth; saved.pendingSpan = saved.span }
                 saved.raceWeek = week
                 saved.base = nw
+                saved.boughtBase = MoneyPacks.bought(e.state)
                 saved.growth = 0
                 saved.baseWeek = e.state.week
                 saved.span = 0
                 changed = true
             } else if saved.base <= 0, nw > 0 {
                 saved.base = nw
+                saved.boughtBase = MoneyPacks.bought(e.state)
                 saved.baseWeek = e.state.week
                 changed = true
             } else {
-                let g: Double = FriendRace.growth(base: saved.base, now: nw)
+                if saved.boughtBase == nil { saved.boughtBase = MoneyPacks.bought(e.state); changed = true }
+                let bought: Double = MoneyPacks.bought(e.state) - (saved.boughtBase ?? 0)
+                let g: Double = FriendRace.growth(base: saved.base, now: nw, bought: bought)
                 if g != saved.growth { saved.growth = g; changed = true }
                 if saved.baseWeek == nil { saved.baseWeek = e.state.week; changed = true }
                 let played: Int = e.state.week - (saved.baseWeek ?? e.state.week)
@@ -406,25 +423,35 @@ final class FriendPlayModel {
             }
         }
         if changed { persist() }
-        if engine != nil {
-            try? await service.submitRaceScore(week: week, growth: saved.growth)
-            try? await service.submitGoalUnits(week: week, units: saved.mine)
-            if saved.pendingWeek != 0 { try? await service.submitRaceScore(week: saved.pendingWeek, growth: saved.pendingGrowth) }
+        if let e = engine {
+            let gameWeek: Int = max(0, e.state.week)
+            try? await service.submitRaceScore(week: week, growth: saved.growth, gameWeek: gameWeek)
+            try? await service.submitGoalUnits(week: week, units: saved.mine, gameWeek: gameWeek)
+            if saved.pendingWeek != 0 { try? await service.submitRaceScore(week: saved.pendingWeek, growth: saved.pendingGrowth, gameWeek: gameWeek) }
         }
+    }
+
+    static func lastWeek(_ others: [RaceEntry]?, average: Double) -> (place: Int?, reward: Int)? {
+        guard let others else { return nil }
+        let field: [RaceEntry] = others + [RaceEntry(id: "me", name: "You", growth: average, isYou: true)]
+        let place: Int? = FriendRace.place(of: "me", in: field)
+        return (place, FriendRace.reward(place: place, racers: field.count))
     }
 
     func refresh(engine: GameEngine?, friends: [PlayerProfile], service: any FriendPlayService) async {
         let today: Int = GameStore.calendarDay()
         let week: Int = FriendRace.week(ofDay: today)
         await submitWeek(engine: engine, service: service)
-        let others: [RaceEntry] = (try? await service.raceEntries(week: week, day: today, friends: friends)) ?? []
-        race = FriendRace.standings([RaceEntry(id: "me", name: "You", growth: saved.average, isYou: true)] + others)
+        if let others = try? await service.raceEntries(week: week, day: today, friends: friends) {
+            race = FriendRace.standings([RaceEntry(id: "me", name: "You", growth: saved.average, isYou: true)] + others)
+        }
         if saved.pendingWeek != 0 {
-            let past: [RaceEntry] = (try? await service.raceEntries(week: saved.pendingWeek, day: saved.pendingWeek * 7 + 6, friends: friends)) ?? []
-            let field: [RaceEntry] = past + [RaceEntry(id: "me", name: "You", growth: saved.pendingAverage, isYou: true)]
-            lastPlace = FriendRace.place(of: "me", in: field)
-            lastReward = FriendRace.reward(place: lastPlace, racers: field.count)
-            if lastReward == 0 { saved.pendingWeek = 0; persist() }
+            let past: [RaceEntry]? = try? await service.raceEntries(week: saved.pendingWeek, day: saved.pendingWeek * 7 + 6, friends: friends)
+            if let result = Self.lastWeek(past, average: saved.pendingAverage) {
+                lastPlace = result.place
+                lastReward = result.reward
+                if result.reward == 0 { saved.pendingWeek = 0; persist() }
+            }
         } else {
             lastPlace = nil
             lastReward = 0

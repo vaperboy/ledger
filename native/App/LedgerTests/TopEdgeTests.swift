@@ -38,4 +38,35 @@ final class TopEdgeTests: XCTestCase {
             XCTAssertLessThan(shades.behind.luminance, 0.1, item.id)
         }
     }
+
+    private func stripes(_ image: CGImage) -> [Int] {
+        let wide: Int = 393
+        let tall: Int = 852
+        var data: [UInt8] = [UInt8](repeating: 0, count: wide * tall)
+        data.withUnsafeMutableBytes { (raw: UnsafeMutableRawBufferPointer) in
+            let context = CGContext(data: raw.baseAddress, width: wide, height: tall, bitsPerComponent: 8, bytesPerRow: wide,
+                                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            let scale: CGFloat = max(CGFloat(wide) / CGFloat(image.width), CGFloat(tall) / CGFloat(image.height))
+            let size = CGSize(width: CGFloat(image.width) * scale, height: CGFloat(image.height) * scale)
+            context?.draw(image, in: CGRect(x: (CGFloat(wide) - size.width) / 2, y: (CGFloat(tall) - size.height) / 2, width: size.width, height: size.height))
+        }
+        return (4..<130).filter { (y: Int) -> Bool in
+            let lit: Int = (0..<wide).filter { (x: Int) -> Bool in
+                let here: Int = Int(data[y * wide + x])
+                return here > 150 && here - Int(data[(y - 4) * wide + x]) > 60 && here - Int(data[(y + 4) * wide + x]) > 60
+            }.count
+            return lit * 100 > wide * 35
+        }
+    }
+
+    func testNoBackdropPicturePaintsBrightLinesUnderTheStatusBar() throws {
+        var looked: Int = 0
+        for item in MBSkinCatalog.backgrounds {
+            guard let reward = SeasonRewards.item(item.id), case .file(let url)? = CosmeticArt.tallSource(reward) else { continue }
+            let image: CGImage = try XCTUnwrap(UIImage(contentsOfFile: url.path)?.cgImage)
+            XCTAssertEqual(stripes(image), [], item.id)
+            looked += 1
+        }
+        XCTAssertGreaterThan(looked, 0)
+    }
 }

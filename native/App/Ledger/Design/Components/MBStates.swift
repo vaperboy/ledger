@@ -42,6 +42,7 @@ struct MBEmptyState: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.mbPalette) private var palette
     @Environment(\.mbAccent) private var accent
+    @Environment(GameStore.self) private var store: GameStore?
 
     init(drawing: MBIcon, title: String, actionTitle: String? = nil, action: (() -> Void)? = nil, actionID: String? = nil, kind: Kind = .normal) {
         self.drawing = drawing
@@ -67,6 +68,46 @@ struct MBEmptyState: View {
     private var tint: Color { palette.ink(kind == .error ? MB.loss : MB.brass, accent).opacity(0.7) }
 
     var body: some View {
+        if drawing == .emptyCompanyGone {
+            gone
+        } else {
+            plain
+        }
+    }
+
+    private var gone: some View {
+        VStack(spacing: MB.Space.m) {
+            Color.clear
+                .frame(height: 260)
+                .overlay { MBArt(.file("moment.exit")) }
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
+                .accessibilityHidden(true)
+            Text(title).mbText(.pageTitle, color: MB.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text("You can look at the ones you have now.").mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            if let store {
+                Button("See your companies") {
+                    MBHaptics.play(.tick)
+                    if store.tab != .group { store.popToRoot(store.tab) }
+                    store.selectTab(.group, resetRoot: true)
+                }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("gone-see-companies")
+            }
+            if let actionTitle, let action {
+                Button(actionTitle, action: action)
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier(actionID ?? "")
+            }
+        }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.vertical, MB.Space.xl)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var plain: some View {
         VStack(spacing: MB.Space.m) {
             MBGlyphShape(icon: drawing)
                 .trim(from: 0, to: drawn)
@@ -159,7 +200,7 @@ struct MBSkeletonCard: View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
         blocks
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: max(0, height - 2 * MB.Space.l))
+            .frame(height: max(0, height - 2 * MB.Space.card))
             .opacity(calm ? (pulse ? 1 : 0.6) : 1)
             .mbCard(lift: .flat)
             .overlay {

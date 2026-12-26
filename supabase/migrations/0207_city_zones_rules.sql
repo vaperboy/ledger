@@ -81,7 +81,7 @@ begin
 end $$;
 
 create function private.city_noise(p public.city_places, p_category text) returns text language plpgsql stable security definer set search_path = '' as $$
-declare what text; reach int := case p_category when 'factory' then 6 when 'nightclub' then 2 when 'workshop' then 2 end;
+declare what text; reach int := case p_category when 'factory' then 6 when 'nightclub' then 1 when 'workshop' then 2 end;
 begin
   select c.label into what from public.city_categories c where c.category = p_category and c.noisy;
   if what is null or reach is null or (p_category = 'nightclub' and private.city_nightlife(p)) or (p_category = 'factory' and p.area = 3) or not private.city_home_near(p, reach) then return null; end if;

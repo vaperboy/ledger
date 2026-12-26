@@ -3,7 +3,7 @@ import Simulation
 import StoreKit
 
 struct StoreAppStoreButton: View {
-    enum Style { case pill, onGold, regular }
+    enum Style { case pill, onGold, regular, gold }
 
     @Environment(PurchaseManager.self) private var purchases
     @Environment(\.popupClose) private var popupClose
@@ -45,6 +45,7 @@ private struct PurchaseButtonLook: ViewModifier {
         case .pill: content.buttonStyle(MBSecondaryButtonStyle(size: .regular))
         case .onGold: content.buttonStyle(MBSecondaryButtonStyle(size: .regular, onGold: true))
         case .regular: content.buttonStyle(MBPrimaryButtonStyle(size: .regular))
+        case .gold: content.buttonStyle(MBStoreGoldButtonStyle(wide: true))
         }
     }
 }
@@ -133,10 +134,10 @@ struct PurchaseHost: ViewModifier {
                 purchases.linkDue = false
                 offerLink()
             }
-            .mbSheet(item: notice, title: { _ in "Purchase" }, detent: .card, paper: true) { (n: PurchaseNotice) in
+            .mbSheet(item: notice, title: { _ in "Purchase" }, detent: .card) { (n: PurchaseNotice) in
                 PurchaseNoticeCard(notice: n)
             }
-            .mbSheet(isPresented: nudge, title: "Keep your purchases", detent: .card, paper: true) { LinkNudgeCard() }
+            .mbSheet(isPresented: nudge, title: "Keep your purchases", detent: .card) { LinkNudgeCard() }
             .onChange(of: purchases.receiptShown?.id) { _, _ in showReceipt() }
             .onChange(of: purchases.pagesUp) { _, _ in showReceipt() }
             .onChange(of: receipts.current?.id) { old, new in

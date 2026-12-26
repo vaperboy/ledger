@@ -66,10 +66,9 @@ struct CompanyCardSummary: Equatable, Sendable, Identifiable {
     var styleMark: String = ""
     var backdropID: String = ""
     var today: Double? = nil
-    var customers: String = ""
     var reason: String = ""
     var faces: [String] = []
-    var recentDays: [Double] = []
+    var payback: String = ""
 }
 
 struct GoalsTileSummary: Equatable, Sendable {
@@ -80,13 +79,14 @@ struct GoalsTileSummary: Equatable, Sendable {
 enum HomeProfitRange: String, CaseIterable, Sendable, Identifiable {
     case week, month, year
     var id: String { rawValue }
-    var title: String { rawValue.capitalized }
-    var caption: String { "This " + rawValue }
-    var period: BookPeriod {
+    var title: String { self == .week ? "7 days" : rawValue.capitalized }
+    var caption: String { self == .week ? "Last 7 days" : "This " + rawValue }
+    var heading: String { self == .week ? "Profit, last 7 days" : "Profit by " + rawValue }
+    func profit(_ e: GameEngine) -> Double {
         switch self {
-        case .week: return .week
-        case .month: return .month
-        case .year: return .year
+        case .week: return e.playerLastSevenDays.estimatedProfit
+        case .month: return e.playerMonthProfit
+        case .year: return e.playerYearProfit
         }
     }
     var kind: ReportKind {
@@ -109,7 +109,7 @@ enum HomeProfitRange: String, CaseIterable, Sendable, Identifiable {
     }
     var emptyText: String {
         switch self {
-        case .week: return "Your line starts when this week closes"
+        case .week: return "Your line starts when the first week closes"
         case .month: return "Your line starts when this month closes"
         case .year: return "Your line starts when this year closes"
         }
@@ -125,9 +125,11 @@ struct HomeProfitSeries: Equatable, Sendable {
 struct HomeProfitSummary: Equatable, Sendable {
     var currency: Currency
     var series: [HomeProfitRange: HomeProfitSeries]
+    var days: [Double] = []
+    var recent: [DayProfit] = []
 
     static func == (a: HomeProfitSummary, b: HomeProfitSummary) -> Bool {
-        a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate && a.series == b.series
+        a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate && a.series == b.series && a.days == b.days && a.recent == b.recent
     }
 
     func of(_ range: HomeProfitRange) -> HomeProfitSeries {
@@ -139,7 +141,6 @@ struct HomeLocal: Equatable, Sendable {
     var holder: String
     var avatar: MBArtKey?
     var seasonExpiry: String?
-    var season: HomeSeasonSummary? = nil
 
     @MainActor
     static func current(_ e: GameEngine) -> HomeLocal {
@@ -154,8 +155,7 @@ struct HomeLocal: Equatable, Sendable {
             let parts = calendar.dateComponents([.month, .year], from: date)
             expiry = String(format: "%02d/%02d", parts.month ?? 1, (parts.year ?? 2000) % 100)
         }
-        return HomeLocal(holder: local.shown(e.state.player.name), avatar: local.hasAvatar ? .avatarHead(lookHash: local.avatar.hashValue) : nil, seasonExpiry: expiry,
-                         season: HomeSeasonSummary.make(pass, today: SeasonCatalog.today()))
+        return HomeLocal(holder: local.shown(e.state.player.name), avatar: local.hasAvatar ? .avatarHead(lookHash: local.avatar.hashValue) : nil, seasonExpiry: expiry)
     }
 }
 
@@ -171,10 +171,10 @@ struct HomeSummary: Equatable, Sendable {
     var groupName: String = ""
     var waitingDecisions: HomeWaitingSummary? = nil
     var today: HomeTodaySummary = HomeTodaySummary()
-    var goal: HomeGoalSummary? = nil
-    var season: HomeSeasonSummary? = nil
+    var dayOffer: HomeDayOfferSummary? = nil
+    var trading: Bool = false
 
-    static let maxCompanies = 4
+    var bell: Int { (waitingDecisions?.count ?? 0) + (dayOffer == nil ? 0 : 1) }
 
     var isReady: Bool { !header.dateText.isEmpty }
 
@@ -192,25 +192,34 @@ struct HomeSummary: Equatable, Sendable {
         make(e, local: HomeLocal.current(e), cards: cards, seasonReady: seasonReady)
     }
 
+    static func comesFirst(_ a: Double, _ b: Double) -> Bool { a < 0 || b < 0 ? a < b : a > b }
+
     static func make(_ e: GameEngine, local: HomeLocal, cards: [MBEvent], seasonReady: Int) -> HomeSummary {
         let live: [Company] = e.state.liveCompanies
         let companies: [CompanyCardSummary] = live.map { (co: Company) -> CompanyCardSummary in makeCompany(co, e, cards: cards) }
             .sorted { (a: CompanyCardSummary, b: CompanyCardSummary) -> Bool in
                 if a.attention != b.attention { return a.attention > b.attention }
-                if abs(a.weekProfit) != abs(b.weekProfit) { return abs(a.weekProfit) > abs(b.weekProfit) }
+                if a.weekProfit != b.weekProfit { return comesFirst(a.weekProfit, b.weekProfit) }
                 return a.id < b.id
             }
         return HomeSummary(
             header: makeHeader(e, local: local), card: makeCard(e), goalsTile: makeGoalsTile(e, seasonReady: seasonReady),
             companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e),
             firstSteps: HomeFirstStepsSummary.make(e), groupName: e.groupName, waitingDecisions: HomeWaitingSummary.make(e),
-            today: HomeTodaySummary.make(e), goal: HomeGoalSummary.make(e), season: local.season)
+            today: HomeTodaySummary.make(e), dayOffer: HomeDayOfferSummary.make(e),
+            trading: makeTrading(e, companies: companies))
+    }
+
+    private static func makeTrading(_ e: GameEngine, companies: [CompanyCardSummary]) -> Bool {
+        if companies.isEmpty { return false }
+        guard let goal = HomeFirstStepsSummary.make(e)?.goal else { return true }
+        return goal.step != .setPrice && goal.step != .nextDay
     }
 
     private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {
         let info: PlayerLevel.Info = e.playerLevel
         return HomeHeaderSummary(
-            name: local.holder, level: info.level, levelProgress: info.progress, dateText: "\(e.homeCountry.flag) \(e.date)",
+            name: local.holder, level: info.level, levelProgress: info.progress, dateText: HomeDateSight.words(e),
             avatar: local.avatar)
     }
 
@@ -265,18 +274,18 @@ struct HomeSummary: Equatable, Sendable {
         return GoalsTileSummary(ready: ready, seasonOnly: seasonReady > 0 && seasonReady == ready)
     }
 
-    private static func makeProfit(_ e: GameEngine) -> HomeProfitSummary {
+    static func makeProfit(_ e: GameEngine) -> HomeProfitSummary {
         let currency: Currency = e.homeCurrency
         var out: [HomeProfitRange: HomeProfitSeries] = [:]
         for range in HomeProfitRange.allCases {
-            let current: Double = e.state.books.profit(range.period)
-            let closed: [Double] = e.reports(range.kind).suffix(range.shown - 1).map { (r: PeriodReport) -> Double in r.group.pnl.profitBeforeTax }
+            let current: Double = range.profit(e)
+            let closed: [Double] = e.closedProfits(range.kind, count: range.shown - 1)
             let points: [Double] = closed + [current]
             let spoken: String = range.caption + ", " + MBMoneyFormat.parts(current, currency: currency, signed: true, short: false).spoken
                 + (closed.last.map { (p: Double) -> String in ", last " + range.rawValue + " " + MBMoneyFormat.parts(p, currency: currency, signed: true, short: false).spoken } ?? "")
             out[range] = HomeProfitSeries(points: points, total: current, spoken: spoken)
         }
-        return HomeProfitSummary(currency: currency, series: out)
+        return HomeProfitSummary(currency: currency, series: out, days: Array(e.recentDayProfits.suffix(7)), recent: Array(e.recentDayList.suffix(7)))
     }
 
     static func kindLine(_ co: Company, _ e: GameEngine) -> String {
@@ -285,11 +294,36 @@ struct HomeSummary: Equatable, Sendable {
         return trade.caseInsensitiveCompare(co.name) == .orderedSame ? city : trade + " \u{00B7} " + city
     }
 
+    static func plainLine(_ co: Company, _ e: GameEngine) -> String {
+        switch co.status {
+        case .setup: return "Finish the setup to open"
+        case .open:
+            let limit: SalesLimit = e.salesLimit(co)
+            return plainLine(limit.kind, name: limit.name)
+        default: return "Closed for now"
+        }
+    }
+
+    static func plainLine(_ kind: SalesLimit.Kind, name: String?) -> String {
+        switch kind {
+        case .unknown: return "No full week of trading yet"
+        case .demand: return "Room for more customers"
+        case .capacity: return "Full: people are turned away"
+        case .stopped: return "No one was served last week"
+        case .held:
+            switch name {
+            case "Stock": return "The shelves ran out"
+            case "Members": return "Members are still joining"
+            default: return "Some came but did not buy"
+            }
+        }
+    }
+
     static func makeCompany(_ co: Company, _ e: GameEngine, cards: [MBEvent]) -> CompanyCardSummary {
-        let currency: Currency = e.currency(for: co)
+        let currency: Currency = e.homeCurrency
         let results: BusinessResults? = e.businessResults(companyID: co.id)
-        let weekProfit: Double = results?.week.estimatedProfit ?? 0
-        let weekSales: Double = results?.week.sales ?? 0
+        let weekProfit: Double = results?.lastSevenDays.estimatedProfit ?? 0
+        let weekSales: Double = results?.lastSevenDays.sales ?? 0
         let staffCount: Int = results?.staffCount ?? 0
         let history: [Double] = e.dayHistory.perCompany[co.id] ?? []
         let logo: String = e.companyLogoID(companyID: co.id)
@@ -307,16 +341,8 @@ struct HomeSummary: Equatable, Sendable {
         let named: Bool = cards.contains { (ev: MBEvent) -> Bool in ev.companyID == co.id }
         let attention: Int = alert ? 100 : falling ? 60 : named ? 10 : 0
         let staffText: String = staffCount == 1 ? "1 staff" : "\(staffCount) staff"
-        let gauge: TradeGauge? = e.tradeGauge(companyID: co.id)
-        let customers: String = gauge.flatMap { (g: TradeGauge) -> String? in
-            co.status == .open && g.hasData ? [g.label, g.centre, g.caption].filter { !$0.isEmpty }.joined(separator: " ") : nil
-        } ?? ""
-        let reason: String
-        switch co.status {
-        case .setup: reason = "Finish the setup to open"
-        case .open: reason = e.operationsFigures(companyID: co.id)?.limit.text ?? ""
-        default: reason = "Closed for now"
-        }
+        let order: String? = e.supplyOutlook(companyID: co.id).flatMap { (o: SupplyOutlook) -> String? in o.byHand ? HomeTodaySummary.orderTitle([o]) : nil }
+        let reason: String = order ?? plainLine(co, e)
         let faces: [String] = Array(e.state.staff(ofBusiness: co.id).compactMap { (m: StaffMember) -> String? in e.state.people[m.id]?.faceKey }.prefix(3))
         let sales: String = MBMoneyFormat.parts(weekSales, currency: currency, signed: false, short: false).spoken
         let profit: String = MBMoneyFormat.parts(weekProfit, currency: currency, signed: true, short: false).spoken
@@ -325,14 +351,14 @@ struct HomeSummary: Equatable, Sendable {
             picture: .cell(sheet: "premises", cell: ArtLibrary.premisesKey(kind: e.data.catalog[co.type]?.premisesKind, squareMetres: nil, variant: co.id)),
             crest: TradeArt.crest(logoID: logo, tradeID: co.type),
             status: status.1, statusText: status.0, weekProfit: weekProfit, weekSales: weekSales, staffCount: staffCount,
-            weekSpoken: "sales \(sales) this week, estimated profit \(profit), \(staffText)",
-            weekProfitSpoken: profit + " estimated profit this week",
+            weekSpoken: "last 7 days: sales \(sales), estimated profit \(profit), \(staffText)",
+            weekProfitSpoken: profit + " estimated profit in the last 7 days",
             currency: currency, spark: Array(history.suffix(14)), attention: attention, isOpen: co.status == .open, mark: e.businessMark(co),
             identity: CompanyIdentity.make(e, co, ownerName: ""),
             logoID: logo, hue: e.companyStyle(companyID: co.id).theme, styleMark: e.companyStyle(companyID: co.id).badge,
             backdropID: e.companyBackdrop(companyID: co.id),
-            today: e.companyDayProfits(companyID: co.id).last, customers: customers, reason: reason, faces: faces,
-            recentDays: Array(e.companyDayProfits(companyID: co.id).suffix(7)))
+            today: e.companyDayProfits(companyID: co.id).last, reason: reason, faces: faces,
+            payback: e.companyPayback(companyID: co.id)?.text ?? "")
     }
 }
 
@@ -341,22 +367,46 @@ enum ChangeWords {
 
     static func span(_ days: Int) -> String { days == 1 ? "since yesterday" : "in \(days) days" }
 
+    static func worth(_ money: String, amount: Double, days: Int) -> String {
+        let ago: String = days == 30 ? "a month ago" : (days == 1 ? "yesterday" : "\(days) days ago")
+        if abs(amount) < 0.5 { return "The same as " + ago }
+        return money + (amount > 0 ? " more than " : " less than ") + ago
+    }
+
     static func line(_ money: String, amount: Double, days: Int) -> String {
         if abs(amount) < 0.5 { return "No change " + span(days) }
-        let against: String = days == 1 ? "yesterday" : "\(days) days ago"
-        return money + (amount > 0 ? " more than " : " less than ") + against
+        return (amount > 0 ? "Up " : "Down ") + money + " " + span(days)
     }
 }
 
 struct HomeWaitingSummary: Equatable, Sendable {
     var count: Int
-    var title: String
+    var jobs: Int = 0
     var messageID: Int?
 
+    var onlyJobs: Bool { jobs == count }
+    var title: String { count == 1 ? "1 thing needs you" : "\(count) things need you" }
+
     static func make(_ e: GameEngine) -> HomeWaitingSummary? {
-        let count: Int = e.pendingDecisionCount
+        let waiting: [Message] = e.needsYou
+        let listed: Set<Int> = Set(waiting.map { (m: Message) -> Int in m.id })
+        let live: Set<Int> = Set(e.state.liveCompanies.map { (co: Company) -> Int in co.id })
+        let offers: [Message] = e.state.messages.filter { (m: Message) -> Bool in
+            m.status == "open" && !listed.contains(m.id) && live.contains(m.companyID) && GroupDealsSummary.isOwnerOffer(m)
+        }
+        let jobs: Int = e.teamOverview().vacancies.filter { (v: TeamOverview.Vacancy) -> Bool in v.needed && v.companyID != nil }.count
+        let count: Int = e.pendingDecisionCount + offers.count + jobs
         guard count > 0 else { return nil }
-        let first: Message? = e.needsYou.first
-        return HomeWaitingSummary(count: count, title: count == 1 ? (first?.title ?? "") : "", messageID: first?.id)
+        return HomeWaitingSummary(count: count, jobs: jobs, messageID: waiting.first?.id ?? offers.first?.id)
+    }
+}
+
+struct HomeDayOfferSummary: Equatable, Sendable {
+    var title: String
+    var detail: String
+
+    static func make(_ e: GameEngine) -> HomeDayOfferSummary? {
+        guard let offer = e.dayOffer else { return nil }
+        return HomeDayOfferSummary(title: "Needs you: " + offer.title, detail: e.dayOfferDaysLeft.map { (days: Int) -> String in DayOffer.endWords(daysLeft: days) } ?? "Waiting for your answer")
     }
 }

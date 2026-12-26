@@ -1,22 +1,6 @@
 import SwiftUI
 import Simulation
 
-enum StoreRow: String, CaseIterable, Hashable {
-    case top, events, looks, deals, outfits, featured, backdrops, bundles, gold, money, pass, plans, boxes
-
-    init?(target: String) {
-        switch target {
-        case "store-offer": self = .pass
-        case "store-plans": self = .plans
-        case "store-events": self = .events
-        case "store-boxes": self = .boxes
-        case "store-gold": self = .gold
-        case "store-shelf": self = .deals
-        default: return nil
-        }
-    }
-}
-
 enum StoreArt {
     static func source(_ name: String) -> ArtSource? { ArtAsset.source(name) }
 }
@@ -59,6 +43,13 @@ enum StoreTimer {
         if m >= 1_440 { return "\(m / 1_440)d \((m % 1_440) / 60)h" }
         if m >= 60 { return "\(m / 60)h \(m % 60)m" }
         return "\(max(1, m))m"
+    }
+
+    static func long(_ seconds: Double) -> String {
+        let m: Int = max(0, Int(seconds / 60))
+        if m >= 1_440 { return "\(m / 1_440) d \((m % 1_440) / 60) h" }
+        if m >= 60 { return "\(m / 60) h \(m % 60) min" }
+        return "\(max(1, m)) min"
     }
 
     static var nextServerDay: Date {

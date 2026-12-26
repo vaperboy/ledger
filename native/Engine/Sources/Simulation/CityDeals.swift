@@ -4,6 +4,7 @@ import Businesses
 import Countries
 import Finance
 import Property
+import LateGame
 
 public struct CityOffer: Equatable, Sendable {
     public var offerID: String
@@ -30,6 +31,53 @@ public enum CityMapFilter: String, CaseIterable, Sendable, Identifiable {
     }
 }
 
+public enum CityShow: String, CaseIterable, Sendable {
+    case rent, buy, mine
+}
+
+public enum CitySeller: String, CaseIterable, Sendable, Identifiable {
+    case anyone, city, players
+
+    public var id: String { rawValue }
+}
+
+public extension CityPlaceRead {
+    var forBuying: Bool {
+        guard status != .mine else { return false }
+        if let offer { return offer.isSale }
+        if status == .free { return place.isLandOnly || place.kind == .house }
+        return forSaleByPlayer
+    }
+
+    var forRenting: Bool {
+        guard status != .mine else { return false }
+        if let offer { return !offer.isSale }
+        return status == .free && !place.isLandOnly && place.kind != .house
+    }
+
+    var asked: Int {
+        if let offer { return offer.price }
+        if status == .taken, let ask = holder?.askPrice { return ask }
+        return forBuying ? price : monthlyRent
+    }
+
+    var fromCity: Bool { offer == nil && status == .free }
+
+    func shows(_ show: CityShow, from seller: CitySeller = .anyone) -> Bool {
+        let wanted: Bool
+        switch show {
+        case .rent: wanted = forRenting
+        case .buy: wanted = forBuying
+        case .mine: return status == .mine
+        }
+        switch seller {
+        case .anyone: return wanted
+        case .city: return wanted && fromCity
+        case .players: return wanted && !fromCity
+        }
+    }
+}
+
 public struct CityPlaceNeed: Equatable, Hashable, Sendable {
     public var companyID: Int?
     public var trade: String?
@@ -47,7 +95,7 @@ public struct CityPlaceNeed: Equatable, Hashable, Sendable {
 
     public func keeps(_ read: CityPlaceRead) -> Bool {
         guard read.status == .free, !read.place.isLandOnly || use == "yard" || use == "slope" else { return false }
-        if let use { return read.place.uses.contains(use) }
+        if let use { return read.place.uses.contains(use) && (trade.map { read.refusal(trade: $0) == nil } ?? true) }
         if let trade { return read.place.suits(trade: trade) && read.refusal(trade: trade) == nil }
         return true
     }
@@ -70,6 +118,7 @@ public enum CityDealResult: Equatable, Sendable {
     case taken
     case unsuitable
     case refused
+    case reserved(String)
 
     public var ref: AssetRef? { if case .done(let ref) = self { return ref } else { return nil } }
 }
@@ -141,7 +190,7 @@ public extension GameEngine {
         let need = CityPlaceNeed(companyID: companyID, cityID: cityID, countryCode: countryCode)
         guard let found = cityPlace(placeID, need: need), cityCompanies(for: found.place, in: found.profile, addingLocations: keepOtherPlaces).contains(where: { $0.id == companyID }) else { return .unsuitable }
         guard !found.place.role.heldByState, state.cityRecord(placeID: placeID) == nil else { return .taken }
-        guard !state.holdsStarter(besides: found.place, profile: found.profile) else { return .refused }
+        if let why = starterRefusal(found.place, profile: found.profile) { return .reserved(why) }
         if buy {
             return holdingBigPurchaseDuringGrace(refused: CityDealResult.refused) { engine in
                 engine.leaseCityPlace(found.place, profile: found.profile, companyID: companyID, amount: amount, buy: true, keepOtherPlaces: keepOtherPlaces)
@@ -155,7 +204,7 @@ public extension GameEngine {
         let need = CityPlaceNeed(cityID: cityID, countryCode: countryCode)
         guard let found = cityPlace(placeID, need: need), found.place.isLandOnly || found.place.kind == .house else { return .unsuitable }
         guard !found.place.role.heldByState, state.cityRecord(placeID: placeID) == nil else { return .taken }
-        guard !state.holdsStarter(besides: found.place, profile: found.profile) else { return .refused }
+        if let why = starterRefusal(found.place, profile: found.profile) { return .reserved(why) }
         guard price > 0, state.cash >= Double(price) else { return .notEnoughCash }
         return holdingBigPurchaseDuringGrace(refused: CityDealResult.refused) { engine in
             var result = CityDealResult.refused
@@ -175,6 +224,15 @@ public extension GameEngine {
 }
 
 public extension GameEngine {
+    func starterRefusal(_ place: CityPlace, profile: CityProfile) -> String? {
+        guard place.starter else { return nil }
+        let held = state.holdsStarter(besides: place, profile: profile) ? 1 : 0
+        if state.newPlayerProtection && NewPlayerRule.mayTakeStarterPlace(playerDay: state.lateDay, level: playerLevel.level, starterPlacesHeld: held) { return nil }
+        if held > 0 { return CityZones.starterRefusal }
+        let rules = LateTuning.bundled.newPlayer
+        return "Starter places are for new players, in their first \(rules.days) days and below level \(rules.level)."
+    }
+
     func quoteCityPlaceContract(placeID: String, cityID: String, countryCode: String, price: Int) -> Result<ContractQuote, ContractRefusal> {
         cityContractDraft(placeID: placeID, cityID: cityID, countryCode: countryCode, price: price).map { quote($0.contract) }
     }
@@ -201,7 +259,7 @@ extension GameEngine {
             return .failure(.refused("This place cannot be bought on a contract."))
         }
         guard !found.place.role.heldByState else { return .failure(.refused("This place has just been taken.")) }
-        guard !state.holdsStarter(besides: found.place, profile: found.profile) else { return .failure(.refused(CityZones.starterRefusal)) }
+        if let why = starterRefusal(found.place, profile: found.profile) { return .failure(.refused(why)) }
         var trial = state
         trial.settleCityPlaces(data: data)
         guard trial.cityRecord(placeID: placeID) == nil else { return .failure(.refused("This place has just been taken.")) }

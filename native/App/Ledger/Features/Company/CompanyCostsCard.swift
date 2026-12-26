@@ -11,6 +11,10 @@ struct CompanyCostsCard: View {
 
     private static let collapsed = 5
 
+    static func offersMore(_ total: Int) -> Bool { total > collapsed + 1 }
+
+    static func shownFolded(_ total: Int) -> Int { offersMore(total) ? collapsed : total }
+
     var body: some View {
         let lines: [ExpenseLine] = stats?.expenses ?? []
         let sales: Double = stats?.revenue ?? 0
@@ -21,9 +25,9 @@ struct CompanyCostsCard: View {
             if lines.isEmpty {
                 Text("No costs booked in this period yet").mbText(.caption, color: MB.inkSoft)
             } else {
-                let first = Array(lines.prefix(Self.collapsed))
+                let first = Array(lines.prefix(Self.shownFolded(lines.count)))
                 mbFold(showAll, outgoing: list(first, top), incoming: list(lines, top))
-                if lines.count > Self.collapsed {
+                if Self.offersMore(lines.count) {
                     Button(showAll ? "Show fewer" : "All \(lines.count) costs") { showAll.toggle() }
                         .buttonStyle(MBQuietButtonStyle())
                 }
@@ -33,7 +37,7 @@ struct CompanyCostsCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("business-costs")
     }
 

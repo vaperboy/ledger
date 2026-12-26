@@ -66,7 +66,7 @@ struct CompanyTitle: View {
             LogoTile(logoID: face.logoID, tradeID: face.tradeID, hue: face.hue, mark: face.mark, size: 64)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(face.name)
-                    .mbText(.momentTitle, color: MB.ink)
+                    .mbText(.pageTitle, color: MB.ink)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
@@ -174,6 +174,7 @@ struct CompanyAlertButtonStyle: ButtonStyle {
             .background(Capsule().fill(filled ? accent.ink : Color.clear))
             .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
+            .mbPressSource(configuration.isPressed, radius: MB.Radius.stage)
     }
 }
 
@@ -236,20 +237,21 @@ struct CompanyTileFace: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous)
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            HStack(alignment: .top) {
-                MBIconView(icon, size: MB.Icon.m, color: accent.color)
-                Spacer(minLength: MB.Space.xs)
-                if warning { Circle().fill(palette.look.loss).frame(width: 10, height: 10) }
-            }
+            MBIconView(icon, size: MB.Icon.m, color: accent.color)
             Text(title).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             if !state.isEmpty {
                 Text(state).mbText(.caption, color: warning ? MB.loss : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(MB.Space.m)
-        .frame(maxWidth: .infinity, minHeight: 88, maxHeight: .infinity, alignment: .topLeading)
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, minHeight: 92, maxHeight: .infinity, alignment: .topLeading)
         .background(shape.fill(palette.surface))
         .overlay(shape.strokeBorder(warning ? palette.look.loss : Color.clear, lineWidth: 2))
+        .overlay(alignment: .topTrailing) {
+            if warning {
+                Circle().fill(palette.look.loss).frame(width: MB.Space.s, height: MB.Space.s).padding(MB.Space.m).accessibilityHidden(true)
+            }
+        }
         .contentShape(shape)
     }
 }

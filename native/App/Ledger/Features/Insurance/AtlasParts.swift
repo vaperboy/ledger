@@ -93,7 +93,7 @@ struct AtlasRow: View {
             Text(trailing).mbText(.name, color: trailing == "Add" ? MB.brass : MB.ink)
             if let trailingNote { Text(trailingNote).mbText(.micro, color: MB.inkSoft) }
         }
-        .fixedSize()
+        .mbFixedUnlessLarge()
     }
 }
 

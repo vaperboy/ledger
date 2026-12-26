@@ -27,7 +27,7 @@ final class ReadMemo: @unchecked Sendable {
 
     func value<T>(_ stamp: UInt64, _ key: String, _ make: () -> T) -> T {
         lock.lock()
-        if self.stamp == stamp, let hit = entries[key] as? T { lock.unlock(); return hit }
+        if self.stamp == stamp, let stored = entries[key], let hit = stored as? T { lock.unlock(); return hit }
         lock.unlock()
         let made = make()
         lock.lock(); defer { lock.unlock() }

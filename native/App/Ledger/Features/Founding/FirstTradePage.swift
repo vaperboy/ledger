@@ -12,7 +12,7 @@ enum FirstTradeWords {
     }
 
     static func pick(_ count: Int) -> String {
-        count == StartChoices.count ? "Pick one. All four are cheap to open." : "Pick one. They are cheap to open."
+        count == StartChoices.count ? "Pick one. You can open any of the four today." : "Pick one. You can open any of them today."
     }
 }
 
@@ -42,10 +42,16 @@ struct FirstTradePage: View {
                         .coachAnchor(.tradeList, enabled: picked == nil && t.id == choices.first?.id)
                 }
             }
-            HStack {
-                Text("You start with").mbFace(14, 500, MB.inkSoft)
-                Spacer(minLength: MB.Space.s)
-                Text(currency.amount(startMoney)).mbFace(14, 650, MB.ink, .figure)
+            VStack(spacing: MB.Space.xxs) {
+                HStack {
+                    Text("You start with").mbFace(14, 500, MB.inkSoft)
+                    Spacer(minLength: MB.Space.s)
+                    Text(currency.amount(startMoney)).mbFace(14, 650, MB.ink, .figure)
+                }
+                if choices.contains(where: { (t: TradeChoice) -> Bool in (t.cost ?? 0) > startMoney }) {
+                    Text("The bank lends what the opening costs beyond that.").mbFace(12.8, 500, MB.inkSoft)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             .accessibilityElement(children: .combine)
             if let t = chosen {

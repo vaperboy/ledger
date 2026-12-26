@@ -3,30 +3,23 @@ import Countries
 import GameCore
 import Simulation
 
-struct ProfileLevelButton: View {
+struct ProfileLevelLine: View {
     let summary: ProfileSummary
     let seal: Double
-    let onOpen: () -> Void
     @Environment(\.mbPalette) private var palette
 
     private var progressText: String {
-        summary.level.xpForNext > 0 ? "\(summary.level.xpIntoLevel) / \(summary.level.xpForNext)" : ""
+        summary.level.xpForNext > 0 ? "\(summary.level.xpIntoLevel.whole) / \(summary.level.xpForNext.whole)" : ""
     }
 
     var body: some View {
-        Button {
-            MBHaptics.play(.tick)
-            onOpen()
-        } label: {
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                top
-                bar
-            }
-            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
-            .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            top
+            bar
         }
-        .buttonStyle(MBPressStyle())
-        .accessibilityLabel("Level \(summary.level.level), \(summary.rank). Shows every level and what it unlocks.")
+        .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Level \(summary.level.level), \(summary.rank). \(summary.xpLine)")
         .accessibilityIdentifier("profile-level")
     }
 
@@ -97,19 +90,26 @@ struct ProfileLinks: View {
                   leading: { MBIconView(.trophy, size: 20, color: MB.brass) }, trailing: { EmptyView() })
         }
         .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("profile-trophies-tile")
+        .accessibilityIdentifier("profile-trophies-all")
     }
 
     @ViewBuilder private var friendsRow: some View {
         if online.isSignedIn {
+            let unread: Int = ChatUnreadCounts.shared.total
             NavigationLink { FriendsScreen() } label: {
-                MBRow(title: friendsTitle, subtitle: friends?.isEmpty == true ? "Add your first friend" : "Requests, search and gifts", chevron: true,
+                MBRow(title: friendsTitle, subtitle: unread > 0 ? unread.countText("unread message") : friends?.isEmpty == true ? "Add your first friend" : "Requests, search and gifts", chevron: true,
                       leading: { MBIconView(.team, size: 20, color: MB.brass) }, trailing: { strip })
             }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("profile-add-friend")
+            .task(id: online.accountID) { if let me = online.accountID { ChatUnreadCounts.shared.start(accountID: me) } }
         } else {
-            MBRow(title: "Friends", subtitle: "Shown once you are online", leading: { MBIconView(.team, size: 20, color: MB.brass) }, trailing: { EmptyView() })
+            NavigationLink { FriendsScreen() } label: {
+                MBRow(title: "Friends", subtitle: online.canLink || online.isGuest ? "Sign in to add friends" : "Shown once you are online", chevron: true,
+                      leading: { MBIconView(.team, size: 20, color: MB.brass) }, trailing: { EmptyView() })
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("profile-add-friend")
         }
     }
 

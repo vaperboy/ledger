@@ -81,14 +81,8 @@ struct DealerAddonsView: View {
         let s: DealerAddonsSummary = store.memo("dealeraddons-\(company.id)") { (e: GameEngine) -> DealerAddonsSummary in DealerAddonsSummary.make(e, company) }
             ?? DealerAddonsSummary.make(engine, company)
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            PagePicture(art: .painting("moment.contract"))
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text("Earn after the sale").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
-                Text("Extras add to every car you sell. Claims are paid from what you set aside.").mbText(.body, color: MB.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            MBSegmented(selection: $priceStep, items: Array(0..<DealerAddonsSummary.factors.count),
-                        title: { (i: Int) -> String in DealerAddonsSummary.factorNames[i] }, style: .tabs, label: "Car price")
+            TradeHead(height: 240) { MBArt(.painting("moment.contract")) }
+            TradeSentence(title: "Earn after the sale", story: "Extras add to every car you sell. Claims are paid from what you set aside.")
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(DealerAddon.allCases) { (a: DealerAddon) in
                     MBHairline()
@@ -99,6 +93,8 @@ struct DealerAddonsView: View {
                            detail: usedCarMoney(s.target, s.currency) + " still expected", note: s.covered >= 0.995 ? "Covered" : "Short",
                            fraction: s.covered, tint: s.covered >= 0.995 ? MB.gain : MB.caution)
             }
+            MBSegmented(selection: $priceStep, items: Array(0..<DealerAddonsSummary.factors.count),
+                        title: { (i: Int) -> String in DealerAddonsSummary.factorNames[i] }, style: .tabs, label: "Car price")
             FactBox(items: s.facts(priceStep: priceStep))
             recordsBlock(s)
         }
@@ -150,7 +146,7 @@ struct DealerAddonsView: View {
             case .notStarted, .rejected:
                 Button("Apply") { ask(a, setup, s.currency) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                    .fixedSize()
+                    .mbFixedUnlessLarge()
                     .disabled(!setup.canStart)
                     .accessibilityIdentifier("addon-apply-\(a.rawValue)")
             }

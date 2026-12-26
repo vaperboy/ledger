@@ -6,7 +6,7 @@ import UIKit
 
 enum ArtLibrary {
     enum Sheet: String, CaseIterable {
-        case premises, luxury, cars, logos, trophies, items, products
+        case premises, luxury, logos, trophies, items, products
     }
 
     private final class Store {
@@ -55,8 +55,7 @@ enum ArtLibrary {
     }
 
     static let luxuryCells: [String: (sheet: Sheet, cell: String)] = [
-        "w2": (.luxury, "watches-1"), "w1": (.luxury, "watches-2"), "w5": (.luxury, "watches-3"), "w3": (.luxury, "jewellery-1"),
-        "w4": (.luxury, "watches-4"), "w6": (.luxury, "watches-5"), "w7": (.luxury, "watches-6"), "w8": (.luxury, "watches-3"),
+        "w2": (.luxury, "watches-1"), "w1": (.luxury, "watches-2"), "w3": (.luxury, "jewellery-1"),
         "a1": (.luxury, "art-1"), "a2": (.luxury, "art-4"), "a3": (.luxury, "art-5"), "a4": (.luxury, "art-2"), "a5": (.luxury, "art-1"),
         "h3": (.luxury, "homes-4"), "h4": (.luxury, "homes-2"), "h1": (.luxury, "homes-2"), "h2": (.luxury, "homes-2"),
         "e4": (.luxury, "homes-4"), "e3": (.luxury, "homes-5"), "e1": (.luxury, "homes-5"), "e5": (.luxury, "homes-5"), "e2": (.luxury, "homes-6"),
@@ -209,6 +208,7 @@ enum ArtLibrary {
         "lxm": "t03", "lxw": "t30", "lxc5": "t27", "no1": "t01", "top10": "t11",
         "yr5": "t27", "yr10": "t10", "yr25": "t34", "yr50": "t34", "rk50": "t32", "rk3": "t11", "rk1": "t01",
         "nw5b": "t28", "nw10b": "t28", "nw50b": "t28",
+        "yg_chain": "t14", "yg_country": "t12", "yg_profit": "t30", "yg_noLosers": "t02", "yg_directors": "t24", "yg_grow": "t13",
     ]
     private static let trophyPrefix: [(String, String)] = [
         ("nw", "t25"), ("dv", "t30"), ("tx", "t33"), ("pf", "t26"), ("jb", "t31"), ("mg", "t05"), ("co", "t13"), ("ty", "t14"),

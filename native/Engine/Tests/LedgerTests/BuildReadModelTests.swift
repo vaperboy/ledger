@@ -65,7 +65,8 @@ final class BuildReadModelTests: XCTestCase {
         let plot = try e.buyPlot(cityID: city, district: "Outskirts", intendedKind: .house).get()
         XCTAssertNil(e.startBuildRefusal(plot: plot, kind: .house, floors: 1, luxury: 1, mode: .selfManaged))
         XCTAssertEqual(e.startBuildRefusal(plot: plot, kind: .house, floors: 99, luxury: 1, mode: .selfManaged), .wrongFloors)
-        XCTAssertEqual(e.startBuildRefusal(plot: plot, kind: .casino, floors: 1, luxury: 1, mode: .selfManaged), .plotTooSmall)
+        let why = try XCTUnwrap(e.buildKinds(forPlot: plot).first { $0.kind == .casino }?.zoneRefusal)
+        XCTAssertEqual(e.startBuildRefusal(plot: plot, kind: .casino, floors: 1, luxury: 1, mode: .selfManaged), .zone(why))
         let before = e.state.cash
         let plots = e.buildOverview().plots.count
         XCTAssertNil(e.buyPlotRefusal(cityID: city, district: "Centre", kind: .shop))
@@ -82,8 +83,8 @@ final class BuildReadModelTests: XCTestCase {
         let plot = try e.buyPlot(cityID: city, district: "Outskirts", intendedKind: .house).get()
         let kinds = e.buildKinds(forPlot: plot)
         XCTAssertEqual(kinds.count, BuildingKind.allCases.count)
-        XCTAssertTrue(try XCTUnwrap(kinds.first { $0.kind == .house }).fitsPlot)
-        XCTAssertFalse(try XCTUnwrap(kinds.first { $0.kind == .casino }).fitsPlot)
+        XCTAssertNil(try XCTUnwrap(kinds.first { $0.kind == .house }).zoneRefusal)
+        XCTAssertNotNil(try XCTUnwrap(kinds.first { $0.kind == .casino }).zoneRefusal)
     }
 
     func testTownRentInsuranceAndBusinessUseShowInTheBuildingRead() throws {

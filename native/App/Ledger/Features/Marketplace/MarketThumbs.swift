@@ -23,15 +23,18 @@ struct MarketThumb: View {
 }
 
 enum MarketPictures {
-    static func ownedMachine(_ m: MarketOwnedMachine, _ e: GameEngine) -> ArtSource? {
-        guard let record = e.state.holdings.record(m.ref) else {
-            return MarketPhoto.engineEquipment(family: "", isVehicle: m.isVehicle, seed: String(m.id))
+    static func ownedMachine(_ m: MarketOwnedMachine, _ e: GameEngine) -> ArtSource? { machine(m.ref, e) }
+
+    static func machine(_ ref: AssetRef, _ e: GameEngine) -> ArtSource? {
+        let isVehicle: Bool = ref.kind == .vehicle
+        guard let record = e.state.holdings.record(ref) else {
+            return MarketPhoto.engineEquipment(family: "", isVehicle: isVehicle, seed: String(ref.id))
         }
         let model: [String] = (record.detail["mk"]?.string ?? "").split(separator: ".", maxSplits: 2).map(String.init)
-        let line: String = record.detail[m.isVehicle ? "model" : MachineDetail.line]?.string ?? ""
+        let line: String = record.detail[isVehicle ? "model" : MachineDetail.line]?.string ?? ""
         let family: String = line.isEmpty ? (model.last ?? "") : line
         let trade: String = record.usedBy.flatMap { e.state.company($0)?.type } ?? (model.count == 3 ? model[1] : "")
-        return MarketPhoto.engineEquipment(family: family, trade: m.isVehicle ? "" : trade, isVehicle: m.isVehicle, seed: String(m.id))
+        return MarketPhoto.engineEquipment(family: family, trade: isVehicle ? "" : trade, isVehicle: isVehicle, seed: String(ref.id), title: record.detail["name"]?.string ?? "")
     }
 
     static func building(_ ref: AssetRef, title: String, _ e: GameEngine) -> ArtSource? {
@@ -47,7 +50,7 @@ enum MarketPictures {
 
     static func deal(_ d: MarketDeal, listings: [PlayerListing]) -> ArtSource? {
         let listing: PlayerListing? = listings.first { (l: PlayerListing) -> Bool in l.id == d.listingID }
-        return MarketPhoto.player(kind: d.itemKind, family: listing?.family ?? d.family ?? "", ref: listing?.item["ref"].string ?? "", seed: listing?.itemID ?? d.listingID)
+        return MarketPhoto.player(kind: d.itemKind, family: listing?.family ?? d.family ?? "", ref: listing?.item["ref"].string ?? "", seed: listing?.itemID ?? d.listingID, title: d.title)
     }
 
     static func sell(_ target: TradeSellTarget, _ summary: TradeSellSummary, _ e: GameEngine) -> ArtSource? {

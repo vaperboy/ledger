@@ -89,11 +89,12 @@ struct MBChatRow: View {
     var last = false
     var animatesVote = true
     var onPayChange: (String, Double) -> Void = { _, _ in }
+    var onRetry: ((String) -> Void)? = nil
 
     var body: some View {
         switch message.kind {
         case .theirs, .yours, .system:
-            MBChatBubble(message: message, showsBadge: last)
+            MBChatBubble(message: message, showsBadge: last, onRetry: { onRetry?(message.id) })
         case .offer:
             if let offer = message.offer { MBChatOfferCard(offer: offer) }
         case .figures:

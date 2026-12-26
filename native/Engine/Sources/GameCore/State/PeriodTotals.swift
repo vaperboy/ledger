@@ -40,17 +40,25 @@ public struct PeriodTotals: Equatable, Sendable {
         total[category, default: 0] += amount
     }
 
+    public mutating func accrue(_ category: String, _ amount: Double) {
+        month[category, default: 0] += amount
+        year[category, default: 0] += amount
+        total[category, default: 0] += amount
+    }
+
     public mutating func startWeek() { week = [:] }
     public mutating func startMonth() { month = [:] }
     public mutating func startYear() { lastYear = year; year = [:] }
 
     public func sales(_ period: BookPeriod) -> Double { self[period]["rev"] ?? 0 }
     public func profit(_ period: BookPeriod) -> Double { Self.profit(self[period]) }
+    public func profitAfterTax(_ period: BookPeriod) -> Double { Self.profitAfterTax(self[period]) }
 
     public static let expenseCategories = ["cogs", "wages", "rent", "mkt", "ins", "oth", "dep", "int", "fine", "loss", "acc", "fin"]
 
     public static func expenses(_ b: [String: Double]) -> Double { expenseCategories.reduce(0) { $0 + (b[$1] ?? 0) } }
     public static func profit(_ b: [String: Double]) -> Double { (b["rev"] ?? 0) - expenses(b) }
+    public static func profitAfterTax(_ b: [String: Double]) -> Double { profit(b) - (b["tax"] ?? 0) }
 }
 
 public struct PeriodCounter: Equatable, Sendable {

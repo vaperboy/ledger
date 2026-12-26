@@ -34,20 +34,20 @@ declare
   ann uuid := pg_temp.mk('Ann Owner'); ben uuid := pg_temp.mk('Ben Buyer'); cat uuid := pg_temp.mk('Cat Buyer'); lid uuid; one uuid; two uuid;
 begin
   insert into public.company_listings (owner_id, company_key, company_id, company_name, trade, country, currency, value, ask, snapshot, expires_at, share, ownership)
-    values (ann, 'own.C1', 1, 'Shit Cafe', 'cafe', 'NO', 'NOK', 100000, 100000, '{}', now() + interval '7 days', 1, 1) returning id into lid;
+    values (ann, 'own.C1', 1, 'Corner Cafe', 'cafe', 'NO', 'NOK', 100000, 100000, '{}', now() + interval '7 days', 1, 1) returning id into lid;
   perform pg_temp.as_user(ben);
   insert into public.company_offers (listing_id, buyer_id, price, status, tax_paid, hold) values (lid, ben, 90000, 'pending', 0, 0) returning id into one;
-  if pg_temp.got(ann) <> array['New bid for your business | Open Marketplace to answer it. | mylistings'] or pg_temp.got(ben) <> '{}' then
+  if pg_temp.got(ann) <> array['New bid for Corner Cafe | Open Marketplace to answer it. | mylistings'] or pg_temp.got(ben) <> '{}' then
     raise exception 'bid received: % %', pg_temp.got(ann), pg_temp.got(ben);
   end if;
   perform pg_temp.clear();
 
   perform pg_temp.as_user(ann);
   update public.company_offers set counter = 95000, counters = 1 where id = one;
-  if pg_temp.got(ben) <> array['A new price for a business | Open Marketplace to answer it. | marketplace'] then raise exception 'counter: %', pg_temp.got(ben); end if;
+  if pg_temp.got(ben) <> array['A new price for Corner Cafe | Open Marketplace to answer it. | marketplace'] then raise exception 'counter: %', pg_temp.got(ben); end if;
   perform pg_temp.clear();
   update public.company_offers set status = 'declined' where id = one;
-  if pg_temp.got(ben) <> array['Bid refused for a business | Your money is back. Open Marketplace to find another. | marketplace'] or pg_temp.got(ann) <> '{}' then
+  if pg_temp.got(ben) <> array['Bid refused for Corner Cafe | Your money is back. Open Marketplace to find another. | marketplace'] or pg_temp.got(ann) <> '{}' then
     raise exception 'refused: % %', pg_temp.got(ben), pg_temp.got(ann);
   end if;
   perform pg_temp.clear();
@@ -56,7 +56,7 @@ begin
   insert into public.company_offers (listing_id, buyer_id, price, status, tax_paid, hold) values (lid, cat, 99000, 'pending', 0, 0) returning id into two;
   update public.company_offers set status = 'accepted' where id = two;
   if pg_temp.got(cat) <> '{}' then raise exception 'told about own purchase: %', pg_temp.got(cat); end if;
-  if pg_temp.got(ann) <> array['Sold: your business | Open Marketplace to see the sale. | mylistings'] then raise exception 'seller not told once: %', pg_temp.got(ann); end if;
+  if pg_temp.got(ann) <> array['Sold: Corner Cafe | Open Marketplace to see the sale. | mylistings'] then raise exception 'seller not told once: %', pg_temp.got(ann); end if;
 end $$;
 
 do $$
@@ -64,11 +64,18 @@ declare
   ann uuid := pg_temp.mk('Ann Offered'); ben uuid := pg_temp.mk('Ben Offers'); oid uuid;
 begin
   insert into public.private_offers (buyer_id, seller_id, kind, target, title, currency, amount, expires_at)
-    values (ben, ann, 'company', 'own.1', 'www.spam.example', 'NOK', 1000, now() + interval '7 days') returning id into oid;
+    values (ben, ann, 'company', 'own.1', 'Corner Shop', 'NOK', 1000, now() + interval '7 days') returning id into oid;
   perform pg_temp.as_user(ben);
-  perform private.offer_tell(ann, oid, 'new', 'New private offer', 'Ben Offers offers 1,000 kr for www.spam.example.', 'good');
+  perform private.offer_tell(ann, oid, 'new', 'New private offer', 'Ben Offers offers 1,000 kr for Corner Shop.', 'good');
   perform private.offer_tell(ben, oid, 'echo', 'Own action', 'You did it.', 'n');
-  if pg_temp.got(ann) <> array['New private offer | Ben Offers offers 1,000 kr for a business. | offers'] or pg_temp.got(ben) <> '{}' then
+  begin
+    insert into public.private_offers (buyer_id, seller_id, kind, target, title, currency, amount, expires_at)
+      values (ben, ann, 'company', 'own.2', 'www.spam.example', 'NOK', 1000, now() + interval '7 days');
+    raise exception 'a link was taken as a title';
+  exception when others then
+    if sqlerrm <> 'text_not_allowed' then raise; end if;
+  end;
+  if pg_temp.got(ann) <> array['New private offer | Ben Offers offers 1,000 kr for Corner Shop. | offers'] or pg_temp.got(ben) <> '{}' then
     raise exception 'private offer: % %', pg_temp.got(ann), pg_temp.got(ben);
   end if;
 end $$;

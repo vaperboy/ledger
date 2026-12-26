@@ -18,9 +18,7 @@ struct WriteSpec {
     var wireArgs: [String: JSONScalar] {
         var out: [String: JSONScalar] = args
         if let e = expect {
-            out["expect_table"] = .string(e.table)
-            out["expect_id"] = .string(e.id)
-            out["expect_rev"] = .number(Double(e.rev))
+            out["expect"] = .object(["table": .string(e.table), "id": .string(e.id), "rev": .number(Double(e.rev))])
         }
         return out
     }
@@ -124,7 +122,7 @@ final class OnlineActions {
     func claim(takeover: Bool = false) async {
         let mine: String = device()
         guard let claimed = try? await service.claimDevice(mine, takeover: takeover) else { return }
-        leaseHeldElsewhere = claimed.holder != mine
+        leaseHeldElsewhere = claimed.holder == "other"
     }
 
     func bind(accountID id: String, toast sink: (@MainActor (MBEvent) -> Void)?) {

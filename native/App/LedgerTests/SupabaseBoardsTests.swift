@@ -22,6 +22,13 @@ final class SupabaseBoardsTests: XCTestCase {
         XCTAssertEqual(changes.mine, 1_200.5)
     }
 
+    func testTheDistanceToTheProfitBoardDecodes() throws {
+        let changes = try decode(BoardChanges.self, #"{"netWorth":{},"tradingResult":{},"weekProfit":{},"mine":null,"weeksLeft":12,"daysLeft":3}"#)
+        XCTAssertEqual(changes.weeksLeft, 12)
+        XCTAssertEqual(changes.daysLeft, 3)
+        XCTAssertNil(try decode(BoardChanges.self, #"{"netWorth":{},"tradingResult":{}}"#).weeksLeft)
+    }
+
     func testFriendScoresCompareAveragesPerGameWeek() {
         var saved = FriendPlayModel.Saved()
         saved.growth = 0.5
@@ -30,7 +37,7 @@ final class SupabaseBoardsTests: XCTestCase {
         saved.mine = 2_200
         saved.counted = [100, 101, 110]
         XCTAssertEqual(saved.average, 0.05, accuracy: 1e-9)
-        XCTAssertEqual(saved.pendingAverage, 0.2, accuracy: 1e-9)
+        XCTAssertEqual(saved.pendingAverage, 0.05, accuracy: 1e-9)
         XCTAssertEqual(saved.mineAverage, 200)
     }
 

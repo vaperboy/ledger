@@ -153,16 +153,39 @@
   },
   "cardealer": {
    "cogs": 0.72
+  },
+  "moving": {
+   "F": 121444.1038,
+   "Dc": 15.2606,
+   "capD": 38
+  },
+  "recycling": {
+   "F": 188659.1885,
+   "Dc": 188.0199,
+   "capD": 390
+  },
+  "cinema": {
+   "m": 0.09
   }
  },
- "demandLevel": {"printer": 6, "moving": 8, "recycling": 5, "theatre": 2.9, "cinema": 3.4, "carehome": 3.1, "nursery": 2.4, "vet": 5.5, "optician": 6, "jeweller": 7, 
+ "demandLevel": {
+  "printer": 9.5,
+  "moving": 6,
+  "recycling": 5,
+  "theatre": 3.4,
+  "cinema": 5,
+  "carehome": 3.7,
+  "nursery": 2.7,
+  "vet": 7.5,
+  "optician": 10.8,
+  "jeweller": 13,
   "boutique": 3.6,
   "brewery": 2.98,
   "cardealer": 3.1,
   "carrepair": 12.0,
   "factory": 2.3,
   "grocery": 1.9,
-  "hardware": 2.05,
+  "hardware": 1.92,
   "hotel": 2.3,
   "kiosk": 1.4,
   "pcbang": 5.28,
@@ -191,7 +214,14 @@
   "handy": 1.3,
   "photo": 1.45,
   "usedcar": 2.4,
-  "gym": 7.0
+  "gym": 7.0,
+  "bookshop": 3.2,
+  "florist": 3.2,
+  "butcher": 2.0,
+  "pub": 2.34,
+  "icecream": 2.34,
+  "pharmacy": 0.85,
+  "solar": 1.15
  },
  "priceRetuned": [
   "bakery",

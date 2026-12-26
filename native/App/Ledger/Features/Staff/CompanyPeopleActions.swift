@@ -37,7 +37,15 @@ struct PerksSummary: ScreenSummary {
             let on = e.staffPerkIsOn(companyID: companyID, perk: p.id)
             let monthly = e.staffPerkMonthlyCost(companyID: companyID, perk: p.id)
             let cost = cur.compact(monthly)
-            let costLine = monthly < 0.5 ? "Costs nothing now: nobody here gets it yet" : (on ? "Costs \(cost) a month while it is on" : "Would cost \(cost) a month")
+            let start: StaffPerkStart? = e.staffPerkStart(companyID: companyID, perk: p.id)
+            let costLine: String
+            if let start, start.coveredPeople == 0 {
+                costLine = PerkWords.startsWith(start, each: cur.compact(start.monthlyPerPerson))
+            } else if monthly < 0.5 {
+                costLine = "Costs nothing yet"
+            } else {
+                costLine = on ? "Costs \(cost) a month while it is on" : "Would cost \(cost) a month"
+            }
             let f = 1 - p.quitFactor
             let word = f >= 0.2 ? "much fewer" : f >= 0.1 ? "fewer" : "slightly fewer"
             return Row(id: p.id, name: p.name, detail: p.detail, isOn: on, monthly: monthly, costText: cost, costLine: costLine,
@@ -81,6 +89,24 @@ extension PerksSummary {
     }
 }
 
+enum PerkWords {
+    static func startsWith(_ start: StaffPerkStart, each: String) -> String {
+        "Matters once you \(start.onlyManagersAndLeads ? "have a manager or a team lead" : "hire someone"), then about \(each) a month for each person"
+    }
+}
+
+struct TeamPageArt: View {
+    var key: MBArtKey
+
+    var body: some View {
+        MBArtCover(key: key)
+            .frame(height: 190)
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0.6), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+            .padding(.horizontal, -MB.Space.page)
+            .accessibilityHidden(true)
+    }
+}
+
 struct CompanyPerksPopup: View {
     @Environment(GameStore.self) var store
     var companyID: Int
@@ -95,12 +121,9 @@ struct CompanyPerksPopup: View {
             let saved: Set<String> = Set(summary.rows.filter { $0.isOn }.map { $0.id })
             let picked: Set<String> = chosen ?? saved
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                MBArtCover(key: summary.picture)
-                    .frame(height: 190)
-                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-                    .accessibilityHidden(true)
+                TeamPageArt(key: summary.picture)
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(preview.map { PerksSummary.headline($0) } ?? "Perks").mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                    Text(preview.map { PerksSummary.headline($0) } ?? "Perks").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     Text("Tap what everyone gets. You see the price and the effect before you say yes.")
                         .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

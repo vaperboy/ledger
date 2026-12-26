@@ -58,24 +58,8 @@ struct LuxuryView: View {
 
     private var header: some View {
         LuxuryHeader(title: tab == .showroom ? "MAISON" : "VAULT", solid: tab == .vault || passedCover) {
-            if tab == .showroom {
-                Button { show(.vault) } label: { switchLabel("Vault") }
-                    .buttonStyle(MBPressStyle())
-                    .accessibilityIdentifier("luxury-tab-vault")
-                    .mbReceiptTarget("luxury-tab-vault")
-            } else {
-                Button { show(.showroom) } label: { switchLabel("Showroom") }
-                    .buttonStyle(MBPressStyle())
-                    .accessibilityIdentifier("luxury-tab-showroom")
-            }
+            MBAppTools(place: "Luxury")
         }
-    }
-
-    private func switchLabel(_ text: String) -> some View {
-        Text(text).mbText(.body, color: MB.ink)
-            .mbOneLine()
-            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
-            .contentShape(Rectangle())
     }
 
     private func show(_ next: Tab) {
@@ -87,7 +71,7 @@ struct LuxuryView: View {
         MBPager(items: [Tab.showroom, Tab.vault], selection: $tab) { (t: Tab) in
             switch t {
             case .showroom:
-                LuxuryShowroom(top: top, onPassed: { (v: Bool) in passedCover = v }, onOpen: { (id: String) in itemSheet = LuxuryID(id: id) })
+                LuxuryShowroom(top: top, onPassed: { (v: Bool) in passedCover = v }, onOpen: { (id: String) in itemSheet = LuxuryID(id: id) }, onVault: { show(.vault) })
             case .vault:
                 LuxuryVaultTab(top: top, onInspect: { (id: Int) in inspected = LuxuryPieceID(id: id) }, onShowroom: { show(.showroom) })
             }
@@ -106,19 +90,22 @@ struct LuxuryHeader<Switch: View>: View {
     @Environment(\.mbPalette) private var palette
 
     var body: some View {
-        HStack(spacing: MB.Space.xs) {
-            MBAppBack()
+        ZStack {
             Text(title)
                 .font(MBFont.custom(size: 20, weight: 500, figure: false, relativeTo: .title2, type: type, family: .bodoni))
                 .tracking(MB.Space.xs)
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .foregroundStyle(palette.look.ink)
+                .padding(.horizontal, MB.Space.touch * 2 + MB.Space.l)
+                .frame(maxWidth: .infinity)
                 .accessibilityLabel(title == "MAISON" ? "Luxury" : "My vault")
                 .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
-            switcher()
-            MBAppTools(place: "Luxury")
+            HStack(spacing: MB.Space.xs) {
+                MBAppBack()
+                Spacer(minLength: 0)
+                switcher()
+            }
         }
         .mbHeaderRow(inset: MB.Space.s)
         .background {

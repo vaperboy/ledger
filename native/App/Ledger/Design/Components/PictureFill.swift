@@ -15,6 +15,19 @@ struct PictureFill: View {
         .accessibilityHidden(true)
     }
 
+    static func decodeSize(_ shown: CGSize) -> CGSize {
+        let longest: CGFloat = max(shown.width, shown.height)
+        let side: CGFloat = longest > 0 ? max(longest, min(430, longest * 2)) : 430
+        return CGSize(width: side, height: side)
+    }
+
+    static let tallAspect: CGFloat = 2796.0 / 1290.0
+
+    static func tallDecodeSize(_ shown: CGSize) -> CGSize {
+        let side: CGFloat = max(shown.height, shown.width * tallAspect)
+        return CGSize(width: side, height: side)
+    }
+
     @ViewBuilder private func picture(_ size: CGSize) -> some View {
         if still {
             if let source, let image = ArtTone.picture(source) {
@@ -23,7 +36,7 @@ struct PictureFill: View {
                 Color.clear
             }
         } else {
-            ArtLoaded(source: source, size: CGSize(width: max(430, size.width), height: max(430, size.height))) { (phase: ArtPhase) in
+            ArtLoaded(source: source, size: Self.decodeSize(size)) { (phase: ArtPhase) in
                 if let image = phase.image {
                     image.resizable().interpolation(.high).scaledToFill().frame(width: size.width, height: size.height, alignment: crop)
                 } else {

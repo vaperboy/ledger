@@ -7,11 +7,38 @@ import Simulation
 
 struct CoachTourHost: ViewModifier {
     @Environment(\.mbPopupHost) private var popupHost
+    @State private var band: CGFloat = 0
 
     func body(content: Content) -> some View {
-        content.overlayPreferenceValue(CoachAnchorKey.self) { (anchors: [CoachStop: Anchor<CGRect>]) in
-            if let host = popupHost { CoachTourGate(host: host, anchors: anchors) }
+        content
+            .padding(.top, band)
+            .background { if band > 0 { CoachBandGround() } }
+            .overlayPreferenceValue(CoachAnchorKey.self) { (anchors: [CoachStop: Anchor<CGRect>]) in
+                if let host = popupHost { CoachTourGate(host: host, anchors: anchors, band: $band) }
+            }
+            .animation(MBMotion.enter, value: band)
+    }
+}
+
+private struct CoachBandGround: View {
+    @Environment(GameStore.self) private var store
+
+    private var page: Color? {
+        let path: [NavRoute] = store.path(for: store.tab)
+        guard let last = path.last else { return nil }
+        if case .newCompany = last { return MBAppLook.city.ground }
+        if let id = last.coloursOf, let e = store.engine, let co = e.state.company(id) {
+            return CompanyLook.of(hue: e.companyStyle(companyID: id).theme, tradeID: co.type).ground
         }
+        return path.compactMap { (r: NavRoute) -> MBAppLook? in r.look }.last?.ground
+    }
+
+    var body: some View {
+        ZStack {
+            MBGround()
+            if let page { page }
+        }
+        .ignoresSafeArea()
     }
 }
 
@@ -19,10 +46,11 @@ private struct CoachTourGate: View {
     @Environment(GameStore.self) var store
     @ObservedObject var host: MBPopupHost
     var anchors: [CoachStop: Anchor<CGRect>]
+    @Binding var band: CGFloat
 
     var body: some View {
         if !TestHooks.shared.coachOff, store.engine == nil || store.tutorialStep != nil || TutorialTours.anyUnseen {
-            CoachTourLayer(host: host, anchors: anchors)
+            CoachTourLayer(host: host, anchors: anchors, band: $band)
         }
     }
 }
@@ -35,9 +63,9 @@ private struct CoachFrame {
 
 private struct CoachTourLayer: View {
     @Environment(GameStore.self) var store
-    @Environment(Entitlements.self) private var ent
     @ObservedObject var host: MBPopupHost
     var anchors: [CoachStop: Anchor<CGRect>]
+    @Binding var band: CGFloat
     @State private var seen: Set<String> = Set(CoachTours.all.filter { (t: CoachTour) -> Bool in FirstRunFlags.seen(t.key) }.map { (t: CoachTour) -> String in t.id })
     @State private var activeID: String?
     @State private var shown: CoachCue?
@@ -49,12 +77,13 @@ private struct CoachTourLayer: View {
     @State private var keyboardUp = false
     @State private var putOff = false
     @State private var markIndex: Int = 0
+    @State private var introSkipped = FirstRunFlags.seen(FirstRunFlags.skipTutorial)
 
     private var script: CoachScript {
         CoachScript(names: CoachNames(home: AppTab.company.title, phone: AppTab.phone.title, bank: PhoneApp.bank.title,
                                       insurance: PhoneApp.atlas.title, goals: PhoneApp.goals.title, tax: BankTab.tax.rawValue,
                                       homeTab: AppTab.company.rawValue, phoneTab: AppTab.phone.rawValue,
-                                      phoneOpen: store.tabLockReason(.phone) == nil))
+                                      phoneOpen: store.tabLockReason(.phone) == nil, map: AppTab.build.title, mapTab: AppTab.build.rawValue))
     }
 
     private var blockers: Set<CoachBlocker> {
@@ -63,7 +92,7 @@ private struct CoachTourLayer: View {
         if store.isAdvancing || store.isDayTurning || store.dayCover != nil { out.insert(.film) }
         if FoundingCenter.shared.isActive { out.insert(.founding) }
         if store.popupOpen || store.awayReport != nil || store.rewardReveal != nil || store.reminderPromptOpen
-            || store.showsGameOverPage || ent.paywall != nil { out.insert(.popup) }
+            || store.showsGameOverPage { out.insert(.popup) }
         if host.claims > 0 { out.insert(.popup) }
         for entry in host.gathered() { out.insert(entry.priority == .panel ? .sheet : .popup) }
         if keyboardUp { out.insert(.keyboard) }
@@ -87,12 +116,12 @@ private struct CoachTourLayer: View {
     private func frame(_ geo: GeometryProxy, blockers: Set<CoachBlocker>) -> CoachFrame {
         let sheet: Bool = blockers.contains(.sheet)
         let seenNow: [CoachStop: CoachSight] = sights(geo, sheet: sheet)
-        let scene: CoachScene = CoachScene(sights: seenNow, blockers: blockers, idle: idle)
+        let scene: CoachScene = CoachScene(sights: seenNow, blockers: blockers, idle: idle, openTab: atRoot(store.tab) ? store.tab.rawValue : nil)
         let words: CoachRouteWords = script.routeWords
         var tour: CoachTour? = nil
         let cue: CoachCue?
         if store.engine == nil {
-            cue = CoachDirector.cue(marks: script.intro, scene: scene, words: words, guides: false)
+            cue = introSkipped ? nil : CoachDirector.cue(marks: script.intro, scene: scene, words: words, guides: false)
         } else if let step = store.tutorialStep {
             cue = CoachDirector.cue(marks: script.marks(step), scene: scene, words: words, done: doneText)
         } else if doneText == nil, let t = pick(seenNow), !sheet {
@@ -156,7 +185,8 @@ private struct CoachTourLayer: View {
                         primary: held.flatMap { (c: CoachCue) -> MBSpotlightStep? in primary(c, tour: now.tour) },
                         skip: held.flatMap { (c: CoachCue) -> MBSpotlightStep? in skip(c, tour: now.tour) },
                         help: held?.help ?? .glow,
-                        arrow: held?.kind == .scrollUp ? .up : (held?.kind == .scrollDown ? .down : nil))
+                        arrow: held?.kind == .scrollUp ? .up : (held?.kind == .scrollDown ? .down : nil),
+                        room: { (h: CGFloat) in band = h })
                 .task(id: pending) { await settle(cue, rect: now.rect, tour: now.tour) }
                 .onChange(of: heldRect) { _, rect in if let rect { lastRect = rect } }
                 .onChange(of: now.tour?.id) { old, id in
@@ -169,9 +199,13 @@ private struct CoachTourLayer: View {
         .task(id: "\(touches)|\(store.tutorialStep?.rawValue ?? "")|\(blocked.subtracting([.sheet]).isEmpty)") { await countIdle() }
         .task(id: doneText) { await clearDone() }
         .onAppear { store.tutorialSettle() }
+        .onChange(of: store.engine == nil) { _, _ in store.tutorialSettle() }
         .onChange(of: store.revision) { _, _ in store.tutorialSettle() }
         .onChange(of: store.tutorialStep, initial: true) { old, new in stepChanged(old, new) }
-        .onDisappear { CoachFocus.shared.guiding = false }
+        .onDisappear {
+            CoachFocus.shared.guiding = false
+            band = 0
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { (_: Notification) in keyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { (_: Notification) in keyboardUp = false }
     }
@@ -194,7 +228,8 @@ private struct CoachTourLayer: View {
 
     private func skip(_ cue: CoachCue, tour: CoachTour?) -> MBSpotlightStep? {
         if let tour { return tourIsLast ? nil : MBSpotlightStep(title: "Skip", action: { finish(tour) }) }
-        guard store.tutorialStep != nil, cue.kind != .done else { return nil }
+        if store.engine == nil { return MBSpotlightStep(title: "Skip", action: skipIntro) }
+        guard store.tutorialStep != nil else { return nil }
         return MBSpotlightStep(title: "Skip", action: skipTutorial)
     }
 
@@ -269,6 +304,12 @@ private struct CoachTourLayer: View {
     private func skipTutorial() {
         store.tutorialFinish(quiet: true)
         store.tell("", "Tutorial skipped. Replay it in Settings.", tone: "n")
+    }
+
+    private func skipIntro() {
+        FirstRunFlags.mark(FirstRunFlags.skipTutorial)
+        introSkipped = true
+        shown = nil
     }
 
     private func advance(_ t: CoachTour) {

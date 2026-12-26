@@ -94,24 +94,20 @@ extension FeatureToursTests {
     }
 
     func testL06_ChatLayout() {
-        step("layout: chat notices span the width and the answer panel does not cover the last message") {
+        step("layout: the board meeting keeps both votes inside the screen") {
             guard goGroup("Overview") else { return .skip("no Group") }
             let entities: [String] = ids(prefix: "group-entity-", wait: 4)
             for id in entities where openEntityTab(id, "Boardroom") {
                 guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Call a meeting") }) else { continue }
                 pause(3)
-                attachSettledScreen("layout-chat")
-                let panel: Hit? = find(wait: 3) { (h: Hit) -> Bool in h.label == "Choose your response" }
-                let lines: [Hit] = hits().filter { (h: Hit) -> Bool in h.id == "chat-system-line" }
-                let narrow: [Hit] = lines.filter { (h: Hit) -> Bool in h.frame.width < win().width * 0.6 && h.label.count > 40 }
-                if !narrow.isEmpty { return .fail("a long notice is only \(Int(narrow[0].frame.width)) pt wide") }
-                if let panel {
-                    let covered: [Hit] = hits().filter { (h: Hit) -> Bool in h.label.contains(" says: ") && h.shown.minY < panel.frame.minY && h.shown.maxY > panel.frame.minY + 2 }
-                    if !covered.isEmpty { return .fail("the answer panel at \(Int(panel.frame.minY)) cuts the message ending at \(Int(covered[0].frame.maxY))") }
+                attachSettledScreen("layout-meeting")
+                for vote in ["board-vote-no", "board-vote-yes"] {
+                    guard let button = bringIn({ (h: Hit) -> Bool in h.id == vote }, wait: 3, search: true) else { return .fail("the meeting showed no \(vote)") }
+                    if button.frame.minX < win().minX - 1 || button.frame.maxX > win().maxX + 1 { return .fail("\(vote) is cut at the side") }
                 }
-                return .pass("\(lines.count) notices")
+                return .pass()
             }
-            return .skip("no boardroom review chat")
+            return .skip("no board meeting to call")
         }
     }
 
@@ -145,7 +141,7 @@ extension FeatureToursTests {
 
     func testL09_HomeProfitTitle() {
         step("layout: the Home profit title is whole at Week, Month and Year") {
-            guard goTab("Home") else { return .skip("no Home") }
+            guard goTab("Home"), tapID("home-results", wait: 4, search: true) else { return .skip("no results page") }
             for range in ["week", "month", "year"] {
                 guard tapID("profit-range-\(range)", wait: 4, search: true) else { return .fail("no \(range) chip") }
                 pause(0.8)

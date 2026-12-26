@@ -21,6 +21,9 @@ public struct HomeLeaseRow: Codable, Equatable, Sendable, Identifiable {
     public var otherName: String
     public var evictable: Bool
     public var noticeGiven: Bool? = nil
+    public var arrived: Double? = nil
+    public var arrivedAt: Double? = nil
+    public var unpaid: Bool? = nil
 
     public init(id: String, tenant: Bool, buildingID: Int, design: String, countryCode: String, city: String, district: String, title: String, monthlyRent: Double, termMonths: Int,
                 periodsPaid: Int, missed: Int, arrears: Double, active: Bool, otherName: String, evictable: Bool) {
@@ -66,6 +69,8 @@ public extension GameEngine {
     }
 
     func homeTenancy(buildingID: Int) -> HomeTenancy? { state.homesRecord.tenancies.first { !$0.lease.tenant && $0.lease.buildingID == buildingID } }
+
+    func homeLettingsToPlayers() -> [HomeLeaseRow] { state.homesRecord.tenancies.filter { !$0.lease.tenant }.map(\.lease) }
 
     func homeTenancyKeys() -> [String] { state.homesRecord.tenancies.filter(\.lease.tenant).map(\.key) }
 

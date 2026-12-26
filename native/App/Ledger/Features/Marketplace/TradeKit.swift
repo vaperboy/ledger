@@ -40,13 +40,21 @@ enum TradeWords {
     static func arrival(days: Int) -> String {
         switch days {
         case ...0: return "Handed over at once"
-        case 1: return "Arrives tomorrow"
-        default: return "Arrives in \(Figures.counted(days, "day", "days"))"
+        default: return "Arrives " + GameDaysWords.after(days)
         }
     }
 
-    static func daysLeft(_ days: Int) -> String {
-        days == 1 ? "1 day left" : "\(days) days left"
+    static func daysLeft(_ days: Int) -> String { GameDaysWords.count(days) + " left" }
+
+    static func listingLife(days: Int, realDays: Int?, onServer: Bool) -> (mark: ClockMark, text: String) {
+        if let realDays { return (.real, RealTimeWords.daysLeft(realDays)) }
+        if onServer { return (.real, "Up for \(RealTimeWords.days(MarketCalendar.listingDurationDays)) from listing") }
+        return (.game, daysLeft(days))
+    }
+
+    static func listed(daysAgo: Int, real: Bool) -> String {
+        if daysAgo <= 0 { return "Just listed" }
+        return "Listed " + (real ? RealTimeWords.days(daysAgo) : GameDaysWords.count(daysAgo)) + " ago"
     }
 
     static func age(_ years: Int) -> String {
@@ -61,7 +69,7 @@ enum TradeWords {
 
     static func months(_ n: Int) -> String { n == 1 ? "1 month" : "\(n) months" }
 
-    static func quantity(_ n: Int, unit: String) -> String { unit.isEmpty ? n.formatted() : "\(n.formatted()) \(unit)" }
+    static func quantity(_ n: Int, unit: String) -> String { unit.isEmpty ? n.whole : "\(n.whole) \(unit)" }
 
     static func title(of kind: ListingKind) -> String {
         switch kind {
@@ -160,18 +168,6 @@ struct AveragePriceLine: View {
                                               source: read.estimated ? "Estimated, there are few recent sales." : "The shared market price, moved by what players buy and sell."),
                         money: money)
         }
-    }
-}
-
-struct TradeBand: View {
-    var band: MarketReferenceBand
-    var price: Double
-    @Environment(GameStore.self) private var store
-
-    var body: some View {
-        MarketBandBar(low: band.lowestPrice, high: band.highestPrice, dayLow: band.referencePrice, dayHigh: band.referencePrice, close: min(max(price, band.lowestPrice), band.highestPrice),
-                      lowText: store.unitPrice(band.lowestPrice), highText: store.unitPrice(band.highestPrice),
-                      spoken: "Price \(store.unitPrice(price)). Market price \(store.unitPrice(band.referencePrice)), allowed from \(store.unitPrice(band.lowestPrice)) to \(store.unitPrice(band.highestPrice)).")
     }
 }
 

@@ -42,7 +42,8 @@ final class CompanySettingsPagesTests: XCTestCase {
     }
 
     func testSetupSummaryCountsWhatIsStillNeeded() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, story: .fresh, tradeID: "cafe", tutorial: true)
+        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, story: .loan)
+        _ = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID, quickSetup: false)
         let co = try XCTUnwrap(e.state.companies.first { $0.status == .setup })
         let s = SetupChecklistSummary.make(e, companyID: co.id)
         XCTAssertEqual(s.stillNeeded, max(0, s.toSpend - e.state.cash), accuracy: 0.5)

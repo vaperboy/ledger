@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import Property
 import Businesses
 import Simulation
 import OnlineLogic
@@ -11,35 +12,14 @@ enum LatePage: Hashable, Identifiable {
     case supply(String)
     case events
     case host
+    case foundersWall
 
     var id: Self { self }
-}
-
-struct LateGameMapRow: View {
-    var open: (LatePage) -> Void
-
-    var body: some View {
-        HStack(spacing: MB.Space.s) {
-            Button("Landmarks") {
-                MBHaptics.play(.tick)
-                open(.landmarks)
-            }
-            .buttonStyle(BuildButtonStyle(kind: .outline))
-            .accessibilityIdentifier("build-landmarks")
-            Button("Events") {
-                MBHaptics.play(.tick)
-                open(.events)
-            }
-            .buttonStyle(BuildButtonStyle(kind: .outline))
-            .accessibilityIdentifier("build-events")
-        }
-    }
 }
 
 struct LateGameMapRoutes: ViewModifier {
     var key: CityKey
     @Binding var page: LatePage?
-    var show: (String) -> Void
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
 
@@ -48,8 +28,6 @@ struct LateGameMapRoutes: ViewModifier {
             .overlay(alignment: .bottom) {
                 if let kind = LandmarkShelf.shared.tapped, let row = LandmarkShelf.shared.rows[key.text]?.first(where: { $0.kind == kind }) {
                     LandmarkSiteCard(key: key, row: row, open: { (p: LatePage) in page = p })
-                } else {
-                    NewPlayerHeadStart(key: key, show: show)
                 }
             }
             .task(id: key) {
@@ -57,20 +35,27 @@ struct LateGameMapRoutes: ViewModifier {
                 await LandmarkShelf.shared.load(key, store: store, online: online)
             }
             .navigationDestination(item: $page) { (p: LatePage) in LatePageView(page: p, key: key) }
+            .closesOnRetap(of: .build) { page = nil }
     }
 }
 
 struct LatePageView: View {
     var page: LatePage
     var key: CityKey
+    @Environment(GameStore.self) private var store
 
     var body: some View {
+        screen.mbPageLook(page == .events || page == .host ? MBAppLook.events : MBAppLook.city)
+    }
+
+    @ViewBuilder private var screen: some View {
         switch page {
         case .landmarks: LandmarkPage(key: key, kind: "stadium", listsOthers: true)
         case .landmark(let kind): LandmarkPage(key: key, kind: kind)
         case .supply(let kind): LandmarkSupplyPage(key: key, kind: kind)
         case .events: CityEventsPage(key: key)
         case .host: HostEventPage(key: key)
+        case .foundersWall: FoundersWallPage(subtitle: EventWords.cityName(key, store: store))
         }
     }
 }
@@ -109,16 +94,29 @@ struct LandmarkSiteCard: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            details
+            ScrollView { details }
+        }
+        .mbCard()
+        .padding(MB.Space.page)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("landmark-card")
+    }
+
+    private var details: some View {
         let finished: Bool = row.status == "open"
         let needed: Double = row.materialNeeded ?? 0
         let supplied: Double = row.materialSupplied ?? 0
-        VStack(alignment: .leading, spacing: MB.Space.s) {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(finished ? "\(EventWords.cityName(key, store: store)) \(LandmarkWords.title(row.kind))" : "\(LandmarkWords.title(row.kind)), stage \(row.stagesDone + 1) of \(row.stages)").mbText(.name)
-                    Text(finished ? "Open. By \(row.funders.count) funders and \(row.suppliers.count) suppliers." : "Opens when every stage has its materials.")
-                        .mbText(.caption, color: MB.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if finished {
+                        Text(openedLine(row)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        RealTimeLabel(LandmarkWords.opensIn(row.stages - row.stagesDone))
+                    }
                 }
                 Spacer(minLength: MB.Space.s)
                 Button {
@@ -130,8 +128,13 @@ struct LandmarkSiteCard: View {
                 .accessibilityLabel("Close")
             }
             if finished {
-                MBRow(title: LandmarkWords.gives(row.kind))
-                BuildLine(label: row.upkeepPaid ? "Upkeep paid" : "Upkeep unpaid", value: store.compact(row.upkeep) + " a month")
+                ForEach(LandmarkWords.checks(row.kind), id: \.self) { (line: String) in
+                    CityAreaRow(icon: .check, tint: MB.gain, title: line)
+                }
+                if row.kind == "stadium" { reach }
+                funders(row)
+                BuildLine(label: LandmarkWords.upkeepEvery, value: store.compact(row.upkeep), mark: .real)
+                upkeepState(row)
                 Button("See the wall") { open(.landmark(row.kind)) }
                     .buttonStyle(MBSecondaryButtonStyle())
                     .accessibilityIdentifier("landmark-card-wall")
@@ -147,10 +150,12 @@ struct LandmarkSiteCard: View {
                 HStack(spacing: MB.Space.s) {
                     ForEach(row.materials, id: \.good) { (m: LandmarkMaterial) in
                         VStack(spacing: MB.Space.xxs) {
-                            Text(LandmarkWords.good(m.good)).mbText(.caption)
-                            Text(store.compact(m.price ?? 0)).mbText(.caption, color: MB.inkSoft)
+                            Text(LandmarkWords.good(m.good)).mbText(.bodyStrong).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(store.compact(m.price ?? 0) + " a " + LandmarkWords.unit(m.good).one).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
                         }
                         .frame(maxWidth: .infinity)
+                        .padding(.vertical, MB.Space.s)
+                        .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MBInk(MB.well)))
                     }
                 }
                 Button("Supply it") { open(.supply(row.kind)) }
@@ -161,10 +166,54 @@ struct LandmarkSiteCard: View {
             }
         }
         .padding(MB.Space.page)
-        .mbCard()
-        .padding(MB.Space.page)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("landmark-card")
+    }
+}
+
+private func upkeepState(_ row: LandmarkRow) -> some View {
+    let until: String? = row.upkeepPaid ? row.paidUntil.map { RealTimeWords.when(Date(timeIntervalSince1970: $0)) } : nil
+    return BuildLine(label: row.upkeepPaid ? "Upkeep paid until" : "Upkeep unpaid", value: until ?? "", ruled: false, mark: row.upkeepPaid ? .real : nil)
+}
+
+extension LandmarkSiteCard {
+    private func openedLine(_ row: LandmarkRow) -> String {
+        let players: Int = row.funders.filter { !$0.state }.count
+        let city: String = row.funders.contains { $0.state } ? "By the city, " : "By "
+        return "Open. \(city)\(players) \(players == 1 ? "player" : "players"), \(row.suppliers.count) \(row.suppliers.count == 1 ? "supplier" : "suppliers")."
+    }
+
+    @ViewBuilder private var reach: some View {
+        let places: [CityPlaceRead] = store.cityMapSummary(key)?.read?.places ?? []
+        let open: [CityPlaceRead] = places.filter { $0.holder?.trade != nil || ($0.status == .mine && $0.holder?.companyKey != nil) }
+        let mine: Int = open.filter { $0.status == .mine }.count
+        if !open.isEmpty {
+            CityAreaRow(icon: .check, tint: MB.gain, title: "\(open.count) \(open.count == 1 ? "business" : "businesses") in town get it, \(mine) \(mine == 1 ? "is" : "are") yours")
+        }
+    }
+
+    @ViewBuilder private func funders(_ row: LandmarkRow) -> some View {
+        let players: [LandmarkFunder] = row.funders.filter { !$0.state }
+        let top: [LandmarkFunder] = players.sorted { (a: LandmarkFunder, b: LandmarkFunder) -> Bool in a.amount > b.amount }.prefix(4).map { $0 }
+        if !top.isEmpty {
+            HStack(alignment: .top, spacing: MB.Space.s) {
+                ForEach(Array(top.enumerated()), id: \.offset) { (_: Int, funder: LandmarkFunder) in
+                    let name: String = funder.mine ? "You" : funder.name ?? "A player"
+                    VStack(spacing: MB.Space.xxs) {
+                        Text(String(name.prefix(1)))
+                            .mbText(.name)
+                            .frame(width: MB.Space.touch, height: MB.Space.touch)
+                            .background(Circle().fill(MBInk(MB.well)))
+                        Text(name).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        Text(store.compact(funder.amount)).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .combine)
+                }
+                Button("See all \(players.count)") { open(.landmark(row.kind)) }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .frame(minHeight: MB.Space.touch)
+                    .accessibilityIdentifier("landmark-card-all")
+            }
+        }
     }
 }
 
@@ -179,6 +228,10 @@ struct LandmarkPage: View {
     @State private var pending: PendingAction?
     @State private var funding = false
     @State private var next: LatePage?
+    @State private var model: FundingModel?
+    @State private var picked = 0
+
+    private static let quick: [Int] = [10_000, 100_000, 500_000, 5_000_000]
 
     private var shelf: LandmarkShelf { LandmarkShelf.shared }
 
@@ -193,7 +246,7 @@ struct LandmarkPage: View {
                     Spacer(minLength: MB.Space.s)
                     Text(store.compact(pledge?.target ?? LandmarkWords.price(kind))).mbText(.name)
                 }
-                Text("\(LandmarkWords.stages(kind)) weeks to build. \(LandmarkWords.gives(kind))").mbText(.body).fixedSize(horizontal: false, vertical: true)
+                RealTimeLabel("\(LandmarkWords.buildTime(kind)) to build. The city pays half, players the rest. \(LandmarkWords.gives(kind))", role: .body, color: MB.ink)
                 if let why = shelf.failed[key.text] {
                     MBEmptyState.error(title: why, retry: { Task { await reload() } })
                 } else if !shelf.loaded(key) {
@@ -212,6 +265,11 @@ struct LandmarkPage: View {
         }
         .mbConfirm($pending)
         .task { await reload() }
+        .task(id: kind) {
+            let found = FundingModel(ref: "\(kind).\(key.countryCode).\(key.cityID)")
+            model = found
+            await found.load()
+        }
         .navigationDestination(item: $next) { (p: LatePage) in LatePageView(page: p, key: key) }
         .navigationDestination(isPresented: $funding) {
             if let page = LandmarkShelf.fundingPage { page(key, kind) }
@@ -231,7 +289,7 @@ struct LandmarkPage: View {
                         LandmarkPicture(mark: CityLandmarkMark(kind: other, opened: true, done: 0, stages: 1), height: 44).frame(width: 64)
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text(LandmarkWords.title(other)).mbText(.name)
-                            Text("\(store.compact(LandmarkWords.price(other))), \(LandmarkWords.stages(other)) weeks").mbText(.caption, color: MB.inkSoft)
+                            RealTimeLabel("\(store.compact(LandmarkWords.price(other))), \(LandmarkWords.buildTime(other))")
                         }
                         Spacer(minLength: MB.Space.s)
                         MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
@@ -251,7 +309,16 @@ struct LandmarkPage: View {
         let city: Double = pledge?.stateShare ?? 0
         let players: Double = max(0, (pledge?.raised ?? 0) - city)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBProgressBar(fraction: target > 0 ? (pledge?.raised ?? 0) / target : 0, height: 7)
+            GeometryReader { (g: GeometryProxy) in
+                let whole: Double = max(target, 1)
+                ZStack(alignment: .leading) {
+                    Capsule().fill(MBInk(MB.hairStrong))
+                    Capsule().fill(MBInk(MB.brass)).frame(width: g.size.width * CGFloat(min(1, (city + players) / whole)))
+                    Capsule().fill(MBInk(MB.brass)).opacity(0.6).frame(width: g.size.width * CGFloat(min(1, city / whole)))
+                }
+            }
+            .frame(height: 9)
+            .accessibilityHidden(true)
             HStack {
                 Text("City \(store.compact(city))").mbText(.caption)
                 Spacer()
@@ -259,14 +326,60 @@ struct LandmarkPage: View {
                 Spacer()
                 Text("\(store.compact(max(0, target - (pledge?.raised ?? 0)))) to go").mbText(.caption, color: MB.inkSoft)
             }
+            give
             if LandmarkShelf.fundingPage != nil {
                 Button("Fund it with others") { funding = true }
-                    .buttonStyle(MBPrimaryButtonStyle())
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .frame(minHeight: MB.Space.touch)
                     .accessibilityIdentifier("landmark-fund")
             }
-            Text("Your name goes on the wall. No money back from it. If the sum is not reached in a year, everyone is repaid.")
+            Text("Your name goes on the wall. No money back from it. If the sum is not reached \(pledge?.expiresAt.map { "by " + RealTimeWords.when(Date(timeIntervalSince1970: $0)) } ?? "in 52 real days"), everyone is repaid.")
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private var give: some View {
+        if let model, let f = model.funding, f.takesPledges {
+            let values: [Int] = Self.quick.filter { f.accepts($0) }
+            let chosen: Int = values.contains(picked) ? picked : values.contains(500_000) ? 500_000 : values.first ?? f.smallestPledge
+            HStack(spacing: MB.Space.xs) {
+                ForEach(values, id: \.self) { (value: Int) in
+                    Button {
+                        MBHaptics.play(.select)
+                        picked = value
+                    } label: {
+                        VStack(spacing: 0) {
+                            Text(store.compact(Double(value))).mbText(.bodyStrong).lineLimit(1).minimumScaleFactor(0.6)
+                            if let badge = model.badge, let tier = badge.tier(total: badge.given + value) {
+                                Text(FundingWords.tier(tier)).mbText(.caption, color: MB.inkSoft)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: MB.Space.touch)
+                        .padding(.vertical, MB.Space.xs)
+                        .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MBInk(chosen == value ? MB.selectedTop : MB.well)))
+                        .overlay { if chosen == value { RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).stroke(MBInk(MB.brass), lineWidth: 2) } }
+                    }
+                    .buttonStyle(MBPressStyle())
+                    .accessibilityAddTraits(chosen == value ? .isSelected : [])
+                    .accessibilityIdentifier("landmark-quick-\(value)")
+                }
+            }
+            Button("Give \(store.compact(Double(chosen)))") { confirmGive(model, chosen) }
+                .buttonStyle(MBPrimaryButtonStyle())
+                .disabled(model.busy || Double(chosen) > (store.engine?.state.cash ?? 0) || !f.accepts(chosen))
+                .accessibilityIdentifier("landmark-give")
+        }
+    }
+
+    private func confirmGive(_ model: FundingModel, _ amount: Int) {
+        pending = PendingAction(title: "Give \(store.compact(Double(amount)))?", message: "It leaves your cash. No money back from it.", button: "Give",
+                                alwaysAsk: true, amount: Double(amount), currency: store.engine?.homeCurrency) {
+            Task {
+                if await model.pledge(amount, online: online, store: store) { await reload() }
+            }
         }
     }
 
@@ -290,7 +403,8 @@ struct LandmarkPage: View {
     private func openBlock(_ row: LandmarkRow) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             MBStatusPill(text: row.upkeepPaid ? "Open" : "Upkeep unpaid", state: row.upkeepPaid ? .ok : .tight)
-            BuildLine(label: "Upkeep every 28 days", value: store.compact(row.upkeep), ruled: false)
+            BuildLine(label: LandmarkWords.upkeepEvery, value: store.compact(row.upkeep), mark: .real)
+            upkeepState(row)
             if !row.upkeepPaid {
                 Text("Unpaid upkeep leaves a quarter of the effect. The names stay on the wall.").mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
@@ -308,7 +422,7 @@ struct LandmarkPage: View {
     }
 
     private func payUpkeep(_ row: LandmarkRow) {
-        pending = PendingAction(title: "Pay upkeep?", message: store.compact(row.upkeep) + " from your cash keeps it at full strength for 28 days.",
+        pending = PendingAction(title: "Pay upkeep?", message: store.compact(row.upkeep) + " from your cash keeps it at full strength for \(LandmarkWords.upkeepRealDays) real days.",
                                 button: "Pay", amount: row.upkeep, currency: store.engine?.homeCurrency) {
             working = true
             Task {
@@ -412,6 +526,7 @@ struct LandmarkSupplyPage: View {
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(MB.Space.page)
             .mbCard()
             HStack {
@@ -420,7 +535,7 @@ struct LandmarkSupplyPage: View {
                 Text("Market price").mbText(.caption, color: MB.inkSoft)
             }
             ForEach(materials, id: \.good) { (m: LandmarkMaterial) in
-                MBChoiceRow(title: LandmarkWords.good(m.good), subtitle: held(m.good) > 0 ? "\(held(m.good)) in stock" : "None in stock", trailing: store.compact(m.price ?? 0), selected: m.good == chosen) {
+                MBChoiceRow(title: LandmarkWords.good(m.good), subtitle: held(m.good) > 0 ? "\(held(m.good)) in stock" : "None in stock", trailing: store.compact(m.price ?? 0) + " a " + LandmarkWords.unit(m.good).one, selected: m.good == chosen) {
                     good = m.good
                     amount = 1_000_000_000
                     deliveryKey = nil
@@ -429,13 +544,18 @@ struct LandmarkSupplyPage: View {
             }
             if most >= 1 {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("\(count) units").mbText(.dashFigure)
+                    Text("\(count) \(LandmarkWords.unit(chosen).many)").mbText(.dashFigure)
                     Spacer()
                     Text(store.compact(Double(count) * price)).mbText(.dashFigure)
                 }
                 if most > 1 {
                     MBSlider(value: Binding(get: { Double(count) }, set: { (v: Double) in amount = v.rounded(); deliveryKey = nil }), range: 1...Double(most), step: 1, marks: [], label: "Units")
                         .accessibilityIdentifier("landmark-quantity")
+                    HStack {
+                        Text("1 \(LandmarkWords.unit(chosen).one)").mbText(.caption, color: MB.inkSoft)
+                        Spacer()
+                        Text("\(most) \(LandmarkWords.unit(chosen).many)").mbText(.caption, color: MB.inkSoft)
+                    }
                 }
             }
             Button("Deliver and get paid") { confirm(row, good: chosen, count: count, price: price) }
@@ -443,9 +563,7 @@ struct LandmarkSupplyPage: View {
                 .disabled(working || most < 1 || selectedCompany.isEmpty || !row.maySupply)
                 .accessibilityIdentifier("landmark-deliver")
             if let message { Text(message).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
-            Text("Paid once, straight away. After 2 weeks without a supplier, the import desk fills the gap.")
-                .mbText(.caption, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
+            RealTimeLabel("Paid once, straight away. After \(LandmarkWords.importRealDays) real days without a supplier, the import desk fills the gap.")
         }
     }
 

@@ -77,7 +77,38 @@ public enum JobAds {
         return .posted(fee: fee, expectedApplicants: n)
     }
 
+    static let waitKey = "waits"
+    public static let waitDays = 7
+
+    public static func waits(_ co: Company) -> [JSONValue] { co.value(waitKey).array }
+
+    public static func wait(_ s: inout GameState, companyID: Int, role: String, data: GameData) -> Bool {
+        guard let ci = s.companyIndex(companyID), !role.isEmpty, !waits(s.companies[ci]).contains(where: { $0["role"].string == role }) else { return false }
+        let wage = Wages.market(role: role, company: s.companies[ci], state: s, data: data)
+        s.companies[ci].set(waitKey, .array(waits(s.companies[ci]) + [.object(["role": .string(role), "d0": .number(Double(s.week * 7 + s.day)), "wage": .number(wage)])]))
+        return true
+    }
+
+    static func settleWaits(_ s: inout GameState, data: GameData) {
+        let today = s.week * 7 + s.day
+        for ci in s.companies.indices where !s.companies[ci].value(waitKey).isNull {
+            let held = waits(s.companies[ci])
+            let due = held.filter { today - $0["d0"].int >= waitDays }
+            if due.isEmpty { continue }
+            s.companies[ci].set(waitKey, .array(held.filter { today - $0["d0"].int < waitDays }))
+            for one in due {
+                let role = one["role"].string
+                let now = Wages.market(role: role, company: s.companies[ci], state: s, data: data)
+                let world = World(state: s, data: data)
+                let money = world.currency(s.companies[ci])
+                let title = world.catalog.tables.roles[role]?.name.lowercased() ?? role
+                s.note("A week has passed. The going wage for \(title) is now \(money.amount(now)) a month, it was \(money.amount(one["wage"].double)).", companyID: s.companies[ci].id)
+            }
+        }
+    }
+
     public static func runDay(_ s: inout GameState, data: GameData) {
+        settleWaits(&s, data: data)
         let today = s.week * 7 + s.day
         for ci in s.companies.indices where (s.companies[ci].status == .open || s.companies[ci].status == .setup) && !s.companies[ci].value("ads").isNull {
             var ads = s.companies[ci].value("ads").array

@@ -1,166 +1,151 @@
 import SwiftUI
 import Simulation
+import GameCore
 
 struct StoreHero: View {
     var boxes: [EventBox]
-    var next: String?
     var paidAllowed: Bool
     var selected: BoxKind
     var select: (BoxKind) -> Void
     var open: (BoxKind) -> Void
     var see: (BoxKind) -> Void
-    var prize: (GoldCosmetic) -> Void
-    var info: () -> Void
+    var openAll: () -> Void
+    var openBoxes: () -> Void
     var stock: [BoxKind] = []
-    var openAll: () -> Void = {}
 
-    static let artHeight: CGFloat = 262
-    static let personWidth: CGFloat = 184
-    static let chestSize: CGFloat = 96
-    static let orbSize: CGFloat = 60
-    private static let bleed: CGFloat = 140
+    static func artHeight(screen: CGFloat) -> CGFloat { min(340, max(270, screen * 0.4)) }
+    static let chestSize: CGFloat = 116
+    private static let bleed: CGFloat = 180
+    private static let quietHeight: CGFloat = 268
+    private static let quietPerson: CGFloat = 190
+    private static let quietChestTop: CGFloat = 128
 
     @ObservedObject private var local = ProfileLocal.shared
     @Environment(\.dynamicTypeSize) private var type
     private let session = StoreSession.shared
 
     private var running: EventSet? { boxes.isEmpty ? nil : EventBoxes.currentSet() }
+    private var chosen: BoxKind { boxes.contains { $0.kind == selected } ? selected : (boxes.last?.kind ?? selected) }
+    private var quietKind: BoxKind { StoreOdds.family(.cabinet).contains(selected) ? selected : .elite }
+    private var waiting: Int { stock.reduce(0) { (sum: Int, kind: BoxKind) -> Int in sum + session.state.count(kind) } }
 
     var body: some View {
-        if let running, !boxes.isEmpty {
-            event(running)
-        } else {
-            quiet
+        VStack(spacing: MB.Space.s) {
+            if let running {
+                event(running)
+                StoreBoxesRow(stock: stock, count: waiting, action: openBoxes)
+            } else {
+                quiet
+                StoreBoxesRow(stock: [], count: 0, action: openBoxes)
+            }
         }
+        .padding(.horizontal, MB.Space.page)
+        .frame(maxWidth: .infinity)
     }
 
-    private var chosen: BoxKind { boxes.contains { $0.kind == selected } ? selected : (boxes.last?.kind ?? selected) }
-
-    private func prizes(_ set: EventSet) -> [GoldCosmetic] {
-        set.items.compactMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) }
-            .sorted { (a: GoldCosmetic, b: GoldCosmetic) -> Bool in a.rarity.rank != b.rarity.rank ? a.rarity.rank > b.rarity.rank : a.id < b.id }
-    }
-
-    static func orbs(_ all: [GoldCosmetic], worn: GoldCosmetic?) -> [GoldCosmetic] {
-        let rest: [GoldCosmetic] = all.filter { $0.id != worn?.id }
-        let flairs: [GoldCosmetic] = Array(rest.filter { $0.item.kind == .richListFlair }.prefix(2))
-        let ground: [GoldCosmetic] = Array(rest.filter { $0.item.kind == .backdrop || $0.item.kind == .screenBackground }.prefix(1))
-        let outfit: [GoldCosmetic] = Array(rest.filter { $0.item.kind == .outfit }.prefix(1))
-        let picked: [GoldCosmetic] = flairs + ground + outfit
-        let filler: [GoldCosmetic] = rest.filter { (c: GoldCosmetic) -> Bool in !picked.contains { $0.id == c.id } }
-        return picked + Array(filler.prefix(max(0, 4 - picked.count)))
-    }
-
-    private func event(_ set: EventSet) -> some View {
-        let all: [GoldCosmetic] = prizes(set)
-        let worn: GoldCosmetic? = all.first { $0.item.kind == .outfit }
-        let ground: GoldCosmetic? = all.first { $0.item.kind == .backdrop || $0.item.kind == .screenBackground }
-        let accent: Color = MB.swatch(set.colors.first ?? 0xFFC93C)
-        let deep: Color = MB.swatch(set.colors.count > 1 ? set.colors[1] : 0x0A1220)
-        return VStack(spacing: 0) {
-            art(worn: worn, orbs: Self.orbs(all, worn: worn))
-                .background(alignment: .top) { scenery(ground: ground, accent: accent, deep: deep) }
-            details(set, count: all.count)
-                .padding(.horizontal, MB.Space.page)
-                .padding(.bottom, MB.Space.xs)
-        }
-    }
-
-    private func scenery(ground: GoldCosmetic?, accent: Color, deep: Color) -> some View {
-        Color.clear
-            .frame(height: Self.artHeight + Self.bleed)
+    private func scenery(ground: GoldCosmetic?, accent: Color, deep: Color, height: CGFloat, snow: Bool) -> some View {
+        let whole: CGFloat = height + Self.bleed
+        return Color.clear
+            .frame(height: whole)
             .overlay {
                 ZStack {
                     LinearGradient(colors: [deep, MBStoreTone.navy], startPoint: .top, endPoint: .bottom)
                     if let ground {
-                        BackdropPicture(reward: ground.item, tall: false, moving: false)
-                        LinearGradient(stops: [.init(color: MBStoreTone.navy.opacity(0.94), location: 0),
-                                               .init(color: MBStoreTone.navy.opacity(0.9), location: 0.34),
-                                               .init(color: deep.opacity(0.3), location: 0.55),
-                                               .init(color: MBStoreTone.navy.opacity(0.55), location: 0.75),
-                                               .init(color: MBStoreTone.navy, location: 1)],
-                                       startPoint: .top, endPoint: .bottom)
+                        GeometryReader { (g: GeometryProxy) in
+                            StorePrizeArt(reward: ground.item, width: g.size.width, height: g.size.height)
+                                .frame(width: g.size.width, height: g.size.height)
+                                .clipped()
+                        }
+                        deep.opacity(0.3)
                     }
-                    MBStoreRays(color: accent, size: 620, strength: 0.5)
-                    RadialGradient(colors: [accent.opacity(0.55), .clear], center: .center, startRadius: 0, endRadius: 210)
+                    MBStoreRays(color: accent, size: 900, strength: 0.45).offset(y: Self.bleed / 2)
+                    LinearGradient(stops: [.init(color: MBStoreTone.navy.opacity(0.6), location: 0),
+                                           .init(color: MBStoreTone.navy.opacity(0.1), location: 0.4),
+                                           .init(color: MBStoreTone.navy.opacity(0.2), location: 0.7),
+                                           .init(color: MBStoreTone.navy, location: 1)], startPoint: .top, endPoint: .bottom)
+                    if snow { MBStoreSnow(height: whole) }
                 }
             }
             .clipped()
+            .padding(.horizontal, -MB.Space.page)
             .offset(y: -Self.bleed)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 
-    private func art(worn: GoldCosmetic?, orbs: [GoldCosmetic]) -> some View {
-        ZStack(alignment: .top) {
-            person(worn)
+    private func event(_ set: EventSet) -> some View {
+        let all: [GoldCosmetic] = StoreFront.prizes(set)
+        let worn: GoldCosmetic? = StoreFront.outfit(all)
+        let hall: GoldCosmetic? = StoreFront.hall(all)
+        let orbs: [GoldCosmetic] = StoreFront.orbs(all, worn: worn, hall: hall)
+        let height: CGFloat = Self.artHeight(screen: UIScreen.main.bounds.height)
+        let accent: Color = MB.swatch(set.colors.first ?? 0xFFC93C)
+        let deep: Color = MB.swatch(set.colors.count > 1 ? set.colors[1] : 0x0A1220)
+        let line: String = StoreFront.eventLine(count: all.count, daysLeft: EventBoxes.nextChangeDay() - EventBoxes.utcDay())
+        return VStack(spacing: MB.Space.s) {
+            Button { MBHaptics.play(.tick); see(chosen) } label: {
+                VStack(spacing: 0) {
+                    art(worn: worn, orbs: orbs, height: height)
+                    Text(set.title).storeText(.hero)
+                        .lineLimit(type.isAccessibilitySize ? 3 : 1)
+                        .minimumScaleFactor(0.6)
+                    Text(line).storeText(.body, MBStoreTone.soft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(set.title + ". " + line)
+            .accessibilityHint("Shows every prize")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("store-hero-event")
+            .background(alignment: .top) {
+                scenery(ground: hall, accent: accent, deep: deep, height: height, snow: StoreFront.snows(set.id))
+            }
+            StoreTierPicker(kinds: boxes.map(\.kind), selected: chosen, pick: select, identifier: "store-event-")
+            openRow(chosen)
+        }
+    }
+
+    private func art(worn: GoldCosmetic?, orbs: [GoldCosmetic], height: CGFloat) -> some View {
+        let side: CGFloat = height * 0.23
+        return ZStack(alignment: .top) {
+            person(worn, width: height * 0.73)
             BoxPicture(kind: chosen, size: Self.chestSize)
                 .mbDrop(0.5, radius: 12, y: 10)
                 .frame(maxHeight: .infinity, alignment: .bottom)
-                .accessibilityHidden(true)
-            orb(orbs, 0, .topLeading, side: MBStoreTone.side, top: 20)
-            orb(orbs, 1, .topTrailing, side: MBStoreTone.side, top: 36)
-            orb(orbs, 2, .topLeading, side: MB.Space.l, top: 112)
-            orb(orbs, 3, .topTrailing, side: MB.Space.l, top: 118)
+            orb(orbs, 0, .topLeading, side: side, top: height * 0.03)
+            orb(orbs, 1, .topTrailing, side: side, top: height * 0.09)
+            orb(orbs, 2, .topLeading, side: side, top: height * 0.42)
+            orb(orbs, 3, .topTrailing, side: side, top: height * 0.45)
         }
-        .frame(height: Self.artHeight)
+        .frame(height: height)
         .frame(maxWidth: .infinity)
     }
 
-    private func person(_ worn: GoldCosmetic?) -> some View {
+    private func person(_ worn: GoldCosmetic?, width: CGFloat) -> some View {
         Group {
             if let worn {
-                StorePrizeArt(reward: worn.item, width: Self.personWidth, height: Self.personWidth * AvatarArt.aspect)
+                StorePrizeArt(reward: worn.item, width: width, height: width * AvatarArt.aspect)
             } else {
-                HalfBodyAvatar(look: local.avatar, width: Self.personWidth)
+                HalfBodyAvatar(look: local.avatar, width: width)
             }
         }
-        .mbGlow(MBStoreTone.ink.opacity(0.35), radius: 18)
-        .padding(.top, MB.Space.xs)
+        .mask(LinearGradient(stops: [.init(color: .black, location: 0.82), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
         .accessibilityHidden(true)
-        .accessibilityIdentifier("store-hero-person")
     }
 
     @ViewBuilder private func orb(_ orbs: [GoldCosmetic], _ index: Int, _ corner: Alignment, side: CGFloat, top: CGFloat) -> some View {
         if orbs.indices.contains(index) {
             let item: GoldCosmetic = orbs[index]
-            let tone: Color = MBRarity(item.rarity).vivid
-            Button { MBHaptics.play(.tick); prize(item) } label: {
-                StorePrizeArt(reward: item.item, width: Self.orbSize, height: Self.orbSize)
-                    .storeTile(fill: MBStoreTone.shelf, edge: tone, glow: true)
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityLabel(item.item.title + ", " + item.rarity.title)
-            .accessibilityIdentifier("store-prize-" + item.id)
-            .padding(.top, top)
-            .padding(.horizontal, side)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner)
-        }
-    }
-
-    private func subtitle(_ count: Int) -> String {
-        let left: Int = max(0, EventBoxes.nextChangeDay() - EventBoxes.utcDay())
-        let time: String = left <= 1 ? "Ends today" : "\(left) days left"
-        return "\(count) prizes you can only win here. " + time
-    }
-
-    private func details(_ set: EventSet, count: Int) -> some View {
-        VStack(spacing: MB.Space.s) {
-            VStack(spacing: 0) {
-                Text(set.title).storeText(.hero).lineLimit(type.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.6).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-                Text(subtitle(count)).storeText(.note, MBStoreTone.soft).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            StoreTierPicker(kinds: boxes.map(\.kind), selected: chosen, pick: select, identifier: "store-event-")
-            openRow(chosen)
-            ready
-            links
-        }
-    }
-
-    @ViewBuilder private var ready: some View {
-        if !stock.isEmpty {
-            StoreReadyBoxes(stock: stock, openAll: openAll, see: see)
+            StorePrizeArt(reward: item.item, width: side, height: side)
+                .storeTile(fill: MBStoreTone.shelf, edge: MBRarity(item.rarity).vivid, glow: true)
+                .mbBob(period: 4.2 + Double(index) * 0.4)
+                .padding(.top, top)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner)
         }
     }
 
@@ -171,7 +156,7 @@ struct StoreHero: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: MB.Space.m) {
                     chances(kind).frame(idealWidth: 112, maxWidth: .infinity, alignment: .leading)
-                    openButton(kind).fixedSize(horizontal: true, vertical: false)
+                    openButton(kind, wide: false).fixedSize(horizontal: true, vertical: false)
                 }
                 stackedOpen(kind)
             }
@@ -181,7 +166,7 @@ struct StoreHero: View {
     private func stackedOpen(_ kind: BoxKind) -> some View {
         VStack(spacing: MB.Space.s) {
             chances(kind).multilineTextAlignment(.center)
-            openButton(kind)
+            openButton(kind, wide: true)
         }
     }
 
@@ -192,7 +177,7 @@ struct StoreHero: View {
             .accessibilityIdentifier("store-hero-chances")
     }
 
-    private func openButton(_ kind: BoxKind) -> some View {
+    private func openButton(_ kind: BoxKind, wide: Bool) -> some View {
         let held: Int = session.state.count(kind)
         let xray: Bool = !paidAllowed
         return Button { MBHaptics.play(.tick); xray ? see(kind) : open(kind) } label: {
@@ -204,49 +189,149 @@ struct StoreHero: View {
                 StoreCoinLabel(lead: "Open for", amount: kind.price)
             }
         }
-        .buttonStyle(MBStoreGoldButtonStyle())
+        .buttonStyle(MBStoreGoldButtonStyle(wide: wide))
         .accessibilityIdentifier("store-hero-open")
-    }
-
-    private var links: some View {
-        VStack(spacing: MB.Space.xs) {
-            linkRow {
-                Button("See every prize") { MBHaptics.play(.tick); see(chosen) }
-                    .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch))
-                    .accessibilityIdentifier("store-hero-prizes")
-                Button("Odds and rules") { MBHaptics.play(.tick); info() }
-                    .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch))
-                    .accessibilityIdentifier("box-info")
-            }
-            if let next {
-                Text("Next: " + next).storeText(.note, MBStoreTone.faint).accessibilityIdentifier("store-event-next")
-            }
-        }
-    }
-
-    private var linkRow: AnyLayout {
-        type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: MB.Space.s)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
     }
 
     private var quiet: some View {
         VStack(spacing: MB.Space.s) {
-            Text("No event today").storeText(.title).accessibilityAddTraits(.isHeader)
-            Text("The everyday boxes are always here.").storeText(.note, MBStoreTone.soft).multilineTextAlignment(.center)
-            BoxPicture(kind: quietKind, size: 128)
-            StoreTierPicker(kinds: StoreOdds.family(.cabinet), selected: quietKind, pick: select, identifier: "store-quiet-")
-            openRow(quietKind)
-            ready
-            Button("See every prize") { MBHaptics.play(.tick); see(quietKind) }
-                .buttonStyle(MBStoreQuietButtonStyle(wide: true, height: MB.Space.touch))
-                .accessibilityIdentifier("store-hero-prizes")
+            chests
+                .background(alignment: .top) {
+                    scenery(ground: nil, accent: MBStoreTone.gold, deep: MBStoreTone.raised, height: Self.quietHeight, snow: false)
+                }
+            quietWords
         }
-        .padding(.horizontal, MB.Space.page)
-        .padding(.vertical, MB.Space.l)
-        .frame(maxWidth: .infinity)
-        .background { MBStoreRays(color: MBStoreTone.gold, size: 520, strength: 0.3) }
     }
 
-    private var quietKind: BoxKind { StoreOdds.family(.cabinet).contains(selected) ? selected : .elite }
+    private var chests: some View {
+        let kinds: [BoxKind] = StoreOdds.family(.cabinet)
+        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: MB.Space.s)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.xs))
+        return ZStack(alignment: .top) {
+            person(nil, width: Self.quietPerson)
+            layout {
+                ForEach(kinds, id: \.self) { (kind: BoxKind) in chest(kind) }
+            }
+            .padding(.top, Self.quietChestTop)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func chest(_ kind: BoxKind) -> some View {
+        let on: Bool = waiting == 0 && kind == quietKind
+        let held: Int = session.state.count(kind)
+        return Button { MBHaptics.play(.select); waiting > 0 ? see(kind) : select(kind) } label: {
+            VStack(spacing: MB.Space.xxs) {
+                BoxPicture(kind: kind, size: 92).mbDrop(0.5, radius: 10, y: 8)
+                VStack(spacing: 0) {
+                    Text(StoreOdds.tierTitle(kind)).storeText(.name)
+                    if held > 0 {
+                        Text(held == 1 ? "1 is yours" : "\(held) are yours").storeText(.note, MBStoreTone.gold).lineLimit(1).minimumScaleFactor(0.7)
+                    } else {
+                        StoreCoinLabel(amount: kind.price).storeText(.note, MBStoreTone.gold)
+                    }
+                }
+                .padding(MB.Space.xs)
+                .frame(maxWidth: .infinity)
+                .storeTile(fill: on ? MBStoreTone.gold.opacity(0.16) : Color.clear, edge: on ? MBStoreTone.gold : nil, radius: MBStoreTone.tileRadius)
+                if waiting > 0 {
+                    StoreChanceBar(kind: kind, labels: false)
+                    Text("Rare or better " + StoreChances.betterText(kind)).storeText(.note, MBStoreTone.soft)
+                        .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("store-quiet-" + kind.rawValue)
+    }
+
+    @ViewBuilder private var quietWords: some View {
+        if waiting > 0 {
+            quietTitle(waiting == 1 ? "1 box is waiting for you" : "\(waiting) boxes are waiting for you")
+            Text("Or tap one to see its chances and prizes.").storeText(.note, MBStoreTone.soft)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(waiting == 1 ? "Open 1 box" : "Open \(waiting) boxes") { MBHaptics.play(.tick); openAll() }
+                .buttonStyle(MBStoreGoldButtonStyle(wide: true))
+                .accessibilityIdentifier("store-open-all")
+        } else {
+            quietTitle("No event today")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MB.Space.s) { alwaysLine; Spacer(minLength: MB.Space.s); prizesLink }
+                VStack(alignment: .leading, spacing: MB.Space.xxs) { alwaysLine; prizesLink }
+            }
+            StoreChanceBar(kind: quietKind).accessibilityIdentifier("store-hero-chances")
+            openButton(quietKind, wide: true)
+        }
+    }
+
+    private func quietTitle(_ text: String) -> some View {
+        Text(text).storeText(.title)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var alwaysLine: some View {
+        Text("These boxes are always here.").storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var prizesLink: some View {
+        Button { MBHaptics.play(.tick); see(quietKind) } label: {
+            HStack(spacing: MB.Space.xs) {
+                Text("See every prize").storeText(.name)
+                MBIconView(.chevron, size: 12, color: MBStoreTone.faint)
+            }
+            .frame(minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("store-hero-prizes")
+    }
+}
+
+struct StoreBoxesRow: View {
+    var stock: [BoxKind]
+    var count: Int
+    var action: () -> Void
+    @Environment(\.dynamicTypeSize) private var type
+
+    static func line(_ count: Int) -> String {
+        switch count {
+        case 0: return "All boxes and card packs"
+        case 1: return "1 box ready to open"
+        default: return "\(count) boxes ready to open"
+        }
+    }
+
+    var body: some View {
+        let shown: [BoxKind] = Array((stock.isEmpty ? StoreOdds.family(.cabinet) : stock).prefix(3))
+        return Button { MBHaptics.play(.tick); action() } label: {
+            HStack(spacing: MB.Space.s) {
+                if !type.isAccessibilitySize {
+                    HStack(spacing: -MB.Space.s) {
+                        ForEach(shown, id: \.self) { (kind: BoxKind) in BoxPicture(kind: kind, size: 42) }
+                    }
+                }
+                Text(Self.line(count)).storeText(.name)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                MBIconView(.chevron, size: 16, color: MBStoreTone.ink)
+            }
+            .padding(.horizontal, MB.Space.m)
+            .padding(.vertical, MB.Space.xs)
+            .frame(minHeight: 54)
+            .storeTile(radius: MBStoreTone.tileRadius)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Self.line(count))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("store-door-boxes")
+    }
 }
 
 struct StoreReadyBoxes: View {
@@ -254,12 +339,12 @@ struct StoreReadyBoxes: View {
     var openAll: () -> Void
     var see: (BoxKind) -> Void
     private let session = StoreSession.shared
-    private static let chip: CGFloat = 44
+    private static let chip: CGFloat = 40
     @Environment(\.dynamicTypeSize) private var type
 
     private var total: Int { stock.reduce(0) { (sum: Int, kind: BoxKind) -> Int in sum + session.state.count(kind) } }
 
-    private var line: String { total == 1 ? "1 box ready to open" : "\(total) boxes ready to open" }
+    private var line: String { total == 1 ? "1 box to open" : "\(total) boxes to open" }
 
     var body: some View {
         let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.xs)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
@@ -271,34 +356,26 @@ struct StoreReadyBoxes: View {
             }
             .scrollIndicators(.hidden)
             .frame(width: Self.chip * CGFloat(min(stock.count, 3)))
-            openAllButton
+            VStack(alignment: .leading, spacing: 0) {
+                Text(line).storeText(.name, MBStoreTone.goldInk)
+                Text("Tap one to look").storeText(.note, MBStoreTone.goldInk)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Open all") { MBHaptics.play(.tick); openAll() }
+                .buttonStyle(MBStoreQuietButtonStyle(height: MB.Space.touch, fill: MBStoreTone.goldInk))
+                .accessibilityLabel("Open all, " + line)
+                .accessibilityIdentifier("store-open-all")
         }
         .padding(.horizontal, MB.Space.s)
-        .storeTile(radius: MBStoreTone.tileRadius)
-    }
-
-    private var openAllButton: some View {
-        Button { MBHaptics.play(.tick); openAll() } label: {
-            HStack(spacing: MB.Space.xs) {
-                Text(line)
-                    .storeText(.name)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                MBIconView(.chevron, size: 16, color: MBStoreTone.ink)
-            }
-            .frame(minHeight: 54)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityLabel("Open all, " + line)
-        .accessibilityIdentifier("store-open-all")
+        .padding(.vertical, MB.Space.xs)
+        .storeTile(fill: MBStoreTone.gold, radius: MBStoreTone.tileRadius)
     }
 
     private func chip(_ kind: BoxKind) -> some View {
         let count: Int = session.state.count(kind)
         return Button { MBHaptics.play(.tick); see(kind) } label: {
-            BoxPicture(kind: kind, size: 40)
+            BoxPicture(kind: kind, size: 36)
                 .frame(width: Self.chip, height: 54)
                 .contentShape(Rectangle())
         }

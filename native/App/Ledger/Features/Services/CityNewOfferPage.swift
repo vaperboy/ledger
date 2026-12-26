@@ -34,6 +34,8 @@ struct CityNewOfferPage: View {
         desk = await model.read(online) {
             try await $0.cityServiceDesk(company: CityServiceReads.key(company.id), country: company.countryCode, city: company.cityID)
         }
+        if let wanted = model.wanted, desk?.businesses.contains(where: { $0.id == wanted }) == true { picked = wanted }
+        model.wanted = nil
         loaded = true
     }
 
@@ -96,11 +98,12 @@ struct CityNewOfferPage: View {
                 Text("offers left today. Finished jobs earn more.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: MB.Space.s)
-            HStack(spacing: MB.Space.xs) {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(10), spacing: MB.Space.xs), count: max(1, (desk.daily + 1) / 2)), spacing: MB.Space.xs) {
                 ForEach(0..<max(desk.daily, 0), id: \.self) { (i: Int) in
-                    Circle().fill(i < desk.left ? MB.brass : MB.well).frame(width: 9, height: 9)
+                    Circle().fill(i < desk.left ? MB.brass : MB.well).frame(width: 10, height: 10)
                 }
             }
+            .fixedSize()
             .accessibilityHidden(true)
         }
         .padding(MB.Space.l)
@@ -174,7 +177,7 @@ struct CityNewOfferPage: View {
             HStack(spacing: MB.Space.m) {
                 CityServiceIcon(icon: .clock)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Waits 3 days").mbText(.bodyStrong, color: MB.ink)
+                    Text("Waits " + RealTimeWords.days(3)).mbText(.bodyStrong, color: MB.ink)
                     Text("They accept, decline or let it run out").mbText(.caption, color: MB.inkSoft)
                 }
             }

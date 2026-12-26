@@ -199,10 +199,9 @@ class FeatureTourCase: XCTestCase {
     static var zeroReported: Set<String> = []
 
     static let popupIDs: [String] = ["popup-card", "popup-close", "confirm-go", "confirm-cancel", "report-continue", "moment-continue", "store-celebrate-done",
-                                     "alarm-choice-0", "celebration-next-goal", "alert-continue", "error-ok", "unlock-go", "alarm-choice-0", "alarm-choice-0",
-                                     "paywall-pass"]
+                                     "alarm-choice-0", "celebration-next-goal", "alert-continue", "error-ok", "unlock-go", "alarm-choice-0", "alarm-choice-0"]
     static let closeIDs: [String] = ["popup-close", "confirm-cancel", "report-continue", "moment-continue", "alarm-choice-0", "celebration-next-goal", "alert-continue", "error-ok",
-                                     "alarm-choice-0", "alarm-choice-0", "paywall-pass", "store-celebrate-done"]
+                                     "alarm-choice-0", "alarm-choice-0", "store-celebrate-done"]
 
     static let backID: String = "back-button"
     static let baseFlags: [String] = ["-showcase", "-showcase-rich", "-showcase-board"] + SeededGame.flags + ["-showcase-trades", "factory",
@@ -621,9 +620,19 @@ class FeatureTourCase: XCTestCase {
     }
 
     func openManageFor(_ id: String) {
-        guard id == "company-tab-team" || id == "company-tab-sales", find(wait: 0.5, { (h: Hit) -> Bool in h.id == id }) == nil else { return }
-        _ = tapWhere(wait: 3) { $0.id == "company-tab-manage" }
+        let opener: String
+        switch id {
+        case "company-tab-team", "company-tab-sales": opener = "company-tab-manage"
+        default: return
+        }
+        guard find(wait: 0.5, { (h: Hit) -> Bool in h.id == id }) == nil else { return }
+        _ = tapWhere(wait: 3, search: true) { $0.id == opener }
     }
+    func tapThroughBuildSteps() -> Bool {
+        tapID("build-kind-house", wait: 6, search: true) && tapID("build-next", search: true) && tapID("build-next", wait: 6, search: true)
+            && tapID("build-runner-you", wait: 6, search: true)
+    }
+
     @discardableResult func tapText(_ text: String, wait: TimeInterval = 3) -> Bool {
         tapWhere(wait: wait) { ($0.type == .button || $0.type == .cell) && $0.label.localizedCaseInsensitiveContains(text) }
     }

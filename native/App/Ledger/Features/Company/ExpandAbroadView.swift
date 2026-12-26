@@ -67,11 +67,11 @@ struct AbroadSummary: ScreenSummary {
         }
         let liquid = Payments.liquid(e.state)
         let have = Set(Abroad.foreignCountries(e.state))
-        let homePay: Double = e.homeCountry.medianMonthlyWage * e.homeCurrency.rate
+        let homePay: Double = e.homeCountry.medianMonthlyWage
         let options = e.abroadOptions(companyID: companyID).map { (o: Abroad.Option) -> OptionLine in
             let cur = e.context.currency(o.countryCode, e.state)
             let country = e.data.countries[o.countryCode]
-            let pay: Double = (country?.medianMonthlyWage ?? 0) * cur.rate
+            let pay: Double = country?.medianMonthlyWage ?? 0
             return OptionLine(
                 code: o.countryCode,
                 name: o.name,
@@ -112,14 +112,8 @@ struct AbroadOptionsView: View {
     @State private var chosen: String?
     @State private var showsInfo = false
     @State private var showsAll = false
-    @State private var showsMore = false
     @State private var weekly: [String: Double] = [:]
     @State private var weeklyHome: Double?
-
-    init(companyID: Int, country: String? = nil) {
-        self.companyID = companyID
-        _chosen = State(initialValue: country)
-    }
 
     private var summary: AbroadSummary? {
         store.summary("abroad.\(companyID)") { (e: GameEngine) -> AbroadSummary in AbroadSummary.make(e, companyID: companyID) }
@@ -172,12 +166,6 @@ struct AbroadOptionsView: View {
         let selected: String? = chosen ?? ranked.first?.code
         let picked: AbroadSummary.OptionLine? = s.options.first { (o: AbroadSummary.OptionLine) -> Bool in o.code == selected }
         return VStack(alignment: .leading, spacing: MB.Space.l) {
-            MBArt(.file("ground.bank"))
-                .frame(maxWidth: .infinity)
-                .frame(height: 190)
-                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card))
-                .accessibilityHidden(true)
-
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(headline(ranked, complete: complete)).mbText(.pageTitle, color: MB.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -362,11 +350,8 @@ struct AbroadOptionsView: View {
                     .accessibilityIdentifier("abroad-blocked")
             }
 
-            Button(showsMore ? "Hide the details" : "About \(o.name)") { withAnimation(MBMotion.enter) { showsMore.toggle() } }
-                .buttonStyle(MBQuietButtonStyle())
-                .accessibilityIdentifier("abroad-more")
-
-            if showsMore { more(s, e, o) }
+            Text("About \(o.name)").mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+            more(s, e, o)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

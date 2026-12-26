@@ -84,6 +84,7 @@ extension SupabaseOnlineService {
 
 enum LookMarketWords {
     static let problems: [String: String] = [
+        "look_trade_unavailable": "Trading this for gold is not offered where you are.",
         "look_gone": "This look is no longer for sale. You were not charged.",
         "look_listed": "This look is already for sale.",
         "look_held": "Looks from a recent App Store purchase can be sold after a week.",
@@ -131,7 +132,10 @@ enum LookMarketWords {
         "Too few players have sold this look for a market price. Looks this rare usually cost \(StoreText.gold(read.price))."
     }
 
+    static let storefrontClosed = "Trading this for gold is not offered where you are."
+
     static func block(_ own: LookOwned) -> String? {
+        if own.from == "box", own.state != "listed", !StoreGate.lookTradeAllowed { return storefrontClosed }
         switch own.state {
         case "held":
             guard let until = own.until else { return problems["look_held"] }

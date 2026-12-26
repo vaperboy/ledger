@@ -1,16 +1,21 @@
 import SwiftUI
 import Countries
 import Simulation
+import GameCore
 
 struct StoreShelfTitle: View {
     var title: String
     var note: String = ""
     var ends: Date? = nil
+    var line: String = ""
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MB.Space.s) { name; Spacer(minLength: MB.Space.s); side }
-            VStack(alignment: .leading, spacing: MB.Space.xs) { name; side }
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MB.Space.s) { name; Spacer(minLength: MB.Space.s); side }
+                VStack(alignment: .leading, spacing: MB.Space.xs) { name; side }
+            }
+            if !line.isEmpty { Text(line).storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true) }
         }
     }
 
@@ -23,7 +28,7 @@ struct StoreShelfTitle: View {
     @ViewBuilder private var side: some View {
         if let ends {
             TimelineView(.periodic(from: .now, by: 60)) { (tl: TimelineViewDefaultContext) in
-                Text(StoreTimer.text(ends.timeIntervalSince(tl.date)) + " left").storeText(.body, MBStoreTone.urgent)
+                Text(StoreTimer.long(ends.timeIntervalSince(tl.date)) + " left").storeText(.body, MBStoreTone.urgent)
             }
         } else if !note.isEmpty {
             Text(note).storeText(.body, MBStoreTone.urgent)
@@ -37,33 +42,45 @@ struct StoreItemTile: View {
     var price: Int
     var was: Int? = nil
     var tint: Color? = nil
-    var action: () -> Void
+    var mark: String = ""
+    var caption: String = ""
+    var action: (() -> Void)?
 
     private var glowColor: Color { tint ?? rarity.vivid.opacity(0.7) }
 
-    var body: some View {
-        Button { MBHaptics.play(.tick); action() } label: {
-            VStack(spacing: 0) {
-                ZStack {
-                    RadialGradient(colors: [glowColor, MBStoreTone.shelf], center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: 120)
-                    StoreTileArt(reward: reward)
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: 150)
-                .clipped()
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(reward.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
-                    prices
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(MB.Space.s)
-            }
-            .storeTile()
+    @ViewBuilder var body: some View {
+        if let action {
+            Button { MBHaptics.play(.tick); action() } label: { face }
+                .buttonStyle(MBPressStyle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken)
+                .accessibilityAddTraits(.isButton)
+        } else {
+            face
         }
-        .buttonStyle(MBPressStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken)
-        .accessibilityAddTraits(.isButton)
+    }
+
+    private var face: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                RadialGradient(colors: [glowColor, MBStoreTone.shelf], center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: 120)
+                StoreTileArt(reward: reward)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 150)
+            .clipped()
+            .overlay(alignment: .topLeading) {
+                if !mark.isEmpty { StoreLimitedMark(text: mark).padding(MB.Space.xs) }
+            }
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(reward.title).storeText(.note).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                if !caption.isEmpty { Text(caption).storeText(.note, MBStoreTone.faint).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
+                prices
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(MB.Space.s)
+        }
+        .storeTile()
     }
 
     private var prices: some View {
@@ -74,14 +91,14 @@ struct StoreItemTile: View {
         }
     }
 
-    private var now: some View { Text(price.formatted()).storeText(.name).monospacedDigit().fixedSize() }
+    private var now: some View { Text(price.whole).storeText(.name).monospacedDigit().fixedSize() }
 
     @ViewBuilder private var before: some View {
-        if let was { Text(was.formatted()).storeText(.note, MBStoreTone.faint).strikethrough().monospacedDigit().fixedSize() }
+        if let was { Text(was.whole).storeText(.note, MBStoreTone.faint).strikethrough().monospacedDigit().fixedSize() }
     }
 
     private var spoken: String {
-        let base: String = reward.title + ", " + rarity.title + ", " + StoreText.gold(price)
+        let base: String = [reward.title, rarity.title, mark, caption, StoreText.gold(price)].filter { !$0.isEmpty }.joined(separator: ", ")
         guard let was else { return base }
         return base + ", usually " + StoreText.gold(was)
     }
@@ -112,7 +129,15 @@ struct StoreTileArt: View {
             StorePrizeArt(reward: reward, width: width, height: min(size.height, width * AvatarArt.aspect))
         } else if reward.kind == .bankCard {
             let width: CGFloat = min(size.width * 0.9, size.height * 1.4)
-            StorePrizeArt(reward: reward, width: width, height: width / BankCardFace.ratio)
+            BankCardFace(cardID: reward.id, balance: "", digits: "", width: width, holder: StorePlayer.name)
+        } else if reward.kind == .screenBackground && size.height >= 120 {
+            ZStack {
+                StorePrizeArt(reward: reward, width: size.width, height: size.height)
+                StoreHomeFrame(backgroundID: reward.id, width: size.height * 0.5, height: size.height * 0.86, ring: MBStoreTone.ink)
+            }
+        } else if reward.kind == .backdrop {
+            CosmeticScene(reward: reward)
+                .frame(width: size.width, height: size.height)
         } else {
             StorePrizeArt(reward: reward, width: size.width, height: size.height)
         }
@@ -136,7 +161,7 @@ struct StoreTodayShelf: View {
     private static let tints: [UInt32] = [0xC98A3A, 0xD9603F, 0x2E9A72]
     var deals: [StoreDeal]
     var ends: Date
-    var ask: (GoldGood) -> Void
+    var open: ((String) -> Void)?
 
     private func was(_ d: StoreDeal) -> Int? {
         guard d.item.source == .store, d.basePrice > d.price, StoreRotation.price(d.item) == d.basePrice else { return nil }
@@ -160,23 +185,23 @@ struct StoreTodayShelf: View {
 
     private func tile(_ d: StoreDeal, at index: Int) -> some View {
         let tint: Color = MB.swatch(Self.tints[index % Self.tints.count])
-        return StoreItemTile(reward: d.item.item, rarity: MBRarity(d.item.rarity), price: d.price, was: was(d), tint: tint) { ask(.deal(d)) }
+        let show: (() -> Void)? = open == nil ? nil : { open?(d.item.id) }
+        return StoreItemTile(reward: d.item.item, rarity: MBRarity(d.item.rarity), price: d.price, was: was(d), tint: tint, action: show)
             .accessibilityIdentifier("store-deal-" + d.id)
     }
 }
-
 struct StorePicksShelf: View {
     var picks: [SeasonPick]
     var daysLeft: Int
-    var ask: (GoldGood) -> Void
+    var open: (String) -> Void
 
     var body: some View {
         if !picks.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                StoreShelfTitle(title: "Season picks", note: daysLeft == 1 ? "1 day left" : "\(daysLeft) days left")
+                StoreShelfTitle(title: "Season picks", note: RealTimeWords.daysLeft(daysLeft))
                 StoreTileGrid(columns: StoreGrid.columns(count: picks.count, most: 3)) {
                     ForEach(picks) { (p: SeasonPick) in
-                        StoreItemTile(reward: p.item.item, rarity: MBRarity(p.item.rarity), price: p.price) { ask(.limited(p)) }
+                        StoreItemTile(reward: p.item.item, rarity: MBRarity(p.item.rarity), price: p.price, mark: "This season") { open(p.item.id) }
                             .accessibilityIdentifier("store-season-" + p.id)
                     }
                 }

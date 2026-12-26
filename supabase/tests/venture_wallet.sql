@@ -31,7 +31,7 @@ insert into vid select id from v;
 insert into public.venture_partners (venture_id, member_id, shares) select v.id, pg_temp.id('chair'), v.total_shares from public.ventures v join vid using (id);
 
 do $$
-declare c uuid := pg_temp.id('chair'); p uuid := pg_temp.id('part'); v public.ventures; o public.venture_buybacks; held int; total int; pounds numeric := 13.5443038; wp numeric; paid numeric;
+declare c uuid := pg_temp.id('chair'); p uuid := pg_temp.id('part'); v public.ventures; o public.venture_buybacks; held int; total int; pounds numeric := 13.5443038; wp numeric; wc numeric; paid numeric;
 begin
   select * into v from public.ventures where id = (select id from vid);
   perform private.jv_join(v, p, 20, 1000);
@@ -44,12 +44,14 @@ begin
   perform pg_temp.as_user(c);
   paid := public.pay_venture_dividend(v.id, 500, 'q1');
   perform pg_temp.eq(private.money_balance(p), wp + floor(round(round(500.0 * held / total, 2) * pounds, 2) * 100) / 100, 'a partner gets the dividend in pounds');
-  perform pg_temp.eq(private.money_balance(c), 1000000, 'the company paid the dividend, not the founder wallet');
+  perform pg_temp.eq(private.money_balance(c), 1000000 - round(round(round(500.0 * held / total, 2) * pounds, 2), 2), 'the dividend is taken from the founder account');
+  wc := private.money_balance(c);
   wp := private.money_balance(p);
   insert into public.venture_buybacks (venture_id, buyer_id, seller_id, shares, price, fair, proposed_by, status, expires_at)
     values (v.id, c, p, held, 2000, 2000, c, 'pending', now() + interval '1 day') returning * into o;
   perform private.jv_buyback_settle(o);
   perform pg_temp.eq(private.money_balance(p), wp + round(2000 * pounds, 2), 'the seller gets the price in pounds');
-  perform pg_temp.eq(private.money_balance(c), 1000000, 'the founder is charged once, by the game');
-  perform pg_temp.eq((pg_temp.sync(c, 1000000 - 27088.61, 'GBP', 2) ->> 'cash')::numeric, 1000000 - 27088.61, 'and the report takes it once');
+  perform pg_temp.eq(private.money_balance(c), wc - round(2000 * pounds, 2), 'the founder is charged the price');
+  wc := private.money_balance(c);
+  perform pg_temp.eq((pg_temp.sync(c, 1000000, 'GBP', 2) ->> 'cash')::numeric, wc, 'and the report does not take it again');
 end $$;

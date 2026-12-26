@@ -77,14 +77,24 @@ struct DayTurnPayload: Sendable {
 
 extension GameStore {
     func finishDayReport(ads: AdCoordinator? = nil) {
-        let closed: Bool = dayReport?.closedWeek == true
+        guard let report = dayReport else { return }
+        let closed: Bool = report.closedWeek && !report.again
         dayReport = nil
         holdNextDay()
         events.setCovered(false)
+        if report.again { return }
         postSeriousEvents()
         if tab != .company || depth(.company) > 0 { selectTab(.company, resetRoot: true) }
         if closed { weekClosed(ads: ads) }
+        noteFirstDays()
         requestRatingIfDue()
+    }
+
+    func reopenDayReport() {
+        guard var again = lastDayReport, dayReport == nil, !isDayTurning, !isAdvancing else { return }
+        again.again = true
+        dayReport = again
+        events.setCovered(true)
     }
 
     func holdNextDay() {
@@ -102,9 +112,9 @@ extension GameStore {
     func beginDayTurn() {
         isDayTurning = true
         dayTurn.reset()
-        dayTurn.set(.dusk)
+        dayTurn.enter(.dusk)
         if let e = engine { dayCover = DayCover.make(e) }
-        events.hold()
+        events.holdForDay()
         ambient?.dayTurnBegan()
         MBHaptics.play(.dayTurn)
         MBSound.play(.dayTurn)
@@ -143,14 +153,13 @@ extension GameStore {
             watch.pass(MBMotion.elapsed(Date(), since: seen))
             seen = Date()
         }
-        guard !Task.isCancelled, turnPayload != nil else { return }
+        guard !Task.isCancelled, turnPayload != nil, dayTurn.phase == .dusk else { return }
         swapInDay()
-        dayTurn.set(.posting)
+        dayTurn.enter(.posting)
         if let cover = dayCover {
             await MBMotion.sleep(DayCoverTiming.remaining(shownFor: MBMotion.elapsed(Date(), since: cover.started), reduceMotion: reduced))
         }
-        guard !Task.isCancelled else { return }
-        dayTurn.set(.dawn)
+        guard !Task.isCancelled, dayTurn.enter(.dawn) else { return }
         ambient?.dawn()
         events.releaseCards()
         await MBMotion.sleep(reduced ? 0.1 : 0.2)
@@ -169,9 +178,10 @@ extension GameStore {
         pendingHome = nil
         idleWork = []
         events.endHold()
-        dayTurn.set(.idle)
+        dayTurn.enter(.idle)
         isAdvancing = false
         isDayTurning = false
+        ambient?.dayTurned()
     }
 
     private func recoverStalledTurn() {
@@ -181,6 +191,7 @@ extension GameStore {
     }
 
     func arrive(_ p: DayTurnPayload) {
+        guard isDayTurning, turnPayload == nil, dayTurn.phase == .dusk else { return }
         turnPayload = p
     }
 
@@ -206,9 +217,10 @@ extension GameStore {
     }
 
     func finishDayTurn() {
+        guard isDayTurning else { return }
         forgetPageHistory()
         dayCover = nil
-        dayTurn.set(.idle)
+        dayTurn.enter(.idle)
         isAdvancing = false
         isDayTurning = false
         ambient?.dayTurned()
@@ -222,8 +234,10 @@ extension GameStore {
         }
         if let d = turnPayload?.day {
             dayReport = d
+            lastDayReport = d
             events.setCovered(true)
         }
+        queueDayDecisions()
         events.endHold()
         pendingHome = nil
         var spoken: String = ""
@@ -233,7 +247,6 @@ extension GameStore {
             spoken = MBMoneyFormat.parts(net, currency: e.currency(for: co), signed: true, short: false).spoken
         }
         turnPayload = nil
-        queueDayDecisions()
         postSeriousEvents()
         let work = idleWork
         idleWork = []
@@ -248,11 +261,6 @@ extension GameStore {
         guard let offer = engine?.dayOffer else { return }
         let line: String? = act { (e: inout GameEngine) -> String? in e.answerDayOffer(take: take) } ?? nil
         if let line { postSource(.notice(title: offer.title, text: line, tone: "good", link: nil)) }
-    }
-
-    func settleOpenOffer() {
-        guard engine?.dayOffer != nil else { return }
-        settleDayOffer(take: false)
     }
 
     func seasonRewardsReady() -> Int {

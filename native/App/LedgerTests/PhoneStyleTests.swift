@@ -33,7 +33,7 @@ final class PhoneStyleTests: XCTestCase {
     func testEveryPhoneRouteWearsItsAppsAccent() {
         XCTAssertEqual(NavRoute.app(.bank).phoneApp, .bank)
         XCTAssertEqual(NavRoute.loanTalk(nil).phoneApp, .bank)
-        XCTAssertEqual(NavRoute.market.phoneApp, .market)
+        XCTAssertEqual(NavRoute.app(.market).phoneApp, .market)
         XCTAssertNil(NavRoute.franchises.phoneApp)
     }
 
@@ -51,7 +51,7 @@ final class PhoneStyleTests: XCTestCase {
     }
 
     func testPhoneAppsAreSmallIconsFourARow() {
-        XCTAssertEqual(PhoneHomeFit.columns, 4)
+        XCTAssertEqual(PhoneHomeFit.columns, 5)
         XCTAssertLessThanOrEqual(PhoneHomeFit.icon, 64)
     }
 

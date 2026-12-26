@@ -61,7 +61,7 @@ extension ManagerModel {
             s.companies[i].quality = min(100, s.companies[i].quality + 4)
         case "raise":
             var staff = s[staffAt: i]
-            for k in staff.indices { staff[k].monthlyWage = cur.roundedStep(staff[k].monthlyWage * 1.05, about: 100); staff[k].happyUntilWeek = s.week + 26 }
+            for k in staff.indices { staff[k].monthlyWage = cur.roundedStep(staff[k].monthlyWage * 1.05, about: 100); staff[k].happyUntilWeek = s.week + 26; StaffTalks.noteRaise(&staff[k], week: s.week) }
             s[staffAt: i] = staff
         default: break
         }

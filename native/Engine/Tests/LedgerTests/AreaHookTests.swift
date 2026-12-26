@@ -36,6 +36,28 @@ final class AreaHookTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(loud.loanPercent(home.id), 60)
     }
 
+    func testTheMapNamesNoisyHomesOnlyOnTheNoiseLayerAndEveryTagSitsOnAPlace() throws {
+        let (e, read) = try read()
+        let door = try XCTUnwrap(read.places.first { $0.place.floorM2 > 0 })
+        let loud = holding("factory", at: door.id, in: read)
+        let noise = e.cityMapTags(in: loud, layer: .noise)
+        XCTAssertTrue(noise.allSatisfy { tag in loud.place(tag.placeID) != nil })
+        XCTAssertTrue(noise.filter { $0.tone == .bad }.allSatisfy { $0.text.hasPrefix("Home -") })
+        XCTAssertFalse(e.cityMapTags(in: loud, layer: .customers).contains { $0.text.hasPrefix("Home -") })
+    }
+
+    func testANewPlayerSeesAFewStarterPricesAndNoHeadOfficeAtHome() throws {
+        let (e, read) = try read()
+        XCTAssertNil(e.headOfficePlaceID())
+        let tags = e.cityMapTags(in: read, layer: nil)
+        let starters = tags.filter { $0.text.hasPrefix("Starter, ") }
+        XCTAssertEqual(starters.isEmpty, !e.newPlayerProtection.active || !read.places.contains { $0.place.starter && $0.status == .free })
+        XCTAssertLessThanOrEqual(starters.count, 6)
+        XCTAssertTrue(starters.allSatisfy { read.place($0.placeID)?.place.starter == true })
+        XCTAssertFalse(tags.contains { $0.text == "Head office" })
+        XCTAssertFalse(e.cityMapTags(in: read, layer: .noise).contains { $0.text.hasPrefix("Starter") })
+    }
+
     func testCrowdsStreetsAndTrafficStayWithinBounds() throws {
         let (_, read) = try read()
         let view = CityAreaView(read: read)
@@ -52,7 +74,8 @@ final class AreaHookTests: XCTestCase {
     }
 
     func testAreaRiskMovesBuildingPremiumAndCompanyCover() throws {
-        XCTAssertEqual(Cover.areaFactor(try XCTUnwrap(try BuildTestSupport.engine().state.companies.first), .theft), 1)
+        let (engine, _) = try MoneyLoop.withShop()
+        XCTAssertEqual(Cover.areaFactor(try XCTUnwrap(engine.state.companies.first), .theft), 1)
     }
 
     func testBankLendsByWhatTheAreaIsWorth() throws {
@@ -66,5 +89,11 @@ final class AreaHookTests: XCTestCase {
         let tables = e.data.balance.weather
         XCTAssertGreaterThan(tables.tradeSensitivity["cafe"]?.demandByKind["rain"] ?? 0, 1)
         XCTAssertLessThan(tables.tradeSensitivity["kiosk"]?.demandByKind["rain"] ?? 2, 1)
+    }
+
+    func testAWellKeptHouseAloneDoesNotShortenPermits() {
+        let rules = AreaTuning.bundled.reputation
+        XCTAssertLessThan(rules.start + (100 - 70) / 2, rules.good)
+        XCTAssertGreaterThanOrEqual(rules.start + rules.jobMost, rules.good)
     }
 }

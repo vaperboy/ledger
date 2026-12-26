@@ -71,6 +71,35 @@ final class InboxSummaryTests: XCTestCase {
         XCTAssertTrue(pinned.sections.flatMap { $0.rows }.contains { $0.id == 901 })
     }
 
+    func testAPinnedQuestionStaysOnTopAndOtherPinsGoBelow() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        var handled = question(id: 902)
+        handled.status = "done"
+        let messages: [Message] = [question(id: 901), handled]
+        e.update { s, _, _ in s.messages = messages }
+        let s = summary(e, pinned: [901, 902])
+        XCTAssertEqual(s.pinnedAsking.map { $0.id }, [901])
+        XCTAssertEqual(s.pinnedOther.map { $0.id }, [902])
+    }
+
+    func testNothingUnansweredSitsBelowPinnedMessages() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        var plain = question(id: 903)
+        plain.kind = "info"
+        plain.raw["opts"] = .array([])
+        var done = question(id: 904)
+        done.status = "done"
+        let messages: [Message] = [question(id: 901), question(id: 902), plain, done]
+        e.update { s, _, _ in s.messages = messages }
+        for filter in InboxFilter.allCases {
+            for pinned: Set<Int> in [[], [901], [903, 904], [901, 902, 903, 904]] {
+                let s = summary(e, filter: filter, pinned: pinned)
+                let below = s.pinnedOther + s.otherSections.flatMap { $0.rows }
+                XCTAssertTrue(below.allSatisfy { !$0.isOpen }, "\(filter.rawValue) pinned \(pinned.sorted())")
+            }
+        }
+    }
+
     func testHeaderAndHeroAgree() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let messages: [Message] = [question(id: 901)]
@@ -121,16 +150,17 @@ final class InboxSummaryTests: XCTestCase {
         note.status = "done"
         note.kind = "info"
         note.raw["opts"] = .array([])
-        var alert = note
-        note.id = 906
-        alert.isAlert = true
-        let messages: [Message] = [alert, note]
+        let messages: [Message] = [note]
         e.update { s, _, _ in s.messages = messages }
-        let overview = InboxOverview.make(e)
-        XCTAssertEqual(overview.unread, 1)
-        XCTAssertEqual(overview.waiting, e.pendingDecisionCount)
-        XCTAssertEqual(InboxOverview.deadlineText(nil, week: 4), "None")
-        XCTAssertEqual(InboxOverview.deadlineText(4, week: 4), "This week")
-        XCTAssertEqual(InboxOverview.deadlineText(6, week: 4), "2w left")
+        XCTAssertEqual(summary(e).unread, 1)
+        XCTAssertEqual(summary(e).waiting, e.pendingDecisionCount)
+        XCTAssertEqual(InboxWords.headline(waiting: 3), "3 need your answer")
+        XCTAssertEqual(InboxWords.headline(waiting: 0), "Nothing needs you")
+        XCTAssertEqual(InboxWords.line(waiting: 3, dueToday: 1, unread: 1), "The first one is due today. 1 message is new.")
+        XCTAssertFalse(InboxWords.line(waiting: 1, dueToday: 0, unread: 0).contains("None"))
+        XCTAssertEqual(InboxWords.filtered(count: 5, filter: .all, kind: .money), "5 messages about money")
+        XCTAssertEqual(InboxWords.filteredLine(company: "Nilsen Kaffe", unread: 1), "Only from Nilsen Kaffe. 1 is new.")
+        XCTAssertEqual(InboxWords.everyCompany(2), "Both")
+        XCTAssertEqual(InboxWords.everyCompany(3), "All")
     }
 }

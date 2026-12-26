@@ -158,7 +158,7 @@ struct CompanyProjects: View {
                 .accessibilityHidden(true)
             MBSegmented(selection: $tab, items: tabs, title: { (t: ProjectTab) -> String in t.rawValue }, style: .tabs,
                         label: board.isDeveloper ? "Developments" : "Jobs", identifier: { (t: ProjectTab) -> String in "project-tab-\(t)" })
-            Group {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
                 switch current {
                 case .running:
                     if board.isDeveloper { developments(summary, board) } else { jobs(summary, board) }
@@ -168,10 +168,8 @@ struct CompanyProjects: View {
                     finished(board)
                 }
             }
-            .transition(.opacity)
-            .id(current)
+            .mbSectionSlide(current, in: tabs)
         }
-        .animation(MBMotion.tabContent, value: current)
     }
 
     private func headline(_ text: String) -> some View {
@@ -192,6 +190,10 @@ struct CompanyProjects: View {
         }
     }
 
+    private static func ahead(_ board: ProjectBoard) -> String {
+        board.weeksBooked < 0.2 ? "0 wk" : board.weeksBooked.oneDecimal + " wk"
+    }
+
     @ViewBuilder private func jobs(_ summary: ProjectPageSummary, _ board: ProjectBoard) -> some View {
         let all: [ProjectBoard.JobRow] = board.jobs + board.queuedJobs
         headline(ProjectWords.jobsHeadline(count: all.count, late: summary.late, isEvent: board.isEvent))
@@ -205,17 +207,18 @@ struct CompanyProjects: View {
             ProjectFigureRow(figures: [
                 ProjectFigure(value: store.compact(worth, in: company), label: "worth together"),
                 ProjectFigure(value: Figures.percent(worth > 0 ? kept / worth : 0, decimals: 0), label: "you keep before pay"),
-                ProjectFigure(value: board.weeksBooked < 0.2 ? "0 wk" : String(format: "%.1f wk", board.weeksBooked), label: board.isEvent ? "booked" : "booked ahead")
+                board.people > 0 ? ProjectFigure(value: "\(board.peopleBusy) of \(board.people)", label: "people busy")
+                    : ProjectFigure(value: Self.ahead(board), label: board.isEvent ? "booked" : "booked ahead")
             ])
         }
         VStack(alignment: .leading, spacing: 0) {
             MBRow(title: "Still to be paid") { MBMoney(amount: board.outstandingPayments, currency: engine.currency(for: company), role: .rowFigure, kind: .amount) }
             MBHairline()
             MBRow(title: "Hours booked") {
-                Text("\(Int(saturating: board.bookedHours.rounded())) of \(Int(saturating: board.hoursPerWeek.rounded())) h a week").mbText(.caption, color: MB.ink)
+                Text("\(Int(saturating: board.bookedHours.rounded())) of \(Int(saturating: board.hoursPerWeek.rounded())) h a week, \(Self.ahead(board)) ahead").mbText(.caption, color: MB.ink)
             }
             MBHairline()
-            MBRow(title: "Requests taken last week") {
+            MBRow(title: "Requests taken in the last 7 days") {
                 Text("\(board.lastWeekTaken) of \(board.lastWeekRequests)").mbText(.caption, color: MB.ink)
             }
         }
@@ -381,10 +384,7 @@ struct JobBidPage: View {
         }
         MBTaskPage(title: "Bid", subtitle: bid.companyName) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                MBArtCover(key: .file("moment.tender"))
-                    .frame(height: 190)
-                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-                    .accessibilityHidden(true)
+                CompanyPageArt(height: 210) { MBArtCover(key: .file("moment.tender")) }
                 Text(bid.title).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 if let row = found?.row {
                     content(row, found?.weeks)

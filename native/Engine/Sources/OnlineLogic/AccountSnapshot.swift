@@ -9,8 +9,10 @@ public struct AccountHolding: Codable, Equatable, Sendable {
     public var assets: Double?
     public var debts: Double?
     public var earnings: Double?
+    public var model: String?
 
-    public init(kind: String, id: Int, good: String? = nil, quantity: Int = 1, value: Double = 0, assets: Double? = nil, debts: Double? = nil, earnings: Double? = nil) {
+    public init(kind: String, id: Int, good: String? = nil, quantity: Int = 1, value: Double = 0, assets: Double? = nil, debts: Double? = nil, earnings: Double? = nil, model: String? = nil) {
+        self.model = model
         self.assets = assets
         self.debts = debts
         self.earnings = earnings
@@ -78,6 +80,7 @@ public enum AccountSyncWire {
         s.holdings.map { h in
             var row: [String: JSONScalar] = ["kind": .string(h.kind), "id": .number(Double(h.id)), "quantity": .number(Double(h.quantity)), "value": .number(h.value)]
             if let good = h.good { row["good"] = .string(good) }
+            if let model = h.model { row["model"] = .string(model) }
             if let assets = h.assets { row["assets"] = .number(assets) }
             if let debts = h.debts { row["debts"] = .number(debts) }
             if let earnings = h.earnings { row["earnings"] = .number(earnings) }

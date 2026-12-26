@@ -28,8 +28,7 @@ struct CityInboxSection: View {
                 CityServiceIcon(icon: .wrench)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Your building should be serviced").mbText(.name, color: MB.ink)
-                    Text("\(r.name) at \(r.job.address). \(CityServiceText.left(r.hoursLeft)) left.").mbText(.caption, color: MB.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
+                    RealTimeLabel("\(r.name) at \(r.job.address). \(CityServiceText.left(r.hoursLeft)) left.")
                 }
                 Spacer(minLength: MB.Space.s)
                 MBIconView(.chevron, size: MB.Icon.s, color: MB.inkSoft)
@@ -50,13 +49,26 @@ struct CityInboxSection: View {
         }
     }
 
+    private func addressed(_ o: CityServiceOfferRead, _ engine: GameEngine) -> String? {
+        engine.state.companies.first { CityServiceReads.key($0.id) == o.offer.toCompany }?.name
+    }
+
     private func offer(_ o: CityServiceOfferRead, _ engine: GameEngine) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(o.from).mbText(.cardTitle, color: MB.ink).lineLimit(2)
+            HStack(spacing: MB.Space.m) {
+                if let trade = o.offer.fromTrade { CityServiceTradeArt(trade: trade) }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(o.from).mbText(.cardTitle, color: MB.ink).lineLimit(2)
+                    if let mine = addressed(o, engine) { Text("Offer to \(mine)").mbText(.caption, color: MB.brass).lineLimit(1) }
+                }
+            }
             Text(line(o)).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .top, spacing: MB.Space.m) {
                 CityServiceFigure(value: engine.homeCurrency.amount(o.total), label: o.offer.sort == "order" ? "in all" : "for one job")
-                CityServiceFigure(value: CityServiceText.left(o.hoursLeft), label: "to answer")
+                if let rating = o.offer.rating, let count = o.offer.ratings, count > 0 {
+                    CityServiceFigure(value: "\(rating.oneDecimal) of 5", label: count == 1 ? "1 review" : "\(count) reviews")
+                }
+                CityServiceFigure(value: CityServiceText.left(o.hoursLeft), label: "to answer", clock: .real)
             }
             HStack(spacing: MB.Space.s) {
                 Button("Decline") { run(.answer(offer: o.offer.id, accept: false), "Declined.") }
@@ -80,8 +92,8 @@ struct CityInboxSection: View {
 
     private func agency(_ j: CityAgentJob) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Home to sell").mbText(.cardTitle, color: MB.ink)
-            Text("An owner asks your agency to sell \(j.title).").mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text(j.`let` == true ? "Home to let" : "Home to sell").mbText(.cardTitle, color: MB.ink)
+            Text("An owner asks your agency to \(j.`let` == true ? "let" : "sell") \(j.title).").mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: MB.Space.s) {
                 Button("Decline") { run(.answerAgent(mandate: j.id, accept: false), "Declined.") }
                     .buttonStyle(MBSecondaryButtonStyle(size: .large))

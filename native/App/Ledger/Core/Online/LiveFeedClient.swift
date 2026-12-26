@@ -25,10 +25,6 @@ struct DeviceClaim: Decodable, Equatable, Sendable {
     var idleSeconds: Double?
     var now: Double?
 
-    enum CodingKeys: String, CodingKey {
-        case holder, epoch, now
-        case idleSeconds = "idle_seconds"
-    }
 }
 
 struct LiveEventRow: Decodable, Equatable, Sendable {
@@ -172,6 +168,20 @@ extension JSONScalar {
         case .string(let s): return s
         case .number(let n): return n
         case .bool(let b): return b
+        case .object(let o): return o.mapValues { (v: JSONScalar) -> Any in v.wire }
+        case .array(let a): return a.map { (v: JSONScalar) -> Any in v.wire }
+        case .null: return NSNull()
+        }
+    }
+
+    init(_ value: JSONValue) {
+        switch value {
+        case .null: self = .null
+        case .bool(let b): self = .bool(b)
+        case .number(let n): self = .number(n)
+        case .string(let s): self = .string(s)
+        case .array(let a): self = .array(a.map { (v: JSONValue) -> JSONScalar in JSONScalar(v) })
+        case .object(let o): self = .object(o.mapValues { (v: JSONValue) -> JSONScalar in JSONScalar(v) })
         }
     }
 }

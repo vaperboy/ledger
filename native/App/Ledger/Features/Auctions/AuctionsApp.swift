@@ -59,6 +59,7 @@ struct AuctionMark: Equatable {
 }
 
 struct AuctionsApp: View {
+    @Environment(\.mbTabActive) private var tabActive
     enum Part: String, Hashable { case live, mine }
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
@@ -93,7 +94,9 @@ struct AuctionsApp: View {
             await session.load()
             if let id = store.takeAuctionListing(), let item = session.state.cabinet.items.first(where: { (i: ArtifactItem) -> Bool in i.id == id }) { list(item) }
             await session.refreshAuctions()
-            while !Task.isCancelled {
+        }
+        .task(id: tabActive) {
+            while tabActive && !Task.isCancelled {
                 refresh()
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
@@ -107,7 +110,7 @@ struct AuctionsApp: View {
     private var cashLine: some View {
         HStack(spacing: MB.Space.s) {
             if let currency {
-                MBCashPill(label: "Cash", amount: Double(session.spendableCash) * currency.rate, currencyCode: currency.country.currencyCode)
+                MBCashPill(label: "Cash", amount: AuctionPillCash.shown(cash: store.engine?.state.cash ?? 0, locked: Double(session.lockedCash) * currency.rate), currencyCode: currency.country.currencyCode)
             }
             if session.heldCash > 0 {
                 Text("\(session.money(session.heldCash)) held in bids").mbText(.caption, color: MB.inkSoft).lineLimit(2)
@@ -369,9 +372,7 @@ struct LiveAuctionsList: View {
                 .scrollClipDisabled()
             }
             if list.isEmpty {
-                MBEmptyState(drawing: .emptyAuctions, title: "No auctions are running right now. Check back soon.", action: nil)
-                    .frame(maxWidth: .infinity, minHeight: 240)
-                    .accessibilityIdentifier("empty-auctions")
+                empty
             } else {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.page, alignment: .top), count: type.isAccessibilitySize ? 1 : 2),
                           alignment: .leading, spacing: MB.Space.stageSide) {
@@ -387,6 +388,37 @@ struct LiveAuctionsList: View {
         }
         .onChange(of: rungNow) { _, new in pulse(new) }
         .onAppear { rungs = rungNow }
+    }
+
+    @ViewBuilder private var empty: some View {
+        if session.auctions?.couldNotLoad == true {
+            AuctionLoadError()
+        } else if let rarity, !summary.live.isEmpty {
+            MBEmptyState(drawing: .emptyAuctions, title: AuctionWords.noneOf(rarity), actionTitle: "Show all", action: { self.rarity = nil })
+                .frame(maxWidth: .infinity, minHeight: 240)
+                .accessibilityIdentifier("empty-auctions-rarity")
+        } else {
+            MBEmptyState(drawing: .emptyAuctions, title: "No auctions are running right now. Check back soon.", action: nil)
+                .frame(maxWidth: .infinity, minHeight: 240)
+                .accessibilityIdentifier("empty-auctions")
+        }
+    }
+}
+
+enum AuctionWords {
+    static func noneOf(_ rarity: BoxRarity) -> String { "No \(rarity.title.lowercased()) auctions right now." }
+    static let couldNotLoad = "The auctions could not load. Check your connection."
+}
+
+enum AuctionPillCash {
+    static func shown(cash: Double, locked: Double) -> Double { max(0, cash - locked) }
+}
+
+struct AuctionLoadError: View {
+    var body: some View {
+        MBEmptyState.error(title: AuctionWords.couldNotLoad, retry: { Task { await StoreSession.shared.refreshAuctions() } })
+            .frame(maxWidth: .infinity, minHeight: 240)
+            .accessibilityIdentifier("auctions-offline")
     }
 }
 
@@ -404,7 +436,9 @@ struct MyAuctionsList: View {
             group("Outbid", "The money held for your bid is free again.", summary.outbid)
             group("You are selling", "A piece comes off sale if nobody bids and you cancel; with bids it runs to the end.", summary.selling)
             group("Ended", "", summary.ended)
-            if !summary.hasMine {
+            if session.auctions?.couldNotLoad == true {
+                AuctionLoadError()
+            } else if !summary.hasMine {
                 MBEmptyState.nothingYet(title: "You have no bids or listings yet.", action: nil)
                     .frame(maxWidth: .infinity)
             }
@@ -416,7 +450,10 @@ struct MyAuctionsList: View {
         let items: [ArtifactItem] = session.state.cabinet.sorted.filter { (i: ArtifactItem) -> Bool in TradeRules.isSellable(i) }
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             MBCardSection("Put something up") {
-                if items.isEmpty {
+                if !StoreGate.lookTradeAllowed {
+                    Text(LookMarketWords.storefrontClosed).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("auction-storefront-closed")
+                } else if items.isEmpty {
                     Text("You own nothing that can be auctioned yet. Artifacts and cards come from boxes, the Season Pass, levelling and auctions.")
                         .mbText(.body, color: MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
@@ -560,7 +597,7 @@ struct AuctionLadder: View, Equatable {
             }
         }
         .padding(.horizontal, MB.Space.m)
-        .frame(height: 52)
+        .frame(minHeight: 52)
         .mbPending(r.pending)
         .overlay {
             if flashID == r.id {
@@ -626,6 +663,7 @@ struct AuctionPopup: View {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(a.bids.isEmpty && pendingBid == nil ? "Starting bid" : "Current bid").mbText(.caption, color: MB.inkSoft)
                     AuctionFigure(value: Double(max(a.currentPrice, pendingBid ?? 0)) * rate, currency: currency, role: .heroFigure)
+                    Text(Figures.counted(a.bidderCount, "bidder", "bidders")).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
                 if live { AuctionClock(endsAt: a.endsAt, role: .cardFigure) } else { Text(statusText(a)).mbText(.name) }
@@ -675,10 +713,11 @@ struct AuctionPopup: View {
     }
 
     private func placeBid(_ a: Auction) async {
-        let offered: Int = Int(amount)
+        let most: Int = Int(amount)
+        let leading: Bool = a.leader == GoldVault.meID
         bidding = true
-        withAnimation(MBMotion.enter) { pendingBid = offered }
-        _ = await session.bid(a.id, amount: offered)
+        if !leading { withAnimation(MBMotion.enter) { pendingBid = AuctionRules.minimumBid(a) } }
+        _ = await session.setLimit(a.id, limit: most)
         bidding = false
         withAnimation(MBMotion.exit) { pendingBid = nil }
     }
@@ -687,26 +726,49 @@ struct AuctionPopup: View {
         let minimum: Int = AuctionRules.minimumBid(a)
         if a.seller == GoldVault.meID {
             Text(a.bids.isEmpty ? "Nobody has bid, so you can still take it back." : "It has bids, so it runs to the end.").mbText(.caption, color: MB.inkSoft)
-        } else if a.leader == GoldVault.meID && pendingBid == nil {
-            Text("You lead. \(session.money(a.currentPrice)) is held and is free again if you are outbid.").mbText(.body, color: MB.gain)
         } else {
-            let p = AuctionRules.preview(a, amount: Int(amount), bidder: GoldVault.meID, cash: session.cash, held: session.heldCash, now: now)
+            let leading: Bool = a.leader == GoldVault.meID
+            let floor: Int = leading ? a.currentPrice : minimum
+            let p = AuctionRules.preview(a, amount: Int(amount), bidder: GoldVault.meID, cash: session.cash, held: session.lockedCash, now: now)
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack {
-                    Text("Your bid").mbText(.caption, color: MB.inkSoft)
-                    Spacer()
-                    MBStepper(value: $amount, range: Double(minimum)...Double(max(minimum, session.spendableCash)),
-                              step: Double(AuctionRules.increment(at: max(1, Int(amount)))), label: "Bid")
-                        .disabled(bidding)
+                if leading && pendingBid == nil {
+                    Text("You lead. \(session.money(a.currentPrice)) is held and is free again if you are outbid.").mbText(.body, color: MB.gain)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let limit = a.limit {
+                    MBRow(title: "Your highest bid", subtitle: "Raised for you, up to this", leading: { MBIconWell(icon: .lock) }) {
+                        Text(session.money(limit)).mbText(.rowFigure)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("auction-my-limit")
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack { Text("Raise for me up to").mbText(.caption, color: MB.inkSoft); Spacer(); limitStepper(a, floor: floor) }
+                    VStack(alignment: .leading, spacing: MB.Space.xs) { Text("Raise for me up to").mbText(.caption, color: MB.inkSoft); limitStepper(a, floor: floor) }
                 }
                 Text("Lowest bid now: \(session.money(p.minimum)).").mbText(.caption, color: MB.inkSoft)
-                Text("Cash free after: \(session.money(p.availableAfter)).").mbText(.caption, color: MB.inkSoft)
                 if p.extendsAuction { Text("A bid now adds \(Int(AuctionRules.bidExtension)) seconds.").mbText(.caption, color: MB.inkSoft) }
-                if let why = p.problem { Text(p.shortBy > 0 ? "\(why) You are \(session.money(p.shortBy)) short." : why).mbText(.body, color: MB.loss) }
+                if let why = limitProblem(a) { Text(why).mbText(.body, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
             }
-            .onAppear { if !seeded { amount = Double(minimum); seeded = true } }
-            .onChange(of: a.currentPrice) { _, _ in amount = max(amount, Double(AuctionRules.minimumBid(a))) }
+            .onAppear { if !seeded { amount = Double(max(floor, a.limit ?? floor)); seeded = true } }
+            .onChange(of: a.currentPrice) { _, _ in amount = max(amount, Double(a.leader == GoldVault.meID ? a.currentPrice : AuctionRules.minimumBid(a))) }
         }
+    }
+
+    private func limitStepper(_ a: Auction, floor: Int) -> some View {
+        MBStepper(value: $amount, range: Double(floor)...Double(max(floor, session.spendableCash + (a.leader == GoldVault.meID ? a.currentPrice : 0))),
+                  step: Double(AuctionRules.increment(at: max(1, Int(amount)))), label: "Your highest bid",
+                  text: { (v: Double) -> String in session.money(Int(v)) })
+            .disabled(bidding)
+    }
+
+    private func limitProblem(_ a: Auction) -> String? {
+        let leading: Bool = a.leader == GoldVault.meID
+        let offered: Int = Int(amount)
+        let free: Int = session.spendableCash + (leading ? a.currentPrice : 0)
+        if offered > free { return "Not enough money. You are \(session.money(offered - free)) short." }
+        if offered < (leading ? a.currentPrice : AuctionRules.minimumBid(a)) { return "That is below the lowest bid." }
+        return nil
     }
 
     @ViewBuilder private func footer(_ auction: Auction?) -> some View {
@@ -736,16 +798,18 @@ struct AuctionPopup: View {
 
     private func bidButton(_ a: Auction, now: Double) -> some View {
         let leading: Bool = a.leader == GoldVault.meID
-        let p = AuctionRules.preview(a, amount: Int(amount), bidder: GoldVault.meID, cash: session.cash, held: session.heldCash, now: now)
-        let allowed: Bool = !leading && p.allowed && StoreGate.access(countryCode: nil) != .hidden
-        return Button(leading ? "You lead" : "Bid \(session.money(max(0, Int(amount))))") {
+        let unchanged: Bool = leading && Int(amount) <= (a.limit ?? a.currentPrice)
+        let problem: String? = limitProblem(a)
+        let allowed: Bool = !unchanged && problem == nil && a.isLive(at: now) && StoreGate.access(countryCode: nil) != .hidden && StoreGate.lookTradeAllowed
+        let title: String = leading ? (unchanged ? "You lead" : "Raise your highest bid") : "Bid \(session.money(AuctionRules.minimumBid(a)))"
+        return Button(title) {
             MBHaptics.play(.pressMain)
             Task { await placeBid(a) }
         }
         .buttonStyle(MBPrimaryButtonStyle(size: .large))
         .environment(\.mbButtonLoading, bidding)
         .disabled(!allowed || bidding)
-        .mbBlockedReason(leading ? nil : p.problem)
+        .mbBlockedReason(problem)
         .accessibilityIdentifier("auction-bid")
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.m)
@@ -808,6 +872,7 @@ struct ListingCard: View {
         let preview = AuctionRules.listingPreview(startPrice: startPrice, reserve: useReserve ? reserve : nil, buyNow: useBuyNow ? buyNow : nil, duration: duration, value: marketValue)
         VStack(alignment: .leading, spacing: MB.Space.m) {
             MBRow(title: AuctionLook.title(item), subtitle: ArtifactCatalog.label(item), leading: { AuctionArt(item: item, size: 48) })
+                .leadingPicture(width: 48, height: 48)
             Text("Market value \(session.money(marketValue)). The most you can ask is \(session.money(maxAsk)).").mbText(.caption, color: MB.inkSoft)
             field("Start price", $startPrice, id: "list-start")
             switchRow("Set a reserve", $useReserve)

@@ -14,6 +14,7 @@ struct BankTaxSummary: ScreenSummary {
     let lines: [TaxLine]
     let account: TaxAccount
     let accountBalance: Double
+    let town: TownShopTaxRead
 
     static func make(_ e: GameEngine) -> BankTaxSummary {
         let page: PlayerTaxPage = e.playerTaxPage
@@ -22,7 +23,7 @@ struct BankTaxSummary: ScreenSummary {
             currency: cur, rateText: Figures.percent(page.profitTaxRate, decimals: 1), profit: page.profitThisYear,
             salary: page.salaryThisYear, lossCarriedOver: page.lossCarriedOver, lossUsed: page.lossUsedThisYear,
             lines: TaxExplainer.lines(page.breakdown, country: e.homeCountry, money: { (v: Double) -> String in cur.compact(v) }),
-            account: e.taxAccount, accountBalance: e.state.cash)
+            account: e.taxAccount, accountBalance: e.state.cash, town: e.townShopTax)
     }
 }
 
@@ -57,6 +58,7 @@ struct BankTaxTab: View {
         paidCard(s)
         figuresCard(s)
         if !s.lines.isEmpty { linesCard(s) }
+        if !s.town.rows.isEmpty || s.town.thisYear > 0 { townCard(s) }
         Text("One income tax covers all your profit and your salary, at your home country's rate. A loss is carried over and lowers the tax on later profit.")
             .mbText(.caption, color: MB.inkSoft)
             .fixedSize(horizontal: false, vertical: true)
@@ -181,6 +183,21 @@ struct BankTaxTab: View {
         ])
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("bank-tax-figures")
+    }
+
+    private func townCard(_ s: BankTaxSummary) -> some View {
+        BankSection(title: "Town tax on small shops", trailing: {
+            Text("\(s.currency.compact(s.town.thisYear)) this year").mbText(.caption, color: MB.inkSoft)
+        }) {
+            MBRowStack {
+                ForEach(s.town.rows) { (r: TownShopTaxRead.Row) in
+                    MBRow(title: r.shop, subtitle: "\(r.town), of its profit") { Text(Figures.percent(Double(r.permille) / 1000, decimals: 1)).mbText(.rowFigure) }
+                }
+            }
+            Text("Added to your tax bill. Nothing is taken until you pay it here.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("bank-tax-town")
     }
 
     private func linesCard(_ s: BankTaxSummary) -> some View {

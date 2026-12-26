@@ -1,4 +1,5 @@
 import SwiftUI
+import Simulation
 
 struct MBLookRadii: Equatable, Sendable {
     var card: CGFloat
@@ -50,7 +51,7 @@ struct MBAppLook: Equatable, Sendable {
         ink: Color(hex: 0xF3F2ED), inkSoft: Color(hex: 0xA6B0B5), accent: Color(hex: 0xA6B0B5), onAccent: Color(hex: 0x071417),
         gain: Color(hex: 0x5AD79B), loss: Color(hex: 0xF28D7C), warn: Color(hex: 0xF3B562), barTint: Color(hex: 0xF0D49A),
         selected: Color(hex: 0xA6B0B5, opacity: 0.18),
-        radii: MBLookRadii(card: 22, control: 18, button: 16, segment: 14, photo: 20), shadow: 0.28, bordered: true,
+        radii: MBLookRadii(card: 18, control: 18, button: 16, segment: 14, photo: 16), shadow: 0.28, bordered: true,
         fonts: MBLookFonts(.game), picture: "ground.home", glows: true)
 
     static let goals: MBAppLook = {
@@ -69,7 +70,7 @@ struct MBAppLook: Equatable, Sendable {
         ink: Color(hex: 0xFFFFFF), inkSoft: Color(hex: 0xB8C4DC), accent: Color(hex: 0x9CC2FF), onAccent: Color(hex: 0x0E1B33),
         gain: Color(hex: 0x8FE0B4), loss: Color(hex: 0xFFA99C), warn: Color(hex: 0xFFD58A), barTint: Color(hex: 0x9CC2FF),
         selected: Color(hex: 0x9CC2FF, opacity: 0.18),
-        radii: MBLookRadii(card: 22, control: 16, button: 22, segment: 14, photo: 16), shadow: 0, bordered: false,
+        radii: MBLookRadii(card: 18, control: 16, button: 22, segment: 14, photo: 16), shadow: 0, bordered: false,
         fonts: MBLookFonts(.schibsted))
 
     static let atlas = MBAppLook(
@@ -79,7 +80,7 @@ struct MBAppLook: Equatable, Sendable {
         ink: Color(hex: 0x10244E), inkSoft: Color(hex: 0x48597A), accent: Color(hex: 0x1E57CF), onAccent: Color(hex: 0xFFFFFF),
         gain: Color(hex: 0x156641), loss: Color(hex: 0xB3261E), warn: Color(hex: 0x855000), barTint: Color(hex: 0x9DBDFF),
         selected: Color(hex: 0xFFFFFF),
-        radii: MBLookRadii(card: 24, control: 14, button: 22, segment: 14, photo: 14), shadow: 0, bordered: false,
+        radii: MBLookRadii(card: 18, control: 14, button: 22, segment: 14, photo: 14), shadow: 0, bordered: false,
         fonts: MBLookFonts(.figtree))
 
     static let market = MBAppLook(
@@ -119,7 +120,27 @@ struct MBAppLook: Equatable, Sendable {
         ink: Color(hex: 0x241F1E), inkSoft: Color(hex: 0x6D6661), accent: Color(hex: 0xC22F42), onAccent: Color(hex: 0xFFFFFF),
         gain: Color(hex: 0x156641), loss: Color(hex: 0xB3261E), warn: Color(hex: 0x855000), barTint: Color(hex: 0xFF9AA6),
         selected: Color(hex: 0xFFFFFF),
-        radii: MBLookRadii(card: 22, control: 22, button: 24, segment: 20, photo: 22), shadow: 0.12, bordered: true,
+        radii: MBLookRadii(card: 18, control: 22, button: 24, segment: 20, photo: 16), shadow: 0.12, bordered: true,
+        fonts: MBLookFonts(.game))
+
+    static let plotDay = MBAppLook(
+        id: "plotDay", isLight: true,
+        ground: Color(hex: 0xFAF8F0), surface: Color(hex: 0xFFFFFF), raised: Color(hex: 0xFFFFFF), well: Color(hex: 0xF0EDE2),
+        hair: Color(hex: 0xE4E0D2), edge: Color(hex: 0xD3CEBC), track: Color(hex: 0xE4E0D2),
+        ink: Color(hex: 0x12211A), inkSoft: Color(hex: 0x4A584F), accent: Color(hex: 0x18603C), onAccent: Color(hex: 0xFFFFFF),
+        gain: Color(hex: 0x156641), loss: Color(hex: 0xA8261C), warn: Color(hex: 0x855300), barTint: Color(hex: 0xF2C458),
+        selected: Color(hex: 0xDCE8D2),
+        radii: MBLookRadii(card: 18, control: 18, button: 25, segment: 14, photo: 16), shadow: 0, bordered: false,
+        fonts: MBLookFonts(.game))
+
+    static let plotNight = MBAppLook(
+        id: "plotNight", isLight: false,
+        ground: Color(hex: 0x1C2A28), surface: Color(hex: 0xFFFFFF, opacity: 0.09), raised: Color(hex: 0x26332F), well: Color(hex: 0xFFFFFF, opacity: 0.08),
+        hair: Color(hex: 0xFFFFFF, opacity: 0.11), edge: Color(hex: 0xFFFFFF, opacity: 0.16), track: Color(hex: 0xFFFFFF, opacity: 0.13),
+        ink: Color(hex: 0xFFFFFF), inkSoft: Color(hex: 0xBCD0C8), accent: Color(hex: 0x7DE8B8), onAccent: Color(hex: 0x0F231C),
+        gain: Color(hex: 0x7FE0A8), loss: Color(hex: 0xFFB3A8), warn: Color(hex: 0xFFD58A), barTint: Color(hex: 0x7DE8B8),
+        selected: Color(hex: 0x7DE8B8, opacity: 0.15),
+        radii: MBLookRadii(card: 18, control: 18, button: 25, segment: 14, photo: 16), shadow: 0, bordered: false,
         fonts: MBLookFonts(.game))
 
     static let land = MBAppLook(
@@ -129,18 +150,10 @@ struct MBAppLook: Equatable, Sendable {
         ink: Color(hex: 0x17261D), inkSoft: Color(hex: 0x4C5F53), accent: Color(hex: 0x1C5C3C), onAccent: Color(hex: 0xFFFFFF),
         gain: Color(hex: 0x1C5C3C), loss: Color(hex: 0xA8261C), warn: Color(hex: 0x855300), barTint: Color(hex: 0x8FD3A9),
         selected: Color(hex: 0xDCE8D2),
-        radii: MBLookRadii(card: 22, control: 12, button: 12, segment: 10, photo: 12), shadow: 0.14, bordered: false,
+        radii: MBLookRadii(card: 18, control: 12, button: 12, segment: 10, photo: 12), shadow: 0.14, bordered: false,
         fonts: MBLookFonts(.overpass))
 
-    static let blueprint = MBAppLook(
-        id: "blueprint", isLight: false,
-        ground: Color(hex: 0x1B4B8A), surface: Color(hex: 0x1D4F90), raised: Color(hex: 0x17427B), well: Color(hex: 0x183F76),
-        hair: Color(hex: 0x4D73A8), edge: Color(hex: 0x8CA5C8), track: Color(hex: 0x5A7DAE),
-        ink: Color(hex: 0xFFFFFF), inkSoft: Color(hex: 0xC9DBF3), accent: Color(hex: 0xFFD84A), onAccent: Color(hex: 0x1A1500),
-        gain: Color(hex: 0xA8F0C6), loss: Color(hex: 0xFFC9C2), warn: Color(hex: 0xFFE08A), barTint: Color(hex: 0xFFD84A),
-        selected: Color(hex: 0x35619A),
-        radii: MBLookRadii(card: 8, control: 6, button: 6, segment: 4, photo: 6), shadow: 0, bordered: true,
-        fonts: MBLookFonts(title: .barlow, body: .barlowText, figure: .barlow))
+    static func place(at time: Date = Date()) -> MBAppLook { DayLight.isDay(time) ? .plotDay : .plotNight }
 
     static let contractPaper = MBAppLook(
         id: "contractPaper", isLight: true,
@@ -169,7 +182,7 @@ struct MBAppLook: Equatable, Sendable {
         ink: Color(hex: 0x1A1A1E), inkSoft: Color(hex: 0x62626A), accent: Color(hex: 0xAE3A0A), onAccent: Color(hex: 0xFFFFFF),
         gain: Color(hex: 0x156641), loss: Color(hex: 0xB3261E), warn: Color(hex: 0x855000), barTint: Color(hex: 0xFF9A66),
         selected: Color(hex: 0xFFFFFF),
-        radii: MBLookRadii(card: 20, control: 22, button: 22, segment: 18, photo: 26), shadow: 0, bordered: false,
+        radii: MBLookRadii(card: 18, control: 22, button: 22, segment: 18, photo: 16), shadow: 0, bordered: false,
         fonts: MBLookFonts(.system))
 
     static let profile = MBAppLook(
@@ -179,7 +192,7 @@ struct MBAppLook: Equatable, Sendable {
         ink: Color(hex: 0xFFFFFF), inkSoft: Color(hex: 0xC2C8D6), accent: Color(hex: 0xF2C14E), onAccent: Color(hex: 0x1B1304),
         gain: Color(hex: 0xA8EBC2), loss: Color(hex: 0xFFB3A8), warn: Color(hex: 0xFFD58A), barTint: Color(hex: 0xF2C14E),
         selected: Color(hex: 0x2A3246),
-        radii: MBLookRadii(card: 20, control: 22, button: 26, segment: 14, photo: 20), shadow: 0, bordered: false,
+        radii: MBLookRadii(card: 18, control: 22, button: 26, segment: 14, photo: 16), shadow: 0, bordered: false,
         fonts: MBLookFonts(title: .game, body: .game, figure: .game))
 
     static let settings = MBAppLook(
@@ -209,7 +222,7 @@ struct MBAppLook: Equatable, Sendable {
         ink: Color(hex: 0x0E1B33), inkSoft: Color(hex: 0x525D72), accent: Color(hex: 0x0E1B33), onAccent: Color(hex: 0xFFFFFF),
         gain: Color(hex: 0x146440), loss: Color(hex: 0xB3261E), warn: Color(hex: 0x7A4A00), barTint: Color(hex: 0x9CC2FF),
         selected: Color(hex: 0xFFFFFF),
-        radii: MBLookRadii(card: 26, control: 16, button: 22, segment: 14, photo: 16), shadow: 0, bordered: false,
+        radii: MBLookRadii(card: 18, control: 16, button: 22, segment: 14, photo: 16), shadow: 0, bordered: false,
         fonts: MBLookFonts(.schibsted))
 
     static let city = MBAppLook(
@@ -219,8 +232,47 @@ struct MBAppLook: Equatable, Sendable {
         ink: Color(hex: 0xFFFFFF), inkSoft: Color(hex: 0xC5CBD8), accent: Color(hex: 0xA9C6FF), onAccent: Color(hex: 0x0F1C36),
         gain: Color(hex: 0x7FE0A8), loss: Color(hex: 0xFFB3A8), warn: Color(hex: 0xFFD58A), barTint: Color(hex: 0xA9C6FF),
         selected: Color(hex: 0xA9C6FF, opacity: 0.15),
-        radii: MBLookRadii(card: 22, control: 18, button: 25, segment: 14, photo: 16), shadow: 0, bordered: false,
+        radii: MBLookRadii(card: 18, control: 18, button: 25, segment: 14, photo: 16), shadow: 0, bordered: false,
         fonts: MBLookFonts(.game))
+
+    static let events: MBAppLook = {
+        var look: MBAppLook = .city
+        look.id = "events"
+        look.ground = Color(hex: 0x2A170F)
+        look.raised = Color(hex: 0x3A2418)
+        look.inkSoft = Color(hex: 0xE6CFC0)
+        look.accent = Color(hex: 0xFFC27A)
+        look.onAccent = Color(hex: 0x2A170F)
+        look.barTint = Color(hex: 0xFFC27A)
+        look.selected = Color(hex: 0xFFC27A, opacity: 0.18)
+        return look
+    }()
+
+    static let museum: MBAppLook = {
+        var look: MBAppLook = .city
+        look.id = "museum"
+        look.ground = Color(hex: 0x33152A)
+        look.raised = Color(hex: 0x45213A)
+        look.inkSoft = Color(hex: 0xE3CBDB)
+        look.accent = Color(hex: 0xE8C27C)
+        look.onAccent = Color(hex: 0x2E1324)
+        look.barTint = Color(hex: 0xE8C27C)
+        look.selected = Color(hex: 0xE8C27C, opacity: 0.18)
+        return look
+    }()
+
+    static let hiring: MBAppLook = {
+        var look: MBAppLook = .city
+        look.id = "hiring"
+        look.ground = Color(hex: 0x2A1710)
+        look.raised = Color(hex: 0x3A2319)
+        look.inkSoft = Color(hex: 0xE5CCC0)
+        look.accent = Color(hex: 0xFFB184)
+        look.onAccent = Color(hex: 0x2A1710)
+        look.barTint = Color(hex: 0xFFB184)
+        look.selected = Color(hex: 0xFFB184, opacity: 0.18)
+        return look
+    }()
 
     static let bankNotice: MBAppLook = {
         var look: MBAppLook = .bankSheet
@@ -296,7 +348,7 @@ struct MBAppLook: Equatable, Sendable {
         return look
     }
 
-    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .blueprint, .contractPaper, .city]
+    static let all: [MBAppLook] = [.phoneHome, .goals, .bank, .bankSheet, .bankNotice, .atlas, .atlasCover, .market, .luxury, .marketplace, .airStay, .rankings, .inbox, .inboxAsk, .profile, .settings, .admin, .land, .contractPaper, .city, .events, .museum, .hiring]
 }
 
 extension PhoneApp {

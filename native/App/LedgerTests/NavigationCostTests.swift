@@ -1,6 +1,8 @@
 import XCTest
 import SwiftUI
 import Observation
+import GameCore
+import Simulation
 @testable import Ledger
 
 @MainActor
@@ -20,6 +22,33 @@ final class NavigationCostTests: XCTestCase {
         store.setPhonePath([.gallery])
         XCTAssertEqual(store.phonePath, [.gallery])
         XCTAssertFalse(flag.raised)
+    }
+
+    func testWatchingWhetherThereIsAGameIsNotWokenByAChangeInsideIt() async {
+        let store: GameStore = GameStore()
+        _ = await store.newGame(name: "Cost", countryCode: "UK")
+        XCTAssertTrue(store.hasEngine)
+        let flag = Flag()
+        withObservationTracking {
+            _ = store.hasEngine
+        } onChange: {
+            flag.raised = true
+        }
+        store.engine = store.engine
+        XCTAssertFalse(flag.raised)
+        await store.quitToMenu()
+        XCTAssertFalse(store.hasEngine)
+        XCTAssertTrue(flag.raised)
+    }
+
+    func testACompanyPageIsWorkedOutBeforeItIsOpened() async throws {
+        let store: GameStore = GameStore()
+        store.engine = try GameEngine.showcase(wealthy: true)
+        store.prepareCompanyScreens()
+        let id: Int = try XCTUnwrap(store.engine?.state.companies.first { $0.status.isLive }?.id)
+        let deadline = Date().addingTimeInterval(5)
+        while store.keptSummaries["company.\(id)"] == nil && Date() < deadline { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertTrue(store.keptSummaries["company.\(id)"] is CompanyPageSummary)
     }
 
     func testARestingPageIsNotCutAndAMovingOneKeepsItsCornersOverTheSafeAreas() {

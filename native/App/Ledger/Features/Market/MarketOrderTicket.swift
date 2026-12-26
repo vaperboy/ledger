@@ -77,8 +77,11 @@ struct OrderPreview: Equatable {
     var phase: Phase = .editing
     var seeded: Bool = false
 
-    init(kind: MarketOrderKind) {
+    private var presetSide: ExchangeSide?
+
+    init(kind: MarketOrderKind, side preset: ExchangeSide? = nil) {
         self.kind = kind
+        presetSide = preset
         if case .buyAsset(let id) = kind { assetID = id }
     }
 
@@ -117,7 +120,7 @@ struct OrderPreview: Equatable {
         case .exchange(let id):
             if let row = e.exchangeMarket.first(where: { (r: ExchangeRow) -> Bool in r.id == id }) {
                 limitText = Self.plain(row.close, cur, .toNearestOrEven)
-                if row.kind == "own" { side = .sell }
+                if let presetSide { side = presetSide } else if row.kind == "own" { side = .sell }
             }
         case .live(let id):
             if let l = live?.board.first(where: { (x: LiveListing) -> Bool in x.id == id }) {
@@ -334,7 +337,7 @@ struct OrderBookLadder: View {
                     MBHaptics.play(.tick)
                     pick(l.price)
                 } label: {
-                    Text("\(l.shares.formatted()) at " + ExchangeLive.price(l.price, currency))
+                    Text("\(l.shares.whole) at " + ExchangeLive.price(l.price, currency))
                         .mbText(.smallFigure, color: MB.ink)
                         .frame(maxWidth: .infinity, minHeight: 24, alignment: leading ? .leading : .trailing)
                         .padding(.horizontal, MB.Space.s)
@@ -358,14 +361,15 @@ struct MarketOrderTicket: View {
     @State private var model: MarketOrderModel
     @State private var book: LiveBook?
     @State private var bookLoading: Bool = false
+    @State private var bookFailure: String?
     @State private var amountText: String = ""
     var kind: MarketOrderKind
     var live: ExchangeLiveModel?
 
-    init(kind: MarketOrderKind, live: ExchangeLiveModel? = nil) {
+    init(kind: MarketOrderKind, live: ExchangeLiveModel? = nil, side: ExchangeSide? = nil) {
         self.kind = kind
         self.live = live
-        _model = State(initialValue: MarketOrderModel(kind: kind))
+        _model = State(initialValue: MarketOrderModel(kind: kind, side: side))
     }
 
     private var inputsKey: String {
@@ -396,14 +400,23 @@ struct MarketOrderTicket: View {
         .task {
             guard case .live(let id) = kind, let live else { return }
             bookLoading = true
-            book = try? await live.service.book(id)
+            await loadBook(live, id)
             bookLoading = false
         }
         .mbLive(topics: liveTopics, screen: .marketOrExchange) {
             guard case .live(let id) = kind, let live else { return }
-            book = try? await live.service.book(id)
+            await loadBook(live, id)
         }
         .onChange(of: model.phase) { _, new in settle(new) }
+    }
+
+    private func loadBook(_ live: ExchangeLiveModel, _ id: String) async {
+        do {
+            book = try await live.service.book(id)
+            bookFailure = nil
+        } catch {
+            if book == nil { bookFailure = OnlineWords.friendly(error) }
+        }
     }
 
     private var cur: Currency? { store.engine?.homeCurrency }
@@ -525,7 +538,11 @@ struct MarketOrderTicket: View {
                 }
                 if let open = p.statusOpen { MBStatusPill(text: open ? "Open" : "Closed", state: open ? .live : .closed) }
             }
+            if case .live(let id) = kind, let l = live?.board.first(where: { (x: LiveListing) -> Bool in x.id == id }), !l.mine {
+                AuthorSafetyButton(author: .player(l.ownerID, l.ownerName, about: l.name))
+            }
             if case .live = kind, let c = priceCurrency(p) {
+                if let bookFailure, book == nil, case .live(let id) = kind, let live { MBEmptyState.error(title: bookFailure, retry: { Task { await loadBook(live, id) } }) }
                 OrderBookLadder(book: book, loading: bookLoading, currency: c) { (v: Double) in
                     model.limitText = NumberStyle.home.number(v, decimals: 2)
                     model.market = false
@@ -545,7 +562,7 @@ struct MarketOrderTicket: View {
         switch kind {
         case .buyAsset: return nil
         case .sellPosition: return { (v: Double) -> String in "\(Figures.percent(v, decimals: 0))" }
-        case .exchange, .live: return { (v: Double) -> String in "\(Int(v).formatted()) shares" }
+        case .exchange, .live: return { (v: Double) -> String in "\(Int(v).whole) shares" }
         case .fundCommit(let id):
             let minimum: Double = store.engine?.privateEquityOffersOnTable.first(where: { (x: PrivateEquity.Offer) -> Bool in x.id == id })?.minimum ?? 0
             return { (v: Double) -> String in
@@ -825,8 +842,8 @@ struct MarketOrderTicket: View {
             let remaining: Int = Self.count(answer.raw, "remaining")
             if Self.flag(answer.raw, "queued") { return .placed("Order placed. It is matched when the market opens.") }
             if filled > 0 {
-                if remaining > 0 { return .placed("\(filled.formatted()) of \((filled + remaining).formatted()) shares filled. The rest waits in the book.") }
-                return .filled("\(filled.formatted()) shares " + (buy ? "bought." : "sold."))
+                if remaining > 0 { return .placed("\(filled.whole) of \((filled + remaining).whole) shares filled. The rest waits in the book.") }
+                return .filled("\(filled.whole) shares " + (buy ? "bought." : "sold."))
             }
             return .placed(market ? "Nothing was on offer at a price you can trade at." : "Order placed. It waits in the book.")
         }
@@ -859,7 +876,7 @@ struct ExchangeListingSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            Text("All shares are created and you keep them. Other players can buy what you sell, but you keep at least 51%, cannot sell in the first 28 days, and a listing fee goes to the state. The price is set by the trades, never by you.")
+            Text("All shares are created and you keep them. Other players can buy what you sell, but you keep at least 51%, cannot sell for \(RealTimeWords.days(4)) after listing, and a listing fee goes to the state. The price is set by the trades, never by you.")
                 .mbText(.body, color: MB.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if let cur = currency {

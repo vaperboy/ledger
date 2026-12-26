@@ -44,7 +44,7 @@ struct BankPartPay: View {
 
     private func choose(_ value: Double) {
         chosen = value
-        typed = value > 0 ? String(Int(value.rounded())) : ""
+        typed = currency.fieldText(value)
     }
 
     var body: some View {
@@ -57,9 +57,7 @@ struct BankPartPay: View {
             MBField(text: $typed, prefix: currency.country.currencySymbol, message: nil, isAmount: true)
                 .accessibilityIdentifier(fieldIdentifier)
                 .onChange(of: typed) { _, new in
-                    let cleaned: String = new.filter { $0.isNumber || $0 == "." }
-                    let value: Double = Double(cleaned) ?? 0
-                    if value != chosen.rounded() { chosen = value }
+                    if new != currency.fieldText(chosen) { chosen = currency.typed(new, upTo: total) ?? 0 }
                 }
             HStack(spacing: MB.Space.s) {
                 BankMoneyTile(title: "You pay now", value: pay, currency: currency, kind: .cost)

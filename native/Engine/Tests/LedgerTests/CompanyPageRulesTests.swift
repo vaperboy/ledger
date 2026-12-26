@@ -12,6 +12,12 @@ final class CompanyPageRulesTests: XCTestCase {
         return (e, co.id)
     }
 
+    private func staffedShop() throws -> (GameEngine, Int) {
+        let e = try GameEngine.showcase(wealthy: false)
+        let co = try XCTUnwrap(e.state.companies.first { $0.status == .open && !e.state.staff(of: $0).isEmpty })
+        return (e, co.id)
+    }
+
     func testAClosedWeekCostsRegulars() throws {
         var (e, id) = try shop()
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].awareness = 60 } }
@@ -64,7 +70,7 @@ final class CompanyPageRulesTests: XCTestCase {
     }
 
     func testOpeningNeedsTheTeamAndTheFirstStock() throws {
-        var (e, id) = try CompanyPageReadsTests.founded()
+        var (e, id) = try CompanyPageReadsTests.founded(size: 1)
         let ids = e.openingChecklist(companyID: id).map { $0.id }
         XCTAssertTrue(ids.contains("team"))
         XCTAssertTrue(ids.contains("stock"))
@@ -106,7 +112,7 @@ final class CompanyPageRulesTests: XCTestCase {
     }
 
     func testAPromisedTeamCannotBeClosedDownForGood() throws {
-        var (e, id) = try shop()
+        var (e, id) = try staffedShop()
         e.update { s, _, _ in Dismissal.promiseTeam(&s, companyID: id) }
         XCTAssertNotNil(e.windUpRefusal(companyID: id))
         XCTAssertFalse(e.windUpCompany(companyID: id))
@@ -117,7 +123,7 @@ final class CompanyPageRulesTests: XCTestCase {
     }
 
     func testABuyerCannotLayOffTheTeamForNinetyDays() throws {
-        var (e, id) = try shop()
+        var (e, id) = try staffedShop()
         e.update { s, _, _ in Dismissal.promiseTeam(&s, companyID: id) }
         let co = try XCTUnwrap(e.state.company(id))
         let member = try XCTUnwrap(e.state.staff(of: co).first)

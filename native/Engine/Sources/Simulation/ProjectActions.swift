@@ -67,6 +67,11 @@ public struct ProjectBoard: Equatable {
     public var finishedDevelopments: [FinishedRow] = []
     public var bookedHours = 0.0
     public var hoursPerWeek = 0.0
+    public var people = 0
+    public var peopleBusy: Int {
+        guard people > 0, hoursPerWeek > 0, bookedHours > 0 else { return 0 }
+        return min(people, Int(saturating: (Double(people) * min(1, bookedHours / hoursPerWeek) - 0.001).rounded(.up)))
+    }
     public var weeksBooked = 0.0
     public var finishedCount = 0
     public var requestsTurnedAway = 0
@@ -126,6 +131,19 @@ public extension GameEngine {
     func developmentQuote(companyID: Int, size: Double, financed: Bool) -> ProjectDeveloper.Quote? {
         guard let co = state.company(companyID), let bd = data.catalog[co.type], ProjectModel.isDeveloper(bd) else { return nil }
         return ProjectDeveloper.quote(co, bd, size: size, financed: financed, world: World(state: state, data: data), homeCurrency: homeCurrency)
+    }
+
+    func developmentQuickPrice(companyID: Int, projectID: Int) -> Double? {
+        guard let co = state.company(companyID), let bd = data.catalog[co.type] else { return nil }
+        return ProjectDeveloper.quickPrice(state, companyID: companyID, projectID: projectID, bd: bd)
+    }
+
+    @discardableResult
+    mutating func sellDevelopmentUnit(companyID: Int, projectID: Int) -> Double? {
+        guard developmentQuickPrice(companyID: companyID, projectID: projectID) != nil, let type = state.company(companyID)?.type, let bd = data.catalog[type] else { return nil }
+        var sold: Double?
+        update { s, _, _ in sold = ProjectDeveloper.sellOne(&s, companyID: companyID, projectID: projectID, bd: bd) }
+        return sold
     }
 
     mutating func setDevelopmentPrice(companyID: Int, projectID: Int, multiplier: Double) {
@@ -207,6 +225,7 @@ public extension GameEngine {
         b.bookedHours = all.reduce(0) { $0 + ($1.inHours ? $1.remainingHours : 0) }
         b.hoursPerWeek = fm["hw41"].double
         b.weeksBooked = b.hoursPerWeek > 0 ? b.bookedHours / b.hoursPerWeek : 0
+        b.people = state.staff(of: co).count
         b.finishedCount = fm["done"].int
         let wk = fm["wk41"]
         b.lastWeekHoursWorked = wk["used"].double
@@ -217,7 +236,7 @@ public extension GameEngine {
             let q = ProjectTenders.qualification(t, co, week: state.week)
             var req: [String] = []
             if t.minimumYears > 0 { req.append("a year in business") }
-            if t.minimumRating > 0 { req.append(String(format: "%.1f stars", t.minimumRating)) }
+            if t.minimumRating > 0 { req.append(NumberStyle.home.rating(t.minimumRating) + " stars") }
             let mine = t.bid(of: companyID)
             return ProjectBoard.TenderRow(id: t.id, title: t.title, buyer: t.buyer, worth: t.worth, bidCost: t.bidCost,
                                           costEstimate: ProjectTenders.costEstimate(t, co, data: data), rivals: ProjectTenders.rivalScale(t), priceWeight: t.priceWeight,

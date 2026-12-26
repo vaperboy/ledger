@@ -142,8 +142,8 @@ struct JointVentureMeetingsView: View {
         if list.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text("Next board meeting").mbText(.overline, color: MB.inkSoft)
-                Text(JVClock.text(s.next)).mbText(.cardFigure)
-                Text("The board meets every Monday. Nothing is on the agenda yet; an item needs a day's notice, so a late one waits for the meeting after.")
+                RealTimeLabel(JVClock.text(s.next), role: .cardFigure, color: MB.ink)
+                Text("The board meets every real Monday. Nothing is on the agenda yet; an item needs 24 hours of notice, so a late one waits for the meeting after.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -172,7 +172,11 @@ struct JointVentureMeetingsView: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(m.planned ? "Weekly board meeting" : "Emergency meeting").mbText(.overline, color: MB.brass)
             Text(m.heading).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
-            Text(m.counted).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            if m.closesAt > 0 && !m.closed {
+                RealTimeLabel(m.counted)
+            } else {
+                Text(m.counted).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
             if m.lines.isEmpty { Text("Nothing to decide this time.").mbText(.body, color: MB.inkSoft) }
             ForEach(m.lines) { (l: JVMeetingSummary.Line) in itemBlock(l) }
             if m.canVote {
@@ -320,7 +324,7 @@ struct JVMeetingTalkView: View {
 }
 
 enum JVClock {
-    static func text(_ d: Date) -> String { d.formatted(date: .abbreviated, time: .shortened) }
+    static func text(_ d: Date) -> String { RealTimeWords.when(d) }
 
     static func closes(_ m: JointVenture.Meeting) -> String {
         m.closesAt.map { (t: Double) -> String in text(Date(timeIntervalSince1970: t)) } ?? GameCalendar.dateString(week: m.deadline)

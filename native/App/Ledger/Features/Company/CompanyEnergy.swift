@@ -66,11 +66,10 @@ struct PlantPageSummary: ScreenSummary {
         guard let co = e.state.company(companyID), let plant = e.powerPlant(companyID: companyID) else { return nil }
         let last = co.value("lastW")
         let capacity: Double = last["cap"].double
-        let days: [Double] = Array(e.companyDayProfits(companyID: companyID).suffix(7))
         return PlantPageSummary(
             plant: plant,
             outputShare: capacity > 0 ? min(1, last["units"].double / capacity) : 0,
-            weekProfit: days.isEmpty ? nil : days.reduce(0, +),
+            weekProfit: e.companyDayProfits(companyID: companyID).isEmpty ? nil : e.lastSevenDays(co).estimatedProfit,
             priceHistory: e.energyPriceHistory("power"),
             priceWeekChange: EnergyMarket.snapshot(e.state).weekChange,
             marketIndex: e.state.economy.power,
@@ -208,13 +207,13 @@ struct PensPageSummary: ScreenSummary {
     var story: String {
         if pens.isEmpty { return "Stock a pen and the fish grow week by week." }
         let fish: Int = Int(saturating: pens.reduce(0) { $0 + $1.fish }.rounded())
-        var out: [String] = ["\(fish.formatted()) fish, \(Int(saturating: biomass.rounded()).formatted()) t in the sea."]
+        var out: [String] = ["\(fish.whole) fish, \(Int(saturating: biomass.rounded()).whole) t in the sea."]
         if !ripe.isEmpty { out.append(harvesting ? "Sold at the end of the week." : "Turn on harvesting to sell.") }
         return out.joined(separator: " ")
     }
 
     func penText(_ pen: SalmonModel.FishCohort) -> String {
-        let kilos: String = String(format: "%.1f kg", pen.kilosEach)
+        let kilos: String = pen.kilosEach.oneDecimal + " kg"
         if pen.weeksOut > 0 { return kilos + ", treated, " + Self.time(pen.weeksOut) + " out" }
         if pen.isRipe { return kilos + ", ready" }
         guard let left = weeks(pen) else { return kilos }
@@ -226,82 +225,7 @@ private struct PlantPicture: View {
     let tradeID: String
 
     var body: some View {
-        MBArt(.file("trade." + tradeID), contentMode: .fit)
-            .frame(maxWidth: .infinity)
-            .frame(height: 210)
-            .accessibilityHidden(true)
-    }
-}
-
-private struct PlantHeadline: View {
-    let title: String
-    var story: String = ""
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(title).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-            if !story.isEmpty { Text(story).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct PlantFact: Identifiable {
-    var value: String
-    var label: String
-    var id: String { label }
-}
-
-private struct PlantFacts: View {
-    let facts: [PlantFact]
-    @Environment(\.dynamicTypeSize) private var type
-
-    var body: some View {
-        let layout: AnyLayout = type.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.m))
-        layout {
-            ForEach(facts) { (f: PlantFact) in
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(f.value).mbText(.cardFigure, color: MB.inkBright).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                    Text(f.label).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-}
-
-private struct PlantRow<Trailing: View>: View {
-    let icon: MBIcon
-    let title: String
-    let subtitle: String
-    @ViewBuilder var trailing: Trailing
-    @Environment(\.dynamicTypeSize) private var type
-
-    var body: some View {
-        VStack(spacing: 0) {
-            MBHairline()
-            let layout: AnyLayout = type.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s))
-                : AnyLayout(HStackLayout(spacing: MB.Space.m))
-            layout {
-                HStack(spacing: MB.Space.m) {
-                    MBIconView(icon, size: MB.Icon.m, color: MB.brass).frame(width: MBRowMetrics.slot)
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(title).mbText(.name, color: MB.ink)
-                        Text(subtitle).mbText(.caption, color: MB.inkSoft)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: MB.Space.s)
-                }
-                .accessibilityElement(children: .combine)
-                trailing
-            }
-            .padding(.vertical, MB.Space.m)
-            .frame(minHeight: MB.Space.touch)
-        }
+        TradeHead { CompanyTradeScene(tradeID: tradeID, fallback: .file("trade." + tradeID), height: 250) }
     }
 }
 
@@ -382,20 +306,19 @@ struct CompanyEnergy: View {
             let mw: Double = blocks * 5
             let cost: Double = s.turbinePrice * mw
             PlantPicture(tradeID: company.type)
-            PlantHeadline(title: s.headline, story: s.story)
+            TradeSentence(title: s.headline, story: s.story)
             if s.isEmpty {
                 MBEmptyState.nothingYet(title: "No generation yet", actionTitle: "Order capacity") {
                     withAnimation(MBMotion.enter) { proxy.scrollTo("buildMore", anchor: .top) }
                 }
             } else {
                 if s.priceHistory.count >= 2 {
-                    MBGlowChart(points: s.priceHistory, range: .month, labels: [], valueLabels: [],
-                                accessibilityValue: "\(Figures.percent(s.marketIndex, decimals: 0)) of normal", title: "Power price")
+                    MBSparkline(points: s.priceHistory, spoken: "Power price, \(Figures.percent(s.marketIndex, decimals: 0)) of normal", height: 72, tinted: true)
                 }
-                PlantFacts(facts: plantFacts(s, cur))
+                FactBox(items: plantFacts(s, cur), boxed: false)
             }
             VStack(spacing: 0) {
-                PlantRow(icon: .chartUp, title: "Build more", subtitle: "\(Int(mw)) MW, ready in \(Figures.counted(s.buildWeeks, "week", "weeks"))") {
+                TradeSheetRow(icon: .chartUp, title: "Build more", subtitle: "\(Int(mw)) MW, ready in \(Figures.counted(s.buildWeeks, "week", "weeks"))") {
                     PlantButton(title: cur.compact(cost), spoken: "Order \(Int(mw)) MW for \(cur.compact(cost))") {
                         pending = PendingAction(title: "Order \(Int(mw)) MW", message: "Ready in \(Figures.counted(s.buildWeeks, "week", "weeks")).",
                                                 button: "Order \(Int(mw)) MW", alwaysAsk: true, amount: cost, currency: cur, run: { order(mw, cost: cost, cur) })
@@ -408,12 +331,12 @@ struct CompanyEnergy: View {
                 }
                 .padding(.bottom, MB.Space.m)
                 if let left = s.fixedWeeksLeft {
-                    PlantRow(icon: .lock, title: s.hedge == 1 ? "Half the price is fixed" : "The price is fixed", subtitle: "\(Figures.counted(left, "week", "weeks")) left") {
+                    TradeSheetRow(icon: .lock, title: s.hedge == 1 ? "Half the price is fixed" : "The price is fixed", subtitle: "\(Figures.counted(left, "week", "weeks")) left") {
                         Text(cur.amount(s.priceNow)).mbText(.rowFigure, color: MB.inkBright).monospacedDigit()
                     }
                 } else {
                     let price: String = cur.amount(s.fixedPrice)
-                    PlantRow(icon: .lock, title: "Fix the price for a year", subtitle: "Safe, but no upside") {
+                    TradeSheetRow(icon: .lock, title: "Fix the price for a year", subtitle: "Safe, but no upside") {
                         PlantButton(title: price, spoken: "Fix the price for a year, \(price) per MWh") {
                             pending = switchStrategy(store, companyID: id, knob: "hedge", option: 2, title: "Fix the price", currency: cur)
                         }
@@ -424,22 +347,22 @@ struct CompanyEnergy: View {
         }
     }
 
-    private func plantFacts(_ s: PlantPageSummary, _ cur: Currency) -> [PlantFact] {
-        var out: [PlantFact] = [
-            PlantFact(value: "\(Int(saturating: s.plant.outputMWh.rounded()).formatted()) MWh", label: "made last week"),
-            PlantFact(value: cur.amount(s.plant.averagePrice), label: "per MWh"),
+    private func plantFacts(_ s: PlantPageSummary, _ cur: Currency) -> [MBFigureItem] {
+        var out: [MBFigureItem] = [
+            MBFigureItem(label: "made, last 7 days", value: "\(Int(saturating: s.plant.outputMWh.rounded()).whole) MWh"),
+            MBFigureItem(label: "per MWh", value: cur.amount(s.plant.averagePrice)),
         ]
-        if let profit = s.weekProfit { out.append(PlantFact(value: cur.change(profit, compact: true), label: "last week")) }
+        if let profit = s.weekProfit { out.append(MBFigureItem(label: "last 7 days", value: cur.change(profit, compact: true))) }
         return out
     }
 
     private func fieldRow(_ f: EnergyModel.FieldInfo, money: Double?, _ cur: Currency) -> some View {
-        let left: String = String(format: "%.1f M bbl left", f.millionBarrelsLeft)
+        let left: String = f.millionBarrelsLeft.oneDecimal + " M bbl left"
         let time: String = f.weeksLeft.map { PensPageSummary.time($0) + " left" } ?? ""
         let note: String = f.state == "dev" ? "Developing, \(Figures.counted(f.weeksToProduction, "week", "weeks")) to go" : f.state == "prod" ? time : "Used up"
         let title: String = f.share.map { "\(f.name), your part \(Figures.percent($0, decimals: 0))" } ?? f.name
         let isNew = knownFields.map { !$0.contains(f.id) } ?? false
-        return PlantRow(icon: .factory, title: title, subtitle: [left, note].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")) {
+        return TradeSheetRow(icon: .factory, title: title, subtitle: [left, note].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")) {
             if let money {
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     Text(cur.change(money, compact: true)).mbText(.rowFigure, color: money < 0 ? MB.loss : MB.inkBright).monospacedDigit()
@@ -487,29 +410,28 @@ struct CompanyEnergy: View {
             let stake: Double = stakeKbbl
             let stakeCost: Double = engine.oilStakePrice(thousandBarrels: stake)
             PlantPicture(tradeID: company.type)
-            PlantHeadline(title: s.headline)
+            TradeSentence(title: s.headline)
             if s.priceHistory.count >= 2 {
-                MBGlowChart(points: s.priceHistory, range: .month, labels: [], valueLabels: [],
-                            accessibilityValue: "\(Figures.percent(s.marketIndex, decimals: 0)) of normal", title: "Oil price")
+                MBSparkline(points: s.priceHistory, spoken: "Oil price, \(Figures.percent(s.marketIndex, decimals: 0)) of normal", height: 72, tinted: true)
             }
-            PlantFacts(facts: [
-                PlantFact(value: cur.amount(s.barrelPrice), label: "a barrel today"),
-                PlantFact(value: Int(saturating: s.barrelsLastWeek.rounded()).formatted(), label: "barrels last week"),
-                PlantFact(value: Figures.percent(s.profitTax, decimals: 0), label: "goes to tax"),
-            ])
+            FactBox(items: [
+                MBFigureItem(label: "a barrel today", value: cur.amount(s.barrelPrice)),
+                MBFigureItem(label: "barrels, last 7 days", value: Int(saturating: s.barrelsLastWeek.rounded()).whole),
+                MBFigureItem(label: "goes to tax", value: Figures.percent(s.profitTax, decimals: 0)),
+            ], boxed: false)
             VStack(spacing: 0) {
                 if s.fields.isEmpty {
                     MBEmptyState.nothingYet(title: "No fields yet")
                 } else {
                     ForEach(s.fields) { (f: EnergyModel.FieldInfo) in fieldRow(f, money: s.money[f.id], cur) }
                 }
-                PlantRow(icon: .pin, title: "Drill a test well", subtitle: s.oddsText) {
+                TradeSheetRow(icon: .pin, title: "Drill a test well", subtitle: s.oddsText) {
                     PlantButton(title: cur.compact(s.drillCost), spoken: "Drill a test well for \(cur.compact(s.drillCost))") {
                         pending = PendingAction(title: "Drill a test well", message: "Most wells find nothing.", button: "Drill",
                                                 alwaysAsk: true, amount: s.drillCost, currency: cur, run: { drill() })
                     }
                 }
-                PlantRow(icon: .plus, title: "Buy a stake", subtitle: "\(Int(stake / 1000)) M bbl, income right away") {
+                TradeSheetRow(icon: .plus, title: "Buy a stake", subtitle: "\(Int(stake / 1000)) M bbl, income right away") {
                     PlantButton(title: cur.compact(stakeCost), spoken: "Buy a stake for \(cur.compact(stakeCost))") {
                         pending = PendingAction(title: "Buy a stake", message: "The barrels run out over time.", button: "Buy a stake",
                                                 alwaysAsk: true, amount: stakeCost, currency: cur, run: { buyStake(stake, cost: stakeCost, cur) })
@@ -526,7 +448,7 @@ struct CompanyEnergy: View {
                 let title: String = s.onContract ? "Sell at the market price" : "Sell on term contracts"
                 let note: String = s.onContract ? "Every price swing is yours" : "Steadier, less upside"
                 let price: String = cur.amount(s.onContract ? s.marketPrice : s.contractPrice)
-                PlantRow(icon: .lock, title: title, subtitle: note) {
+                TradeSheetRow(icon: .lock, title: title, subtitle: note) {
                     PlantButton(title: price, spoken: "\(title), \(price) a barrel") {
                         pending = switchStrategy(store, companyID: id, knob: "sell", option: option, title: title, currency: cur)
                     }
@@ -563,7 +485,7 @@ struct CompanySalmon: View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let s = summary {
                 PlantPicture(tradeID: company.type)
-                PlantHeadline(title: s.headline, story: s.story)
+                TradeSentence(title: s.headline, story: s.story)
                 if s.pens.isEmpty {
                     MBEmptyState(drawing: .emptyPens, title: "No fish in the pens. Stock a pen and the fish grow week by week.")
                         .mbCard()
@@ -575,12 +497,11 @@ struct CompanySalmon: View {
                     }
                     .animation(MBMotion.enter, value: s.pens.count)
                 }
-                PlantFacts(facts: [
-                    PlantFact(value: "\(Int(saturating: s.readyTonnes.rounded()).formatted()) t", label: "ready"),
-                    PlantFact(value: cur.unitPrice(s.kiloPrice), label: "a kilo"),
-                    PlantFact(value: cur.compact(s.readyValue), label: "if sold now"),
+                FactBox(items: [
+                    MBFigureItem(label: "ready", value: "\(Int(saturating: s.readyTonnes.rounded()).whole) t"),
+                    MBFigureItem(label: "a kilo", value: cur.unitPrice(s.kiloPrice)),
+                    MBFigureItem(label: "if sold now", value: cur.compact(s.readyValue)),
                 ])
-                .mbCard()
                 penButtons(s, cur)
                 VStack(alignment: .leading, spacing: 0) {
                     MBRow(title: "Stock new fish automatically", subtitle: "\(cur.compact(s.stockingCost)) a pen, then feed every week") {
@@ -598,20 +519,12 @@ struct CompanySalmon: View {
 
     private func liceLine(_ p: SalmonModel.FishCohort, _ s: PensPageSummary) -> some View {
         let soon: Bool = p.illness >= s.lice.treatAt
-        return VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Lice in pen \(p.id + 1)").mbText(.body, color: MB.ink)
-                Spacer(minLength: MB.Space.s)
-                Text(soon ? "Treat soon" : "Low").mbText(.rowFigure, color: MB.inkBright)
-            }
-            MBProgressBar(fraction: p.illness / (s.lice.treatAt * 2), tint: soon ? MB.loss : MB.brass, height: 8)
-        }
-        .accessibilityElement(children: .combine)
+        return TradeMeter(title: "Lice in pen \(p.id + 1)", value: soon ? "Treat soon" : "Low", fraction: p.illness / (s.lice.treatAt * 2), tint: soon ? MB.loss : MB.brass)
     }
 
     @ViewBuilder private func penButtons(_ s: PensPageSummary, _ cur: Currency) -> some View {
         let id: Int = company.id
-        HStack(spacing: MB.Space.m) {
+        TradeButtons {
             if let bad = s.lousiest {
                 let cost: Double = engine.liceTreatmentCost(companyID: id, pen: bad.id)
                 Button("Treat pen \(bad.id + 1)") {
@@ -624,7 +537,7 @@ struct CompanySalmon: View {
             if let ready = s.sellable {
                 let value: Double = ready.harvestTonnes * 1000 * s.kiloPrice
                 Button("Sell pen \(ready.id + 1)") {
-                    pending = PendingAction(title: "Sell pen \(ready.id + 1)", message: "\(Int(saturating: ready.harvestTonnes.rounded()).formatted()) t for about \(cur.amount(value)).",
+                    pending = PendingAction(title: "Sell pen \(ready.id + 1)", message: "\(Int(saturating: ready.harvestTonnes.rounded()).whole) t for about \(cur.amount(value)).",
                                             button: "Sell", alwaysAsk: true, run: { sell(ready.id) })
                 }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
@@ -662,14 +575,6 @@ struct CompanySalmon: View {
     }
 
     private func pen(_ p: SalmonModel.FishCohort, _ s: PensPageSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Pen \(p.id + 1)").mbText(.body, color: MB.ink)
-                Spacer(minLength: MB.Space.s)
-                Text(s.penText(p)).mbText(.rowFigure, color: MB.inkBright).monospacedDigit().multilineTextAlignment(.trailing)
-            }
-            MBProgressBar(fraction: p.readyShare, tint: p.isRipe ? MB.gain : MB.brass, height: 8)
-        }
-        .accessibilityElement(children: .combine)
+        TradeMeter(title: "Pen \(p.id + 1)", value: s.penText(p), fraction: p.readyShare, tint: p.isRipe ? MB.gain : MB.brass)
     }
 }

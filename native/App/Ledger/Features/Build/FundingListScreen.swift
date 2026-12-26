@@ -14,7 +14,7 @@ struct FundingListScreen: View {
         LookPage(title: "Projects to fund", detail: FundingWords.city(key.cityID)) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 if let failure {
-                    BuildNote(text: failure)
+                    MBEmptyState.error(title: failure, retry: { Task { await load(key) } })
                 } else if let city {
                     let public_: [CityFunding] = city.filter { !$0.owned }
                     group("In your city", public_, empty: "Nothing is collecting in your city right now.")
@@ -51,8 +51,9 @@ struct FundingListScreen: View {
     private func load(_ key: CityKey) async {
         let service: any CityService = CityShared.shared.service
         do {
-            friends = (try? await service.fundingFriends()) ?? []
+            friends = try await service.fundingFriends()
             city = try await service.fundingList(country: key.countryCode, city: key.cityID)
+            failure = nil
         } catch {
             failure = FundingWords.refusal(error)
         }

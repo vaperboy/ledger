@@ -641,8 +641,8 @@ final class FilmTests: XCTestCase {
         firstLoanRow().tap()
         app.buttons["loan-pay-part"].tap()
         hold(1.5)
-        app.buttons["Half"].tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pay back'")).firstMatch.tap()
+        app.buttons["loan-part-half"].tap()
+        app.buttons["loan-part-amount-pay"].tap()
         hold(1.5)
         app.buttons["confirm-go"].tap()
         hold(5)
@@ -702,11 +702,6 @@ final class FilmTests: XCTestCase {
 
     func testF8A_15_RankClimbReduced() {
         launch(["-ui-open", "app:rankings", "-rankings.lastRank.netWorth", "60", "-rankings.lastWeek.netWorth", "-1", "-ui-slow", "4", "-ui-reduce-motion", "YES"])
-        hold(3)
-    }
-
-    func testF8A_16_ReviewStars() {
-        launch(["-ui-open", "app:competition", "-ui-slow", "4"])
         hold(3)
     }
 

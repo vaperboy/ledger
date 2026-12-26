@@ -65,6 +65,7 @@ public final class SaveStore: @unchecked Sendable {
         var state = try JSONDecoder().decode(GameState.self, from: stateData)
         Authority.migrate(&state)
         OldPolicies.close(&state)
+        ServiceHelp.cashOutStock(&state)
         let summary = try? JSONDecoder().decode(SaveSummary.self, from: JSONEncoder().encode(env["summary"] ?? .null))
         return (state, summary)
     }

@@ -39,16 +39,27 @@ struct BuildingShopPage: View {
         .accessibilityIdentifier("building-shop")
     }
 
-    private func card(_ title: String, _ line: String, selected: Bool) -> some View {
+    private func card(_ art: ArtShape?, _ title: String, _ line: String, selected: Bool) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            if let art { BuildingPicture(art: art, height: 96) }
             Text(title).mbFace(14, 700, MB.ink)
-            Text(line).mbFace(12, 500, MB.inkSoft)
+            Text(line).mbFace(12, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .padding(MB.Space.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .mbCard()
         .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brass, lineWidth: selected ? MB.Stroke.rim : 0))
         .accessibilityElement(children: .combine)
+    }
+
+    private func nextArt(_ n: JoinOption) -> ArtShape? {
+        guard let other = store.engine?.buildingFloors(placeID: n.placeID) else { return nil }
+        return store.ownBuildingArt(other, floors: other.floors)
+    }
+
+    private func joinedLine(_ n: JoinOption) -> String {
+        let shops: String = n.streetShops == 1 ? "One shop of" : "\(n.streetShops) shops,"
+        return "\(shops) \(n.streetM2) m\u{00B2}, \(store.buildingMoney(Double(n.streetRent)))"
     }
 
     @ViewBuilder private func divide(_ read: BuildingFloorsRead) -> some View {
@@ -59,44 +70,116 @@ struct BuildingShopPage: View {
             let m2: Int = shops.reduce(0) { $0 + $1.squareMetres }
             let halfRent: Int = divided ? fair : fair * FloorRules.smallUnitPercent / 100
             let wholeRent: Int = divided ? fair * 100 / FloorRules.smallUnitPercent : fair
-            HStack(spacing: MB.Space.s) {
-                card("Now: \(divided ? "2 shops" : "1 shop")", divided ? "\(first.squareMetres) m\u{00B2} each, \(store.buildingMoney(Double(fair)))" : "\(m2) m\u{00B2}, \(store.buildingMoney(Double(fair)))", selected: false)
-                card("After: \(divided ? "1 shop" : "2 shops")", divided ? "\(m2) m\u{00B2}, \(store.buildingMoney(Double(wholeRent)))" : "\(m2 / 2) m\u{00B2} each, \(store.buildingMoney(Double(halfRent)))", selected: true)
+            let art: ArtShape? = store.ownBuildingArt(read, floors: 1)
+            HStack(alignment: .top, spacing: MB.Space.s) {
+                card(art, "Now: \(divided ? "2 shops" : "1 shop")", divided ? "\(first.squareMetres) m\u{00B2} each, \(store.buildingMoney(Double(fair)))" : "\(m2) m\u{00B2}, \(store.buildingMoney(Double(fair)))", selected: false)
+                card(art, "After: \(divided ? "1 shop" : "2 shops")", divided ? "\(m2) m\u{00B2}, \(store.buildingMoney(Double(wholeRent)))" : "\(m2 / 2) m\u{00B2} each, \(store.buildingMoney(Double(halfRent)))", selected: true)
             }
+            .fixedSize(horizontal: false, vertical: true)
             Text(divided ? "One large shop again" : "Two small shops pay more").mbFace(17, 800, MB.ink, .title)
-            let let_: Bool = shops.contains { $0.holder != nil }
-            if let_ { OwnBuildingRow(title: "The shop is let", detail: "Give notice on the floor first, then come back.") ; MBHairline() }
-            OwnBuildingRow(title: divided ? "Take the wall down" : "New wall and second door", value: store.buildingMoney(Double(read.divideFee)))
+            let held: [FloorUnitRead] = shops.filter { $0.holder != nil }
+            if !held.isEmpty {
+                holderRow(held)
+                MBHairline()
+            }
+            OwnBuildingRow(title: divided ? "Take the wall down" : "New wall and second door", detail: "Shop closed for \(FloorRules.dividingWeeks) weeks", value: store.buildingMoney(Double(read.divideFee)), icon: .wrench)
             if !divided {
                 MBHairline()
                 let more: Int = halfRent - fair
-                OwnBuildingRow(title: "More rent a month", detail: more > 0 ? "Paid back in \(max(1, Int((Double(read.divideFee) / Double(more * 12)).rounded(.up)))) years" : "", value: "+\(store.buildingMoney(Double(more)))", tint: MB.gain)
+                OwnBuildingRow(title: "More rent a month", detail: more > 0 ? "Paid back in \(max(1, Int((Double(read.divideFee) / Double(more * 12)).rounded(.up)))) years" : "", value: "+\(store.buildingMoney(Double(more)))", tint: MB.gain, icon: .chartUp)
             }
-            Button(divided ? "Make it one shop" : "Divide the shop") {
-                pending = PendingAction(title: divided ? "Make it one shop" : "Divide the shop", message: "", button: "Pay \(store.buildingMoney(Double(read.divideFee)))", alwaysAsk: true,
-                                        amount: Double(read.divideFee), currency: store.engine?.homeCurrency, run: { apply(!divided) })
-            }
-            .buttonStyle(BuildButtonStyle())
-            .disabled(sending || let_ || read.works != nil)
-            .accessibilityIdentifier("shop-divide")
+            mainButton(read, held: held, divided: divided)
         }
         if let next = read.neighbours.first {
             HStack(spacing: MB.Space.s) {
+                if let art = nextArt(next) { BuildingPicture(art: art, height: 48).frame(width: 48) }
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Or join \(next.address), yours too").mbFace(14, 700, MB.ink)
-                    Text("One bigger place, \(store.buildingMoney(Double(next.fee))) to build").mbFace(12, 500, MB.inkSoft)
+                    Text(joinedLine(next)).mbFace(12, 500, MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: MB.Space.s)
                 Button("See") { change = .join }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
-                    .fixedSize()
+                    .mbFixedUnlessLarge()
                     .accessibilityIdentifier("shop-see-join")
             }
         }
     }
 
+    private func unnoticed(_ held: [FloorUnitRead]) -> [FloorUnitRead] {
+        held.filter { (u: FloorUnitRead) -> Bool in
+            if case .town = u.holder { return u.noticeWeeks == nil }
+            return false
+        }
+    }
+
+    private func companyUnit(_ held: [FloorUnitRead]) -> FloorUnitRead? {
+        held.first { (u: FloorUnitRead) -> Bool in
+            if case .company = u.holder { return true }
+            return false
+        }
+    }
+
+    private func playerUnit(_ held: [FloorUnitRead]) -> FloorUnitRead? {
+        held.first { (u: FloorUnitRead) -> Bool in
+            if case .player = u.holder { return true }
+            return false
+        }
+    }
+
+    @ViewBuilder private func holderRow(_ held: [FloorUnitRead]) -> some View {
+        if !unnoticed(held).isEmpty {
+            OwnBuildingRow(title: "The town tenant gets \(FloorRules.noticeWeeks) weeks notice", detail: "Moves out, then the shop can be changed", icon: .group)
+        } else if let unit = companyUnit(held) {
+            OwnBuildingRow(title: "\(unit.companyName ?? "Your business") is in the shop", detail: "Move it out, then the shop can be changed", icon: .group)
+        } else if playerUnit(held) != nil {
+            OwnBuildingRow(title: "A player rents the shop", detail: "Give notice on the floor first", icon: .group)
+        } else if let weeks = held.compactMap(\.noticeWeeks).max() {
+            OwnBuildingRow(title: "Notice given", detail: "The town tenant moves out in \(weeks) \(weeks == 1 ? "week" : "weeks")", icon: .group)
+        }
+    }
+
+    @ViewBuilder private func mainButton(_ read: BuildingFloorsRead, held: [FloorUnitRead], divided: Bool) -> some View {
+        let waiting: [FloorUnitRead] = unnoticed(held)
+        if !waiting.isEmpty {
+            Button("Give \(FloorRules.noticeWeeks) weeks notice") {
+                pending = PendingAction(title: "Give notice", message: "The town tenant moves out in \(FloorRules.noticeWeeks) weeks.", button: "Give notice", alwaysAsk: true,
+                                        run: { notice(waiting) })
+            }
+            .buttonStyle(BuildButtonStyle())
+            .disabled(read.works != nil)
+            .accessibilityIdentifier("shop-notice")
+        } else if let unit = companyUnit(held) {
+            Button("Move \(unit.companyName ?? "your business") out") {
+                _ = store.floorAction { (e: inout GameEngine) -> Result<Void, FloorRefusal> in e.clearFloor(placeID: placeID, level: 0, part: unit.part) }
+            }
+            .buttonStyle(BuildButtonStyle())
+            .disabled(read.works != nil)
+            .accessibilityIdentifier("shop-move-out")
+        } else if let unit = playerUnit(held) {
+            Button("Open the floor") { store.push(.ownBuilding(placeID, .floor(level: 0, part: unit.part))) }
+                .buttonStyle(BuildButtonStyle())
+                .accessibilityIdentifier("shop-open-floor")
+        } else {
+            Button(divided ? "Make it one shop" : "Divide the shop") {
+                pending = PendingAction(title: divided ? "Make it one shop" : "Divide the shop", message: "", button: "Pay \(store.buildingMoney(Double(read.divideFee)))", alwaysAsk: true,
+                                        amount: Double(read.divideFee), currency: store.engine?.homeCurrency, run: { apply(!divided) })
+            }
+            .buttonStyle(BuildButtonStyle())
+            .disabled(sending || !held.isEmpty || read.works != nil)
+            .accessibilityIdentifier("shop-divide")
+        }
+    }
+
+    private func notice(_ units: [FloorUnitRead]) {
+        for unit in units {
+            _ = store.floorAction { (e: inout GameEngine) -> Result<Void, FloorRefusal> in e.giveFloorNotice(placeID: placeID, level: 0, part: unit.part) }
+        }
+    }
+
     @ViewBuilder private func join(_ read: BuildingFloorsRead) -> some View {
         if let joined = read.joined {
+            if let art = store.ownBuildingArt(read, floors: read.floors) { BuildingPicture(art: art, height: 180) }
             OwnBuildingRow(title: "Joined with \(joined.address)", detail: "Floors count as one place.")
             Button("Separate the two places") { separate() }
                 .buttonStyle(BuildButtonStyle(kind: .outline))
@@ -106,7 +189,12 @@ struct BuildingShopPage: View {
             BuildNote(text: "Join needs a building next door that you own too.")
         } else {
             ForEach(read.neighbours) { (n: JoinOption) in
-                OwnBuildingRow(title: "Join \(n.address)", detail: "Empty floors in both places", value: store.buildingMoney(Double(n.fee)))
+                HStack(alignment: .top, spacing: MB.Space.s) {
+                    card(store.ownBuildingArt(read, floors: read.floors), read.address, "This one", selected: false)
+                    card(nextArt(n), n.address, "Next door", selected: false)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                OwnBuildingRow(title: "Join \(n.address)", detail: joinedLine(n), value: store.buildingMoney(Double(n.fee)))
                 Button("Join \(n.address)") {
                     pending = PendingAction(title: "Join \(n.address)", message: "The two places become one.", button: "Pay \(store.buildingMoney(Double(n.fee)))", alwaysAsk: true,
                                             amount: Double(n.fee), currency: store.engine?.homeCurrency, run: { joinPlace(n) })

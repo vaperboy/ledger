@@ -17,7 +17,7 @@ struct PitchBuilderSheet: View {
     @Environment(GameStore.self) var store
     var open: (MarketRoute) -> Void
     var done: () -> Void
-    @State private var trade: PitchTradeOption?
+    @Binding var trade: PitchTradeOption?
     @State private var query = ""
     @State private var name = ""
     @State private var styleID = PitchStyle.sampleBox.rawValue
@@ -96,7 +96,6 @@ struct PitchBuilderSheet: View {
 
     private func pick(_ t: PitchTradeOption, _ s: PitchBuilderScreen) {
         trade = t
-        name = ""
         goal = max((s.builder.leastGoal / s.currency.rate).rounded(.up), (t.startUpCost / s.currency.rate).rounded(.up))
     }
 

@@ -56,6 +56,8 @@ struct PlayerProfile: Codable, Hashable, Identifiable, Sendable {
     var avatarIcon: String? = nil
     var lastSeen: Double? = nil
     var avatarLook: String? = nil
+    var placesHeld: Int? = nil
+    var about: String? = nil
 
     static let avatarColourCount = 8
     var initials: String {
@@ -105,6 +107,18 @@ struct FriendsOverview: Codable, Equatable, Sendable {
     var outgoing: [FriendRequest]
 }
 
+struct ContentAuthor: Equatable, Sendable {
+    enum Kind: String, Sendable { case player, place, centre, unit, popup, funding, home, warehouse, venture, group, loan }
+    var kind: Kind
+    var ref: String
+    var name: String
+    var about: String = ""
+
+    var isPlayer: Bool { kind == .player }
+
+    static func player(_ id: String, _ name: String, about: String = "") -> ContentAuthor { ContentAuthor(kind: .player, ref: id, name: name, about: about) }
+}
+
 enum ReportReason: String, Codable, CaseIterable, Sendable {
     case offensiveName, impersonation, harassment, cheating, spam, other
     var title: String {
@@ -126,9 +140,12 @@ enum OnlineError: Error, Equatable, LocalizedError, Sendable {
     case linkAccount
     case appleRequired
     case deviceNotVerified
+    case notAvailable
     case cancelled
     case rejected(String)
     case identityTaken(SignInProvider)
+    static let notAvailableLine = "Not available yet. This switches on with the next server update."
+
     var errorDescription: String? {
         switch self {
         case .notSignedIn: return "Sign in to use this."
@@ -146,6 +163,7 @@ enum OnlineError: Error, Equatable, LocalizedError, Sendable {
         case .linkAccount: return "Guest accounts cannot collect gold or send gifts. Link Sign in with Apple or Google in Profile to unlock them."
         case .appleRequired: return "Sign in with Apple to use the market, rankings, friends and shared companies. Your own game works without it."
         case .deviceNotVerified: return "This iPhone could not be verified, so online play is not available on it right now."
+        case .notAvailable: return OnlineError.notAvailableLine
         case .cancelled: return nil
         case .rejected(let why): return why
         case .identityTaken(let p): return "That \(p.title) account already has a Magnate account."
@@ -293,11 +311,21 @@ protocol OnlineService: AdminService, FeedbackService, OnlineWorldService, Onlin
     func blockPlayer(_ playerID: String) async throws
     func unblockPlayer(_ playerID: String) async throws
     func report(_ playerID: String, reason: ReportReason, note: String) async throws
+    func reportAuthor(_ author: ContentAuthor, reason: ReportReason, note: String) async throws
+    func blockAuthor(_ author: ContentAuthor) async throws
 
     func marketCompetitors(trade: String, city: String, countryCode: String) async throws -> [PlayerCompetitor]
 }
 
 extension OnlineService {
+    func reportAuthor(_ author: ContentAuthor, reason: ReportReason, note: String) async throws {
+        guard author.isPlayer else { throw OnlineError.offline }
+        try await report(author.ref, reason: reason, note: note)
+    }
+    func blockAuthor(_ author: ContentAuthor) async throws {
+        guard author.isPlayer else { throw OnlineError.offline }
+        try await blockPlayer(author.ref)
+    }
     func onlineAccess() async throws -> OnlineAccess { .open }
     func launchStatus(build: Int) async throws -> LaunchStatus { .open }
     func reportCrash(_ report: CrashReport) async throws {}

@@ -71,6 +71,17 @@ final class PlayerMarketScreenReadsTests: XCTestCase {
         XCTAssertNil(e.marketOwnedMachines().first { $0.ref == installed.ref })
     }
 
+    func testMachinesAtWorkAreCountedApartFromTheOnesToSell() throws {
+        var (e, id) = try engineWithCafe()
+        let before = e.marketWorkingMachines()
+        XCTAssertGreaterThan(before.count, 0)
+        XCTAssertEqual(before.companyIDs, [id])
+        let installed = try XCTUnwrap(e.state.holdings.used(by: id, kind: .equipment).first { $0.detail["line"]?.string != "fit" && $0.detail["u"] != nil })
+        XCTAssertFalse(e.detachFromBusiness(installed.ref).isRefused)
+        XCTAssertEqual(e.marketWorkingMachines().count, before.count - 1)
+        XCTAssertEqual(e.marketOwnedMachines().count, 1)
+    }
+
     func testBoughtMachineArrivesBeforeItCanBePutToWork() throws {
         var (e, id) = try engineWithCafe()
         let offer = try XCTUnwrap(e.state.marketWorld.market.listings.first { $0.kind == .equipmentOrVehicle && $0.countryCode == "UK" && $0.seller != e.state.playerOwner })

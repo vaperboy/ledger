@@ -1,5 +1,6 @@
 import XCTest
 import Simulation
+import GameCore
 @testable import Ledger
 
 final class CoachDirectorTests: XCTestCase {
@@ -49,7 +50,7 @@ final class CoachDirectorTests: XCTestCase {
         let sights: [CoachStop: CoachSight] = [.back: .seen(rect), .tabItem("company"): .seen(rect)]
         let found = cue(.setPrice, sights, idle: CoachTiming.lost)
         XCTAssertEqual(found?.stop, .back)
-        XCTAssertEqual(found?.text, "Tap Back.")
+        XCTAssertEqual(found?.text, "Go back. Tap the arrow at the top.")
     }
 
     func testAPageWithNoWayOutOffersLater() {
@@ -105,11 +106,160 @@ final class CoachDirectorTests: XCTestCase {
         }
     }
 
+    func testTheNextStepWaitsWhileAPageCoversItsTarget() {
+        let deeper: [CoachStop: CoachSight] = [.back: .seen(rect)]
+        XCTAssertNil(cue(.nextDay, deeper, idle: 0))
+        let found = cue(.nextDay, deeper, idle: CoachTiming.lost)
+        XCTAssertEqual(found?.kind, .wayOut)
+        XCTAssertEqual(found?.stop, .back)
+        XCTAssertEqual(found?.help, .arrow)
+    }
+
+    func testTheStepReturnsOnceThePageIsClosed() {
+        XCTAssertEqual(cue(.nextDay, [.nextDay: .seen(rect)])?.stop, .nextDay)
+        XCTAssertEqual(cue(.nextDay, [.nextDay: .seen(rect)])?.kind, .point)
+    }
+
+    func testAPageSheetAsksToGoBackWithAnArrow() {
+        let found = cue(.nextDay, [.sheetBack: .seen(rect)], blockers: [.sheet], idle: CoachTiming.lost)
+        XCTAssertEqual(found?.stop, .sheetBack)
+        XCTAssertEqual(found?.text, "Go back. Tap the arrow at the top.")
+        XCTAssertEqual(found?.help, .arrow)
+    }
+
+    func testTheMapStepSeesThatTheMapIsOpen() {
+        let onMap: CoachScene = CoachScene(sights: [.mapActions: .seen(rect), .tabItem("build"): .seen(rect)], openTab: "build")
+        let here: CoachCue? = CoachDirector.cue(marks: script.marks(.map), scene: onMap, words: script.routeWords)
+        XCTAssertEqual(here?.stop, .mapActions)
+        XCTAssertEqual(here?.ack, CoachScript.gotIt)
+    }
+
+    func testAStepNeverAsksForATabThatIsAlreadyOpen() {
+        for (step, tab) in [(TutorialStep.map, "build"), (.phone, "phone"), (.bank, "phone")] {
+            let bar: [CoachStop: CoachSight] = [.tabItem(tab): .seen(rect)]
+            XCTAssertNil(CoachDirector.cue(marks: script.marks(step), scene: CoachScene(sights: bar, openTab: tab), words: script.routeWords))
+            let later: CoachCue? = CoachDirector.cue(marks: script.marks(step), scene: CoachScene(sights: bar, idle: CoachTiming.ring, openTab: tab), words: script.routeWords)
+            XCTAssertEqual(later?.ack, CoachScript.later)
+            XCTAssertEqual(CoachDirector.cue(marks: script.marks(step), scene: CoachScene(sights: bar), words: script.routeWords)?.stop, .tabItem(tab))
+        }
+    }
+
+    func testTheMapItselfCarriesTheMapMark() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<2 { root.deleteLastPathComponent() }
+        let line = try String(contentsOf: root.appendingPathComponent("Ledger/Features/Build/CityMapSearch.swift"), encoding: .utf8)
+        XCTAssertTrue(line.contains(".coachAnchor(.mapActions)"))
+    }
+
+    func testAStopOfEightSecondsStartsThePulse() {
+        XCTAssertEqual(CoachTiming.ring, 8)
+        XCTAssertEqual(cue(.nextDay, [.nextDay: .seen(rect)], idle: 7)?.help, .glow)
+        XCTAssertEqual(cue(.nextDay, [.nextDay: .seen(rect)], idle: 8)?.help, .ring)
+    }
+
+    func testEveryFoundingPageHasItsOwnStep() {
+        let pages: [CoachStop] = [.startBusiness, .tradeList, .tradeOpen, .foundContinue, .mapChoose, .cityPicker, .foundPlace, .foundWork, .foundLook, .foundSign, .foundPay]
+        let words: [String] = pages.compactMap { (p: CoachStop) -> String? in cue(.signCompany, [p: .seen(rect)])?.text }
+        XCTAssertEqual(words.count, pages.count)
+        XCTAssertEqual(Set(words).count, pages.count)
+        XCTAssertEqual(script.marks(.chooseTrade), script.marks(.signCompany))
+    }
+
+    func testSigningIsAskedUntilFoundIsReady() {
+        XCTAssertEqual(cue(.signCompany, [.foundSign: .seen(rect), .foundPay: .seen(rect.offsetBy(dx: 0, dy: 100))])?.stop, .foundPay)
+        XCTAssertEqual(cue(.signCompany, [.foundSign: .seen(rect)])?.stop, .foundSign)
+    }
+
+    func testASavedStepSurvivesARestart() throws {
+        var engine = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5, story: .fresh, tradeID: "cafe", tutorial: true)
+        engine.tutorialAdvance(from: .setPrice)
+        let step = try XCTUnwrap(engine.tutorialStep)
+        let saved: Data = try JSONEncoder().encode(engine.state)
+        XCTAssertEqual(Tutorial.step(try JSONDecoder().decode(GameState.self, from: saved)), step)
+    }
+
+    func testSkipEndsTheTutorialForGood() throws {
+        var engine = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5, story: .fresh, tradeID: "cafe", tutorial: true)
+        XCTAssertNotNil(engine.tutorialStep)
+        engine.tutorialFinish()
+        XCTAssertNil(engine.tutorialStep)
+        let saved: Data = try JSONEncoder().encode(engine.state)
+        XCTAssertNil(Tutorial.step(try JSONDecoder().decode(GameState.self, from: saved)))
+    }
+
     func testEveryStepHasWordsAChildCanRead() {
         for step in TutorialStep.allCases { XCTAssertFalse(script.marks(step).isEmpty, "\(step)") }
         let extra: [String] = [script.routeWords.back, script.routeWords.home, script.routeWords.close, script.routeWords.stuck]
         let words: [String] = everyMark.map { (m: CoachMark) -> String in m.text } + TutorialStep.allCases.map { (s: TutorialStep) -> String in script.done(s) } + extra
         for text in words { XCTAssertLessThanOrEqual(text.split(separator: " ").count, 12, text) }
+    }
+
+    private func identifiers(_ stop: CoachStop) -> [String] {
+        switch stop {
+        case .founderFace: return ["\"avatar-continue\""]
+        case .founderName: return ["\"founder-next-name\""]
+        case .founderCountry: return ["\"founder-start\""]
+        case .nextDay: return ["\"next-day\""]
+        case .homeCompany: return ["\"home-company-\\("]
+        case .startBusiness: return ["\"home-start-business\""]
+        case .tradeList: return ["\"trade-\\("]
+        case .tradeOpen: return ["\"first-trade-open\""]
+        case .foundContinue: return ["\"new-company-start\""]
+        case .mapChoose: return ["\"city-choose\""]
+        case .cityPicker: return ["\"city-picker\""]
+        case .foundPlace, .foundWork, .foundLook: return ["\"new-company-review\""]
+        case .foundSign: return ["\"signature-pad\""]
+        case .foundPay: return ["\"new-company-pay\""]
+        case .dealNext: return ["\"contract-continue\""]
+        case .dealSign: return ["\"contract-sign\""]
+        case .firstItemRow: return ["\"sales-item-\\("]
+        case .itemPrice: return ["\"item-price-done\""]
+        case .companyBar: return ["\"company-tab-\""]
+        case .manageGrid: return ["\"manage-customers\""]
+        case .managePrices: return ["\"company-tab-sales\""]
+        case .manageCustomers: return ["\"manage-customers\""]
+        case .manageStock: return ["\"manage-stock\""]
+        case .manageSuppliers: return ["\"manage-suppliers\""]
+        case .manageTeam: return ["\"company-tab-team\""]
+        case .manageMarketing: return ["\"manage-marketing\""]
+        case .marketingChoose: return ["\"marketing-offer-\\("]
+        case .marketingAsk: return ["\"marketing-ask\""]
+        case .marketingRunning: return ["\"marketing-extend\"", "\"marketing-new\""]
+        case .teamHire: return ["\"team-hire-workers\""]
+        case .hireRole: return ["\"hire-role-\\("]
+        case .hireApplicant: return ["\"hire-talk-terms\""]
+        case .hireActions: return ["\"hire-post-ad\""]
+        case .hireWait: return ["\"empty-applicants\""]
+        case .homeBank: return ["\"home-bank\""]
+        case .homeGoals: return ["\"home-goals\""]
+        case .bankTaxTab: return ["\"bank-tab-Tax\""]
+        case .phoneApp: return ["\"phone-app-\\("]
+        case .tabItem, .tabBar, .customTab: return ["\"tab-\\("]
+        case .back: return ["\"back-button\""]
+        case .sheetBack, .sheetClose: return ["\"popup-close\""]
+        case .mapActions: return ["\"city-search-line\""]
+        case .customersPage, .supplierList, .teamWall, .results, .hireTalk, .phoneHome, .bankAccount, .bankTax, .insuranceHome, .goalsPage,
+             .groupCard, .appHeader: return []
+        }
+    }
+
+    func testNoStepPointsAtAControlThatIsGone() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<2 { root.deleteLastPathComponent() }
+        let folder: URL = root.appendingPathComponent("Ledger")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+        var declared: [String] = []
+        for case let url as URL in files where url.pathExtension == "swift" && !url.path.contains("/Core/Coach/") {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            declared += text.split(separator: "\n").map(String.init).filter { (line: String) -> Bool in
+                !line.contains("coachAnchor(") && !line.contains(": .manage")
+            }
+        }
+        let source: String = declared.joined(separator: "\n")
+        let stops: [CoachStop] = everyMark.flatMap { (m: CoachMark) -> [CoachStop] in [m.stop] + [m.fallback].compactMap { $0 } } + [.back, .sheetBack, .sheetClose]
+        for stop in stops {
+            for id in identifiers(stop) { XCTAssertTrue(source.contains(id), "\(stop) points at \(id), which no view declares") }
+        }
     }
 
     func testEveryTargetIsAnchoredInTheApp() throws {

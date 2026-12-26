@@ -42,6 +42,21 @@ final class CompanyMenuReadsTests: XCTestCase {
         XCTAssertNotNil(e.newItemPreview(companyID: id, name: name, isService: false, retailID: nil)?.refusal)
     }
 
+    func testANewItemNamesItsMainMaterialAndWhoSellsIt() throws {
+        let (e, id) = try cafe()
+        var seen = 0
+        for o in e.newItemOptions(companyID: id, isService: false).options {
+            let p = try XCTUnwrap(e.newItemPreview(companyID: id, name: o.name, isService: false, retailID: nil))
+            guard p.refusal == nil else { continue }
+            seen += 1
+            let material = try XCTUnwrap(p.material, o.name)
+            let row = e.supplierGoods(companyID: id).first { $0.name == material }
+            let seller: String? = row?.contracts.first.map { $0.isOwn ? "Your own production" : $0.sellerName }
+            if row != nil { XCTAssertEqual(p.supplier, seller, o.name) }
+        }
+        XCTAssertGreaterThan(seen, 0)
+    }
+
     func testAnOfferedContractIsARequestAndSigningItEndsIt() throws {
         var (e, id) = try cafe()
         e.update { s, _, _ in

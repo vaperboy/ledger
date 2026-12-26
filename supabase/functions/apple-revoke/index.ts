@@ -1,5 +1,6 @@
 // Sign in with Apple token handling. action "store": exchanges the one-time authorization code from sign-in for a refresh token and keeps it.
-// action "revoke": revokes that token at Apple (required when an account is deleted) and forgets it. Needs the secrets
+// action "revoke": revokes that token at Apple (required when an account is deleted) and forgets it. A token whose row is deleted unrevoked
+// (the account went first) waits in apple_revocations and is retried on every later call. Needs the secrets
 // APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY (the .p8 contents) and APPLE_CLIENT_ID (the app's bundle id).
 const env = (k: string): string => Deno.env.get(k) ?? "";
 
@@ -50,6 +51,20 @@ const rest = (path: string, init: RequestInit = {}): Promise<Response> => {
   });
 };
 
+async function revoke(token: string): Promise<boolean> {
+  return (await apple("revoke", { client_secret: await clientSecret(), token, token_type_hint: "refresh_token" })).ok;
+}
+
+const forget = (token: string): Promise<Response> => rest(`apple_revocations?refresh_token=eq.${encodeURIComponent(token)}`, { method: "DELETE" });
+
+async function retryQueued(): Promise<void> {
+  const rows = await (await rest("apple_revocations?select=refresh_token&order=tried_at.asc&limit=5", { method: "GET", headers: {} })).json().catch(() => []);
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (await revoke(row.refresh_token)) await forget(row.refresh_token);
+    else await rest(`apple_revocations?refresh_token=eq.${encodeURIComponent(row.refresh_token)}`, { method: "PATCH", body: JSON.stringify({ tried_at: new Date().toISOString() }) });
+  }
+}
+
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method !== "POST") return reply({ message: "invalid_action" }, 405);
   const uid = await userID(req.headers.get("Authorization") ?? "");
@@ -57,6 +72,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (!env("APPLE_TEAM_ID") || !env("APPLE_KEY_ID") || !env("APPLE_PRIVATE_KEY") || !env("APPLE_CLIENT_ID")) return reply({ message: "not_configured" }, 503);
   const body = await req.json().catch(() => null);
   try {
+    await retryQueued().catch(() => {});
     if (body?.action === "store") {
       const code: unknown = body?.code;
       if (typeof code !== "string" || code.length < 10 || code.length > 2000) return reply({ message: "invalid_value" }, 400);
@@ -70,9 +86,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const rows = await (await rest(`apple_tokens?user_id=eq.${uid}&select=refresh_token`, { method: "GET", headers: {} })).json().catch(() => []);
       const refresh: unknown = Array.isArray(rows) ? rows[0]?.refresh_token : null;
       if (typeof refresh !== "string") return reply({ revoked: false });
-      const res = await apple("revoke", { client_secret: await clientSecret(), token: refresh, token_type_hint: "refresh_token" });
-      if (!res.ok) return reply({ message: "apple_refused" }, 502);
+      if (!(await revoke(refresh))) return reply({ message: "apple_refused" }, 502);
       await rest(`apple_tokens?user_id=eq.${uid}`, { method: "DELETE" });
+      await forget(refresh);
       return reply({ revoked: true });
     }
   } catch {

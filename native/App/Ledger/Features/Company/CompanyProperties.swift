@@ -79,6 +79,7 @@ struct CompanyProperties: View {
     @State private var loanToValue = 0.4
     @State private var pending: PendingAction? = nil
     @State private var detail: PropertyPick? = nil
+    @State private var paper: SalePaper?
 
     var body: some View {
         MBScroll(lazy: false) {
@@ -91,6 +92,10 @@ struct CompanyProperties: View {
             }
         }
         .mbConfirm($pending)
+        .fullScreenCover(item: $paper) { (p: SalePaper) in
+            SalePaperPage(paper: p) { paper = nil }
+                .environment(store)
+        }
         .navigationDestination(item: $detail) { (p: PropertyPick) in
             PropertyPage(companyID: company.id, snapshot: p.row)
                 .modifier(CompanyColours(companyID: company.id))
@@ -101,7 +106,9 @@ struct CompanyProperties: View {
         let pf = s.portfolio
         let count: String = "\(pf.rows.count) \(pf.rows.count == 1 ? "property" : "properties") \u{00B7} " + PropertyFloor.amount(Int(saturating: pf.totalUnits.rounded()), pf.unitWord)
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            PagePicture(art: pf.rows.first.map { (p: PropertyRow) -> MBArtKey in TradeArt.property(kind: company.type, propertyID: p.id) } ?? CompanyPictures.premises(engine, company))
+            TradeHead(height: 220) {
+                MBArt(pf.rows.first.map { (p: PropertyRow) -> MBArtKey in TradeArt.property(kind: company.type, propertyID: p.id) } ?? CompanyPictures.premises(engine, company), contentMode: .fit)
+            }
             MBHeroFigure(label: "Portfolio value", amount: pf.totalValue, currency: s.currency)
             FactBox(items: [
                 MBFigureItem(label: "rent a week", value: s.currency.compact(pf.weeklyRent)),
@@ -166,13 +173,19 @@ struct CompanyProperties: View {
 
     private func askToBuy(_ L: PropertyListing, _ cur: Currency) {
         let loan: String = loanToValue == 0 ? "No loan." : Figures.percent(loanToValue, decimals: 0) + " loan."
-        pending = PendingAction(title: "Buy this property?", message: "\(L.name)\nPlus 2.5% costs. \(loan)",
-                                button: "Buy for " + cur.compact(L.price), amount: L.price, currency: cur, tone: .investment, icon: "house") { buy(L) }
+        paper = SalePaper(title: "Buy this property", heading: L.name, message: "Plus 2.5% costs. \(loan)",
+                          button: "Sign and buy", amount: cur.compact(L.price)) { (signature: String) in buy(L, signature: signature) }
     }
 
-    private func buy(_ L: PropertyListing) {
-        switch store.act({ $0.buyProperty(companyID: company.id, listingIndex: L.index, loanToValue: loanToValue) }) {
+    private func buy(_ L: PropertyListing, signature: String) {
+        let companyID: Int = company.id
+        let owned: Set<Int> = Set(store.engine?.propertyPortfolio(companyID: companyID)?.rows.map(\.id) ?? [])
+        switch store.act({ $0.buyProperty(companyID: companyID, listingIndex: L.index, loanToValue: loanToValue) }) {
         case .ok?:
+            let bought: Int = store.engine?.propertyPortfolio(companyID: companyID)?.rows.first { !owned.contains($0.id) }?.id ?? 0
+            store.act { (e: inout GameEngine) in
+                e.keepSignedDeed(title: "Contract of sale", heading: L.name, party: "The seller", amount: L.price, key: "property.\(companyID).\(bought)", signature: signature)
+            }
             MBHaptics.play(.sealThud)
             MBSound.play(.stamp)
         case .notEnoughCash?: MBHaptics.play(.refuse); store.show("You need more cash for the deposit and costs.", tone: "warn")
@@ -194,19 +207,21 @@ private struct PropertyPage: View {
     @State private var seal: String?
     @State private var saleNet: Double?
 
+    private var portfolio: PropertyPortfolio? { store.memo("portfolio.\(companyID)") { $0.propertyPortfolio(companyID: companyID) } ?? nil }
+
     private var row: PropertyRow {
-        store.engine?.propertyPortfolio(companyID: companyID)?.rows.first(where: { $0.id == snapshot.id }) ?? snapshot
+        portfolio?.rows.first(where: { $0.id == snapshot.id }) ?? snapshot
     }
 
     var body: some View {
         let p: PropertyRow = row
         let company: Company? = store.engine?.state.company(companyID)
         MBScroll(lazy: false) {
-            if let e = store.engine, let company, let pf = e.propertyPortfolio(companyID: companyID) {
+            if let e = store.engine, let company, let pf = portfolio {
                 let currency: Currency = e.currency(for: company)
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     picture(p, company, currency)
-                    Text(PropertyFloor.headline(p, unitWord: pf.unitWord)).mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+                    TradeSentence(title: PropertyFloor.headline(p, unitWord: pf.unitWord))
                     floors(p, pf.unitWord, currency)
                     FactBox(items: [
                         MBFigureItem(label: "worth", value: currency.compact(p.value)),
@@ -219,6 +234,7 @@ private struct PropertyPage: View {
                     }
                     actions(p, currency)
                     if p.kind == "com" { tenants(p, currency) }
+                    SignedDeedList(title: "Signed paper", key: "property.\(companyID).\(snapshot.id)", older: true)
                 }
             }
         }
@@ -234,7 +250,7 @@ private struct PropertyPage: View {
 
     private func picture(_ p: PropertyRow, _ company: Company, _ currency: Currency) -> some View {
         ZStack(alignment: .bottomLeading) {
-            PagePicture(art: TradeArt.property(kind: company.type, propertyID: p.id))
+            TradeHead(height: 270) { MBArt(TradeArt.property(kind: company.type, propertyID: p.id), contentMode: .fit) }
             if let seal {
                 MBSeal(text: seal, feel: .sealThud, cue: seal == "Sold" ? nil : .stamp)
                     .padding(MB.Space.m)
@@ -260,7 +276,7 @@ private struct PropertyPage: View {
                     } else {
                         Button("Let") { MBHaptics.play(.tick); store.openApp(.airStay, request: .airStayLetting(AirStayLettingsPage.placeFocus(p.id))) }
                             .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                            .fixedSize()
+                            .mbFixedUnlessLarge()
                             .accessibilityIdentifier("property-let")
                     }
                 })

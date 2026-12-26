@@ -28,6 +28,7 @@ struct FoldedClaim: Equatable {
 
 struct GoalsContent: View {
     @Environment(GameStore.self) var store
+    @Environment(\.mbTabActive) private var tabActive
     @Environment(Entitlements.self) private var ent
     @ObservedObject private var season = SeasonModel.shared
     @ObservedObject private var login = StreakModel.shared
@@ -37,6 +38,8 @@ struct GoalsContent: View {
     @State private var flash: String?
     @State private var folded: [String: FoldedClaim] = [:]
     @State private var moment: ClaimMomentContent?
+    @Environment(\.mbPalette) private var palette
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         VStack(spacing: 0) {
@@ -62,12 +65,13 @@ struct GoalsContent: View {
         }
         .overlay {
             if let m = moment {
-                ClaimMoment(content: m, tint: SeasonColor.of(season.pass.seasonNumber), done: { withAnimation(MBMotion.exit) { moment = nil } })
+                ClaimMoment(content: m, tint: palette.ink(MB.brass, accent), done: { withAnimation(MBMotion.exit) { moment = nil } })
                     .id(m.id)
                     .transition(.opacity)
             }
         }
-        .task(id: store.revision &+ season.pass.xp &+ season.pass.owedXP) {
+        .task(id: tabActive ? store.revision &+ season.pass.xp &+ season.pass.owedXP : -1) {
+            guard tabActive else { return }
             store.payOwedXP()
             rebuild()
         }
@@ -77,7 +81,7 @@ struct GoalsContent: View {
 
     private func rebuild() {
         guard let e = store.engine else { return }
-        let premium: Bool = season.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder)
+        let premium: Bool = season.premiumClaimable(plus: ent.hasPlusPerks, founder: ent.isFounder)
         summary = GoalsSummary.make(e, pass: season.pass, today: season.today, premium: premium, login: login)
     }
 
@@ -90,9 +94,10 @@ struct GoalsContent: View {
     @ViewBuilder private func page(_ t: GoalsTab, _ s: GoalsSummary) -> some View {
         switch t {
         case .missions:
-            MissionsPage(summary: s, flash: flash, folded: folded, settle: settle, openPass: { tab = .pass })
+            MissionsPage(summary: s, flash: flash, folded: folded, settle: settle)
         case .pass:
-            BattlePassPage(celebrated: { (m: ClaimMomentContent) in withAnimation(MBMotion.enter) { moment = m } })
+            BattlePassPage(celebrated: { (m: ClaimMomentContent) in withAnimation(MBMotion.enter) { moment = m } },
+                           upgrade: { store.push(.storePage(.pass), hereWhenLocked: true) })
         }
     }
 

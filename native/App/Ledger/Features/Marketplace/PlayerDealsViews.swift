@@ -13,6 +13,7 @@ struct PlayerFranchiseShelfSummary: ScreenSummary {
         var tradeID: String
         var tradeName: String
         var owner: String
+        var ownerID: String
         var isFriend: Bool
         var baseFee: Double
         var royalty: Double
@@ -27,7 +28,7 @@ struct PlayerFranchiseShelfSummary: ScreenSummary {
     @MainActor static func make(_ e: GameEngine, deals: PlayerDealsStore) -> PlayerFranchiseShelfSummary {
         let cur: Currency = e.homeCurrency
         let items: [Item] = deals.franchiseOffers(e).map { (l: PlayerDeals.FranchiseListing) -> Item in
-            Item(id: l.id, brand: l.brandName, tradeID: l.tradeID, tradeName: e.data.catalog[l.tradeID]?.name ?? l.tradeID, owner: l.ownerName,
+            Item(id: l.id, brand: l.brandName, tradeID: l.tradeID, tradeName: e.data.catalog[l.tradeID]?.name ?? l.tradeID, owner: l.ownerName, ownerID: l.ownerID,
                  isFriend: l.isFriend, baseFee: cur.scaledPrice(l.baseFee), royalty: l.royalty, units: l.units,
                  linked: deals.service.buyerLinkKeys.contains(l.linkKey), applied: e.franchiseBrand("P:" + l.id) != nil)
         }.filter { (i: Item) -> Bool in !i.applied }
@@ -43,7 +44,7 @@ struct PlayerFranchiseShelf: View {
 
     private var summary: PlayerFranchiseShelfSummary? {
         let shared: PlayerDealsStore = deals
-        return store.summary("franchiseShelf.\(shared.revision)") { (e: GameEngine) -> PlayerFranchiseShelfSummary in
+        return store.summary("franchiseShelf", stamp: "\(shared.revision)") { (e: GameEngine) -> PlayerFranchiseShelfSummary in
             MainActor.assumeIsolated { PlayerFranchiseShelfSummary.make(e, deals: shared) }
         }
     }
@@ -85,6 +86,7 @@ struct PlayerFranchiseShelf: View {
                 }
                 Spacer(minLength: 0)
                 if i.isFriend { MBStatusPill(text: "Friend", state: .ok) }
+                AuthorSafetyButton(author: .player(i.ownerID, i.owner, about: i.brand), compact: true)
             }
             HStack(alignment: .top) {
                 figure("Entry fee", cur.compact(i.baseFee))

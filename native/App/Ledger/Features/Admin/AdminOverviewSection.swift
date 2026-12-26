@@ -22,8 +22,13 @@ struct AdminOverviewSection: View {
                 AdminTile(label: "Open gift codes", value: "\(s.openGiftCodes)")
                 AdminTile(label: "Lowest build allowed", value: s.minBuild.map { (n: Int) -> String in "\(n)" } ?? "\u{2013}")
             }
+            pair {
+                AdminTile(label: "Trades today", value: model.today.map { "\($0.trades)" } ?? "\u{2013}")
+                AdminTile(label: "Open reports", value: model.reports.map { "\($0.open)" } ?? "\u{2013}", tint: (model.reports?.open ?? 0) > 0 ? MB.caution : MB.ink)
+            }
             AdminTile(label: "Event now", value: s.eventNow)
             maintenance(s)
+            AdminHealthSection(model: model)
             latest
         }
         .accessibilityElement(children: .contain)

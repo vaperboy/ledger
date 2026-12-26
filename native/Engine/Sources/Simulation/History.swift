@@ -88,6 +88,24 @@ public extension GameEngine {
         return series
     }
 
+    var isBeforeFirstTradingDay: Bool {
+        let live: [Company] = state.liveCompanies
+        let seen: [Int: [Double]] = dayHistory.perCompany
+        return !live.isEmpty && live.allSatisfy { (co: Company) -> Bool in seen[co.id] == nil }
+    }
+
+    mutating func startHistoryFromToday() {
+        var h = dayHistory
+        guard isBeforeFirstTradingDay, !h.netWorth.isEmpty else { return }
+        let now: NetWorth = netWorth
+        h.netWorth[h.netWorth.count - 1] = jsRound(now.total)
+        h.cash[h.cash.count - 1] = jsRound(state.cash)
+        h.invested[h.invested.count - 1] = jsRound(now.investments)
+        h.companies[h.companies.count - 1] = jsRound(now.companies)
+        let json = h.json
+        update { s, _, _ in s.rest["dayHist"] = json }
+    }
+
     mutating func recordDay() {
         var h = dayHistory
         var values: [Int: Double] = [:]
@@ -95,6 +113,8 @@ public extension GameEngine {
         h.append(netWorth, cash: state.cash, newWeek: state.day == 0, companyValues: values)
         let json = h.json
         update { s, data, _ in
+            s.transient.cashOfDay = s.transient.cashSinceDayEnd
+            s.transient.cashSinceDayEnd = []
             s.rest["dayHist"] = json
             PriceBook.record(&s, data: data)
         }

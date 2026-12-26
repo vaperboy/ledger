@@ -16,6 +16,7 @@ struct CompanyIdentity: Equatable, Sendable, Identifiable {
     var standing: CompanyStanding
     var weekProfit: Double?
     var weekProfitText: String?
+    var banner: String = ""
 
     var kindLine: String {
         if city.isEmpty { return trade }
@@ -33,12 +34,13 @@ struct CompanyIdentity: Equatable, Sendable, Identifiable {
     }
 
     var bandColours: (top: UInt32, bottom: UInt32) {
+        if let worn = CompanyPalette.bannerColours(banner) { return worn }
         let spec: EmblemSpec = mark ?? EmblemCatalog.trade(tradeID) ?? EmblemCatalog.neutral
         return (spec.top, spec.bottom)
     }
 
     static func make(_ e: GameEngine, _ co: Company, ownerName: String) -> CompanyIdentity {
-        let profit: Double? = e.businessResults(companyID: co.id)?.week.estimatedProfit
+        let profit: Double? = e.businessResults(companyID: co.id)?.lastSevenDays.estimatedProfit
         let currency: Currency = e.currency(for: co)
         return CompanyIdentity(
             id: "company-\(co.id)",
@@ -52,7 +54,8 @@ struct CompanyIdentity: Equatable, Sendable, Identifiable {
             foundedWeek: co.foundedWeek,
             standing: CompanyStanding(health: co.status == .setup ? BusinessHealth.setup : e.companyHealth(co).health),
             weekProfit: profit,
-            weekProfitText: profit.map { (v: Double) -> String in MBMoneyFormat.parts(v, currency: currency, signed: true, short: true).text })
+            weekProfitText: profit.map { (v: Double) -> String in MBMoneyFormat.parts(v, currency: currency, signed: true, short: true).text },
+            banner: e.companyBackdrop(companyID: co.id))
     }
 
     @MainActor static func mine(_ e: GameEngine, _ co: Company) -> CompanyIdentity {

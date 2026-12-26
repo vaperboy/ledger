@@ -13,6 +13,7 @@ public struct CountryEconomy: Equatable, Sendable, Identifiable {
         public var supply: Double
         public var startsIn: Int
         public var stepsLeft: Int
+        public var total = 0
     }
 
     public struct Move: Equatable, Sendable {
@@ -66,7 +67,8 @@ public struct CountryEconomy: Equatable, Sendable, Identifiable {
         fuel = number("fuel", 1, 0.5...2.5)
         history = j["history"].array.map(\.double)
         events = j["events"].array.map {
-            Event(kind: $0["kind"].string, goods: $0["goods"].array.map(\.string), supply: $0["supply"].double, startsIn: $0["startsIn"].int, stepsLeft: $0["stepsLeft"].int)
+            Event(kind: $0["kind"].string, goods: $0["goods"].array.map(\.string), supply: $0["supply"].double, startsIn: $0["startsIn"].int, stepsLeft: $0["stepsLeft"].int,
+                  total: $0["total"].int)
         }
         moves = j["moves"].array.map { Move(good: $0["good"].string, change: $0["change"].double, reason: $0["reason"].string, input: $0["input"].string) }
     }
@@ -79,7 +81,7 @@ public struct CountryEconomy: Equatable, Sendable, Identifiable {
         if let nextPhase { o["nextPhase"] = .string(nextPhase.rawValue) }
         o["events"] = .array(events.map { e in
             .object(["kind": .string(e.kind), "goods": .array(e.goods.map { .string($0) }), "supply": .number(e.supply), "startsIn": .number(Double(e.startsIn)),
-                     "stepsLeft": .number(Double(e.stepsLeft))])
+                     "stepsLeft": .number(Double(e.stepsLeft)), "total": .number(Double(e.total))])
         })
         o["moves"] = .array(moves.map { m in
             .object(["good": .string(m.good), "change": .number(m.change), "reason": .string(m.reason), "input": .string(m.input)])

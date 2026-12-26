@@ -33,10 +33,10 @@ struct BoardAgendaSummary: ScreenSummary {
 
     static func trailing(_ e: GameEngine, _ d: ManagerModel.BoardDecision) -> Trailing {
         let cur: Currency = e.state.company(d.companyID).map { (c: Company) -> Currency in e.currency(for: c) } ?? e.homeCurrency
+        let outlook: ManagerModel.BoardOutlook = e.boardOutlook(d)
+        if let mine = outlook.yourShare, mine > 0 { return Trailing(value: cur.amount(mine), label: "to you") }
         if d.cost > 0 { return Trailing(value: cur.amount(d.cost), label: "now") }
-        let figures: BoardPointFigures = e.boardPointFigures(d)
-        if let mine = figures.yourPayout, mine > 0 { return Trailing(value: cur.amount(mine), label: "to you") }
-        if let monthly = figures.monthlyProfitChange { return Trailing(value: cur.change(monthly, compact: true), label: "a month") }
+        if let monthly = outlook.monthlyGain { return Trailing(value: cur.change(monthly, compact: true), label: "a month") }
         return Trailing(value: cur.amount(0), label: "to pay")
     }
 
@@ -69,10 +69,13 @@ struct BoardAgendaSummary: ScreenSummary {
 }
 
 struct BoardDecisions<Middle: View>: View {
+    enum Part { case all, past, more }
+
     @Environment(GameStore.self) var store
     var keys: [String]
     var tableKey: String
     @Binding var meetingOpen: Bool
+    var part: Part = .all
     @ViewBuilder var middle: () -> Middle
     @State private var open: Set<String> = []
     @State private var showsTable = false
@@ -80,24 +83,28 @@ struct BoardDecisions<Middle: View>: View {
     var body: some View {
         if let s = store.summary("boardAgenda." + keys.joined(separator: ","), { (e: GameEngine) -> BoardAgendaSummary in BoardAgendaSummary.make(e, keys: keys) }) {
             VStack(alignment: .leading, spacing: MB.Space.gutter) {
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    header("To decide", s.points.isEmpty ? "" : "\(s.points.count) waiting")
-                    if s.points.isEmpty {
-                        Text("Nothing waits for the board.").mbText(.caption, color: MB.inkSoft)
-                    }
-                    rows(s.points, s.figures, raised: true)
-                }
-                middle()
-                if !s.past.isEmpty { decided(s.past) }
-                if !s.proposals.isEmpty {
+                if part == .all {
                     VStack(alignment: .leading, spacing: MB.Space.xs) {
-                        header("You can put to the vote", "")
-                        rows(s.proposals, s.figures, raised: false)
+                        header("To decide", s.points.isEmpty ? "" : "\(s.points.count) waiting")
+                        if s.points.isEmpty {
+                            Text("Nothing waits for the board.").mbText(.caption, color: MB.inkSoft)
+                        }
+                        rows(s.points, s.figures, raised: true)
                     }
+                    middle()
                 }
-                if !s.jobs.isEmpty { followUps(s.jobs) }
-                if !tableKey.isEmpty { table }
-                if s.agendaCount > 0 { callMeeting(s.agendaCount) }
+                if part != .more && !s.past.isEmpty { decided(s.past) }
+                if part != .past {
+                    if !s.proposals.isEmpty {
+                        VStack(alignment: .leading, spacing: MB.Space.xs) {
+                            header("You can put to the vote", "")
+                            rows(s.proposals, s.figures, raised: false)
+                        }
+                    }
+                    if !s.jobs.isEmpty { followUps(s.jobs) }
+                    if !tableKey.isEmpty { table }
+                    if s.agendaCount > 0 { callMeeting(s.agendaCount) }
+                }
             }
         }
     }
@@ -114,7 +121,9 @@ struct BoardDecisions<Middle: View>: View {
 
     private static func icon(_ kind: String) -> MBIcon {
         switch kind {
-        case "dividend": return .coinOut
+        case "dividend", "payout": return .coinOut
+        case "space": return .home
+        case "eq": return .wrench
         case "ceo": return .person
         case "close": return .lock
         default: return .ballotBox
@@ -176,7 +185,7 @@ struct BoardDecisions<Middle: View>: View {
             header("Decided before", "")
             ForEach(past) { (p: BoardAgendaSummary.PastLine) in
                 MBRow(title: p.title, subtitle: p.detail,
-                      leading: { MBIconView(p.carried ? .check : .cross, size: MB.Icon.m, color: MB.brass) },
+                      leading: { MBIconView(p.carried ? .check : .close, size: MB.Icon.m, color: MB.brass) },
                       trailing: { Text(p.month).mbText(.rowFigure, color: MB.ink) })
             }
         }

@@ -53,7 +53,7 @@ struct GroupRunningCostCard: View {
                     GroupCostCurve(companies: cost.companies, look: look)
                     BuildLine(label: "Buy another company", value: "Your extra cost would become " + percent(cost.rateWithOneMore), ruled: false)
                 }
-                .padding(MB.Space.page)
+                .padding(MB.Space.card)
                 .mbCard()
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("group-running-cost")
@@ -62,7 +62,7 @@ struct GroupRunningCostCard: View {
     }
 
     private func percent(_ rate: Double) -> String {
-        (rate * 100).formatted(.number.precision(.fractionLength(0...1))) + "\u{2009}%"
+        (rate * 100).atMostOneDecimal + "\u{2009}%"
     }
 
     private func today(_ cost: GroupCostRead) -> String {

@@ -74,7 +74,7 @@ public enum WorldAround {
         let cc = s.homeCountryCode
         let cityID = s.rest["player"]?["city"].string ?? ""
         guard let n = (data.countries.city(cityID, preferring: cc) ?? data.countries[cc]?.cities.first.map { (country: data.countries[cc]!, city: $0) })?.city.name, !n.isEmpty else { return nil }
-        return CountryTraits.cityPaperName(cc, city: n) ?? "The " + n + " Ledger"
+        return CountryTraits.cityPaperName(cc, city: n) ?? "The " + n + " Magnate"
     }
 
     public enum Role: String, CaseIterable { case executives = "Executives", investors = "Investors", bankers = "Bankers", lawyers = "Lawyers", journalists = "Journalists",

@@ -35,13 +35,13 @@ struct LevelLadderView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Level \(info.level)").mbText(.screenTitle)
                 Spacer(minLength: MB.Space.s)
-                Text("\(info.xp.formatted()) XP").mbText(.rowFigure, color: MB.inkSoft)
+                Text("\(info.xp.whole) XP").mbText(.rowFigure, color: MB.inkSoft)
             }
             MBProgressBar(fraction: info.progress, tint: MB.brass, height: 4)
             if info.level >= PlayerLevel.maxLevel {
                 Text("You reached the highest level.").mbText(.caption)
             } else {
-                Text("\(info.xpIntoLevel.formatted()) of \(info.xpForNext.formatted()) XP to level \(info.level + 1)").mbText(.smallFigure, color: MB.inkSoft)
+                Text("\(info.xpIntoLevel.whole) of \(info.xpForNext.whole) XP to level \(info.level + 1)").mbText(.smallFigure, color: MB.inkSoft)
             }
         }
         .padding(.horizontal, MB.Space.xs)
@@ -57,7 +57,7 @@ struct LevelLadderView: View {
                 Text("Next unlock").mbText(.caption, color: MB.brass)
                 Text("Level \(LevelGates.level(f)): \(names)").mbText(.name).fixedSize(horizontal: false, vertical: true)
                 MBProgressBar(fraction: p.fraction, tint: MB.brass, height: 4)
-                Text("\(p.xpToGo.formatted()) XP to go").mbText(.smallFigure, color: MB.inkSoft)
+                Text("\(p.xpToGo.whole) XP to go").mbText(.smallFigure, color: MB.inkSoft)
             }
             .padding(MB.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -138,11 +138,5 @@ struct LevelLadderView: View {
         .opacity(reached && !current ? 0.75 : 1)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("level-rung-\(level)")
-    }
-}
-
-extension View {
-    func levelLadderPopup(isPresented: Binding<Bool>, engine: GameEngine) -> some View {
-        mbSheet(isPresented: isPresented, title: "Level map", detent: .page) { LevelLadderView(engine: engine) }
     }
 }

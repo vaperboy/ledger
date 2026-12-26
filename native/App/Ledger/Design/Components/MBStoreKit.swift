@@ -34,8 +34,6 @@ enum MBStoreTone {
     static let moneyRay = Color(hex: 0x7BE495)
     static let matchTop = Color(hex: 0x35205F)
     static let matchRay = Color(hex: 0x9C8CFF)
-    static let collectionTop = Color(hex: 0x4A3A0C)
-    static let collectionRay = Color(hex: 0xE8D36A)
     static let planTop = Color(hex: 0x3A2E0E)
     static let planRay = Color(hex: 0xF2D27A)
 
@@ -134,6 +132,7 @@ struct MBStoreGoldButtonStyle: ButtonStyle {
             .shadow(color: MBStoreTone.goldLo.opacity(enabled ? 0.35 : 0), radius: 12, y: 6)
             .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
             .contentShape(Capsule())
+            .mbPressSource(configuration.isPressed, radius: height / 2)
     }
 }
 
@@ -154,6 +153,14 @@ struct MBStoreQuietButtonStyle: ButtonStyle {
             .background(Capsule().fill(fill))
             .opacity(enabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
             .contentShape(Capsule())
+            .mbPressSource(configuration.isPressed, radius: height / 2)
+    }
+}
+
+@MainActor
+enum MBStoreLoop {
+    static func runs(visible: Bool, tabActive: Bool, ambient: MBAmbient) -> Bool {
+        visible && tabActive && ambient.loops && ambient.sceneActive && !ambient.covered && !ambient.dayTurning
     }
 }
 
@@ -186,7 +193,7 @@ struct MBStoreRays: View {
         return renderer.uiImage ?? UIImage()
     }()
 
-    private var running: Bool { visible && tabActive && ambient.loops && ambient.sceneActive }
+    private var running: Bool { MBStoreLoop.runs(visible: visible, tabActive: tabActive, ambient: ambient) }
 
     var body: some View {
         Color.clear
@@ -218,5 +225,91 @@ struct MBStoreRays: View {
             return
         }
         withAnimation(MBMotion.cycle(60)) { turned = true }
+    }
+}
+
+struct MBStoreSnow: View {
+    var height: CGFloat
+
+    @Environment(\.mbAmbient) private var ambient
+    @Environment(\.mbTabActive) private var tabActive
+    @State private var visible = false
+
+    static let side: CGFloat = 560
+    static let tile: CGFloat = 420
+    static let flakes: Int = 44
+
+    @MainActor private static let picture: UIImage = {
+        let dots: [(box: CGRect, strength: Double)] = (0..<flakes).map { (i: Int) -> (box: CGRect, strength: Double) in
+            (box: box(i), strength: 0.35 + part(i, 0.4142) * 0.5)
+        }
+        let canvas = Canvas { (context: inout GraphicsContext, _: CGSize) in
+            for dot in dots {
+                context.fill(Path(ellipseIn: dot.box), with: .color(.white.opacity(dot.strength)))
+            }
+        }
+        .frame(width: side, height: tile)
+        let renderer = ImageRenderer(content: canvas)
+        renderer.scale = 2
+        return renderer.uiImage ?? UIImage()
+    }()
+
+    private static func part(_ i: Int, _ step: Double) -> Double {
+        (Double(i + 1) * step).truncatingRemainder(dividingBy: 1)
+    }
+
+    static func box(_ i: Int) -> CGRect {
+        let edge: CGFloat = 3
+        let reach: CGFloat = 1 + CGFloat(part(i, 0.7321)) * 1.8
+        let x: CGFloat = edge + CGFloat(part(i, 0.754877)) * (side - 2 * edge)
+        let y: CGFloat = edge + CGFloat(part(i, 0.569840)) * (tile - 2 * edge)
+        return CGRect(x: x - reach, y: y - reach, width: reach * 2, height: reach * 2)
+    }
+
+    private var running: Bool { MBStoreLoop.runs(visible: visible, tabActive: tabActive, ambient: ambient) }
+
+    var body: some View {
+        Color.clear
+            .frame(height: height)
+            .overlay(alignment: .top) {
+                ZStack(alignment: .top) {
+                    MBStoreSnowSheet(picture: Self.picture, seconds: 34, running: running).opacity(0.6)
+                    MBStoreSnowSheet(picture: Self.picture, seconds: 22, running: running).scaleEffect(x: -1).opacity(0.85)
+                }
+                .fixedSize()
+            }
+            .clipped()
+            .onScrollVisibilityChange(threshold: 0.05) { visible = $0 }
+            .onAppear { visible = true }
+            .onDisappear { visible = false }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct MBStoreSnowSheet: View {
+    var picture: UIImage
+    var seconds: Double
+    var running: Bool
+    @State private var fallen = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<3, id: \.self) { (_: Int) in
+                Image(uiImage: picture).resizable().frame(width: MBStoreSnow.side, height: MBStoreSnow.tile)
+            }
+        }
+        .offset(y: fallen ? 0 : -MBStoreSnow.tile)
+        .onChange(of: running, initial: true) { _, on in fall(on) }
+    }
+
+    private func fall(_ on: Bool) {
+        guard on else {
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { fallen = false }
+            return
+        }
+        withAnimation(MBMotion.cycle(seconds)) { fallen = true }
     }
 }

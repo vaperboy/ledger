@@ -11,6 +11,13 @@ final class SectionSlideTests: XCTestCase {
         XCTAssertEqual(MBTabOrder.barOrder, [.build, .group, .company, .phone, .custom])
     }
 
+    func testInPageSectionsSlideFromTheSideOfTheNewOne() {
+        let items: [Int] = [0, 1, 2]
+        XCTAssertEqual(MBSectionSlide<Int>.edge(from: 0, to: 2, items: items), .trailing)
+        XCTAssertEqual(MBSectionSlide<Int>.edge(from: 2, to: 1, items: items), .leading)
+        XCTAssertEqual(MBSectionSlide<Int>.edge(from: nil, to: 1, items: items), .trailing)
+    }
+
     func testPageProgressIsSharedPerSelectionTypeAndIgnoresNoise() {
         let one = MBPageProgress.channel(Int.self)
         XCTAssertTrue(one === MBPageProgress.channel(Int.self))
@@ -32,10 +39,10 @@ final class SectionSlideTests: XCTestCase {
     }
 
     func testAuctionsAreASectionOfTheMarketplaceInOrder() {
-        XCTAssertEqual(MarketSection.shown(auctionsOpen: true), [.browse, .auctions, .bargains, .deals, .sell, .mine])
-        XCTAssertEqual(MarketSection.shown(auctionsOpen: false), [.browse, .bargains, .deals, .sell, .mine])
+        XCTAssertEqual(MarketSection.shown(auctionsOpen: true), [.browse, .auctions, .deals, .sell, .mine])
+        XCTAssertEqual(MarketSection.shown(auctionsOpen: false), [.browse, .deals, .sell, .mine])
         XCTAssertEqual(MarketSection.step(from: .browse, forward: true, shown: MarketSection.shown(auctionsOpen: true)), .auctions)
-        XCTAssertEqual(MarketSection.step(from: .deals, forward: false, shown: MarketSection.shown(auctionsOpen: true)), .bargains)
+        XCTAssertEqual(MarketSection.step(from: .deals, forward: false, shown: MarketSection.shown(auctionsOpen: true)), .auctions)
     }
 
     func testPhoneHostNoLongerSwapsToASeparateAuctionsScreen() throws {

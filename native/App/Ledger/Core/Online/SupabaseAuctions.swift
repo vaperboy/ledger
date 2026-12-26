@@ -22,6 +22,8 @@ struct ServerAuctionHouse: Decodable, Sendable {
         var soldFor: Int?
         var minimumBid: Int
         var bids: [Bid]
+        var bidders: Int? = nil
+        var myLimit: Int? = nil
     }
     struct Notice: Decodable, Sendable {
         var auctionID: String
@@ -48,6 +50,7 @@ enum AuctionWireText {
         case "auction_level": return "Auctions are not open for your account yet."
         case "auction_limit": return "You have as many auctions and bids running as you can. Wait for some to end."
         case "auction_bound": return "This piece is bound to your account and cannot be sold."
+        case "item_held": return "Items from a recent App Store purchase can be sent or sold after a week."
         case "auction_value": return "No price or bid can be above three times the market value."
         case "auction_no_buy_now": return "This piece cannot be bought outright now."
         default: return "That did not work. Try again."
@@ -82,6 +85,8 @@ enum AuctionWire {
             book.auctions[i].extensions = r.extensions
             book.auctions[i].status = Auction.Status(rawValue: r.status) ?? .live
             book.auctions[i].soldFor = r.soldFor.map { local($0, level) }
+            book.auctions[i].bidders = r.bidders
+            book.auctions[i].limit = r.myLimit.map { local($0, level) }
             if let reserve = r.reserve { book.auctions[i].reserve = local(reserve, level) }
             else if r.hasReserve { book.auctions[i].reserve = r.reserveMet ? book.auctions[i].currentPrice : Int.max / 4 }
         }
@@ -115,6 +120,9 @@ extension SupabaseOnlineService {
     }
     func auctionBid(_ id: String, amount: Int, cash: Int, request: String) async throws -> Data {
         try await rpcData("place_bid", ["p_auction": id, "p_amount": amount, "p_cash": cash, "p_request": request])
+    }
+    func auctionLimit(_ id: String, limit: Int, cash: Int, request: String) async throws -> Data {
+        try await rpcData("set_auction_limit", ["p_auction": id, "p_limit": limit, "p_cash": cash, "p_request": request])
     }
     func auctionBuyNow(_ id: String, cash: Int, request: String) async throws -> Data {
         try await rpcData("buy_now", ["p_auction": id, "p_cash": cash, "p_request": request])
@@ -166,7 +174,7 @@ struct SupabaseAuctionService: AuctionService {
         await memory.setLevel(priceLevel)
         if let recent = await memory.fresh(within: 4) { return recent }
         if let data = try? await online.auctionHouse(), let snap = try? await read(data, level: await memory.level) { return snap }
-        return await memory.snapshot ?? AuctionsSnapshot(auctions: [], state: StoreState(), now: Date().timeIntervalSince1970, names: [:], settled: [])
+        return await memory.snapshot ?? AuctionsSnapshot(auctions: [], state: StoreState(), now: Date().timeIntervalSince1970, names: [:], settled: [], couldNotLoad: true)
     }
 
     func placeBid(auctionID: String, amount: Int, cash: Int, key: String) async throws -> AuctionsSnapshot {
@@ -174,6 +182,13 @@ struct SupabaseAuctionService: AuctionService {
         var bid: Int = AuctionWire.game(amount, l)
         if let least = await memory.minimum(auctionID), bid < least, Double(bid) >= Double(least) * 0.97 { bid = least }
         return try await read(try await online.auctionBid(auctionID, amount: bid, cash: Int(Double(cash) / l), request: key), level: l)
+    }
+
+    func setLimit(auctionID: String, limit: Int, cash: Int, key: String) async throws -> AuctionsSnapshot {
+        let l: Double = await currentLevel()
+        var most: Int = AuctionWire.game(limit, l)
+        if let least = await memory.minimum(auctionID), most < least, Double(most) >= Double(least) * 0.97 { most = least }
+        return try await read(try await online.auctionLimit(auctionID, limit: most, cash: Int(Double(cash) / l), request: key), level: l)
     }
 
     func buyNow(auctionID: String, cash: Int, key: String) async throws -> AuctionsSnapshot {

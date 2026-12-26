@@ -43,9 +43,9 @@ public enum VehicleRunning {
         public var total: Double { insurance + vehicleTax + benefitCharge }
     }
 
-    static func roadTaxYear(model: String, tables: TradeTables, country: Country) -> Double {
+    static func roadTaxYear(model: String, tables: TradeTables, currency: Currency) -> Double {
         let kind = tables.vehicles[model]?.kind ?? ""
-        return country.vehicleRules.roadTaxPerYear[kind] ?? tables.raw["RUNNING"]["cityRoadTaxPerYear"].double * country.fx
+        return currency.country.vehicleRules.roadTaxPerYear[kind] ?? currency.scaledPrice(tables.raw["RUNNING"]["cityRoadTaxPerYear"].double)
     }
 
     public static func weeklyCharges(_ s: GameState, _ co: Company, data: GameData) -> Charges {
@@ -56,7 +56,7 @@ public enum VehicleRunning {
             let model = v["model"].string
             if let share = rules.motorInsuranceShare { out.insurance += v["cost"].double * share / 52 }
             else if let per = rules.motorInsurancePerVehicle { out.insurance += per / 52 }
-            out.vehicleTax += roadTaxYear(model: model, tables: tables, country: c) / 52
+            out.vehicleTax += roadTaxYear(model: model, tables: tables, currency: w.currency(co)) / 52
             guard !v["perk"].isNull else { continue }
             let share = isElectric(model, tables: tables) ? (rules.benefitInKindEVShare ?? rules.benefitInKindShare) : rules.benefitInKindShare
             guard let share else { continue }

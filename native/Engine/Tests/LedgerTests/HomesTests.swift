@@ -388,6 +388,17 @@ final class HomesTests: XCTestCase {
     func testEverySpotAndFrameIsInsideThePicture() {
         for (key, plot) in HomeArt.data.homes { XCTAssertTrue(plot.spots.allSatisfy(unit), key) }
         for (key, car) in HomeArt.data.cars { XCTAssertTrue(unit(car.anchor), key) }
+        XCTAssertEqual(Set(HomeArt.data.photos.keys), Set(HomeArt.data.homes.keys.map { $0 + ".photo" }))
+        for (key, photo) in HomeArt.data.photos {
+            XCTAssertTrue(photo.spots.allSatisfy(unit), key)
+            XCTAssertEqual(photo.spots.count, HomeArt.data.homes[String(key.dropLast(6))]?.spots.count, key)
+        }
+        for region in HomeArt.regions {
+            for c in HomeCatalog.classes {
+                let design = HomeCatalog.design(region: region, c.id)
+                XCTAssertEqual(HomeArt.placeOnPhoto(Array(repeating: CarStyle.saloon, count: design.driveSpaces), design: design.id).count, design.driveSpaces, design.id)
+            }
+        }
         for (key, frames) in HomeArt.data.frames {
             XCTAssertTrue(frames.allSatisfy { $0.count == 4 && $0.allSatisfy(unit) }, key)
         }
@@ -651,7 +662,7 @@ final class HomesTests: XCTestCase {
         var e = try game()
         let size = HomeCatalog.design(countryCode: e.homeCountry.code, .terraced).plot
         let first = try e.buyPlot(cityID: e.homeBuildCityID, district: "Outskirts", intendedKind: .house, sizeM2: size).get()
-        let second = try e.buyPlot(cityID: e.homeBuildCityID, district: "Centre", intendedKind: .house, sizeM2: size).get()
+        let second = try e.buyPlot(cityID: e.homeBuildCityID, district: "Old Town", intendedKind: .house, sizeM2: size).get()
         let a = try e.quoteHomeBuild(plot: first, classID: .terraced).get()
         let b = try e.quoteHomeBuild(plot: second, classID: .terraced).get()
         XCTAssertEqual(a.cashPrice, b.cashPrice)
@@ -703,6 +714,66 @@ final class HomesTests: XCTestCase {
         balanced(e, "auction sold")
     }
 
+    private func securedLoan(_ e: inout GameEngine, building: Int, balance: Double) {
+        e.update { s, _, _ in
+            var loan = Loan(raw: [:])
+            loan.id = s.makeID()
+            loan.kind = "secured"
+            loan.balance = balance
+            loan.security = AssetRef(kind: .building, id: building)
+            s.loans = [loan]
+        }
+    }
+
+    private func forcedAuction(loan: Double) throws -> (GameEngine, Double) {
+        var e = try game()
+        let key = try buy(&e, .studio)
+        let id = try XCTUnwrap(HomeKey.buildingID(key))
+        e.setPublicAuctions(true)
+        inDebt(&e)
+        repossess(&e)
+        securedLoan(&e, building: id, balance: loan)
+        let cash = e.state.cash
+        let sale = OnlineSettlement(id: "hs1", amount: 0, currency: e.homeCurrencyCode, kind: "home_sale", label: "You sold",
+                                    meta: .object(["homeListingID": .string("l1"), "buildingID": .number(Double(id)), "price": .number(1_000), "fee": .number(100)]))
+        let note = repossessionNote("hr1", building: id, outcome: "sold", net: 900, currency: e.homeCurrencyCode)
+        _ = e.bookOnlineSettlements([sale, note])
+        _ = e.bookOnlineSettlements([sale, note])
+        XCTAssertTrue(e.homes().isEmpty)
+        return (e, cash)
+    }
+
+    func testAForcedOnlineAuctionPaysTheMortgageFromTheMoney() throws {
+        let (e, cash) = try forcedAuction(loan: 600)
+        XCTAssertEqual(e.state.cash, cash + 300, accuracy: 0.01)
+        XCTAssertTrue(e.state.loans.isEmpty)
+        balanced(e, "forced auction with a loan")
+    }
+
+    func testAForcedOnlineAuctionThatFallsShortLeavesTheRestOwed() throws {
+        let (e, cash) = try forcedAuction(loan: 1_500)
+        XCTAssertEqual(e.state.cash, cash, accuracy: 0.01)
+        XCTAssertEqual(e.state.loans.map(\.balance), [600])
+        XCTAssertEqual(e.state.loans.compactMap(\.security), [])
+        balanced(e, "forced auction short of the loan")
+    }
+
+    func testABankSaleAtOncePaysTheMortgageFromTheMoney() throws {
+        var e = try game()
+        let key = try buy(&e, .studio)
+        let id = try XCTUnwrap(HomeKey.buildingID(key))
+        e.setPublicAuctions(true)
+        inDebt(&e)
+        repossess(&e)
+        securedLoan(&e, building: id, balance: 600)
+        let value = try XCTUnwrap(e.state.holdings.record(AssetRef(kind: .building, id: id))?.securityValue)
+        let cash = e.state.cash
+        e.sellRepossessionNow(id)
+        XCTAssertEqual(e.state.cash, cash + (value * 0.75).rounded() - 600, accuracy: 1)
+        XCTAssertTrue(e.state.loans.isEmpty)
+        balanced(e, "bank sale with a loan")
+    }
+
     func testAnUnsoldAuctionIsSoldByTheBankAtOnce() throws {
         var e = try game()
         let key = try buy(&e, .studio)
@@ -729,6 +800,41 @@ final class HomesTests: XCTestCase {
         repossess(&e)
         XCTAssertTrue(e.homes().isEmpty)
         balanced(e, "auction stale")
+    }
+
+    func testABuildingAlreadyAtAuctionIsNotAlsoSoldByTheBankAfterEightWeeks() throws {
+        var e = try game()
+        let key = try buy(&e, .studio)
+        let id = try XCTUnwrap(HomeKey.buildingID(key))
+        e.setPublicAuctions(true)
+        inDebt(&e)
+        repossess(&e)
+        e.noteRepossessionSent(id)
+        e.update { s, _, _ in s.week += 8 }
+        let cash = e.state.cash
+        repossess(&e)
+        XCTAssertEqual(e.homes().map(\.id), [key])
+        XCTAssertEqual(e.state.cash, cash, accuracy: 0.01)
+        let sale = OnlineSettlement(id: "hs2", amount: 0, currency: e.homeCurrencyCode, kind: "home_sale", label: "You sold",
+                                    meta: .object(["homeListingID": .string("l2"), "buildingID": .number(Double(id)), "price": .number(1_000), "fee": .number(100)]))
+        _ = e.bookOnlineSettlements([sale, repossessionNote("hr2", building: id, outcome: "sold", net: 900, currency: e.homeCurrencyCode)])
+        XCTAssertEqual(e.state.cash, cash + 900, accuracy: 0.01)
+        XCTAssertTrue(e.homes().isEmpty)
+        XCTAssertTrue(e.state.homesRecord.repossessions.isEmpty)
+        balanced(e, "auction answered late")
+    }
+
+    func testAnAuctionForABuildingNoLongerOwnedStopsWaiting() throws {
+        var e = try game()
+        let key = try buy(&e, .studio)
+        let id = try XCTUnwrap(HomeKey.buildingID(key))
+        e.setPublicAuctions(true)
+        inDebt(&e)
+        repossess(&e)
+        e.noteRepossessionSent(id)
+        e.update { s, _, _ in s.releasePlace(AssetRef(kind: .building, id: id)) }
+        repossess(&e)
+        XCTAssertTrue(e.state.homesRecord.repossessions.isEmpty)
     }
 
     func testWithoutPlayersTheBankSellsAtOnce() throws {
@@ -796,6 +902,55 @@ final class HomesTests: XCTestCase {
                 XCTAssertEqual(box.width * HomeArt.data.garage.metresWide * car.body, style.projectedMetres, accuracy: 1e-9)
             }
         }
+    }
+
+    func testSellingSaysWhichCarsReallyMoveAndMovesThemToAHomeWhereTheyFit() throws {
+        var e = try game()
+        _ = try buy(&e, .flat)
+        let villas = try offers(e).filter { $0.classID == .villa }
+        let first = try e.buyHome(offerID: villas[0].id).get()
+        addVehicle(&e, "limo", ref: "c12")
+        try e.parkCar("ilimo", in: first, onDrive: true).get()
+        XCTAssertEqual(try XCTUnwrap(e.homeSaleQuote(first)).carsThatMove, 0)
+        let second = try e.buyHome(offerID: villas[1].id).get()
+        XCTAssertEqual(try XCTUnwrap(e.homeSaleQuote(first)).carsThatMove, 1)
+        _ = try e.sellHome(first).get()
+        XCTAssertEqual(e.cars().first { $0.id == "ilimo" }?.homeID, second)
+    }
+
+    func testHomesInThreeCountriesEarnThePlaqueWhenBought() throws {
+        var e = try game()
+        let countries = e.data.countries.countries.map(\.code).filter { !e.homeCities(countryCode: $0).isEmpty }.prefix(3)
+        for code in countries {
+            let city = try XCTUnwrap(e.homeCities(countryCode: code).first)
+            let o = try XCTUnwrap(e.homeOffers(countryCode: code, cityID: city.id).first)
+            _ = try e.buyHome(offerID: o.id).get()
+        }
+        XCTAssertTrue(e.state.homesRecord.plaques.contains(HomeCollectionID.abroad.rawValue))
+    }
+
+    func testAFloorWallOrLightChoiceIsOfferedOnlyWithItsPictureForEveryFurnitureStyle() throws {
+        let marble = try XCTUnwrap(HomeCatalog.style(.floor, "marble"))
+        let oak = try XCTUnwrap(HomeCatalog.style(.floor, "oak"))
+        let classic = try XCTUnwrap(HomeCatalog.style(.furniture, "classic"))
+        XCTAssertFalse(HomeArt.offered(marble, in: .living) { _ in false })
+        XCTAssertTrue(HomeArt.offered(oak, in: .living) { _ in false })
+        XCTAssertTrue(HomeArt.offered(classic, in: .living) { _ in false })
+        XCTAssertFalse(HomeArt.offered(marble, in: .living) { $0 == "room.living.modern.floor.marble" })
+        XCTAssertTrue(HomeArt.offered(marble, in: .living) { $0.hasPrefix("room.living.") && $0.hasSuffix(".floor.marble") })
+        let chosen = ["furniture": "modern", "floor": "marble", "walls": "white", "light": "soft"]
+        XCTAssertEqual(HomeArt.layerKeys(.living, styles: chosen), ["room.living.modern.floor.marble", "room.living.modern.light.soft"])
+    }
+
+    func testASharedHomeSaysWhereOnTheMapItStands() throws {
+        var e = try game()
+        let key = try buy(&e, .house)
+        XCTAssertNil(e.homeVisit(key)?.placeID)
+        let ref = try XCTUnwrap(e.home(key)?.buildingRef)
+        let before = try XCTUnwrap(e.homeShare(key)).signature
+        e.update { s, _, _ in s.setBuildingDetail(ref, BuildingDetail.cityPlace, .string("place-1")) }
+        XCTAssertEqual(e.homeVisit(key)?.placeID, "place-1")
+        XCTAssertNotEqual(try XCTUnwrap(e.homeShare(key)).signature, before)
     }
 
     func testAGarageRefusesWhatDoesNotFit() {

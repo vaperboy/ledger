@@ -57,13 +57,18 @@ final class LogisticsTests: XCTestCase {
         }
     }
 
+    func testAQuietCountryOnlineHasNoFewerCustomersThanOfflinePlay() {
+        for n in [0, 3, 80, 120, PlayerDemand.referenceCount] { XCTAssertEqual(PlayerDemand.factor(playerCount: n), 1, accuracy: 1e-9, "\(n) players") }
+        XCTAssertGreaterThan(PlayerDemand.factor(playerCount: 400), 1.1)
+    }
+
     func testProviderDrivesDemandFactor() {
         defer { PlayerDemand.provider = nil }
         PlayerDemand.provider = nil
         XCTAssertEqual(PlayerDemand.factor(country: "UK"), 1)
         PlayerDemand.provider = ActivePlayerCounts(counts: ["UK": 5000, "NO": 3, "DE": 200])
         XCTAssertGreaterThan(PlayerDemand.factor(country: "UK"), 1.2)
-        XCTAssertLessThan(PlayerDemand.factor(country: "NO"), 0.9)
+        XCTAssertEqual(PlayerDemand.factor(country: "NO"), 1, accuracy: 1e-9)
         XCTAssertEqual(PlayerDemand.factor(country: "DE"), 1, accuracy: 1e-9)
     }
 

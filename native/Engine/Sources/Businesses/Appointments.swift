@@ -52,14 +52,33 @@ public enum Appointments {
         return true
     }
 
+    @discardableResult
+    public static func appoint(_ s: inout GameState, companyID: Int, personID: Int, data: GameData) -> Bool {
+        guard let ci = s.companyIndex(companyID), s.companies[ci].managerID != nil else { return false }
+        let wage = ManagerModel.assistantWage(company: s.companies[ci], state: s, data: data)
+        guard seat(&s, companyIndex: ci, personID: personID, wage: wage) else { return false }
+        for i in s.messages.indices where s.messages[i].companyID == companyID && s.messages[i].status == "open" && s.messages[i].actionID == kind {
+            s.messages[i].status = "done"
+        }
+        return true
+    }
+
     public static func answer(_ s: inout GameState, message m: Message, option idx: Int) {
         let d = m.value("data")
-        guard idx == 0, let ci = s.companyIndex(d["co"].int), s.companies[ci].status == .open, s.companies[ci].value(CompanyKey.assistant)["npc"].int == 0,
-              var n = s.people[d["npc"].int], n.employerID == 0 else { return }
+        guard idx == 0, let ci = s.companyIndex(d["co"].int) else { return }
+        seat(&s, companyIndex: ci, personID: d["npc"].int, wage: d["wage"].double)
+    }
+
+    @discardableResult
+    static func seat(_ s: inout GameState, companyIndex ci: Int, personID: Int, wage: Double) -> Bool {
+        guard s.companies[ci].status == .open, s.companies[ci].value(CompanyKey.assistant)["npc"].int == 0,
+              var n = s.people[personID], n.employerID == 0 else { return false }
         n.employerID = s.companies[ci].id
         n.set("asst", true)
         s.people[n.id] = n
-        s.companies[ci].set(CompanyKey.assistant, .object(["npc": .number(Double(n.id)), "wage": .number(d["wage"].double), "duties": .array([]), "w0": .number(Double(s.week))]))
+        FaceBook.assign(personID: n.id, countryCode: s.companies[ci].countryCode, style: .suit, state: &s)
+        s.companies[ci].set(CompanyKey.assistant, .object(["npc": .number(Double(n.id)), "wage": .number(wage), "duties": .array([]), "w0": .number(Double(s.week))]))
         s.note("\(n.name) is now assistant manager of \(s.companies[ci].name).", tone: "good", companyID: s.companies[ci].id)
+        return true
     }
 }

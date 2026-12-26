@@ -65,4 +65,18 @@ final class GroupPagesTests: XCTestCase {
         XCTAssertEqual(GroupBrandSummary.line(units: 4, reviews: 9, rating: 4.4, awareness: 50), "4 franchise units")
         XCTAssertEqual(GroupBrandSummary.line(units: 0, reviews: 9, rating: 4.4, awareness: 50), "Rated 4.4 of 5")
     }
+
+    func testAClosedGoalSaysWhereYouGot() throws {
+        let money: (Double) -> String = { (v: Double) -> String in "\(Int(v))" }
+        func goal(_ json: String) throws -> YearGoalRecord { try JSONDecoder().decode(YearGoalRecord.self, from: Data(json.utf8)) }
+        XCTAssertEqual(GoalWords.ended(try goal(#"{"kind":"profit","title":"","target":46,"done":false,"got":45}"#), money: money), "You got to 45 of 46")
+        XCTAssertEqual(GoalWords.ended(try goal(#"{"kind":"directors","title":"","target":3,"done":false,"got":2}"#), money: money), "2 of 3 seats filled")
+        XCTAssertEqual(GoalWords.ended(try goal(#"{"kind":"noLosers","title":"","target":0,"done":false}"#), money: money), "Cost nothing")
+    }
+
+    func testTheGapBoxStaysWhenThereAreManyMakers() {
+        let makers = (1...4).map { ChainDrawing.Box(id: "co-\($0)", title: "", detail: "", tradeID: "factory", gap: false) }
+        let gap = ChainDrawing.Box(id: "gap-cheese", title: "", detail: "", tradeID: "", gap: true)
+        XCTAssertEqual(ChainDrawing.shownMakers(makers + [gap]).map { $0.id }, ["co-1", "co-2", "gap-cheese"])
+    }
 }

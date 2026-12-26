@@ -63,6 +63,7 @@ struct MBSheet<Content: View>: View {
     @AccessibilityFocusState private var titleFocused: Bool
 
     private static var headerHeight: CGFloat { 64 }
+    private static var headerButtonRow: CGFloat { MB.Space.touch }
 
     private var bottomInset: CGFloat { keyboardUp || !detent.drags ? 0 : MBSheetEdge.bottomInset }
 
@@ -135,8 +136,21 @@ struct MBSheet<Content: View>: View {
         .modifier(MBSheetInk(paper: paper))
         .opacity(fixed != nil || measured ? 1 : 0)
         .offset(y: drag)
+        .simultaneousGesture(edgeBack, including: detent == .page && !locked ? GestureMask.all : GestureMask.subviews)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("popup-card")
+    }
+
+    static func swipesBack(startX: CGFloat, move: CGSize) -> Bool {
+        startX <= 28 && move.width >= 60 && move.width > abs(move.height) * 1.5
+    }
+
+    private var edgeBack: some Gesture {
+        DragGesture(minimumDistance: 16, coordinateSpace: .global).onEnded { (value: DragGesture.Value) in
+            guard Self.swipesBack(startX: value.startLocation.x, move: value.translation) else { return }
+            MBHaptics.play(.close)
+            onClose()
+        }
     }
 
     private var under: Edge.Set { detent == .page ? .all : .bottom }
@@ -176,7 +190,7 @@ struct MBSheet<Content: View>: View {
                             .accessibilityFocused($titleFocused)
                     }
                     .padding(.horizontal, 72)
-                    .frame(maxWidth: .infinity, minHeight: Self.headerHeight - 12)
+                    .frame(maxWidth: .infinity, minHeight: Self.headerButtonRow)
                     .padding(.top, 12)
                 }
             }
@@ -187,10 +201,11 @@ struct MBSheet<Content: View>: View {
             HStack {
                 if detent != .page { Spacer(minLength: 0) }
                 MBRoundButton(icon: detent == .page ? .back : .close, label: detent == .page ? "Back" : "Close") { onClose() }
-                    .coachAnchor(.sheetClose)
+                    .coachAnchor(detent == .page ? CoachStop.sheetBack : CoachStop.sheetClose)
                     .accessibilityIdentifier("popup-close")
                 if detent == .page { Spacer(minLength: 0) }
             }
+            .frame(height: Self.headerButtonRow)
             .padding(.horizontal, MB.Space.page)
             .padding(.top, 12)
         }
@@ -345,6 +360,11 @@ extension View {
     func mbSheetFooter<F: View>(@ViewBuilder _ f: () -> F) -> some View {
         let built: F = f()
         return preference(key: MBSheetFooterKey.self, value: AnyView(MBSheetFooterBar { built }))
+    }
+
+    func mbSheetFooter<F: View>(when shown: Bool, @ViewBuilder _ f: () -> F) -> some View {
+        let built: F = f()
+        return preference(key: MBSheetFooterKey.self, value: shown ? AnyView(MBSheetFooterBar { built }) : nil)
     }
 
     func mbSheetLocked(_ locked: Bool = true) -> some View {

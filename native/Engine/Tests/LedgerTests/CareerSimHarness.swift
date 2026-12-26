@@ -118,6 +118,7 @@ final class CareerSimHarness: XCTestCase {
         var lastMonthlyAction = -100
         let days = years * 364
         for day in 0..<days {
+            e.orderWhatIsShort()
             e.nextDay()
             for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
             if e.state.isGameOver { r.gameOver = true; r.bankrupt = true; r.note = "over:\(e.state.gameOver["reason"].string)@d\(day) nw=\(Int(e.netWorth.total/1000))k cash=\(Int(e.state.cash/1000))k"; break }
@@ -208,6 +209,7 @@ final class CareerSimHarness: XCTestCase {
         }
         let rate = e.homeCurrency.rate
         for _ in 0..<(years * 364) {
+            e.orderWhatIsShort()
             e.nextDay()
             for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
             if e.state.isGameOver { break }
@@ -249,6 +251,7 @@ final class CareerSimHarness: XCTestCase {
             e.update { s, _, _ in Ledger.move(&s, 5_000_000, why: "x") }
             var line = "MKT seed \(seed) idx/yr:"
             for d in 0..<(10 * 364) {
+                e.orderWhatIsShort()
                 e.nextDay()
                 if d % 364 == 363 { line += String(format: " %.0f", e.quotes(.fund).first { $0.symbol == "idx" }!.price) }
                 if e.state.isGameOver { break }

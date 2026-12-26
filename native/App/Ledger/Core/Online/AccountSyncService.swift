@@ -31,6 +31,7 @@ enum AccountSyncParams {
         case .string(let s): return s
         case .number(let n): return n
         case .bool(let b): return b
+        case .object, .array, .null: return scalar.wire
         }
     }
 }

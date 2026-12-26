@@ -29,16 +29,28 @@ enum BankGlyph {
 struct BankApp: View {
     @Environment(GameStore.self) var store
     @DayKept("bank") private var tab: BankTab = .account
+    @State private var linked: BankTab?
+    @State private var shown = false
+
+    static func backGoesToAccount(_ tab: BankTab, linked: BankTab?) -> Bool { tab != .account && tab != linked }
+
+    static func showsAccountChip(_ tab: BankTab, linked: BankTab?) -> Bool { tab != .account && !backGoesToAccount(tab, linked: linked) }
+
+    static func linkedTab(_ requested: BankTab, alreadyShown: Bool) -> BankTab? { alreadyShown ? nil : requested }
 
     var body: some View {
-        BankAccountScreen(tab: $tab)
-            .onAppear { take() }
+        BankAccountScreen(tab: $tab, linked: $linked)
+            .onAppear {
+                take()
+                shown = true
+            }
             .onChange(of: store.appRequest) { _, _ in take() }
     }
 
     private func take() {
         guard let r = store.takeBankRequest() else { return }
         if let amount = r.applyLoan { store.pendingLoanApply = amount }
+        linked = Self.linkedTab(r.tab, alreadyShown: shown)
         tab = r.tab
     }
 }

@@ -39,8 +39,25 @@ public enum StaffTalks {
         ContractTalk.employeeAsks(&s, companyIndex: i, staffID: staffID, topic: fixed ? .payBasis : .payRise, data: data)
     }
 
+    static let raiseWeekKey = "rw"
+
+    public static func noteRaise(_ m: inout StaffMember, week: Int) { m.set(raiseWeekKey, week) }
+
+    public static func lastRaiseGiven(_ m: StaffMember) -> Int? {
+        if !m.value(raiseWeekKey).isNull { return m.int(raiseWeekKey) }
+        return m.raw["lr"].flatMap { $0.isNull || $0.int <= m.hiredWeek ? nil : $0.int }
+    }
+
     public static func keptPromiseRaise(_ s: inout GameState, companyIndex i: Int, staffID: Int, percent: Double, data: GameData) {
         raise(&s, companyIndex: i, staffID: staffID, percent: percent, data: data)
+    }
+
+    public static func raiseToStay(_ s: GameState, companyID: Int, staffID: Int, data: GameData) -> Double? {
+        guard let co = s.company(companyID), let m = s.staff(of: co).first(where: { $0.id == staffID }), m.noticeWeeks > 0 else { return nil }
+        let cur = World(state: s, data: data).currency(co)
+        let exact = m.monthlyWage * raiseNeeded(role: m.role, tables: data.catalog.tables)
+        let step = cur.stepSize(about: 100)
+        return step > 0 ? (exact / step - 1e-9).rounded(.up) * step : exact
     }
 
     public static func raise(_ s: inout GameState, companyIndex i: Int, staffID: Int, percent: Double, data: GameData) {
@@ -55,6 +72,7 @@ public enum StaffTalks {
             m.monthlyWage = max(m.monthlyWage, w.minimumWage(s.companies[i], hours: m.weeklyHours ?? StaffModel.fullWeekHours))
         }
         m.set("denied", 0)
+        if percent > 0 { noteRaise(&m, week: s.week) }
         if percent >= need {
             m.lastRaiseWeek = s.week
             m.happyUntilWeek = max(m.happyUntilWeek, s.week + (percent >= need * 1.6 ? 52 : 30))

@@ -119,6 +119,8 @@ public enum Hiring {
         public var expenseItems: [String] = []
         public var promises: [StaffPromises.Draft] = []
         public var expectations: [String] = []
+        public var staffFlat: String? = nil
+        public var flatPercent = 0
         public init(hours: Double = 0, seasonMonths: [Int]? = nil, basis: String? = nil, ownCar: Bool = false, payPlan: String? = nil, commissionRate: Double = 0, fixedTermWeeks: Int = 0,
                     percent: Double = 0, seasonCount: Int = 0, bonusPlan: String? = nil, expenseItems: [String] = [], promises: [StaffPromises.Draft] = [], expectations: [String] = []) {
             self.hours = hours; self.seasonMonths = seasonMonths; self.basis = basis; self.ownCar = ownCar; self.payPlan = payPlan; self.commissionRate = commissionRate
@@ -249,8 +251,10 @@ public enum Hiring {
         if term > 0, FixedTerm.renewalBlock(World(state: s, data: data).labour(s.companies[ci]), StaffMember(raw: [:]), weeks: term, now: s.week) != nil { return .planRefused }
         n.employerID = companyID
         s.people[personID] = n
+        FaceBook.assign(personID: personID, countryCode: s.companies[ci].countryCode, style: FaceBook.style(for: n, trade: data.catalog[s.companies[ci].type]), state: &s)
         var m = StaffMember(raw: [:])
         m.id = personID; m.set("role", n.role); m.monthlyWage = wage0
+        m.staffFlat = terms.staffFlat
         m.hiredWeek = s.week; m.payBasis = basis; m.lastRaiseWeek = s.week
         m.set("pm", 0); m.skillGain = 0; m.set("warn", 0); m.set("crs", 0)
         if part { StaffTalks.applyPartTime(&m, terms: terms, week: s.week) }

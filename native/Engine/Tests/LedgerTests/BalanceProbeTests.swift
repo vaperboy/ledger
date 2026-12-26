@@ -65,6 +65,7 @@ final class BalanceProbeTests: XCTestCase {
             BalanceProbeTests.drained {
                 if day % 7 == 0 { e.markOwnerAction(id) }
                 if day % 7 == 0 { weekly?(&e, day / 7) }
+                e.orderWhatIsShort()
                 e.nextDay()
                 e.payTaxBillIfAffordable()
                 if day % 7 == 6 { drawn = max(drawn, -(e.state.businessFlow(id))) }
@@ -152,7 +153,7 @@ extension BalanceProbeTests {
         for w in 0..<156 {
             if let co = e.state.company(id), co.status.isLive, e.state.cash < -50_000 { e.update { s, _, _ in let top = -s.cash + 100_000; Payments.injectCash(&s, companyID: id, amount: top) } }
             e.markOwnerAction(id)
-            for _ in 0..<7 { e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) } }
+            for _ in 0..<7 { e.orderWhatIsShort(); e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) } }
             guard let co = e.state.company(id) else { break }
             if w < 6 || w % 8 == 0 {
                 let lw = co.value("lastW")
@@ -178,8 +179,10 @@ extension BalanceProbeTests {
 }
 
 final class BalanceGuardTests: XCTestCase {
+    static let cityTrades = ["pharmacy", "optician", "vet", "nursery", "carehome", "florist", "butcher", "bookshop", "jeweller", "bikeshop", "phonerepair", "pub", "icecream", "cinema", "theatre", "recycling", "moving", "solar", "printer"]
+
     func testNoTradeMakesYouRichQuickly() throws {
-        for t in ["cons", "foodtruck", "acctfirm", "photo", "law"] {
+        for t in ["cons", "foodtruck", "acctfirm", "photo", "law"] + Self.cityTrades {
             guard let o = try BalanceProbeTests.play(trade: t, seed: 21, years: 2) else { return XCTFail("\(t) did not start") }
             XCTAssertLessThan(o.profitY3, max(o.invested * 1.6, 1_500_000), "\(t): yearly profit \(Int(o.profitY3)) on \(Int(o.invested)) invested")
             XCTAssertLessThan(o.value, o.invested * 6 + 2_000_000, "\(t): worth \(Int(o.value)) after two years on \(Int(o.invested))")
@@ -187,7 +190,10 @@ final class BalanceGuardTests: XCTestCase {
     }
 
     func testCapitalHeavyTradesEarnModestReturns() throws {
-        let trades = ["grocery", "hardware", "cardealer", "carrepair", "hotel", "vineyard", "wh3pl", "courier", "brewery", "casino", "skires", "kiosk", "boutique", "furniture"]
+        try Self.assertModestReturns(["grocery", "hardware", "cardealer", "carrepair", "hotel", "vineyard", "wh3pl", "courier", "brewery", "casino", "skires", "kiosk", "boutique", "furniture"])
+    }
+
+    static func assertModestReturns(_ trades: [String]) throws {
         var rois: [Double] = []
         for t in trades {
             var roi = 0.0, ratio = 0.0
@@ -250,6 +256,12 @@ final class BalanceGuardTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertGreaterThan(co.lastWeekUnits, 0)
         XCTAssertFalse(e.state.staff(of: co).isEmpty)
+    }
+}
+
+final class BalanceGuardCityTradesTests: XCTestCase {
+    func testCityTradesEarnModestReturns() throws {
+        try BalanceGuardTests.assertModestReturns(BalanceGuardTests.cityTrades)
     }
 }
 

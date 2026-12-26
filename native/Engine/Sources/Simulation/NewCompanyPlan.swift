@@ -17,6 +17,7 @@ public struct SetupChoices: Hashable, Sendable {
     public var channel: SalesChannel? = nil
     public var colour = ""
     public var sign = ""
+    public var backdrop = ""
     public init(stock: Stock = .full, optionalEquipment: Bool = false, team: CompanySetup.SetupOptions.Team = .minimum, putInto: Double? = nil,
                 channel: SalesChannel? = nil) {
         self.stock = stock; self.optionalEquipment = optionalEquipment; self.team = team; self.putInto = putInto;
@@ -39,6 +40,9 @@ public struct PlanAlternative: Equatable, Sendable, Identifiable {
     public var detail: String
     public var needed: Double
     public var saving: Double
+    public var price: Double = 0
+    public var size: Double? = nil
+    public var monthlyRent: Double? = nil
 }
 
 public struct NewCompanyPlan: Equatable {
@@ -71,6 +75,7 @@ public struct NewCompanyPlan: Equatable {
         public var listingIndex: Int
         public var buy: Bool
         public var financing: ContractFinancing?
+        public var place: FoundingPlace? = nil
         public init(listingIndex: Int, buy: Bool, financing: ContractFinancing? = nil) {
             self.listingIndex = listingIndex; self.buy = buy; self.financing = financing
         }
@@ -92,6 +97,10 @@ public struct NewCompanyPlan: Equatable {
     public var registrationShortfall: Double
     public var risks: [String]
     public var isFunded: Bool { shortfall <= 0 && registrationShortfall <= 0 }
+    public var feesNow: Double { estimate.registration + estimate.abroad }
+    public var ownMoneyIn: Double { intoCompany + estimate.shareCapital }
+    public var payNow: Double { firstRun?.paidFromSavings ?? (ownMoneyIn + feesNow) }
+    public var isShortOfMoney: Bool { available < total + registrationAndCapital }
     public var choices = SetupChoices()
     public var lines: [PlanLine] = []
     public var neededNow = 0.0
@@ -105,6 +114,15 @@ public struct NewCompanyPlan: Equatable {
     public var alternatives: [PlanAlternative] = []
     public var firstRun: FirstRunQuote?
     public var keepsReserve: Bool { accountsAfter + 0.5 >= personalReserve }
+    public var keptBack: Double { lines.filter { $0.kind == .workingCapital }.reduce(0) { $0 + $1.amount } }
+    public func usable(keepingReserve: Bool) -> Double { max(0, available - (keepingReserve ? personalReserve : 0)) }
+    public func openingShort(price: Double, keepingReserve: Bool) -> Double { firstRun == nil ? max(0, price - usable(keepingReserve: keepingReserve)) : 0 }
+}
+
+public struct SignedPaper: Equatable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    public var note: String
 }
 
 public struct NewCompanyOutcome: Equatable {
@@ -117,6 +135,19 @@ public struct NewCompanyOutcome: Equatable {
 }
 
 public extension GameEngine {
+    func suggestedCompanyName(tradeID: String) -> String? {
+        CompanySetup.suggestedName(tradeID: tradeID, state: state, data: data)
+    }
+
+    func signedPapers(tradeID: String, cityID: String, size: Double) -> [SignedPaper] {
+        guard let bd = data.catalog[tradeID], let (tmp, id) = previewCompany(tradeID: tradeID, cityID: cityID, size: size), let co = tmp.company(id) else { return [] }
+        let w = World(state: tmp, data: data)
+        return Documents.needed(co, bd, w).compactMap { (doc: String) -> SignedPaper? in
+            guard Documents.cost(doc, company: co, bd, w) <= 0, let d = Documents.definition(doc, country: w.country(co), tables: data.catalog.tables) else { return nil }
+            return SignedPaper(id: doc, name: d.name, note: d.note)
+        }
+    }
+
     func previewCompany(tradeID: String, cityID: String, size: Double, countryCode: String? = nil) -> (state: GameState, companyID: Int)? {
         var tmp = state
         tmp.cash += Double(Int32.max)
@@ -151,6 +182,7 @@ public extension GameEngine {
             }
         }
         let standard = min(2, max(0, options.count - 1))
+        if kind == .place, let spot = pick?.place, let option = mapOption(spot, tradeID: tradeID, cityID: cityID, size: size, countryCode: countryCode) { options.insert(option, at: 0) }
         var chosen = pick
         if let p = chosen, !options.contains(where: { $0.index == p.listingIndex }) { chosen = nil }
         if let p = chosen, p.buy, options.first(where: { $0.index == p.listingIndex })?.canBuy == false { chosen = nil }
@@ -211,7 +243,7 @@ public extension GameEngine {
         let optionalSum = lines.filter { $0.kind == .optional }.reduce(0) { $0 + $1.amount }
         let working = lines.filter { $0.kind == .workingCapital }.reduce(0) { $0 + $1.amount }
         let fees = lines.filter { $0.kind == .fee }.reduce(0) { $0 + $1.amount }
-        let recommendedIDs: Set<String> = ["optEq", "payroll", "buffer"]
+        let recommendedIDs: Set<String> = ["payroll", "buffer"]
         let needed = lines.filter { $0.kind != .fee && !recommendedIDs.contains($0.id) }.reduce(0) { $0 + $1.amount }
         let wanted = needed
         let into: Double
@@ -220,18 +252,17 @@ public extension GameEngine {
         let cur = homeCurrency
         var risks: [String] = []
         if available < total + outlay {
-            risks.append("Below the recommended start-up investment (\(cur.amount(total + outlay)), you have \(cur.amount(available))). Only what the paperwork and place need is taken now; buy equipment and hire as the money comes in.")
+            risks.append("You have \(cur.amount(available)), less than the \(cur.amount(total + outlay)) this business should start with. Only the papers and the place are paid now. Buy the rest as money comes in.")
         }
         if est.wait > 0 {
-            risks.append("A long licence is needed. Wages and rent while you wait (\(cur.amount(est.wait))) are already in the cost, and the company earns nothing until it is approved.")
+            risks.append("You have to wait for a licence. The price already has the pay and rent for that time (\(cur.amount(est.wait))), and no money comes in until you get it.")
         }
-        risks.append("Share capital of \(cur.amount(est.shareCapital)) is locked into the limited company. Profit is taxed in the company and again when you take it out.")
-        if kind == .home { risks.append("It starts at home with no rent. From four people on the team, morale and quality slip every week until you move into a place of its own.") }
+        if kind == .home { risks.append("It starts at home, so there is no rent. With four or more people, they work worse each week until you move to a place of its own.") }
         if chosen?.buy ?? false {
-            let owed = chosen?.financing == .sellerContract ? "a year of daily payments to the seller, or a 15-year mortgage if you pick the bank when you sign" : "a 15-year mortgage"
-            risks.append("Buying ties up the deposit and leaves \(owed); selling later takes the market's price, not what you paid.")
+            let owed = chosen?.financing == .sellerContract ? "pay the seller every day for a year, or pay off a 15-year mortgage if you pick the bank when you sign" : "pay off a 15-year mortgage"
+            risks.append("Buying costs a deposit now, and then you \(owed). If you sell later, you get what the place is worth then.")
         }
-        risks.append("It earns nothing until it is set up and open; most new businesses need months to break even.")
+        risks.append("It earns nothing until it is open. Most new businesses need a few months before they make money.")
         var plan = NewCompanyPlan(tradeID: tradeID, estimate: est, premisesKind: kind, options: options, standardIndex: standard, pick: chosen, total: total,
                                   premisesCost: premisesCost, registrationAndCapital: outlay, intoCompany: into, available: available,
                                   personalLeft: max(0, available - outlay - into), shortfall: shortfall,
@@ -254,7 +285,7 @@ public extension GameEngine {
             cheaper.pick = nil; cheaper.standardIndex = cheap.index
             plan = cheaper
         }
-        if withAlternatives && (shortfall > 0 || !plan.keepsReserve) {
+        if withAlternatives && (shortfall > 0 || !plan.keepsReserve || plan.openingShort(price: plan.price, keepingReserve: choices.putInto == nil) > 0) {
             plan.alternatives = setupAlternatives(plan, size: size, cityID: cityID, countryCode: countryCode, pick: pick)
         }
         return plan
@@ -278,9 +309,11 @@ public extension GameEngine {
         guard let bd = data.catalog[plan.tradeID] else { return [] }
         let cur = homeCurrency
         var out: [PlanAlternative] = []
-        func offer(_ id: String, _ title: String, _ detail: String, _ p: NewCompanyPlan?) {
+        func offer(_ id: String, _ title: String, _ detail: String, _ p: NewCompanyPlan?, size: Double? = nil) {
             guard let p, p.neededNow < plan.neededNow - 1 else { return }
-            out.append(PlanAlternative(id: id, title: title, detail: detail + " Needs \(cur.amount(p.neededNow)) instead of \(cur.amount(plan.neededNow)).", needed: p.neededNow, saving: plan.neededNow - p.neededNow))
+            let rent: Double? = id == "rent" ? p.options.first { $0.index == (p.pick?.listingIndex ?? p.standardIndex) }?.monthlyRent : nil
+            out.append(PlanAlternative(id: id, title: title, detail: detail + " Needs \(cur.amount(p.neededNow)) instead of \(cur.amount(plan.neededNow)).",
+                                       needed: p.neededNow, saving: plan.neededNow - p.neededNow, price: p.price, size: size, monthlyRent: rent))
         }
         if plan.choices.optionalEquipment || plan.choices.stock != .none || plan.choices.team == .standard {
             var c = plan.choices
@@ -289,14 +322,16 @@ public extension GameEngine {
                   newCompanyPlan(tradeID: plan.tradeID, cityID: cityID, size: size, pick: pick, countryCode: countryCode, choices: c, withAlternatives: false))
         }
         if pick?.buy == true {
-            let rented = NewCompanyPlan.Pick(listingIndex: pick?.listingIndex ?? plan.standardIndex, buy: false)
+            var rented = NewCompanyPlan.Pick(listingIndex: pick?.listingIndex ?? plan.standardIndex, buy: false)
+            rented.place = pick?.place
             offer("rent", "Rent the place instead of buying", "Only a deposit and the fit-out go out now.",
                   newCompanyPlan(tradeID: plan.tradeID, cityID: cityID, size: size, pick: rented, countryCode: countryCode, choices: plan.choices, withAlternatives: false))
         }
         let smaller = max(bd.minSize, ((size - 0.5) * 2).rounded() / 2)
         if smaller < size {
             offer("smaller", "Start smaller (size \(NumberStyle.home.number(smaller, decimals: 1)))", "Fewer people, less equipment and a smaller place.",
-                  newCompanyPlan(tradeID: plan.tradeID, cityID: cityID, size: smaller, pick: nil, countryCode: countryCode, choices: plan.choices, withAlternatives: false))
+                  newCompanyPlan(tradeID: plan.tradeID, cityID: cityID, size: smaller, pick: nil, countryCode: countryCode, choices: plan.choices, withAlternatives: false),
+                  size: smaller)
         }
         return out
     }
@@ -327,7 +362,7 @@ public extension GameEngine {
 
     mutating func startCompanyChoosingPremises(tradeID: String, cityID: String, size: Double?, name: String?, pick: NewCompanyPlan.Pick?,
                                                choices requested: SetupChoices = SetupChoices()) -> Result<NewCompanyOutcome, CompanySetup.StartError> {
-        guard pick?.buy == true else {
+        guard pick?.buy == true || pick?.place != nil else {
             return foundCompany(tradeID: tradeID, cityID: cityID, size: size, name: name, pick: pick, choices: requested)
         }
         var trial = self

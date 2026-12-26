@@ -46,6 +46,9 @@ struct SponsorPage: View {
     @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @State private var room: SponsorRoomRead?
+    @State private var look: CompanyLookShare?
+    @State private var card: SponsorCompanyCard?
+    @State private var backdrop: String?
     @State private var choice: Double = 250_000
     @State private var other = false
     @State private var typed = ""
@@ -59,15 +62,29 @@ struct SponsorPage: View {
 
     private var amount: Double {
         guard other else { return choice }
-        return ((Double(typed.filter(\.isNumber)) ?? 0) * (store.engine?.homeCurrency.rate ?? 1)).rounded()
+        return (store.engine?.homeCurrency.typed(typed) ?? 0).rounded()
     }
 
     var body: some View {
         MBTaskPage(title: "Sponsor") {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(company.name).mbText(.dashFigure)
-                    Text("\(company.trade) in \(company.city)").mbText(.caption, color: MB.inkSoft)
+                if let backdrop {
+                    let worn: PlayerLook = PlayerLook.forBackground(id: backdrop)
+                    LinearGradient(colors: [worn.tile, worn.solid], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 90)
+                        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+                        .accessibilityHidden(true)
+                }
+                HStack(spacing: MB.Space.m) {
+                    if let look {
+                        LogoTile(logoID: look.logo, tradeID: look.trade, hue: look.hue, mark: look.mark, size: 56)
+                    } else {
+                        MBIconWell(icon: .storefront)
+                    }
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(company.name).mbText(.storyTitle).fixedSize(horizontal: false, vertical: true)
+                        Text("\(company.trade) in \(company.city)" + (card.map { ", day \($0.day)" } ?? "")).mbText(.caption, color: MB.inkSoft)
+                    }
                 }
                 HStack(spacing: MB.Space.s) {
                     ForEach(Self.choices, id: \.self) { (v: Double) in
@@ -80,15 +97,15 @@ struct SponsorPage: View {
                 }
                 if other { MBField(text: $typed, placeholder: "Amount", keyboard: .numberPad, isAmount: true) }
                 Text("You give").mbText(.name)
-                MBRow(title: store.compact(amount) + ", paid once", subtitle: "Goes straight to \(ownerName)'s company")
+                line(.gift, store.compact(amount) + ", paid once", "Goes straight to \(ownerName)'s company")
                 Text("You get").mbText(.name)
-                MBRow(title: "Your name on their page", subtitle: "For 30 days")
+                line(.tag, "Your name on their page", "For 30 days")
                 MBHairline()
                 if let room, room.isNew {
-                    MBRow(title: "\(room.points) helper points", subtitle: "Because they are new")
+                    line(.star, "\(room.points) helper points", "Because they are new")
                     MBHairline()
                 }
-                MBRow(title: "No shares, no profit, no say", subtitle: "They run it alone")
+                line(.lock, "No shares, no profit, no say", "They run it alone")
                 if let room {
                     VStack(alignment: .leading, spacing: MB.Space.xs) {
                         HStack {
@@ -114,6 +131,20 @@ struct SponsorPage: View {
         }
         .mbConfirm($pending)
         .task { await reload() }
+        .task {
+            card = try? await online.service.sponsorCompanyCard(owner: owner, company: company.id)
+            let profile: PlayerProfile? = try? await online.service.profile(id: owner)
+            backdrop = ProfileLookCode.decode(profile?.avatarLook)?.worn["backdrop"]
+        }
+        .task {
+            guard let server = online.service as? SupabaseOnlineService else { return }
+            look = (try? await server.profileExtras(id: owner))?.looks.first { (l: CompanyLookShare) -> Bool in l.id == company.id }
+        }
+        .mbPageLook(MBAppLook.city)
+    }
+
+    private func line(_ icon: MBIcon, _ title: String, _ detail: String) -> some View {
+        MBRow(title: title, subtitle: detail, leading: { MBIconView(icon, size: MB.Icon.l, color: MB.brass) }, trailing: { EmptyView() })
     }
 
     private var allowed: Bool {

@@ -78,6 +78,7 @@ extension EventEngine {
             let weeks = fx["close"].double
             Cover.claim(&s, companyID: id, .closed, damage: ctx.wk * 0.6 * weeks, book: "rev", data: data)
             s.companies[i].status = .closed
+            s.companies[i].noteClosedByIncident(e.id)
             s.companies[i].set(CompanyKey.closedWeeksLeft, weeks)
             s.companies[i].set("closeTot", weeks)
         }
@@ -163,7 +164,10 @@ extension EventEngine {
         if !fx["stay"].isNull && !staff.isEmpty {
             targets = [staff.indices.max { (s.people[staff[$0].id]?.skill ?? 0) + staff[$0].skillGain < (s.people[staff[$1].id]?.skill ?? 0) + staff[$1].skillGain }!]
         }
-        for k in targets where raise != 0 { staff[k].monthlyWage = currency.roundedStep(staff[k].monthlyWage * (1 + raise), about: 100) }
+        for k in targets where raise != 0 {
+            staff[k].monthlyWage = currency.roundedStep(staff[k].monthlyWage * (1 + raise), about: 100)
+            if raise > 0 { StaffTalks.noteRaise(&staff[k], week: s.week) }
+        }
         s[staffAt: i] = staff
         if s.companies[i].managerID != nil && raise > 0.09 && fx["stay"].isNull {
             s.setManagerWage(currency.roundedStep(s.managerWage(ofBusiness: s.companies[i].id) * (1 + raise), about: 100), ofBusiness: s.companies[i].id)

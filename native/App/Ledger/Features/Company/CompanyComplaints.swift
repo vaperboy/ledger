@@ -67,8 +67,9 @@ struct CompanyComplaints: View {
             Text(c.who + ". " + (c.weeksLeft > 0 ? "Answer within " + c.weeksLeft.weeksText + "." : "Answer now."))
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
+            MBHairline().padding(.top, MB.Space.xs)
             MBRowStack {
-                choice(c, .refund, "Refund them", "Reputation goes up", engine.currency(for: company).compact(c.refund), .coin, "complaint-refund")
+                choice(c, .refund, "Refund them", "Reputation goes up", engine.currency(for: company).compact(c.refund), .gift, "complaint-refund")
                 choice(c, .sorry, "Apologise", sorryOdds(c.severity), "Free", .team, "complaint-apologise")
                 choice(c, .ignore, "Ignore", "Costs reputation", "", .back, "complaint-ignore")
             }

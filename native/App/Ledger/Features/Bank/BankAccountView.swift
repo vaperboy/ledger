@@ -9,7 +9,9 @@ struct BankAccountScreen: View {
     @Environment(MBEventCenter.self) private var events
     @Environment(\.mbPhoneHome) private var phoneHome
     @Environment(\.mbTrail) private var parentTrail
+    @Environment(\.mbTabActive) private var tabActive
     @Binding var tab: BankTab
+    @Binding var linked: BankTab?
     @State private var givingOpen = false
     @State private var applying: LoanApplyRequest?
     @State private var picked: Int?
@@ -28,15 +30,17 @@ struct BankAccountScreen: View {
             }
         }
         .accessibilityIdentifier("bank-app")
-        .mbScreen(title: "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
-            if tab != .account { backToAccount }
+        .mbScreen(title: store.engine?.homeCountry.bankName ?? "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
+            if BankApp.showsAccountChip(tab, linked: linked) { backToAccount }
         }, trailing: {
             if tab == .account, let s, s.isOpen {
                 Text("Credit " + s.creditWord.lowercased()).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
             }
         })
+        .mbBack(stepsToAccount ? { tab = .account } : nil)
+        .swipeBackEnabled(canStep: { tabActive && stepsToAccount }, step: { tab = .account })
         .navigationDestination(item: $repaying) { (item: LoanSheetItem) in
-            MBTaskPage(title: "Loan") { LoanDetailSheet(loanID: item.id) }
+            LoanDetailSheet(loanID: item.id)
                 .environment(\.popupClose, { repaying = nil })
                 .mbPhoneStyle(PhoneApp.bank.look)
         }
@@ -54,7 +58,8 @@ struct BankAccountScreen: View {
             store.push(.loanTalk(request.prefill), here: true)
         }
         .onAppear { clearLoanDot() }
-        .onChange(of: tab) { _, _ in
+        .onChange(of: tab) { _, now in
+            if now == .account { linked = nil }
             picked = nil
             clearLoanDot()
         }
@@ -63,6 +68,8 @@ struct BankAccountScreen: View {
         }
         .onDisappear { BankDisplay.shared.heldBalance = nil }
     }
+
+    private var stepsToAccount: Bool { BankApp.backGoesToAccount(tab, linked: linked) }
 
     private var backToAccount: some View {
         HStack {
@@ -111,8 +118,10 @@ struct BankAccountScreen: View {
             if let debt = s.debt { BankDebtNotice(summary: debt) }
             if s.taxBill > 0 { taxBill(s) }
             BankRecentList(seeAll: { tab = .statements })
-            if s.taxBill <= 0, let title = s.nextBillTitle { nextBill(title, s) }
-            BankSection("This week") {
+            if s.taxBill <= 0, let title = s.nextBillTitle {
+                BankSection("Coming up") { nextBill(title, s) }
+            }
+            BankSection("Last 7 days") {
                 MBFigureGrid(items: week(s))
             }
             BankSection("What you hold") {
@@ -148,8 +157,8 @@ struct BankAccountScreen: View {
     }
 
     private func changeText(_ change: Double, _ currency: Currency) -> String {
-        if abs(change) < 0.5 { return "No change this week" }
-        return currency.change(change, compact: abs(change) >= 1_000_000) + " this week"
+        if abs(change) < 0.5 { return "No change in the last 7 days" }
+        return currency.change(change, compact: abs(change) >= 1_000_000) + " in the last 7 days"
     }
 
     private var shortcuts: [MBShortcut] {
@@ -173,8 +182,8 @@ struct BankAccountScreen: View {
     }
 
     private func week(_ s: BankHomeSummary) -> [MBFigureItem] {
-        [MBFigureItem(label: "In this week", value: s.currency.change(s.moneyIn, compact: s.moneyIn >= 1_000_000), tint: MB.gain),
-         MBFigureItem(label: "Out this week", value: money(-s.moneyOut, s.currency)),
+        [MBFigureItem(label: "Money in", value: s.currency.change(s.moneyIn, compact: s.moneyIn >= 1_000_000), tint: MB.gain),
+         MBFigureItem(label: "Money out", value: money(-s.moneyOut, s.currency)),
          MBFigureItem(label: "Due in 30 days", value: money(s.dueWithin30Days, s.currency),
                       note: s.covered ? "Covered" : "Short", tint: s.covered ? MB.ink : MB.loss)]
     }
@@ -212,7 +221,7 @@ struct BankAccountScreen: View {
 
     private func nextBill(_ title: String, _ s: BankHomeSummary) -> some View {
         MBRow(title: title, subtitle: s.nextBillDate) {
-            MBMoney(amount: s.nextBillAmount, currency: s.currency, role: .rowFigure, kind: .cost, countsUp: true)
+            MBMoney(amount: -s.nextBillAmount, currency: s.currency, role: .rowFigure, kind: .change, countsUp: true, tint: MB.ink)
         }
         .accessibilityIdentifier("bank-next-bill")
     }

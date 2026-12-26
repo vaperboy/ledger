@@ -1,6 +1,20 @@
 import SwiftUI
+import Countries
 import StoreKit
 import Simulation
+
+extension PurchaseManager {
+    func priceText(_ item: PurchaseItem) -> String {
+        price(item) ?? (catalogLoaded ? "Unavailable" : "\u{2026}")
+    }
+
+    func extraGold(_ pack: GoldPack) -> Int? {
+        guard let base = GoldStore.packs.min(by: { $0.gold < $1.gold }), base.id != pack.id,
+              let price = products[PurchaseCatalog.productID(.goldPack(pack.id))]?.price,
+              let basePrice = products[PurchaseCatalog.productID(.goldPack(base.id))]?.price else { return nil }
+        return GoldCompare.extraPercent(gold: pack.gold, price: price, baseGold: base.gold, basePrice: basePrice)
+    }
+}
 
 struct StoreGoldShelf: View {
     @Environment(PurchaseManager.self) private var purchases
@@ -9,12 +23,16 @@ struct StoreGoldShelf: View {
     private let session = StoreSession.shared
 
     var body: some View {
-        let first: Bool = !session.state.firstPurchaseDone
-        let packs: [GoldPack] = GoldStore.packs.sorted { (a: GoldPack, b: GoldPack) -> Bool in a.gold > b.gold }
-        VStack(alignment: .leading, spacing: MB.Space.l) {
-            if let lead = packs.first { featured(lead, first: first) }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: type.isAccessibilitySize ? 1 : StoreGrid.columns(count: packs.count - 1, most: 3)), spacing: MB.Space.s) {
-                ForEach(packs.dropFirst().reversed()) { (pack: GoldPack) in small(pack, first: first) }
+        let packs: [GoldPack] = GoldStore.packs
+        let columns: Int = type.isAccessibilitySize ? 1 : StoreGrid.columns(count: packs.count, most: 3)
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("Gold packs").storeText(.section).accessibilityAddTraits(.isHeader)
+                Text("The first time you buy each size you get double").storeText(.note, MBStoreTone.gold)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: columns), spacing: MB.Space.s) {
+                ForEach(packs) { (pack: GoldPack) in tile(pack, first: session.state.isFirst(pack)) }
             }
             if let problem = purchases.catalogError {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -24,43 +42,6 @@ struct StoreGoldShelf: View {
                 }
             }
         }
-        .padding(.horizontal, MBStoreTone.side)
-        .padding(.vertical, MB.Space.page)
-        .background { band }
-    }
-
-    private var band: some View {
-        ZStack(alignment: .topTrailing) {
-            LinearGradient(colors: [MBStoreTone.goldBandTop, MBStoreTone.goldBandBottom], startPoint: .top, endPoint: .bottom)
-            MBStoreRays(color: MBStoreTone.goldRay, size: 460, strength: 0.45).offset(x: -90, y: 70)
-            RadialGradient(colors: [MBStoreTone.goldLo.opacity(0.7), .clear], center: .center, startRadius: 0, endRadius: 130)
-                .frame(width: 260, height: 260)
-                .offset(x: 40, y: -56)
-        }
-        .clipped()
-    }
-
-    private func money(_ pack: GoldPack) -> Decimal? {
-        purchases.products[PurchaseCatalog.productID(.goldPack(pack.id))]?.price
-    }
-
-    private func comparison(_ pack: GoldPack) -> String? {
-        guard let base = GoldStore.packs.min(by: { $0.gold < $1.gold }), base.id != pack.id,
-              let price = money(pack), let basePrice = money(base),
-              let percent = GoldCompare.extraPercent(gold: pack.gold, price: price, baseGold: base.gold, basePrice: basePrice) else { return nil }
-        return GoldCompare.line(percent)
-    }
-
-    private func gold(_ pack: GoldPack, first: Bool) -> String {
-        StoreText.gold(GoldStore.totalGold(pack, firstPurchase: first))
-    }
-
-    private func bonus(_ pack: GoldPack, first: Bool) -> String? {
-        first ? "Includes " + GoldStore.firstPurchaseBonus(pack).formatted() + " extra on your first pack" : nil
-    }
-
-    private func priceText(_ pack: GoldPack) -> String {
-        purchases.price(.goldPack(pack.id)) ?? (purchases.catalogLoaded ? "Unavailable" : "\u{2026}")
     }
 
     private func buy(_ pack: GoldPack) {
@@ -72,34 +53,18 @@ struct StoreGoldShelf: View {
         purchases.isBusy || purchases.price(.goldPack(pack.id)) == nil
     }
 
-    private func featured(_ pack: GoldPack, first: Bool) -> some View {
-        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.l)) : AnyLayout(HStackLayout(spacing: MB.Space.s))
-        return layout {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text(gold(pack, first: first)).storeText(.title).accessibilityAddTraits(.isHeader)
-                if let line = comparison(pack) { Text(line).storeText(.body) }
-                if let line = bonus(pack, first: first) { Text(line).storeText(.note, MBStoreTone.gold) }
-                Button(priceText(pack)) { buy(pack) }
-                    .buttonStyle(MBStoreGoldButtonStyle(height: MB.Space.touch))
-                    .disabled(blocked(pack))
-                    .accessibilityLabel("Buy " + gold(pack, first: first) + " for " + priceText(pack))
-                    .accessibilityIdentifier("pack-" + pack.id)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            GoldPackPicture(pack: pack, size: 132)
-                .mbDrop(0.45, radius: 14, y: 8)
-        }
-    }
-
-    private func small(_ pack: GoldPack, first: Bool) -> some View {
-        Button { buy(pack) } label: {
+    private func tile(_ pack: GoldPack, first: Bool) -> some View {
+        let total: String = StoreText.gold(GoldStore.totalGold(pack, firstPurchase: first))
+        let doubled: String = first ? "\(pack.gold.whole) + \(GoldStore.firstPurchaseBonus(pack).whole) first time" : ""
+        let extra: Int? = purchases.extraGold(pack)
+        return Button { buy(pack) } label: {
             VStack(spacing: MB.Space.xs) {
-                GoldPackPicture(pack: pack, size: 84)
-                Text(gold(pack, first: first)).storeText(.name).lineLimit(1).minimumScaleFactor(0.8)
-                if let line = bonus(pack, first: first) { Text(line).storeText(.note, MBStoreTone.gold) }
+                GoldPackPicture(pack: pack, size: 66)
+                Text(total).storeText(.name).lineLimit(1).minimumScaleFactor(0.7)
+                if !doubled.isEmpty { Text(doubled).storeText(.note, MBStoreTone.gold).lineLimit(2).minimumScaleFactor(0.7) }
+                if let extra { Text(Figures.percentPoints(Double(extra), decimals: 0) + " more gold").storeText(.note, MBStoreTone.soft).lineLimit(2).minimumScaleFactor(0.7) }
                 Spacer(minLength: 0)
-                Text(priceText(pack)).storeText(.name, MBStoreTone.goldInk)
+                Text(purchases.priceText(.goldPack(pack.id))).storeText(.name, MBStoreTone.goldInk)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .padding(.horizontal, MB.Space.xxs)
                     .frame(maxWidth: .infinity, minHeight: 32)
@@ -109,17 +74,12 @@ struct StoreGoldShelf: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(MB.Space.s)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .storeTile(fill: MBStoreTone.goldRay.opacity(0.14), edge: MBStoreTone.goldRay.opacity(0.4))
+            .storeTile(radius: MBStoreTone.tileRadius)
         }
         .buttonStyle(MBPressStyle())
         .disabled(blocked(pack))
-        .accessibilityLabel(spoken(pack, first: first))
+        .accessibilityLabel([total, purchases.priceText(.goldPack(pack.id)), doubled, extra.map { GoldCompare.line($0) } ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityIdentifier("pack-" + pack.id)
-    }
-
-    private func spoken(_ pack: GoldPack, first: Bool) -> String {
-        let parts: [String] = [gold(pack, first: first), priceText(pack), comparison(pack) ?? "", bonus(pack, first: first) ?? ""]
-        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 }
 
@@ -128,45 +88,46 @@ struct StoreMoneyShelf: View {
     var canSellForCash: Bool
     var ask: (GoldGood) -> Void
     var claimFree: () -> Void
-    @Environment(\.dynamicTypeSize) private var type
     @Environment(GameStore.self) private var store
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            StoreShelfTitle(title: "Money")
             if !canSellForCash { Text("Open a game to buy money").storeText(.body, MBStoreTone.soft) }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MBStoreTone.gap, alignment: .top), count: type.isAccessibilitySize ? 1 : 2), spacing: MBStoreTone.gap) {
-                ForEach(money) { (m: MoneySummary) in tile(m) }
+            if canSellForCash, let first = money.first(where: { !$0.isFree }) {
+                Text(StoreText.gold(first.pack.gold) + " is " + first.fact).storeText(.note, MBStoreTone.soft)
             }
+            ForEach(money.filter { !$0.isFree }) { (m: MoneySummary) in row(m) }
+            ForEach(money.filter { $0.isFree }) { (m: MoneySummary) in row(m) }
+            Text("It does not count in the friends' weekly race.").storeText(.note, MBStoreTone.soft).fixedSize(horizontal: false, vertical: true)
             Text(StoreText.goldRule).storeText(.note, MBStoreTone.faint).fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func tile(_ m: MoneySummary) -> some View {
+    private func title(_ m: MoneySummary) -> String {
+        m.isFree ? "Free: " + (m.fact.isEmpty ? "money" : m.fact) + " for an ad" : m.name + ", " + StoreText.gold(m.pack.gold)
+    }
+
+    private func notes(_ m: MoneySummary) -> [String] {
+        let extra: String = m.isFree ? "" : m.pack.bonusPercent > 0 ? "\(Figures.percentPoints(Double(m.pack.bonusPercent), decimals: 0)) extra" : "A straight swap"
+        return [extra, m.counter, m.back ?? ""].filter { !$0.isEmpty }
+    }
+
+    private func row(_ m: MoneySummary) -> some View {
         Button { tap(m) } label: {
-            VStack(spacing: MB.Space.xs) {
-                StoreItemPicture(name: "moneypack." + m.pack.id, symbol: m.isFree ? "play.rectangle.fill" : "banknote.fill", size: 88)
-                    .mbDrop(0.4, radius: 10, y: 6)
-                Text(m.name).storeText(.name)
-                if !m.fact.isEmpty { Text(m.fact).storeText(.note, MBStoreTone.soft) }
-                if let tag = m.tag { Text(tag).storeText(.note, MBStoreTone.gold) }
-                if let back = m.back { Text(back).storeText(.note, MBStoreTone.urgent) }
-                if !m.counter.isEmpty { Text(m.counter).storeText(.note, MBStoreTone.faint) }
-                Spacer(minLength: 0)
-                HStack(spacing: MB.Space.xs) {
-                    if m.isFree {
-                        Text("Free").storeText(.name, MBStoreTone.gold)
-                    } else {
-                        MBCoin(size: 16)
-                        Text(m.pack.gold.formatted()).storeText(.name, MBStoreTone.gold).monospacedDigit()
-                    }
+            HStack(spacing: MB.Space.m) {
+                StoreItemPicture(name: "moneypack." + m.pack.id, symbol: m.isFree ? "play.rectangle.fill" : "banknote.fill", size: 52)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(title(m)).storeText(.name)
+                    Text(notes(m).joined(separator: ", ")).storeText(.note, m.back == nil ? MBStoreTone.soft : MBStoreTone.urgent)
                 }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: MB.Space.s)
+                Text(m.isFree ? "Watch" : m.fact).storeText(.name, MBStoreTone.gold).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
             }
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(MB.Space.s)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .storeTile(fill: MBStoreTone.moneyRay.opacity(0.14), edge: MBStoreTone.moneyRay.opacity(0.35))
+            .padding(MB.Space.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .storeTile(radius: MBStoreTone.tileRadius)
         }
         .buttonStyle(MBPressStyle())
         .disabled(!m.open && m.back == nil)

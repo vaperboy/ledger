@@ -6,20 +6,26 @@ public struct ProductionRunResult: Sendable, Equatable {
     public var effects: ProductionEffects
     public var batches: Int
     public var limit: ProductionLimit
+    public var carry: Double = 0
 }
 
 public enum ProductionRun {
     public static func week(line: ProductionLine, warehouse: Warehouse, week: Int, catalogue: ProductionCatalogue, wanted: Int = .max,
-                            machineHoursFactor: Double = 1, yieldBoost: Double = 1, extraWear: Double = 0, yields: [GoodID: Double] = [:]) -> ProductionRunResult {
+                            machineHoursFactor: Double = 1, yieldBoost: Double = 1, extraWear: Double = 0, yields: [GoodID: Double] = [:], carry: Double? = nil) -> ProductionRunResult {
         guard let recipeID = line.recipeID, let recipe = catalogue.recipe(recipeID) else {
             return idle(line, warehouse, .noRecipe, [.noRecipeChosen])
         }
         let season = ProductionSeason(week: week)
-        let capacity = ProductionCapacity.assess(line: line, recipe: recipe, warehouse: warehouse, catalogue: catalogue, season: season, wanted: wanted, machineHoursFactor: machineHoursFactor)
+        let capacity = ProductionCapacity.assess(line: line, recipe: recipe, warehouse: warehouse, catalogue: catalogue, season: season, wanted: wanted, machineHoursFactor: machineHoursFactor, carry: carry)
+        let work = carry.flatMap { done in ProductionCapacity.partCrew(line: line, recipe: recipe, catalogue: catalogue).map { done + $0 } } ?? 0
         guard capacity.batches > 0 else {
-            return idle(line, warehouse, capacity.limit, idleNotices(line, recipe, warehouse, capacity, catalogue))
+            var waiting = idle(line, warehouse, capacity.limit, idleNotices(line, recipe, warehouse, capacity, catalogue))
+            waiting.carry = min(1, work)
+            return waiting
         }
-        return execute(line: line, recipe: recipe, warehouse: warehouse, week: week, catalogue: catalogue, season: season, capacity: capacity, yieldBoost: yieldBoost, extraWear: extraWear, yields: yields)
+        var result = execute(line: line, recipe: recipe, warehouse: warehouse, week: week, catalogue: catalogue, season: season, capacity: capacity, yieldBoost: yieldBoost, extraWear: extraWear, yields: yields)
+        result.carry = min(1, max(0, work - Double(capacity.batches)))
+        return result
     }
 
     private static func idle(_ line: ProductionLine, _ warehouse: Warehouse, _ limit: ProductionLimit, _ notices: [ProductionNotice]) -> ProductionRunResult {
@@ -30,6 +36,7 @@ public enum ProductionRun {
         switch capacity.limit {
         case .noMachines: return [.noWorkingMachine(recipe.machine)]
         case .noWorkers: return [.notEnoughWorkers(needed: recipe.workers, assigned: line.workers.count)]
+        case .workers: return []
         case .noInputs: return recipe.inputs.filter { warehouse.quantity(of: $0.good) < $0.quantity }.map { .inputShortage($0.good) }
         default: return recipe.outputs.map { .storageFull($0.good) }
         }

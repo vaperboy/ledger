@@ -74,6 +74,7 @@ enum HomeFlipStep: Equatable, Sendable {
 protocol HomeFlipOnlineService: Sendable {
     func homeFlips(country: String) async throws -> HomeFlipBoard
     func homeFlip(_ id: String, step: HomeFlipStep) async throws
+    func homeFlipPlans(_ id: String, contractor: HomeFlipContractor) async throws -> [HomeFlipPlan]
     func homeFlipContractors(country: String) async throws -> [HomeFlipContractor]
 }
 
@@ -100,6 +101,10 @@ extension SupabaseOnlineService {
         }
     }
 
+    func homeFlipPlans(_ id: String, contractor: HomeFlipContractor) async throws -> [HomeFlipPlan] {
+        try decode([HomeFlipPlan].self, try await rpcData("home_flip_plans", ["p_flip": id, "p_contractor": contractor.ownerID, "p_company": contractor.key], read: true))
+    }
+
     func homeFlipContractors(country: String) async throws -> [HomeFlipContractor] {
         try decode([HomeFlipContractor].self, try await rpcData("home_flip_contractors", ["p_country": country], read: true))
     }
@@ -108,5 +113,6 @@ extension SupabaseOnlineService {
 extension MockOnlineService {
     func homeFlips(country: String) async throws -> HomeFlipBoard { HomeFlipBoard(offers: [], mine: []) }
     func homeFlip(_ id: String, step: HomeFlipStep) async throws { throw OnlineError.offline }
+    func homeFlipPlans(_ id: String, contractor: HomeFlipContractor) async throws -> [HomeFlipPlan] { [] }
     func homeFlipContractors(country: String) async throws -> [HomeFlipContractor] { [] }
 }

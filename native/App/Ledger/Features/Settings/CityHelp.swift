@@ -1,4 +1,5 @@
 import SwiftUI
+import GameCore
 
 enum HelpTopic: String, CaseIterable, Identifiable {
     case places, players, towns, rules, money
@@ -14,6 +15,16 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .towns: return "New towns"
         case .rules: return "Rules and taxes"
         case .money: return "Money and days"
+        }
+    }
+
+    var icon: MBIcon {
+        switch self {
+        case .places: return .worldMap
+        case .players: return .team
+        case .towns: return .chartUp
+        case .rules: return .document
+        case .money: return .coin
         }
     }
 
@@ -40,7 +51,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .towns:
             return ["A town has a border and grows until it reaches it.",
                     "When 85% of its places are taken, the next town in the country opens.",
-                    "You are told seven game days before."]
+                    "You are told \(RealTimeWords.days(1)) before."]
         case .rules:
             return ["Every town is split into zones. The zone decides what may be built on a plot, and the plot page says so before you pay.",
                     "Tax follows your home country. Your profit is taxed once.",
@@ -70,7 +81,7 @@ struct HelpScreen: View {
                     .accessibilityIdentifier("help-run-by-the-game")
                 Text("More help").mbFace(15, 650).accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
-                    NavigationLink { SettingsPageScreen(page: .account) } label: { CityPageRow(title: "Your account", detail: "Sign in, backups, delete", chevron: true) }
+                    NavigationLink { SettingsPageScreen(page: .account) } label: { CityPageRow(icon: .home, title: "Your account", detail: "Sign in, backups, delete", chevron: true) }
                         .buttonStyle(MBRowButtonStyle())
                         .accessibilityIdentifier("help-account")
                     MBHairline()
@@ -98,7 +109,7 @@ struct HelpScreen: View {
     }
 
     private func link(_ t: HelpTopic) -> some View {
-        NavigationLink { HelpTopicScreen(topic: t) } label: { CityPageRow(title: t.title, detail: t.detail, chevron: true) }
+        NavigationLink { HelpTopicScreen(topic: t) } label: { CityPageRow(icon: t.icon, title: t.title, detail: t.detail, chevron: true) }
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("help-" + t.rawValue)
     }

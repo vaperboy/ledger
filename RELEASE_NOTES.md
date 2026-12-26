@@ -1,4 +1,17 @@
 # What's new
+- Calmer pages everywhere: Home, Store, Company, Team, Suppliers, Phone and Profile are redrawn from the approved designs.
+- The map is quiet until you ask. Search for a place, an area or a colour layer in one line.
+- Your own places: open a building, see every floor, change its style, rent it out, sell it or rebuild it bigger.
+- Goods no longer arrive by themselves without a manager. You are told when stock runs low and order it yourself.
+- Staff, hiring, marketing with agencies and one page for each worker.
+- The day report shows why you earned what you did.
+- Battle Pass rewards show from the start, and Missions and Battle Pass are two pages.
+- Fixed: the tutorial did not see that the map was open and could not go on.
+- Fixed: tutorial hints react faster and no longer leave an empty strip.
+- Fixed: weekly profit left out part of the week, and Today and Manage showed different days for supplies.
+- Fixed: every house style draws its own house, and the area's own style can be chosen again.
+
+# Build 75
 - Everything is smaller and calmer, and no page is wider than your iPhone.
 - Home: your net worth sits inside a slimmer card. Tap Arrange to move or hide parts of the page.
 - Every background has its own colours, and pages, popups and buttons follow the one you pick.

@@ -17,6 +17,13 @@ public struct CityServiceJob: Codable, Equatable, Sendable, Identifiable {
     public var trades: [String]
     public var openedAt: Double
     public var expiresAt: Double
+    public var poster: String? = nil
+    public var tradeMarkets: [String: Int]? = nil
+    public var nobody: Bool? = nil
+
+    public var freeToPost: Bool { nobody == true }
+
+    public func market(for trade: String?) -> Int { trade.flatMap { tradeMarkets?[$0] } ?? market }
 
     public var mark: CityJobMark {
         CityJobMark(id: id, placeID: placeID, kind: kind, openedHour: Int(openedAt / 3600), dueHour: Int(expiresAt / 3600))
@@ -39,6 +46,9 @@ public struct CityServiceOffer: Codable, Equatable, Sendable, Identifiable {
     public var status: String
     public var acceptedBy: String?
     public var expiresAt: Double
+    public var fromTrade: String? = nil
+    public var rating: Double? = nil
+    public var ratings: Int? = nil
 
     public var managerApproved: Bool { status == "approved" && acceptedBy == "manager" }
 }
@@ -54,6 +64,8 @@ public struct CityServiceInbox: Codable, Equatable, Sendable {
     public var sent: [CityServiceOffer]
     public var muted: [CityServiceMute]
     public var authority: [String: Int]
+    public var lapsed: [CityServiceJob]?
+    public var now: Double?
 
     public var waiting: Int { jobs.filter { $0.stage == "waiting" }.count + toAnswer.filter { $0.status == "open" }.count }
 

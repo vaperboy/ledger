@@ -26,6 +26,11 @@ public enum EventQueueRunner {
         entry.severity ?? EventCatalogue.severity(of: entry.eventID)
     }
 
+    static func tone(of entry: QueuedEvent) -> String {
+        let isBad: Bool = severity(of: entry) == .serious || EventCatalogue.definition(entry.eventID)?.tone == "bad"
+        return isBad ? "bad" : "n"
+    }
+
     public static func due(_ s: GameState) -> [DueEvent] {
         s.pendingEvents.compactMap { (item: (event: QueuedEvent, message: Message)) -> DueEvent? in
             guard let exp = item.message.expiresWeek, s.week >= exp else { return nil }
@@ -58,6 +63,14 @@ public enum EventQueueRunner {
         return due.message.options.indices.first { (i: Int) -> Bool in !EventEngine.losesAWorker(due.message.options[i]) } ?? index
     }
 
+    public static func delegatedOption(_ s: inout GameState, due: DueEvent, quality: Double, data: GameData, context fc: FinanceContext) -> Int? {
+        let options = due.message.options
+        guard options.contains(where: { !$0["fx"].object.isEmpty }), let co = s.company(due.message.companyID), co.status.isLive else { return nil }
+        let country = fc.country(of: co, s)
+        let ctx = EventEngine.context(for: co, state: s, data: data, country: country)
+        return EventEngine.choose(co, options: options, ctx: ctx, quality: quality, random: &s.random, keepLastWorker: EventEngine.isLastWorker(s, co))
+    }
+
     public static func runHandler(_ name: String, _ s: inout GameState, due: DueEvent, data: GameData, context fc: FinanceContext) {
         switch name {
         case "shareholders": Shareholders.expired(&s, message: due.message, data: data, context: fc)
@@ -74,6 +87,6 @@ public enum EventQueueRunner {
             s.messages[k].isRead = true
         }
         s.dequeueEvent(due.message.id)
-        s.note("No answer in time on \"\(due.message.title)\". \(due.outcome.line)", tone: "bad", companyID: due.message.companyID)
+        s.note("No answer in time on \"\(due.message.title)\". \(due.outcome.line)", tone: tone(of: due.entry), companyID: due.message.companyID)
     }
 }

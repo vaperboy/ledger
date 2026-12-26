@@ -46,7 +46,9 @@ struct PagePicture: View {
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.72), .init(color: .clear, location: 1)],
                                          startPoint: .top, endPoint: .bottom))
             }
-            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+            .clipped()
+            .padding(.horizontal, -MB.Space.page)
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 }
@@ -95,27 +97,5 @@ struct PictureRow: View {
             Text(value).mbText(.rowFigure, color: tint).lineLimit(1).minimumScaleFactor(0.7)
             if !note.isEmpty { Text(note).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7) }
         }
-    }
-}
-
-struct FactBox: View {
-    var items: [MBFigureItem]
-    @Environment(\.dynamicTypeSize) private var type
-
-    var body: some View {
-        let layout: AnyLayout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.m))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.m))
-        layout {
-            ForEach(items) { (it: MBFigureItem) in
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(it.value).mbText(.bigFigure, color: it.tint).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(it.label).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 }

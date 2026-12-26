@@ -15,8 +15,8 @@ struct OfferedPlace: Equatable, Sendable, Identifiable {
     var isSale: Bool
     var rentedByCity: Bool
 
-    static func all(_ e: GameEngine) -> [OfferedPlace] {
-        e.placeDirectory().map { (o: PlaceMarket.Offer) -> OfferedPlace in
+    static func all(_ e: GameEngine, towns: [String: CityTownState] = [:]) -> [OfferedPlace] {
+        e.placeDirectory(towns: towns).map { (o: PlaceMarket.Offer) -> OfferedPlace in
             OfferedPlace(id: o.id, cityID: o.cityID, cityName: o.cityName, title: o.title,
                       district: o.fromCity ? o.listing.name : BuildMapLayout.district(of: o.listing.building, city: o.cityID),
                       squareMetres: o.listing.squareMetres, price: o.price, isSale: o.isSale, rentedByCity: o.fromCity)

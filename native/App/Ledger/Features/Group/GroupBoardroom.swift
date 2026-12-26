@@ -43,8 +43,10 @@ struct BoardroomContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xl) {
             if let alone = soleOwned {
-                if store.levelOpen(.jointVentures) { JointVenturePartnersCard(engine: engine, company: alone) } else { LevelLockCard(feature: .jointVentures) }
-                BoardReviews(engine: engine, companies: companies, showsEmpty: false)
+                BoardSoleRoom(engine: engine, company: alone)
+                BoardReviews(engine: engine, companies: companies, showsEmpty: false, heading: "Next review")
+            } else if keys.allSatisfy({ (k: String) -> Bool in engine.boardOpenDecisions(key: k) == 0 && engine.boardDecisionList(key: k).isEmpty }) {
+                BoardQuietRoom(engine: engine, key: key, keys: keys, companies: companies)
             } else {
                 BoardDecisions(keys: keys, tableKey: key, meetingOpen: $meetingOpen) {
                     BoardReviews(engine: engine, companies: companies)
@@ -63,13 +65,16 @@ struct BoardReviewSummary: ScreenSummary {
         var face: FaceKey?
         var subtitle: String
         var wait: Int
+        var date: String
         var id: String { "\(companyID)-\(personID)" }
     }
 
     var rows: [ReviewRow]
     var coOwners: Int
 
-    var nextWait: Int? { rows.map { (r: ReviewRow) -> Int in r.wait }.min() }
+    var next: ReviewRow? { rows.min { (a: ReviewRow, b: ReviewRow) -> Bool in a.wait < b.wait } }
+
+    static func when(_ weeks: Int, date: String) -> String { weeks <= 0 ? when(weeks) : when(weeks) + " \u{00B7} " + date }
 
     static func when(_ weeks: Int) -> String { weeks <= 0 ? "now" : "in \(weeks) \(weeks == 1 ? "week" : "weeks")" }
 
@@ -82,9 +87,10 @@ struct BoardReviewSummary: ScreenSummary {
                 if companyIDs.count > 1 { parts.append(c.name) }
                 parts.append(p.title)
                 if let dir = e.companyDirective(companyID: id) { parts.append("Direction: " + OwnerMeetings.directiveLabel(dir).lowercased()) }
+                let wait: Int = e.ownerTopics(companyID: id, personID: p.id).first?.waitWeeks ?? 0
                 out.append(ReviewRow(companyID: id, personID: p.id, name: p.name, face: FaceBook.key(of: p.id, in: e.state),
                                      subtitle: parts.joined(separator: " \u{00B7} "),
-                                     wait: e.ownerTopics(companyID: id, personID: p.id).first?.waitWeeks ?? 0))
+                                     wait: wait, date: GameCalendar.dateString(week: e.state.week + wait)))
             }
         }
         let holders: [CoOwnership.Stake] = companyIDs.first.flatMap { (id: Int) -> Company? in e.state.company(id) }
@@ -98,6 +104,7 @@ struct BoardReviews: View {
     var engine: GameEngine
     var companies: [Company]
     var showsEmpty = true
+    var heading = "Next meeting"
 
     var body: some View {
         let ids: [Int] = companies.map { (c: Company) -> Int in c.id }
@@ -105,9 +112,9 @@ struct BoardReviews: View {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 if showsEmpty || !s.rows.isEmpty {
                     HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                        Text("Next meeting").mbText(.cardTitle, color: MB.ink)
+                        Text(heading).mbText(.cardTitle, color: MB.ink)
                         Spacer(minLength: MB.Space.s)
-                        if let next = s.nextWait { Text(BoardReviewSummary.when(next)).mbText(.caption, color: MB.inkSoft) }
+                        if let next = s.next { Text(BoardReviewSummary.when(next.wait, date: next.date)).mbText(.caption, color: MB.inkSoft) }
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
@@ -156,6 +163,16 @@ struct OwnerReviewSummary: ScreenSummary {
     var company: String
     var headline: String
     var figures: [ReviewFigure]
+    var views: [OwnerView]
+
+    struct OwnerView: Equatable, Identifiable, Sendable {
+        var id: String { name }
+        var name: String
+        var percent: Double
+        var direction: String
+        var line: String
+        var face: FaceKey?
+    }
 
     struct ReviewFigure: Equatable, Sendable {
         var value: String
@@ -178,7 +195,7 @@ struct OwnerReviewSummary: ScreenSummary {
             out.append(ReviewFigure(value: currency.compact(q.sales), label: "sales", change: 0))
         }
         if let rating = q.rating {
-            out.append(ReviewFigure(value: String(format: "%.1f of 5", rating), label: "from buyers", change: 0))
+            out.append(ReviewFigure(value: rating.oneDecimal + " of 5", label: "from buyers", change: 0))
         }
         return out
     }
@@ -190,9 +207,19 @@ struct OwnerReviewSummary: ScreenSummary {
         let company: Company? = e.state.company(companyID)
         let currency: Currency = company.map { (c: Company) -> Currency in e.currency(for: c) } ?? e.homeCurrency
         let quarter: QuarterReview? = e.quarterReview(companyID: companyID)
+        var faces: [String: FaceKey] = [:]
+        if let key = e.boardKey(companyID: companyID) {
+            for m in CoOwnership.room(e.state, key: key).members {
+                if let id = m.personID, let face = FaceBook.key(of: id, in: e.state) { faces[m.name] = face }
+            }
+        }
+        let views: [OwnerView] = e.coOwnerViews(companyID: companyID).map { (v: CoOwnerView) -> OwnerView in
+            OwnerView(name: v.name, percent: v.percent, direction: v.direction, line: v.line, face: faces[v.name])
+        }
         return OwnerReviewSummary(scene: scene, name: who?.name ?? "", face: FaceBook.key(of: personID, in: e.state), company: company?.name ?? "",
                                   headline: quarter.map { (q: QuarterReview) -> String in headline(q) } ?? "",
-                                  figures: quarter.map { (q: QuarterReview) -> [ReviewFigure] in figures(q, currency: currency) } ?? [])
+                                  figures: quarter.map { (q: QuarterReview) -> [ReviewFigure] in figures(q, currency: currency) } ?? [],
+                                  views: views)
     }
 }
 
@@ -280,6 +307,7 @@ struct OwnerReviewHost: View {
             } else {
                 choices
             }
+            ForEach(s.views) { (v: OwnerReviewSummary.OwnerView) in ownerView(v) }
             managerView(s, scene)
             if result == nil { buttons }
         }
@@ -327,6 +355,22 @@ struct OwnerReviewHost: View {
         .buttonStyle(MBRowButtonStyle())
         .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("boardroom-choice-\(c.id)")
+    }
+
+    private func ownerView(_ v: OwnerReviewSummary.OwnerView) -> some View {
+        let wants: String = OwnerMeetings.directiveLabel(v.direction)
+        return HStack(alignment: .top, spacing: MB.Space.m) {
+            MBPortrait(face: v.face.map { MBArtKey.face($0.string) }, name: v.name, mood: nil, size: .m, label: v.name, ring: .none)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(v.line).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text("\(v.name), \(Figures.percentPoints(v.percent, decimals: 0)) \u{00B7} \(wants)").mbText(.caption, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .mbCard(lift: .flat)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("boardroom-review-view")
     }
 
     private func managerView(_ s: OwnerReviewSummary, _ scene: OwnerMeetings.Scene) -> some View {
@@ -397,6 +441,15 @@ struct OwnerReviewHost: View {
 
 @MainActor @Observable
 final class BoardMeetingFlow {
+    struct Outcome: Identifiable, Equatable {
+        var id: String
+        var title: String
+        var carried: Bool
+        var yesShare: Double
+        var cost: Double
+    }
+
+    private(set) var results: [Outcome] = []
     var table: MBBoardTableSummary
     private(set) var index = 0
     private(set) var ruling: ManagerModel.MeetingRuling?
@@ -408,7 +461,7 @@ final class BoardMeetingFlow {
     let raised: Set<String>
     private let vote: (String, String, Bool) -> ManagerModel.MeetingRuling?
 
-    init(points: [ManagerModel.BoardDecision], guests: [ManagerModel.Attendee], raised: Set<String> = [], faces: [String: FaceKey] = [:],
+    init(points: [ManagerModel.BoardDecision], guests: [ManagerModel.Attendee], raised: Set<String> = [], faces: [String: FaceKey] = [:], chair: String = "",
          vote: @escaping (String, String, Bool) -> ManagerModel.MeetingRuling?) {
         self.raised = raised
         self.points = points
@@ -419,6 +472,7 @@ final class BoardMeetingFlow {
         seats += guests.filter { $0.present }.sorted { $0.percent > $1.percent }.map { (a: ManagerModel.Attendee) -> MBBoardSeat in
             BoardMeetingFlow.seat(id: a.id, name: a.name, title: "Co-owner", percent: a.percent, face: faces[a.name], isYou: false)
         }
+        for n in seats.indices { seats[n].isChair = seats[n].isYou ? chair == "you" : seats[n].name == chair }
         table = MBBoardTableSummary(seats: seats, yesPercent: 0, showsTally: false, seal: nil, dividend: nil,
                                     spoken: "Board meeting, \(seats.count) \(seats.count == 1 ? "seat" : "seats")",
                                     stake: max(0, 100 - others))
@@ -445,6 +499,7 @@ final class BoardMeetingFlow {
         ruling = r
         voted += 1
         if r.kind == .carried { carried += 1 }
+        results.append(Outcome(id: d.id, title: d.title, carried: r.kind == .carried, yesShare: r.yesPercent, cost: d.cost))
         settle(r)
     }
 
@@ -485,11 +540,12 @@ struct BoardMeetingScreen: View {
             if let flow {
                 LookPage(title: "Board meeting", detail: flow.current == nil ? "" : "\(flow.index + 1) of \(flow.points.count)") {
                     VStack(spacing: MB.Space.l) {
-                        BoardRound(seats: flow.table.seats, spoken: flow.table.spoken, note: { (seat: MBBoardSeat) -> String in BoardRound.voteNote(seat) })
                         if let d = flow.current {
+                            BoardRound(seats: flow.table.seats, spoken: flow.table.spoken, note: { (seat: MBBoardSeat) -> String in BoardRound.voteNote(seat) })
                             proposal(d, flow)
                         } else {
-                            minutes(flow)
+                            BoardResultPage(keys: keys, places: BoardRoomPlace.places(flow.table.seats), voted: flow.voted, carried: flow.carried,
+                                            results: flow.results, close: { dismiss() })
                         }
                     }
                 }
@@ -506,12 +562,15 @@ struct BoardMeetingScreen: View {
     private func figures(_ d: ManagerModel.BoardDecision) -> [GroupFigure] {
         guard let e = store.engine else { return [] }
         let currency: Currency = e.state.company(d.companyID).map { (c: Company) -> Currency in e.currency(for: c) } ?? e.homeCurrency
-        let more: BoardPointFigures = e.boardPointFigures(d)
+        let more: ManagerModel.BoardOutlook = e.boardOutlook(d)
         var out: [GroupFigure] = [GroupFigure(value: currency.amount(d.cost), label: "cost now")]
-        if let payout = more.quarterPayout { out.append(GroupFigure(value: currency.compact(payout), label: "paid out a quarter, about")) }
-        if let mine = more.yourPayout { out.append(GroupFigure(value: currency.compact(mine), label: "of that to you")) }
-        if let monthly = more.monthlyProfitChange {
+        if let others = more.toOthers, d.kind == "dividend" { out.append(GroupFigure(value: currency.compact(others), label: "to the others a quarter, about")) }
+        if let mine = more.yourShare { out.append(GroupFigure(value: currency.compact(mine), label: d.kind == "dividend" ? "your share a quarter, about" : "your share")) }
+        if let monthly = more.monthlyGain {
             out.append(GroupFigure(value: currency.change(monthly, compact: true), label: "a month, about", tint: MB.change(monthly)))
+        }
+        if let months = more.monthsToEarnBack {
+            out.append(GroupFigure(value: "\(months) \(months == 1 ? "month" : "months")", label: "to earn it back"))
         }
         return out
     }
@@ -574,19 +633,6 @@ struct BoardMeetingScreen: View {
         .accessibilityValue(Figures.percentPoints(share, decimals: 0))
     }
 
-    private func minutes(_ flow: BoardMeetingFlow) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(flow.voted == 0 ? "Nothing was left on the table." : "\(flow.carried) of \(flow.voted) carried")
-                .mbText(.pageTitle, color: MB.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            Button("Close") { dismiss() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("board-close")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-    }
-
     private func cast(_ yes: Bool, _ flow: BoardMeetingFlow) {
         MBHaptics.play(.select)
         withAnimation(MBMotion.enter) { flow.answer(yes: yes) }
@@ -607,7 +653,9 @@ struct BoardMeetingScreen: View {
                 if let id = m.personID, let face = FaceBook.key(of: id, in: e.state) { faces[m.name] = face }
             }
         }
-        flow = BoardMeetingFlow(points: points, guests: guests, raised: raised, faces: faces, vote: { (key: String, id: String, yes: Bool) -> ManagerModel.MeetingRuling? in
+        let leader: CoOwnership.Member? = k.first.flatMap { (key: String) -> CoOwnership.Member? in CoOwnership.room(e.state, key: key).members.first { (m: CoOwnership.Member) -> Bool in m.isChair } }
+        let chair: String = leader.map { (m: CoOwnership.Member) -> String in m.isYou ? "you" : m.name } ?? ""
+        flow = BoardMeetingFlow(points: points, guests: guests, raised: raised, faces: faces, chair: chair, vote: { (key: String, id: String, yes: Bool) -> ManagerModel.MeetingRuling? in
             store.act { (e: inout GameEngine) -> ManagerModel.MeetingRuling? in e.voteOnBoardPoint(key: key, id: id, yes: yes) } ?? nil
         })
     }

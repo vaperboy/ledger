@@ -56,7 +56,7 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
     public var anim: String = ""
     public var use: Use?
 
-    public enum Use: String, Sendable { case profile, company }
+    public enum Use: String, Sendable { case profile, company, both }
 
     static func parseUse(_ kind: Kind, _ raw: String) -> Use? {
         kind == .backdrop ? (Use(rawValue: raw) ?? .profile) : nil
@@ -66,6 +66,7 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
         switch use {
         case .profile: return "Profile backdrop"
         case .company: return "Company backdrop"
+        case .both: return kind.label
         case nil: return kind.label
         }
     }
@@ -128,7 +129,7 @@ public enum SeasonRewards {
     }
 
     public static func reward(_ track: SeasonPass.Track, tier: Int, season: Int = 1, today: Int = SeasonCatalog.today()) -> SeasonReward? {
-        guard let def = SeasonCatalog.active(season), SeasonCatalog.isLive(def.number, today: today) else { return nil }
+        guard let def = SeasonCatalog.active(season), def.number == 1 || SeasonCatalog.isLive(def.number, today: today) else { return nil }
         return def.rewards.first { $0.tier == tier && $0.premium == (track == .premium) }
     }
 
@@ -141,7 +142,7 @@ public enum SeasonRewards {
         let d: CardDef? = CardCatalog.def(defID)
         let company: Bool = d?.kind == .company
         return SeasonReward(id: defID, tier: tier, premium: prem, kind: company ? .companyCard : .profileCard, title: d?.name ?? "Card",
-                            detail: (company ? "A numbered company card with its own colours and logo. " : "A numbered profile card for your profile page. ") + "It joins your cabinet, can be sold at auction, and is set in Your look.",
+                            detail: (company ? "A numbered company card with its own design. " : "A numbered profile card for your profile page. ") + "It joins your cabinet, can be sold at auction, and is set in Company look or My look.",
                             colors: d?.colors ?? [])
     }
 
@@ -153,7 +154,7 @@ public enum SeasonRewards {
 
     private static func x(_ id: String, _ tier: Int, _ prem: Bool, _ xp: Int) -> SeasonReward {
         SeasonReward(id: id, tier: tier, premium: prem, kind: .xp, title: "\(xp) XP boost",
-                     detail: "Added to your XP at once. It raises your level and lifts you towards the next tier.", amount: xp)
+                     detail: "Added to your XP at once. It raises your level and lifts you towards the next step.", amount: xp)
     }
 
     private static func g(_ id: String, _ tier: Int, _ prem: Bool, _ gold: Int) -> SeasonReward {

@@ -21,10 +21,6 @@ final class HomeSummaryTests: XCTestCase {
         XCTAssertEqual(s.companies.first?.id, troubled)
     }
 
-    func testHomeShowsAtMostFourCompanies() {
-        XCTAssertEqual(HomeSummary.maxCompanies, 4)
-    }
-
     func testProfitLineEndsOnThePeriodSoFar() throws {
         let e = try GameEngine.showcase(wealthy: false)
         let s = HomeSummary.make(e, cards: [], seasonReady: 0)
@@ -34,6 +30,20 @@ final class HomeSummaryTests: XCTestCase {
             XCTAssertLessThanOrEqual(series.points.count, range.shown)
             XCTAssertEqual(series.points.count - 1, min(e.reports(range.kind).count, range.shown - 1))
         }
+    }
+
+    func testBusinessCardsAddUpToTheHomeFigureForTheLastSevenDays() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        for _ in 0..<9 {
+            let home = HomeSummary.make(e, cards: [], seasonReady: 0).profit.of(.week).total
+            let cards: Double = e.state.liveCompanies.reduce(0) { (sum: Double, co: Company) -> Double in
+                sum + HomeSummary.makeCompany(co, e, cards: []).weekProfit
+            }
+            XCTAssertEqual(cards, home, accuracy: 0.01)
+            _ = e.nextDay()
+        }
+        XCTAssertEqual(HomeProfitRange.week.caption, "Last 7 days")
+        XCTAssertEqual(HomeProfitRange.week.heading, "Profit, last 7 days")
     }
 
     func testCardShowsFourStableDigitsAndTheMonthChange() throws {

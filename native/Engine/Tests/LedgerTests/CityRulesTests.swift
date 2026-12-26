@@ -2,7 +2,7 @@ import XCTest
 import GameCore
 import Countries
 import Property
-import Simulation
+@testable import Simulation
 
 final class CityRulesTests: XCTestCase {
     private let tuning = CityTuning.bundled
@@ -268,10 +268,16 @@ final class CityRulesTests: XCTestCase {
     }
 
     func testAPlotTooSmallForABuildingRefusesIt() throws {
-        var (e, plot) = try engineWithPlot()
-        let size = try XCTUnwrap(e.state.plot(plot)).sizeM2
-        let large = try XCTUnwrap(e.buildKinds(forPlot: plot).first { $0.plotSizeM2 > size })
-        XCTAssertFalse(large.fitsPlot)
-        XCTAssertEqual(e.startBuild(plot: plot, kind: large.kind, floors: large.floorsMin, mode: .selfManaged).failure, .plotTooSmall)
+        var (e, ref) = try engineWithPlot()
+        var bought = try XCTUnwrap(e.state.plot(ref))
+        bought.zoned = nil
+        bought.compact = nil
+        e.update { s, _, _ in
+            s.removePlot(ref)
+            s.addPlot(bought, intendedKind: .office, value: bought.price)
+        }
+        let large = try XCTUnwrap(e.buildKinds(forPlot: ref).first { $0.plotSizeM2 > bought.sizeM2 })
+        XCTAssertFalse(large.fitsPlot, "a plot from an older save keeps its rule")
+        XCTAssertEqual(e.startBuild(plot: ref, kind: large.kind, floors: large.floorsMin, mode: .selfManaged).failure, .plotTooSmall)
     }
 }

@@ -16,8 +16,12 @@ enum ForcedSale {
 
     static func run(_ s: inout GameState) -> ForcedSaleOutcome {
         var outcome = ForcedSaleOutcome()
-        for stale in s.homesRecord.repossessions where s.week - stale.week >= auctionWeeks {
-            sellWaiting(&s, buildingID: stale.buildingID)
+        for waiting in s.homesRecord.repossessions {
+            if s.holdings.record(AssetRef(kind: .building, id: waiting.buildingID))?.owner != s.playerOwner {
+                s.endRepossession(waiting.buildingID)
+            } else if !waiting.sent && s.week - waiting.week >= auctionWeeks {
+                sellWaiting(&s, buildingID: waiting.buildingID)
+            }
         }
         for candidate in ForcedSaleCandidates.all(s) {
             if s.cash + s.repossessionsAwaited >= 0 { break }
@@ -46,7 +50,8 @@ enum ForcedSale {
 
     static func settleSecured(_ s: inout GameState, ref: AssetRef, from price: Double) {
         let secured = s.loans.filter { $0.security == ref }.map(\.id)
-        _ = payOffSecuredLoans(&s, loanIDs: secured, from: price)
+        let repaid = price - payOffSecuredLoans(&s, loanIDs: secured, from: price)
+        if repaid > 0 { Payments.playerPays(&s, repaid, label: "Loan paid from the auction") }
         for i in s.loans.indices where s.loans[i].security == ref { s.loans[i].security = nil }
     }
 
@@ -61,6 +66,7 @@ enum ForcedSale {
         case .businessStock(let id):
             guard let i = s.companyIndex(id) else { return 0 }
             s.companies[i].inventory = 0
+            s.removeMarketStock(ofBusiness: id)
         case .businessEquipment(let id):
             let refs = s.holdings.used(by: id).filter { $0.ref.kind == .equipment || $0.ref.kind == .vehicle }.map(\.ref)
             securedLoans = s.loans.filter { loan in loan.security.map(refs.contains) ?? false }.map(\.id)
@@ -78,13 +84,16 @@ enum ForcedSale {
 
     private static func closeOut(_ s: inout GameState, companyIndex i: Int) {
         let id = s.companies[i].id
+        let end = CompanyEnd(s, s.companies[i], kind: .seizedByBank)
         s.endContracts(ofBusiness: id)
         EquipmentMarket.endAllLeases(&s, companyIndex: i)
         s.releaseEquipmentAndVehicles(of: id)
+        s.removeMarketStock(ofBusiness: id)
         s.removeOwnedBuildings(of: id)
         s.endLeasedBuildings(of: id)
         s.bills.receivables.removeAll { $0.business == id }
         s.companies[i].status = .sold
+        s.companies[i].end = end
         s.stats.companiesSold += 1
     }
 

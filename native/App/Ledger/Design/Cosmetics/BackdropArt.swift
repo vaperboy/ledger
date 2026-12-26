@@ -54,27 +54,47 @@ struct BackdropPicture: View {
 
     @ViewBuilder private func picture(_ size: CGSize) -> some View {
         #if canImport(UIKit)
-        ArtLoaded(source: source, size: CGSize(width: max(430, size.width), height: max(430, size.height))) { phase in
+        ArtLoaded(source: source, size: Self.decodeSize(size)) { phase in
             switch phase {
             case .image(let img):
                 BackdropDrift(running: drifts) {
-                    img.resizable().interpolation(.high).scaledToFill().frame(width: size.width, height: size.height, alignment: crop).accessibilityHidden(true)
+                    img.resizable().interpolation(.high).scaledToFill().frame(width: size.width, height: size.height, alignment: anchor).accessibilityHidden(true)
                 }
                 .frame(width: size.width, height: size.height)
                 .clipped()
                 .allowsHitTesting(false)
                 .transition(.opacity)
-            case .loading, .missing: EmptyView()
+            case .loading, .missing: Color.clear.allowsHitTesting(false).accessibilityHidden(true)
             }
         }
         #endif
     }
 
     #if canImport(UIKit)
-    private var source: ArtSource? {
-        if tall, let t = CosmeticArt.tallSource(reward) { return t }
-        return CosmeticArt.source(reward)
+    static let tallest: CGFloat = 2.17
+    static var screenSide: CGFloat { UIScreen.main.bounds.height }
+
+    static func decodeSize(_ shown: CGSize, screen: CGFloat = BackdropPicture.screenSide) -> CGSize {
+        let needed: CGFloat = max(shown.height, shown.width * tallest)
+        let side: CGFloat = needed <= 0 || needed >= screen * 0.6 ? screen : needed
+        return CGSize(width: side, height: side)
     }
+
+    @MainActor static func prepare(_ reward: SeasonReward, slot: String, scale: CGFloat) async {
+        guard let source = CosmeticArt.tallSource(reward) ?? CosmeticArt.source(reward) else { return }
+        let pixels: Int = ArtLoader.bucket(points: decodeSize(.zero), scale: scale)
+        guard let image = await ArtLoader.shared.image(source, pixels: pixels, scale: scale) else { return }
+        ArtLoader.shared.pin(image, source: source, pixels: pixels, slot: slot)
+    }
+
+    private var source: ArtSource? {
+        if tall || isScreen, let t = CosmeticArt.tallSource(reward) { return t }
+        return CosmeticArt.source(reward) ?? CosmeticArt.tallSource(reward)
+    }
+
+    private var isScreen: Bool { reward.kind == .screenBackground }
+
+    private var anchor: Alignment { isScreen ? .top : crop }
     #endif
 }
 
@@ -124,8 +144,18 @@ private struct BackdropGleam: View {
 struct BackdropFallback: View {
     var reward: SeasonReward
 
-    private var tint: UInt32 { reward.colors.first ?? 0xD6B889 }
-    private var deep: UInt32 { reward.colors.count > 1 ? reward.colors[1] : EmblemCatalog.mix(tint, 0x000000, 0.7) }
+    private var tone: LookTone? { reward.kind == .screenBackground ? LookTone.of(reward.id) : nil }
+    var tint: UInt32 { reward.colors.first ?? tone.map { (t: LookTone) -> UInt32 in Self.hex(t.accent) } ?? 0xD6B889 }
+    var deep: UInt32 {
+        if reward.colors.count > 1 { return reward.colors[1] }
+        return tone.map { (t: LookTone) -> UInt32 in Self.hex(t.panelBase) } ?? EmblemCatalog.mix(tint, 0x000000, 0.7)
+    }
+
+    private static func hex(_ c: LookRGB) -> UInt32 {
+        func byte(_ v: Double) -> UInt32 { UInt32((min(max(v, 0), 1) * 255).rounded()) }
+        return byte(c.r) << 16 | byte(c.g) << 8 | byte(c.b)
+    }
+
     private var starry: Bool { MBRarity(reward.rarity ?? .common) >= .epic }
 
     var body: some View {

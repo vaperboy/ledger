@@ -92,8 +92,8 @@ private final class TabTicker: NSObject {
 
 @MainActor @Observable
 final class TabTravel {
-    static let stiffness: Double = 400
-    static let damping: Double = 40
+    static let stiffness: Double = MBMotion.tabStiffness
+    static let damping: Double = MBMotion.tabDamping
     static let longestStep: Double = 1.0 / 32
     static let restDistance: Double = 0.0026
     static let restSpeed: Double = 0.06
@@ -107,6 +107,7 @@ final class TabTravel {
     private(set) var velocity: Double = 0
     private(set) var strip: [AppTab: Double]?
     private(set) var dragging: Bool = false
+    private(set) var byFinger: Bool = false
     private(set) var moving: Bool = false
     private(set) var settled: AppTab
     private(set) var mounted: Set<AppTab>
@@ -206,6 +207,7 @@ final class TabTravel {
         leg = nil
         target = nil
         dragging = false
+        byFinger = false
         priming = 0
         strip = index(of: tab) == nil ? [tab: at] : nil
         moving = false
@@ -220,6 +222,7 @@ final class TabTravel {
         let unbuilt: Bool = !mounted.contains(tab)
         mount(tab)
         dragging = false
+        if !moving { byFinger = false }
         guard animated, let i = index(of: tab) else {
             let changed: Bool = settled != tab
             rest(at: tab)
@@ -274,6 +277,7 @@ final class TabTravel {
         mount(stop(Int(position.rounded()) - 1))
         mount(stop(Int(position.rounded()) + 1))
         dragging = true
+        byFinger = true
         target = nil
         finger = at
         gap = position - at

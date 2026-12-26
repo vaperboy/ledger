@@ -143,7 +143,8 @@ struct BallotSlip: View {
             Text(name).mbText(.name)
             Spacer(minLength: 0)
         }
-        .frame(width: 240, height: 96)
+        .frame(minHeight: 96)
+        .frame(maxWidth: 240)
         .mbCard(lift: .flat)
     }
 }
@@ -315,7 +316,7 @@ struct ElectionScreen: View {
                     Text(name).mbText(.screenTitle)
                     Text(s.confirmed ? "The term runs \(Government.termWeeks) weeks." : "The votes are counted. The winner takes office now.")
                         .mbText(.body, color: MB.inkSoft)
-                    if let t = s.turnout { Text("\(t.formatted()) votes cast.").mbText(.caption, color: MB.inkSoft) }
+                    if let t = s.turnout { Text("\(t.whole) votes cast.").mbText(.caption, color: MB.inkSoft) }
                 } else {
                     Text("No winner").mbText(.cardTitle)
                     Text("The office stays vacant until the next cycle.").mbText(.body, color: MB.inkSoft)
@@ -339,6 +340,13 @@ struct ElectionScreen: View {
                               shownVotes: barsShown > i, sealed: sealShown && s.phase == .decided && (c.isMe && s.winnerIsMe || c.name == s.winnerName),
                               onPick: { pick = pick == c.id ? nil : c.id })
                         .accessibilityIdentifier("ballot-row-\(i)")
+                    if s.live && !c.isMe {
+                        NavigationLink { PlayerProfileView(playerID: c.id, knownName: c.name) } label: {
+                            Text("Profile, report or block").mbText(.caption, color: MB.brass).frame(minHeight: MB.Space.touch, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("ballot-profile-\(i)")
+                    }
                 }
             }
         }

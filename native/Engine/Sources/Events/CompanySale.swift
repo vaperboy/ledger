@@ -18,6 +18,9 @@ public enum CompanySale {
     static func complete(_ s: inout GameState, companyIndex i: Int, buyer: String, price: Double, data: GameData, context fc: FinanceContext) -> Double? {
         guard s.companies[i].status.isLive, SaleListings.boardBlock(s, companyID: s.companies[i].id) == nil else { return nil }
         let co = s.companies[i]
+        var end = CompanyEnd(s, co, kind: .sold)
+        end.price = price > 0 ? price : nil
+        end.buyer = buyer
         let mine = co.ownership / 100
         let proceeds = jsRound(price * mine)
         let shortfall = loansNotTakenOver(s, co, data: data)
@@ -28,10 +31,12 @@ public enum CompanySale {
         for l in s.loans(onAssetsOf: co.id) { Banking.close(loanID: l.id, repaid: l.balance, state: &s) }
         s.endContracts(ofBusiness: co.id)
         s.releaseEquipmentAndVehicles(of: co.id)
+        s.removeMarketStock(ofBusiness: co.id)
         s.removeOwnedBuildings(of: co.id)
         s.endLeasedBuildings(of: co.id)
         ShareLog.add(&s, i, .companySold, name: buyer, percent: co.ownership, amount: proceeds)
         s.companies[i].status = .sold
+        s.companies[i].end = end
         s.stats.companiesSold += 1
         for k in s.messages.indices where s.messages[k].companyID == co.id && s.messages[k].status == "open" { s.messages[k].set("status", "done") }
         s.note("Sold \(co.name) for \(fc.homeCurrency(s).amount(proceeds)) to \(buyer).", tone: "good")

@@ -98,6 +98,9 @@ enum PlayerCompanyDeals {
         guard let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return false }
         let co = s.companies[i]
         var gain = BusinessSaleNotice.sellerGain(s, co, received: received, percent: nil, data: data)
+        var end = CompanyEnd(s, co, kind: .sold)
+        end.price = price > 0 ? price : nil
+        end.buyer = buyer
         if packaged {
             gain = max(0, received - max(0, co.injectedCapital) * co.ownership / 100)
             Payments.ownerReceivesSale(&s, from: co, amount: received, gain: gain, label: "Sold \(co.name) (\(buyer))")
@@ -108,6 +111,7 @@ enum PlayerCompanyDeals {
             s.companies[i].status = .sold
             s.stats.companiesSold += 1
         }
+        if let done = s.companyIndex(companyID) { s.companies[done].end = end }
         BusinessSaleNotice.postSale(&s, companyID: companyID, name: name.isEmpty ? co.name : name, buyer: buyer, percent: nil, price: price, fee: fee, gain: gain, received: received,
                                     buyerTransferTax: transfer, context: fc)
         return true

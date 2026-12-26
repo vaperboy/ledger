@@ -1,20 +1,8 @@
 import SwiftUI
 import GameCore
 import Events
+import Finance
 import Simulation
-
-struct ResolvedLine: Equatable, Sendable {
-    var good: Bool
-    var text: String
-    var amount: Double?
-    var currencyCode: String
-    var link: NavRoute?
-}
-
-enum DecisionCardState: Equatable {
-    case asked
-    case resolved(ResolvedLine)
-}
 
 struct DecisionOptionSummary: Equatable, Sendable, Identifiable {
     var id: Int
@@ -26,6 +14,7 @@ struct DecisionOptionSummary: Equatable, Sendable, Identifiable {
 
 extension Message {
     var isManagerDecision: Bool { isOwnerAddressed && !options.isEmpty && doc == nil }
+    var hasAnswerPage: Bool { status == "open" && isManagerDecision && actionID != PersonalFinance.dueAction }
     var senderName: String { from.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? "" }
 }
 
@@ -38,8 +27,6 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
     var companyID: Int
     var question: String
     var options: [DecisionOptionSummary]
-    var waiting: Int
-    var isStrategic: Bool
     var look: MBDecisionLook
     var facts: String = ""
 
@@ -58,12 +45,15 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
         let name: String = m.senderName
         let sender: String = name.isEmpty ? company : name
         let title: String = m.from.split(separator: ",").dropFirst().joined(separator: ",").trimmingCharacters(in: .whitespaces)
+        let face: MBArtKey? = m.inboxFace(e).map { MBArtKey.face($0) }
+        let trade: MBArtKey? = face == nil && !company.isEmpty && m.from.hasPrefix(company)
+            ? e.state.company(m.companyID).map { MBArtKey.file("trade." + $0.type) }
+            : nil
         return DecisionCardSummary(
             id: m.id, sender: sender, role: company.isEmpty ? title : (sender == company ? "" : company),
-            face: m.inboxFace(e).map { MBArtKey.face($0) }, crest: m.senderCrest(e), companyID: m.companyID,
+            face: face, crest: m.senderCrest(e) ?? trade, companyID: m.companyID,
             question: withoutCompany(e.displayText(look.intro ?? m.title, companyID: m.companyID), company: company),
-            options: options, waiting: e.pendingDecisionCount,
-            isStrategic: m.sev >= 3 && m.kind == "decision",
+            options: options,
             look: look,
             facts: facts(m, in: e, company: company))
     }

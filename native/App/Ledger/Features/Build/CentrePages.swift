@@ -22,8 +22,9 @@ struct SharedCityPage: View {
     }
 
     private func load() async {
-        state = .loading
-        state = await store.sharedBuildCity(key)
+        let fresh: SharedBuildState = await store.sharedBuildCity(key)
+        if case .loaded = state, case .unavailable = fresh { return }
+        state = fresh
     }
 
     @ViewBuilder private func lists(_ city: SharedBuildCity) -> some View {
@@ -85,11 +86,11 @@ struct CentrePage: View {
     @State private var pending: PendingAction?
 
     var body: some View {
-        SharedPage(title: "Shopping centre", identifier: "centre-page") {
-            if let address = row?.address { BuildNote(text: "\(address), \(key.cityID.capitalized)") }
+        SharedPage(title: "Shopping centre", identifier: "centre-page",
+                   subtitle: row.map { "\($0.address), \(key.cityID.capitalized)" } ?? "") {
             if loading {
                 SharedBusy()
-            } else if let problem {
+            } else if let problem, centre == nil {
                 SharedProblem(why: problem) { Task { await load() } }
             } else if let centre {
                 content(centre)
@@ -102,7 +103,7 @@ struct CentrePage: View {
     }
 
     private func load() async {
-        loading = true
+        loading = centre == nil
         problem = nil
         do {
             centre = try await OnlineBackend.shared.centreRead(place: placeID)
@@ -120,10 +121,16 @@ struct CentrePage: View {
         SharedHero(trade: "grocery")
         Text(centre.name).mbFace(22, 800, MB.ink, .title).accessibilityAddTraits(.isHeader)
         BuildNote(text: ownerLine(centre, mine: mine))
+        if !centre.mine { AuthorSafetyButton(author: ContentAuthor(kind: .centre, ref: placeID, name: centre.owner ?? "this player")) }
         SharedFigures(items: [(CentreWords.percent(shown), centre.anchored ? "people, thanks to the anchor" : "people, thanks to the neighbours"),
                               ("\(centre.occupied) of \(centre.units.count)", "units taken"),
                               ("\(centre.units.reduce(0) { $0 + $1.m2 }) m\u{00B2}", "floor")])
-        ForEach(centre.units) { (unit: CityCentreUnit) in unitRow(centre, unit: unit, mine: mine) }
+        VStack(spacing: 0) {
+            ForEach(centre.units) { (unit: CityCentreUnit) in
+                MBHairline()
+                unitRow(centre, unit: unit, mine: mine).padding(.vertical, MB.Space.xs)
+            }
+        }
         if let mine {
             Button("Leave this unit") { askLeave(centre, unit: mine) }
                 .buttonStyle(BuildButtonStyle(kind: .outline))
@@ -148,8 +155,10 @@ struct CentrePage: View {
         let money: Currency? = store.sharedCurrency()
         if unit.free {
             SharedRow(title: unit.anchor ? "Anchor unit is free" : "Unit \(unit.unit + 1) is free",
-                      detail: "\(unit.m2) m\u{00B2}, \(money?.amount(Double(unit.rent)) ?? "\(unit.rent)") a month", dashed: true) {
-                if !centre.mine && mine == nil {
+                      detail: "\(unit.m2) m\u{00B2}, \(money?.amount(Double(unit.rent)) ?? "\(unit.rent)") a game month", dashed: true) {
+                if centre.mine, let suggested = unit.suggested {
+                    rentControls(unit, suggested: suggested)
+                } else if !centre.mine && mine == nil {
                     SharedPill(title: "Rent", identifier: "centre-rent-\(unit.unit)") {
                         store.push(.sharedBuild(.rentUnit(countryCode: key.countryCode, cityID: key.cityID, placeID: placeID, unit: unit.unit)))
                     }
@@ -157,14 +166,70 @@ struct CentrePage: View {
             }
         } else {
             SharedRow(title: (unit.company ?? "A company") + (unit.mine ? " (yours)" : ""),
-                      detail: unit.anchor ? "Anchor, \(unit.m2) m\u{00B2}" : "Unit \(unit.unit + 1), \(unit.m2) m\u{00B2}") { EmptyView() }
-                .accessibilityElement(children: .combine)
+                      detail: unit.anchor ? "Anchor, \(unit.m2) m\u{00B2}" : "Unit \(unit.unit + 1), \(unit.m2) m\u{00B2}", trade: unit.trade) {
+                if !unit.mine { AuthorSafetyButton(author: ContentAuthor(kind: .unit, ref: "\(placeID)|\(unit.unit)", name: unit.company ?? "this company"), compact: true) }
+            }
+                .accessibilityElement(children: .contain)
+            if centre.mine && !unit.mine, let paid = unit.paidAt {
+                RealTimeLabel("Rent last arrived, or the unit was taken, \(RealTimeWords.when(Date(timeIntervalSince1970: paid))).", identifier: "centre-paid-\(unit.unit)")
+            }
+            if centre.mine && unit.unpaid == true {
+                Button("Remove, no rent for 30 real days") { removeUnpaid(unit) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+                    .disabled(sending)
+                    .accessibilityIdentifier("centre-remove-\(unit.unit)")
+            }
+        }
+    }
+
+    private func rentControls(_ unit: CityCentreUnit, suggested: Int) -> some View {
+        let range: ClosedRange<Int> = CityCentre.rentRange(suggested: suggested)
+        let step: Int = max(1, suggested / 20)
+        return HStack(spacing: MB.Space.xs) {
+            nudge(.minus, "Lower the rent", "centre-rent-down-\(unit.unit)", off: sending || unit.rent <= range.lowerBound) {
+                setRent(unit, max(range.lowerBound, unit.rent - step))
+            }
+            nudge(.plus, "Raise the rent", "centre-rent-up-\(unit.unit)", off: sending || unit.rent >= range.upperBound) {
+                setRent(unit, min(range.upperBound, unit.rent + step))
+            }
+        }
+    }
+
+    private func nudge(_ icon: MBIcon, _ label: String, _ id: String, off: Bool, _ action: @escaping () -> Void) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            action()
+        } label: {
+            MBIconView(icon, size: MB.Icon.s, color: MB.ink)
+                .frame(width: MB.Space.touch, height: MB.Space.touch)
+                .background(Circle().fill(MB.well))
+                .contentShape(Circle())
+        }
+        .buttonStyle(MBPressStyle())
+        .disabled(off)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
+    }
+
+    private func setRent(_ unit: CityCentreUnit, _ rent: Int) {
+        run {
+            do { _ = try await OnlineBackend.shared.centreSetRent(place: placeID, unit: unit.unit, rent: rent) } catch { return SharedBuildWords.refusal(error) }
+            SharedBuildCache.held = [:]
+            return nil
         }
     }
 
     private func askLeave(_ centre: CityCentre, unit: CityCentreUnit) {
         pending = PendingAction(title: "Leave \(centre.name)?", message: "You get the deposit back, less any unpaid rent.", button: "Leave", destructive: true) {
             run { await store.leaveCentreUnit(place: placeID, unit: unit.unit, online: online) }
+        }
+    }
+
+    private func removeUnpaid(_ unit: CityCentreUnit) {
+        run {
+            do { _ = try await OnlineBackend.shared.centreRemove(place: placeID, unit: unit.unit) } catch { return SharedBuildWords.refusal(error) }
+            SharedBuildCache.held = [:]
+            return nil
         }
     }
 
@@ -207,10 +272,10 @@ struct CentreRentPage: View {
     @State private var chosen: Int?
 
     var body: some View {
-        SharedPage(title: "Rent a unit", identifier: "centre-rent-page") {
+        SharedPage(title: "Rent a unit", identifier: "centre-rent-page", subtitle: centre?.name ?? "") {
             if loading {
                 SharedBusy()
-            } else if let problem {
+            } else if let problem, centre == nil {
                 SharedProblem(why: problem) { Task { await load() } }
             } else if let centre, let found = centre.units.first(where: { $0.unit == unit && $0.free }) {
                 form(centre, found)
@@ -222,7 +287,7 @@ struct CentreRentPage: View {
     }
 
     private func load() async {
-        loading = true
+        loading = centre == nil
         problem = nil
         do { centre = try await OnlineBackend.shared.centreRead(place: placeID) } catch { problem = SharedBuildWords.refusal(error) }
         loading = false
@@ -243,28 +308,32 @@ struct CentreRentPage: View {
             .frame(maxWidth: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
             .accessibilityHidden(true)
-        Text("\(found.anchor ? "Anchor unit" : "Unit \(found.unit + 1)"), \(centre.name)").mbFace(20, 800, MB.ink, .title)
-        BuildNote(text: "\(found.m2) m\u{00B2}" + (anchorName.map { " next to \($0)" } ?? ""))
-        if companies.isEmpty {
-            BuildNote(text: "You have no company in this country.")
-            Button("Start a business") { store.push(.newCompany) }
-                .buttonStyle(BuildButtonStyle(kind: .outline))
-        } else {
-            ForEach(companies) { (item: Company) in
-                Button { chosen = item.id } label: {
-                    SharedRow(title: item.name, detail: "Your company", dot: item.id == company?.id ? MB.gain : MB.inkSoft) {
-                        if item.id == company?.id { MBIconView(.check, size: MB.Icon.s, color: MB.gain) }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("\(found.anchor ? "Anchor unit" : "Unit \(found.unit + 1)"), \(centre.name)").mbFace(20, 800, MB.ink, .title)
+            BuildNote(text: "\(found.m2) m\u{00B2}" + (anchorName.map { " next to \($0)" } ?? ""))
+            if companies.isEmpty {
+                BuildNote(text: "You have no company in this country.")
+                Button("Start a business") { store.push(.newCompany) }
+                    .buttonStyle(BuildButtonStyle(kind: .outline))
+            } else {
+                ForEach(companies) { (item: Company) in
+                    Button { chosen = item.id } label: {
+                        SharedRow(title: item.name, detail: "Your company", trade: item.type) {
+                            if item.id == company?.id { MBIconView(.check, size: MB.Icon.s, color: MB.gain) }
+                        }
                     }
+                    .buttonStyle(MBPressStyle())
+                    .accessibilityAddTraits(item.id == company?.id ? [.isSelected] : [])
+                    .accessibilityIdentifier("centre-company-\(item.id)")
                 }
-                .buttonStyle(MBPressStyle())
-                .accessibilityAddTraits(item.id == company?.id ? [.isSelected] : [])
-                .accessibilityIdentifier("centre-company-\(item.id)")
             }
+            BuildLine(label: "Rent a game month", value: rent)
+            BuildLine(label: "Deposit, \(months) months", value: money?.amount(Double(deposit)) ?? "\(deposit)")
+            BuildLine(label: "People at your door", value: "\(Figures.percent(Double(CentreWords.newTenantMille(centre, unit: found.unit) - 1000) / 1000, decimals: 0)) more", tint: MB.gain)
+            BuildNote(text: "Rent is paid when your game reaches month end. Miss \(CityTuning.bundled.rules.missedPeriodsLimit) months and you lose the unit. Leave when you like: you get the deposit back, less any unpaid rent.")
         }
-        BuildLine(label: "Rent a month", value: rent)
-        BuildLine(label: "Deposit, \(months) months", value: money?.amount(Double(deposit)) ?? "\(deposit)")
-        BuildLine(label: "People at your door", value: "\(Figures.percent(Double(CentreWords.newTenantMille(centre, unit: found.unit) - 1000) / 1000, decimals: 0)) more", tint: MB.gain)
-        BuildNote(text: "A month is paid every 4 real days. Miss \(CityTuning.bundled.rules.missedPeriodsLimit) payments and you lose the unit. Leave when you like: you get the deposit back, less any unpaid rent.")
+        .padding(MB.Space.l)
+        .mbCard(lift: .flat)
         SharedFigures(items: [(money?.amount(Double(pay)) ?? "\(pay)", "pay now"), (money?.amount(store.engine?.state.cash ?? 0) ?? "", "in the bank")])
         Button("Sign and pay") { if let company { sign(company, rent: found.rent) } }
             .buttonStyle(BuildButtonStyle())
@@ -316,8 +385,8 @@ struct CentreSetupPage: View {
                 SharedProblem(why: problem) { Task { await load() } }
             } else if let quote {
                 let money: Currency? = store.sharedCurrency()
-                BuildLine(label: "Anchor, \(quote.anchorM2) m\u{00B2}", value: "\(money?.amount(Double(quote.anchorRent)) ?? "\(quote.anchorRent)") a month")
-                BuildLine(label: "Each other unit, \(quote.unitM2) m\u{00B2}", value: "\(money?.amount(Double(quote.unitRent)) ?? "\(quote.unitRent)") a month")
+                BuildLine(label: "Anchor, \(quote.anchorM2) m\u{00B2}", value: "\(money?.amount(Double(quote.anchorRent)) ?? "\(quote.anchorRent)") a game month")
+                BuildLine(label: "Each other unit, \(quote.unitM2) m\u{00B2}", value: "\(money?.amount(Double(quote.unitRent)) ?? "\(quote.unitRent)") a game month")
                 Button("Open the centre") { open(quote) }
                     .buttonStyle(BuildButtonStyle())
                     .disabled(sending || name.trimmingCharacters(in: .whitespaces).isEmpty)

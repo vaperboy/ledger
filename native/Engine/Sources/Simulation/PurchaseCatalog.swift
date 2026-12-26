@@ -6,6 +6,7 @@ public enum PurchaseItem: Hashable, Sendable {
     case goldPack(String)
     case seasonBundle
     case seasonLevels
+    case starterPack
     case perk(PlanPerk)
 
     public var playAction: PlayAction {
@@ -19,9 +20,9 @@ public enum PlanPerk: String, Hashable, Sendable, CaseIterable {
 
     public static func perk(for product: LedgerProduct) -> PlanPerk? {
         switch product {
-        case .pro, .proYearly: return .pro
+        case .pro: return .pro
         case .founder: return .founder
-        case .plusMonthly, .plusYearly: return nil
+        case .plusMonthly, .plusYearly, .proYearly: return nil
         }
     }
 
@@ -34,6 +35,9 @@ public enum PlanPerks {
     public static let proAvatar = "av.pro.gilded"
     public static let founderFlair = "gold.flair.founder"
     public static let founderLogoPerk = "founder"
+    public static let founderStyle = "gold.style.founder"
+    public static let founderCard = "card.founder"
+    public static let starterLook = "gold.flair.starter"
 
     public static func founderOnSale(season: Int) -> Bool { season <= GoldPrices.founderLastSeason }
 
@@ -43,17 +47,16 @@ public enum PlanPerks {
 
     public static func premiumUnlockLine(season: Int, ownsPro: Bool) -> String {
         let ways: String = founderPassOpen(season: season)
-            ? "Magnate Plus, a premium pass for Season \(season) or the Founder's Edition"
-            : "Magnate Plus or a premium pass for Season \(season)"
-        let pro: String = ownsPro ? " Magnate Pro does not include it." : ""
+            ? "Magnate Plus, Plus for life, a premium pass for Season \(season) or the Founder's Edition"
+            : "Magnate Plus, Plus for life or a premium pass for Season \(season)"
+        let pro: String = ownsPro ? " You have Plus for life, so it is open." : ""
         return "The premium track opens with " + ways + "." + pro
     }
 
     public static func cosmetics(for p: LedgerProduct) -> [String] {
         switch p {
-        case .plusMonthly, .plusYearly: return [plusFlair]
-        case .founder: return [founderFlair]
-        case .pro, .proYearly: return []
+        case .plusMonthly, .plusYearly, .proYearly, .pro: return [plusFlair]
+        case .founder: return [founderFlair, plusFlair] + [founderStyle, founderCard].filter { GoldCosmetics.cosmetic($0) != nil }
         }
     }
 
@@ -66,6 +69,7 @@ public enum PurchaseCatalog {
     public static let productPrefix = "com.ledger."
     public static let seasonBundleID = productPrefix + "season.bundle"
     public static let seasonLevelsID = productPrefix + "season.levels"
+    public static let starterPackID = productPrefix + "starter.pack"
 
     public static func productID(_ item: PurchaseItem) -> String {
         switch item {
@@ -73,19 +77,23 @@ public enum PurchaseCatalog {
         case .goldPack(let id): return productPrefix + id
         case .seasonBundle: return seasonBundleID
         case .seasonLevels: return seasonLevelsID
+        case .starterPack: return starterPackID
         case .perk(let k): return productPrefix + "perk." + k.rawValue
         }
     }
 
     public static var items: [PurchaseItem] {
-        LedgerProduct.allCases.map { PurchaseItem.plan($0) } + GoldStore.packs.map { PurchaseItem.goldPack($0.id) } + [PurchaseItem.seasonBundle, PurchaseItem.seasonLevels]
+        LedgerProduct.sold.map { PurchaseItem.plan($0) } + GoldStore.packs.map { PurchaseItem.goldPack($0.id) }
+            + [PurchaseItem.starterPack, PurchaseItem.seasonBundle, PurchaseItem.seasonLevels]
     }
 
     public static var allProductIDs: [String] { items.map { productID($0) } }
 
     public static var consumableProductIDs: [String] { items.filter { isConsumable($0) }.map { productID($0) } }
 
-    public static func item(forProductID id: String) -> PurchaseItem? { items.first { productID($0) == id } }
+    public static func item(forProductID id: String) -> PurchaseItem? {
+        items.first { productID($0) == id } ?? LedgerProduct(rawValue: id).map { PurchaseItem.plan($0) }
+    }
 
     public static func isConsumable(_ item: PurchaseItem) -> Bool {
         if case .plan = item { return false }
@@ -98,6 +106,7 @@ public enum PurchaseCatalog {
         case .goldPack(let id): return GoldStore.packs.first { $0.id == id }.map { GoldStore.totalGold($0, firstPurchase: firstPurchase) } ?? 0
         case .seasonBundle: return GoldStore.seasonBundle.gold
         case .seasonLevels: return GoldStore.seasonLevels.gold
+        case .starterPack: return GoldPrices.starterPackGold
         case .perk(let k):
             switch k {
             case .pro: return GoldPrices.proBundleGold

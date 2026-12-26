@@ -22,10 +22,15 @@ struct EntityOverviewSummary: ScreenSummary {
 
     var state: String {
         let first: String = franchised > 0 ? "\(openText) \u{00B7} \(franchised) franchised out" : openText
-        return "\(first) \u{00B7} Sales \(currency.compact(revenue)) this month"
+        return "\(first) \u{00B7} Sales \(currency.compact(revenue)) in the last 30 days"
     }
 
     func yourPart(of value: Double) -> Double { value * ownership / 100 }
+
+    static func asking(_ d: ManagerModel.BoardDecision) -> String {
+        guard d.kind == "space" || d.kind == "eq", let name = d.advisor.split(separator: " ").first else { return d.title }
+        return name.trimmingCharacters(in: .punctuationCharacters) + " wants to " + d.title.prefix(1).lowercased() + d.title.dropFirst()
+    }
 
     @MainActor static func make(_ e: GameEngine, entity: GroupEntity) -> EntityOverviewSummary {
         let cos: [Company] = entity.members.compactMap { (id: Int) -> Company? in e.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
@@ -39,8 +44,8 @@ struct EntityOverviewSummary: ScreenSummary {
             if c.status == .open { open += 1 }
             if e.isFranchisor(companyID: c.id) { franchised += e.franchiseSystem(companyID: c.id)["units"].array.count }
             let f = e.businessResults(companyID: c.id)
-            revenue += f?.month.sales ?? 0
-            profit += f?.month.estimatedProfit ?? 0
+            revenue += f?.lastThirtyDays.sales ?? 0
+            profit += f?.lastThirtyDays.estimatedProfit ?? 0
         }
         let openText: String = open > 0 ? "Open" : "Closed"
         let key: String? = e.boardKey(companyID: entity.companyID)
@@ -66,7 +71,7 @@ struct EntityOverviewSummary: ScreenSummary {
         }
         return EntityOverviewSummary(place: place, picture: picture, crest: crest, ownership: ownership, profit: profit, revenue: revenue,
                                      staff: staff, isOpen: open > 0, openText: openText, franchised: franchised, waiting: waiting,
-                                     question: first?.title ?? "", currency: e.homeCurrency)
+                                     question: first.map { (d: ManagerModel.BoardDecision) -> String in asking(d) } ?? "", currency: e.homeCurrency)
     }
 }
 
@@ -110,8 +115,11 @@ struct GroupEntityPage: View {
         LookPage(title: "") {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 if let e = store.engine, let sum {
-                    if section == .overview { GroupEntityPicture(picture: sum.picture, place: .company(entity.companyID)) }
-                    identity(sum)
+                    if section == .overview {
+                        GroupEntityPicture(backdropID: e.companyBackdrop(companyID: entity.companyID), tradeID: e.state.company(entity.companyID)?.type ?? "",
+                                           place: .company(entity.companyID))
+                    }
+                    identity(sum, e)
                     MBSegmented(selection: $section, items: GroupSection.allCases, title: { (s: GroupSection) -> String in s == .board && sum.waiting > 0 ? "\(s.rawValue) \u{00B7} \(sum.waiting)" : s.rawValue }, style: .tabs,
                                 label: "Company sections", identifier: { (s: GroupSection) -> String in "group-tab-" + s.rawValue })
                     content(e, section, sum)
@@ -120,12 +128,11 @@ struct GroupEntityPage: View {
         }
     }
 
-    private func identity(_ sum: EntityOverviewSummary) -> some View {
-        HStack(spacing: MB.Space.m) {
-            MBArt(sum.crest, contentMode: .fit)
-                .frame(width: 44, height: 44)
-                .padding(MB.Space.s)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID()).tile))
+    private func identity(_ sum: EntityOverviewSummary, _ e: GameEngine) -> some View {
+        let style: (theme: String, badge: String) = e.companyStyle(companyID: entity.companyID)
+        return HStack(spacing: MB.Space.m) {
+            LogoTile(logoID: e.companyLogoID(companyID: entity.companyID), tradeID: e.state.company(entity.companyID)?.type ?? "",
+                     hue: style.theme, mark: style.badge, size: 56)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(entity.name).mbText(.pageTitle, color: MB.ink).lineLimit(2).minimumScaleFactor(0.7)
@@ -147,28 +154,31 @@ struct GroupEntityPage: View {
                 }
                 GroupEntityActions(entity: entity, grow: $grow)
                 BusinessLocationsSection(companyID: entity.companyID)
+                if store.ownerSetsAuthorityInGroup && e.state.company(entity.companyID)?.managerID != nil {
+                    VStack(alignment: .leading, spacing: MB.Space.s) {
+                        Text("What the manager may decide").mbText(.cardTitle, color: MB.inkBright)
+                        ManagerAuthorityBlock(companyID: entity.companyID)
+                    }
+                }
                 GroupEntityManagement(engine: e, entity: entity)
             }
         case .board: GroupBoardroom(engine: e, entity: entity).padding(.top, MB.Space.s)
-        case .owners:
-            VStack(alignment: .leading, spacing: MB.Space.gutter) {
-                GroupEntityOwners(engine: e, entity: entity)
-                VStack(alignment: .leading, spacing: MB.Space.m) {
-                    Text("Owners and sales").mbText(.cardTitle, color: MB.inkBright)
-                    GroupEntityOwnership(engine: e, entity: entity)
-                }
-            }
+        case .owners: GroupEntityOwners(engine: e, entity: entity)
         }
     }
 }
 
 struct GroupEntityPicture: View {
-    var picture: MBArtKey
+    var picture: MBArtKey? = nil
+    var backdropID: String = ""
+    var tradeID: String = ""
     var place: PlacePictureKey? = nil
 
     var body: some View {
         let look: PlayerLook = PlayerLook.forBackground(id: PlayerLook.equippedBackgroundID())
-        PlaceArtLayer(key: place) { MBArt(picture) }
+        PlaceArtLayer(key: place) {
+            if let picture { MBArt(picture) } else { CompanyBackdrop(backdropID: backdropID, tradeID: tradeID) }
+        }
             .frame(maxWidth: .infinity)
             .frame(height: 220)
             .overlay(LinearGradient(colors: [look.solid.opacity(0), look.solid], startPoint: .center, endPoint: .bottom))
@@ -185,7 +195,7 @@ struct GroupEntityOverview: View {
 
     private var figures: [GroupFigure] {
         var out: [GroupFigure] = [
-            GroupFigure(value: summary.currency.change(summary.profit, compact: true), label: "this month", tint: MB.change(summary.profit)),
+            GroupFigure(value: summary.currency.change(summary.profit, compact: true), label: "profit, last 30 days", tint: MB.change(summary.profit)),
             GroupFigure(value: "\(summary.staff)", label: "staff")]
         if entity.hasChange {
             let text: String = entity.changeShare.map { (s: Double) -> String in Figures.percentChange(s) } ?? summary.currency.change(entity.changeAmount, compact: true)
@@ -218,7 +228,7 @@ struct GroupEntityOverview: View {
     private var worth: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text("Worth").mbText(.caption, color: MB.inkSoft)
-            Text(summary.currency.amount(entity.value)).mbText(.dashFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
+            Text(summary.currency.amount(entity.value)).mbText(.pageFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.6)
         }
         .accessibilityElement(children: .combine)
     }

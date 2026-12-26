@@ -21,7 +21,6 @@ struct PlayerProfileView: View {
     @State private var showAbout = false
     @State private var challenging = false
     @State private var gifting = false
-    @State private var inviting = false
     static var visitRoute: ((PlayerProfile) -> AnyView)?
     @State private var tester: TesterRewardModel?
     @State private var extras: ProfileExtras?
@@ -69,7 +68,6 @@ struct PlayerProfileView: View {
         .mbSheet(isPresented: $gifting, title: "Send a gift", detent: .page) {
             if let friend = shownProfile { GiftPickSheet(friend: friend) { gifting = false } }
         }
-        .mbSheet(isPresented: $inviting, title: "Invite a friend", detent: .page) { FriendInviteSheet(service: online.service) }
         .mbSheet(item: $reporting, title: { _ in "Report player" }, detent: .page) { (t: ReportTarget) in
             ReportSheet(target: t, onSend: send)
         }
@@ -82,22 +80,8 @@ struct PlayerProfileView: View {
     }
 
     private func send(_ target: ReportTarget, _ reason: ReportReason, _ note: String) {
-        let service: any OnlineService = online.service
-        let id: String = target.id
-        let spec = WriteSpec(op: "report_player", args: ["p_target": .string(id), "p_reason": .string(reason.rawValue)], label: "Report",
-                             scope: "report:\(id)", overlay: nil, expect: nil,
-                             call: { () async throws -> JSONValue in
-                                 try await service.report(id, reason: reason, note: note)
-                                 return .null
-                             })
         Task {
-            switch await OnlineActions.shared.perform(spec) {
-            case .done:
-                store.tell("", "Report sent. Thank you.", tone: "good")
-                reportSent = true
-            case .rolledBack, .pending:
-                store.show("The report was not sent. Try again.", tone: "warn")
-            }
+            if await AuthorReports.send(.player(target.id, target.name), reason: reason, note: note, service: online.service, store: store) { reportSent = true }
         }
     }
 
@@ -185,6 +169,12 @@ struct PlayerProfileView: View {
         ProfileCollectionRow(itemIDs: data.collection)
         ProfileShelfStrip(defIDs: data.shelf, trophies: data.trophyCount)
         FunderProfileSection(playerID: playerID)
+        if let about = p.about {
+            Text(about).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center).frame(maxWidth: .infinity).accessibilityIdentifier("profile-about")
+        }
+        if let places = p.placesHeld, places > 0 {
+            Text(Figures.counted(places, "place held", "places held")).mbText(.caption, color: MB.inkFaint).frame(maxWidth: .infinity).accessibilityIdentifier("profile-places")
+        }
         if let list = p.companies, !list.isEmpty {
             OnlineGroup(title: "Companies and how they are doing") {
                 OnlineCompanyList(companies: Array(list.prefix(3)), looks: extras?.looks ?? [])
@@ -260,7 +250,7 @@ struct PlayerProfileView: View {
                             pending = PendingAction.online(title: "Block \(p.displayName)?", effect: "they are removed from your friends and requests, and cannot find you in search or send you requests.",
                                                            button: "Block", destructive: true, tone: .danger, icon: "hand.raised") { run(done: "Blocked.") { try await online.service.blockPlayer(p.id) } }
                         } label: {
-                            MBRow(title: "Block player", subtitle: "They cannot find you or send requests", leading: { MBIconView(.cross, size: 22, color: MB.loss) })
+                            MBRow(title: "Block player", subtitle: "They cannot find you or send requests", leading: { MBIconView(.close, size: 22, color: MB.loss) })
                         }
                         .buttonStyle(MBRowButtonStyle())
                         .accessibilityIdentifier("profile-block")
@@ -311,9 +301,6 @@ struct PlayerProfileView: View {
         NavigationLink { HomeEntry.screen("", visit: HouseVisit(ownerID: p.id, name: p.displayName)) } label: { Text("See their homes") }
             .buttonStyle(MBQuietButtonStyle())
             .accessibilityIdentifier("profile-homes")
-        Button("Invite friends") { inviting = true }
-            .buttonStyle(MBQuietButtonStyle())
-            .accessibilityIdentifier("profile-invite")
     }
 
     private func raceNote(_ p: PlayerProfile) -> String? {
@@ -389,7 +376,7 @@ struct GiftPickSheet: View {
         let items: [ArtifactItem] = StoreSession.shared.state.cabinet.items
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if items.isEmpty {
-                Text("Your trophy shelf is empty. Open a box in the Store to find something to give.").mbText(.body, color: MB.inkSoft)
+                Text("You have no cards or collectibles yet. Open a box in the Store to find something to give.").mbText(.body, color: MB.inkSoft)
                 Button("Open the Store") { done(); store.selectTab(.custom) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             } else {
@@ -432,6 +419,8 @@ struct ReportTarget: Identifiable { var id: String; var name: String }
 struct ReportSheet: View {
     var target: ReportTarget
     var onSend: (ReportTarget, ReportReason, String) -> Void
+    var title: String = "Report player"
+    var onBlock: (() -> Void)? = nil
     @Environment(\.popupClose) private var popupClose
     @State private var reason: ReportReason?
     @State private var note = ""
@@ -446,13 +435,18 @@ struct ReportSheet: View {
             MBField(text: $note, placeholder: "Add detail (optional)")
             Text("If you send this, the report goes to the moderators with your name on it. \(target.name) is not told who reported them.").mbText(.caption, color: MB.inkSoft)
         }
-        .mbSheetTitle("Report player")
+        .mbSheetTitle(title)
         .mbSheetFooter {
             VStack(spacing: MB.Space.s) {
                 Button("Send report") {
                     if let r = reason { onSend(target, r, note); popupClose?() }
                 }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular)).disabled(reason == nil)
+                if let onBlock {
+                    Button("Block \(target.name)") { popupClose?(); onBlock() }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .accessibilityIdentifier("author-block")
+                }
                 Button("Cancel") { popupClose?() }.buttonStyle(MBQuietButtonStyle(role: .cancel))
             }
         }

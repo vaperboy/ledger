@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ProfileHeader: View {
     @Binding var tab: ProfileTab
-    var card: PlayerCardData?
 
     var body: some View {
         VStack(spacing: MB.Space.xxs) {
@@ -21,7 +20,6 @@ struct ProfileHeader: View {
             MBAppBack()
             MBGoldPill(id: "profile")
             Spacer(minLength: spacing)
-            if let card { PlayerCardShareButton(data: card, label: "Share your card") }
             MBAppTools(place: "Profile")
         }
     }
@@ -49,7 +47,7 @@ struct ProfileHeader: View {
     }
 }
 
-private struct ProfilePill: View {
+struct ProfilePill: View {
     let title: String
     let isOn: Bool
     @Environment(\.mbPalette) private var palette
@@ -59,6 +57,7 @@ private struct ProfilePill: View {
             .mbText(.buttonS, color: isOn ? MB.brassInk : MB.ink)
             .fixedSize()
             .padding(.horizontal, MB.Space.l)
+            .padding(.vertical, MB.Space.xxs)
             .frame(minHeight: 30)
             .background {
                 if isOn {

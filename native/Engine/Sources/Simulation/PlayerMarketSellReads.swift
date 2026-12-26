@@ -23,6 +23,12 @@ public struct MarketAttachTarget: Equatable, Sendable, Identifiable {
     public var name: String
 }
 
+public struct MarketWorkingMachines: Equatable, Sendable {
+    public var count: Int
+    public var companyIDs: [Int]
+    public var companyNames: [String]
+}
+
 public struct MarketSellableGood: Equatable, Sendable, Identifiable {
     public var good: GoodID
     public var name: String
@@ -98,7 +104,8 @@ public extension GameEngine {
         let inputsOnly: Set<GoodID> = Set(state.companies.filter { $0.status.isLive }.flatMap { co in (GoodsUse.plan(co.type)?.weights.map { $0.good } ?? []) + FarmFactory.weeklyInputs(state, co).map { $0.good } })
         let ownMake: Set<GoodID> = Set(state.holdings.held(by: state.playerOwner, kind: .stockLot).filter { $0.detail[MarketStockDetail.maker] != nil }
             .compactMap { $0.detail[MarketStockDetail.good].map { GoodID(rawValue: $0.string) } })
-        let live = state.marketWorld.market.listings.filter { $0.seller == state.playerOwner && $0.kind == .goods && $0.isLive(on: state.marketToday) }
+        let setAside = Set(state.listedGoodsHolds.map(\.listingID))
+        let live = state.marketWorld.market.listings.filter { $0.seller == state.playerOwner && $0.kind == .goods && $0.isLive(on: state.marketToday) && !setAside.contains($0.id) }
         return held.values.compactMap { entry -> MarketSellableGood? in
             let listed = live.filter { $0.good == entry.good && $0.countryCode == entry.country }.reduce(0) { $0 + $1.quantity }
             let free = Int(entry.quantity) - listed
@@ -138,6 +145,22 @@ public extension GameEngine {
             return MarketOwnedMachine(ref: record.ref, name: catalog.modelName(key.rawValue), isVehicle: record.ref.kind == .vehicle, ageYears: age, state: machineState,
                                       band: band, block: block, attachTargets: marketAttachTargets(modelKey: key.rawValue, isVehicle: record.ref.kind == .vehicle))
         }.sorted { ($0.stateOrder, $0.name, $0.id) < ($1.stateOrder, $1.name, $1.id) }
+    }
+
+    func marketWorkingMachines() -> MarketWorkingMachines {
+        let today = state.marketToday
+        let records = state.holdings.held(by: state.playerOwner, kind: .equipment) + state.holdings.held(by: state.playerOwner, kind: .vehicle)
+        var result = MarketWorkingMachines(count: 0, companyIDs: [], companyNames: [])
+        for record in records.sorted(by: { $0.ref.id < $1.ref.id }) {
+            guard state.marketMachineKey(record.ref) != nil, (record.detail[MarketHoldingDetail.arrival]?.int ?? 0) <= today, let businessID = record.usedBy,
+                  let company = state.company(businessID) else { continue }
+            result.count += 1
+            if !result.companyIDs.contains(businessID) {
+                result.companyIDs.append(businessID)
+                result.companyNames.append(company.name)
+            }
+        }
+        return result
     }
 
     func spareMachines(forCompany companyID: Int) -> [MarketOwnedMachine] {

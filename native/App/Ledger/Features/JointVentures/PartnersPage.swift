@@ -54,7 +54,7 @@ struct PartnersSummary: ScreenSummary {
                                  friends: friends, invited: invited,
                                  myPercent: stakes.first { (s: JointVenture.Stake) -> Bool in s.isYou }?.pct ?? 100,
                                  value: Valuation.companyValue(co, state: e.state, trades: e.data.catalog),
-                                 monthProfit: e.businessResults(companyID: co.id)?.month.estimatedProfit ?? 0,
+                                 monthProfit: e.businessResults(companyID: co.id)?.lastThirtyDays.estimatedProfit ?? 0,
                                  waitingVotes: waiting))
         }
         shared.sort { (a: Shared, b: Shared) -> Bool in (a.friends.isEmpty ? 1 : 0, a.id) < (b.friends.isEmpty ? 1 : 0, b.id) }
@@ -105,6 +105,7 @@ struct PartnersPage: View {
         var button: String
         var identifier: String
         var route: PartnersRoute
+        var real: Bool = false
     }
 
     var body: some View {
@@ -115,9 +116,7 @@ struct PartnersPage: View {
         }
         .navigationDestination(item: $route) { (r: PartnersRoute) in destination(r) }
         .mbSheet(isPresented: $rulesOpen, title: "How partners work", detent: .card) {
-            Text(PartnersPage.rules)
-                .mbText(.body, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
+            PartnerRulesText()
         }
         .task(id: store.revision) {
             guard syncedRevision != store.revision else { return }
@@ -128,8 +127,11 @@ struct PartnersPage: View {
         }
     }
 
-    static var rules: String {
-        "A proposal passes only with yes votes from more than half of all shares; an owner who does not vote abstains. The dividend policy, group rules, payouts and a sale all go to the board. A new partner cannot sell or leave for \(JVRules.lockUpWeeks) weeks; after that you can offer to buy their shares, and they accept or decline."
+    static var rules: [String] {
+        ["More than half of the shares must say yes.",
+         "Not voting counts as no.",
+         "Big things need a vote: paying out money, rules and selling.",
+         "You stay partners for at least \(RealTimeWords.days(JVRules.lockUpWeeks)) with a friend, or \(JVRules.lockUpWeeks) game weeks with a practice partner."]
     }
 
     private func page(_ e: GameEngine, _ sum: PartnersSummary) -> some View {
@@ -205,6 +207,7 @@ struct PartnersPage: View {
                       .buttonStyle(MBPrimaryButtonStyle(size: .small))
                       .accessibilityIdentifier(a.identifier)
               })
+            .subtitleClock(a.real ? .real : nil)
     }
 
     private func weekday(_ d: Date) -> String { d.formatted(.dateTime.weekday(.wide)) }
@@ -216,7 +219,7 @@ struct PartnersPage: View {
                            headline: PartnersSummary.headline(friends: c.friends.count, thing: c.trade), name: c.name,
                            line: "You run it, you hold \(PartnerShareText.percent(c.myPercent))", people: ["You"] + c.friends,
                            figures: [MBFigureItem(label: "Worth", value: cur.amount(c.value)),
-                                     MBFigureItem(label: "This month", value: cur.change(c.monthProfit, compact: true), tint: MB.change(c.monthProfit)),
+                                     MBFigureItem(label: "Last 30 days", value: cur.change(c.monthProfit, compact: true), tint: MB.change(c.monthProfit)),
                                      MBFigureItem(label: "Next meeting", value: weekday(e.jvNextMeeting()))],
                            target: .company(c.id))
         }
@@ -241,19 +244,19 @@ struct PartnersPage: View {
             out.append(Ask(id: "b" + b.id, icon: .team,
                            title: selling ? "\(b.buyerName ?? "The owner") wants to buy your part" : "\(b.sellerName ?? "A partner") wants to sell their part",
                            subtitle: "\(b.companyName), \(PartnerShareText.money(b.price, b.currency)) · worth \(PartnerShareText.money(b.fair, b.currency)) · until \(JVClock.text(b.expiresAt))",
-                           button: "Look", identifier: "partner-buyback", route: .detail(.buyback(b.id))))
+                           button: "Look", identifier: "partner-buyback", route: .detail(.buyback(b.id)), real: true))
         }
         for o in model.offers {
             out.append(Ask(id: "o" + o.id, icon: .handshake, title: "\(o.chairName ?? "A player") invites you",
                            subtitle: "\(o.companyName), \(PartnerShareText.percent(o.pct)) for \(PartnerShareText.money(o.price, o.currency)) · worth \(PartnerShareText.money(o.fair, o.currency)) · until \(JVClock.text(o.expiresAt))",
-                           button: "Read", identifier: "partner-offer", route: .detail(.offer(o.id))))
+                           button: "Read", identifier: "partner-offer", route: .detail(.offer(o.id)), real: true))
         }
         for m in model.meetings {
             let name: String = model.venture(m.ventureID)?.name ?? "the company"
             let open: Bool = m.items.contains { (i: VentureMeetingItem) -> Bool in i.myVote == nil }
-            out.append(Ask(id: "m" + m.id, icon: .calendar, title: m.planned ? "Board meeting of \(name)" : "Emergency vote at \(name)",
+            out.append(Ask(id: "m" + m.id, icon: .team, title: m.planned ? "Board meeting of \(name)" : "Emergency vote at \(name)",
                            subtitle: "\(m.items.count == 1 ? "1 item" : "\(m.items.count) items") · \(PartnerShareText.countdown(to: m.deadline))",
-                           button: open ? "Vote" : "Look", identifier: "partner-meeting", route: .detail(.meeting(m.id))))
+                           button: open ? "Vote" : "Look", identifier: "partner-meeting", route: .detail(.meeting(m.id)), real: true))
         }
         for c in sum.shared {
             if c.waitingVotes > 0 {
@@ -375,5 +378,16 @@ private struct PartnerPickPage: View {
             try? await Task.sleep(for: .milliseconds(450))
             friendsOpen = true
         }
+    }
+}
+
+struct PartnerRulesText: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            ForEach(PartnersPage.rules, id: \.self) { (line: String) in
+                Text(line).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

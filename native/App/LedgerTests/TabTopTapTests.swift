@@ -14,7 +14,7 @@ final class TabTopTapTests: XCTestCase {
     func testTappingTheOpenTabInsideAScreenOnlyGoesBack() {
         let store = GameStore()
         let open: AppTab = store.tab
-        store.setPath([.market], for: open)
+        store.setPath([.app(.market)], for: open)
         let before: Int = store.topTap(open)
         store.selectTab(open)
         XCTAssertTrue(store.path(for: open).isEmpty)

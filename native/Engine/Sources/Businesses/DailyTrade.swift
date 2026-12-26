@@ -123,6 +123,12 @@ public enum DailyTrade {
         var stockFactor: Double
         var salesRoles: Set<String>
         var people: [Int: Person]
+        var weather: [Double]
+    }
+
+    static func weekShares(_ bd: Trade, week: Int) -> [Double] {
+        let sh = shape(bd)
+        return (0..<7).map { sh[weekday(week: week, day: $0)] }
     }
 
     static func setup(_ s: GameState, _ co: Company, _ bd: Trade, data: GameData) -> Setup {
@@ -133,14 +139,15 @@ public enum DailyTrade {
         if bd.hasTrait("rateIdx") { price *= w.economy.freight }
         return Setup(demand: dm, capacity: cp, price: price, unitCost: price / Pricing.markup(co, bd, w) * bd.costOfSales * LocalGoods.costFactor(co, bd), vat: Vat.rate(co, bd, w),
                      stockFactor: DailyTrade.stockFactor(co, bd, demand: dm.customers, capacity: cp.capacity, w: w),
-                     salesRoles: w.catalog.tables.salesRoles, people: s.people)
+                     salesRoles: w.catalog.tables.salesRoles, people: s.people,
+                     weather: Weather.dayMultipliers(for: co, trade: bd, week: s.week, seed: s.seed, shares: weekShares(bd, week: s.week), tables: data.balance.weather))
     }
 
     struct Run {
         var company: Company
         var staff: [StaffMember]
         var log: Log
-        var result: (sold: Double, cash: Double, writeOff: Double)
+        var result: (sold: Double, cash: Double, writeOff: Double, wanted: Double, room: Double, shelf: Double)
         var random: DeterministicRandom
         var figures: DayFigures
     }
@@ -152,7 +159,7 @@ public enum DailyTrade {
         var log = log0
         var r = r0
         let result = tradeDay(&co, &staff, bd, &log, week: cycle, day: d, demand: u.demand.customers, capacity: u.capacity.capacity, price: u.price, vat: u.vat,
-                              stockFactor: u.stockFactor, salesRoles: u.salesRoles, people: u.people, mods: mods, random: &r)
+                              stockFactor: u.stockFactor, salesRoles: u.salesRoles, people: u.people, mods: mods, weather: u.weather[min(6, max(0, d))], random: &r)
         let sold: JSONValue = log.days[String(d)] ?? .null
         let units: Double = sold["u"].double
         let revenue: Double = sold["r"].double
@@ -189,6 +196,7 @@ public enum DailyTrade {
             facts.unserved = run.log.queue
             facts.leaving = (run.log.queue * (1 - keepShare(bd, shape(bd)))).rounded()
             facts.stockLost = run.figures.lost
+            facts.trace = trace(co0, bd, setup: u, run: run, cycle: cycle, day: d, world: World(state: s, data: data))
             s.transient.dayFacts[co0.id] = facts
             var co = run.company
             co.set(CompanyKey.dayLog, run.log.json)
@@ -200,6 +208,27 @@ public enum DailyTrade {
             SalesItems.recordDay(&s, companyIndex: i, bd, units: run.figures.units, week: cycle, day: d, World(state: s, data: data))
         }
         return day
+    }
+
+    static func trace(_ co: Company, _ bd: Trade, setup u: Setup, run: Run, cycle: Int, day d: Int, world w: World) -> DayTrace {
+        var t = DayTrace()
+        t.factors = Dictionary(u.demand.parts.map { ($0.name, $0.value) }, uniquingKeysWith: { $0 * $1 })
+        let effect = Weather.effect(for: co, trade: bd, week: w.week, seed: w.state.seed, tables: w.balance.weather)
+        if effect.demand != 1 || effect.capacity != 1 {
+            t.weather = Weather.draw(country: co.countryCode, week: w.week, seed: w.state.seed, tables: w.balance.weather).kind
+        }
+        t.weatherRoom = effect.capacity
+        t.shape = shape(bd)[weekday(week: cycle, day: d)]
+        t.price = u.price
+        t.unitCost = u.unitCost
+        t.sold = run.figures.units
+        t.takenPrice = run.figures.units > 0 ? run.figures.revenue / run.figures.units : u.price
+        t.wanted = run.result.wanted
+        t.room = run.result.room.isFinite ? run.result.room : -1
+        t.shelf = run.result.shelf.isFinite ? run.result.shelf : -1
+        t.lost = run.figures.lost
+        t.capacity = u.capacity.capacity
+        return t
     }
 
     public static func trades(_ bd: Trade, week: Int, day: Int) -> Bool { shape(bd)[weekday(week: week, day: day)] > 0 }
@@ -219,7 +248,7 @@ public enum DailyTrade {
 
     static func tradeDay(_ co: inout Company, _ staff: inout [StaffMember], _ bd: Trade, _ L: inout Log, week wk: Int, day d: Int, demand D: Double, capacity cap: Double,
                          price basePrice: Double, vat vr: Double, stockFactor: Double, salesRoles: Set<String>, people: [Int: Person],
-                         mods: DayMods = .none, random r: inout DeterministicRandom) -> (sold: Double, cash: Double, writeOff: Double) {
+                         mods: DayMods = .none, weather: Double = 1, random r: inout DeterministicRandom) -> (sold: Double, cash: Double, writeOff: Double, wanted: Double, room: Double, shelf: Double) {
         let wd = weekday(week: wk, day: d)
         let sh = shape(bd)
         let s = sh[wd]
@@ -229,12 +258,13 @@ public enum DailyTrade {
         let shelfOn = kind == .goods && !co.value(CompanyKey.shelf).isNull
         let price = basePrice * mods.priceFactor
         if shelfOn && mods.shelfAdd > 0 { co.set(CompanyKey.shelf, co.num(CompanyKey.shelf) + mods.shelfAdd) }
-        let lam = max(0, D * s * max(0, 1 + r.gauss() * 0.1) * stockFactor)
+        let lam = max(0, D * s * weather * max(0, 1 + r.gauss() * 0.1) * stockFactor)
         L.queue = binomial(L.queue, keep, &r) + Double(r.poisson(lam))
-        var extra: Double = D * s * mods.arrivals
+        var extra: Double = D * s * weather * mods.arrivals
         if mods.arrivals > 0 && s > 0 && D > 0 { extra = max(extra, mods.minArrivals) }
         if mods.fillStock && !shelfOn { extra += D * s * (1 - stockFactor) }
-        L.queue = SalesItems.rangeFactor(co, bd) > 0 ? max(0, L.queue + extra.rounded()) : 0
+        var share = DeterministicRandom(state: r.state &+ 0x2545F491)
+        L.queue = SalesItems.rangeFactor(co, bd) > 0 ? max(0, L.queue + (extra + share.next()).rounded(.down)) : 0
         L.capacity = max(0, cap)
         var room: Double
         if L.capacity! <= 0 { room = 0 }
@@ -249,22 +279,29 @@ public enum DailyTrade {
             room = max(0, (min(L.capacity! * stretch + L.carry - L.units, L.cumulativeRoom!) + 1e-9).rounded(.down))
         }
         var sold = max(0, min(L.queue, room))
+        let wanted = L.queue
+        var stocked = Double.infinity
+        var soldOut = 0.0
         if shelfOn {
             let have = max(0, (co.num(CompanyKey.shelf) + 1e-9).rounded(.down))
-            if sold > have { L.lost += sold - have; L.soldOutDays += 1; sold = have }
+            stocked = have
+            if sold > have { soldOut = sold - have; L.lost += soldOut; L.soldOutDays += 1; sold = have }
             co.set(CompanyKey.shelf, max(0, co.num(CompanyKey.shelf) - sold))
         }
         L.queue -= sold
         if let cr = L.cumulativeRoom { L.cumulativeRoom = max(0, cr - sold) }
         let cash = jsRound(sold * price * (1 + vr) * (1 - CustomerMix.invoicedShare(bd)))
         var row: [String: JSONValue] = ["u": .number(sold), "r": .number(sold * price), "wd": .number(Double(wd))]
-        if s > 0 && servesWalkIns(bd) { row["x"] = .number(L.queue.rounded()) }
+        if s > 0 && servesWalkIns(bd) {
+            row["x"] = .number(L.queue.rounded())
+            if soldOut > 0 { row["so"] = .number(min(soldOut, L.queue).rounded()) }
+        }
         L.days[String(d)] = .object(row)
         L.units += sold
         L.revenue += sold * price
         L.paid += cash
         attributeSales(&co, &staff, bd, units: sold, price: price, week: wk, salesRoles: salesRoles, people: people, random: &r)
-        return (sold, cash, writeOff)
+        return (sold, cash, writeOff, wanted, room, stocked)
     }
 
     static func attributeSales(_ co: inout Company, _ staff: inout [StaffMember], _ bd: Trade, units n: Double, price: Double, week wk: Int, salesRoles: Set<String>,

@@ -86,4 +86,23 @@ final class BuildingLookPageTests: XCTestCase {
         choice.chosen = true
         XCTAssertEqual(PlotLookText.line(choice, fits: false, currency: currency), "No room")
     }
+
+    func testAHomeBusinessIsToldWhereItWorksAndCanFindAPlace() throws {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, story: .fresh, tradeID: "tutor", tutorial: false)
+        let id = try XCTUnwrap(e.state.companies.first).id
+        XCTAssertNil(e.premisesLookRead(companyID: id))
+        let s = try XCTUnwrap(BuildingLookSummary.make(e, companyID: id))
+        XCTAssertTrue(s.atHome)
+        XCTAssertTrue(s.offersPlace)
+        XCTAssertEqual(BuildingLookText.emptyLine(s), "This business works from home. Rent a place to choose how it looks.")
+        XCTAssertEqual(BuildingLookText.tileNote(e, companyID: id), "Needs a rented place")
+        XCTAssertEqual(BuildingLookText.noPlaceTitle, "Your place")
+        XCTAssertEqual(BuildingLookText.findPlace, "Find a place")
+    }
+
+    func testABusinessWithAPlaceHasNoNoteOnItsTiles() throws {
+        let (e, id) = try cafe()
+        XCTAssertEqual(BuildingLookText.tileNote(e, companyID: id), "")
+        XCTAssertFalse(try XCTUnwrap(BuildingLookSummary.make(e, companyID: id)).offersPlace)
+    }
 }

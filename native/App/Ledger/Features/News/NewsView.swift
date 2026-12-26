@@ -19,6 +19,7 @@ struct NewsStorySummary: Equatable, Sendable, Identifiable {
     var tone: String
     var dateText: String
     var body: String
+    var picture: MBArtKey? = nil
 }
 
 struct NewsFrontSummary: ScreenSummary {
@@ -33,6 +34,8 @@ struct NewsFrontSummary: ScreenSummary {
     var edition: String
     var weatherOpen: Bool
 
+    static func fresh(week: Int, now: Int) -> Bool { week >= now - 1 }
+
     static func make(_ e: GameEngine) -> NewsFrontSummary {
         let f = e.weatherForecast(countryCode: e.state.homeCountryCode)
         let place: String = WeatherCity.name(e, e.state.homeCountryCode)
@@ -45,13 +48,13 @@ struct NewsFrontSummary: ScreenSummary {
         let plain: (NewsItem) -> Bool = { (n: NewsItem) -> Bool in !n.text.hasPrefix("Tip: ") }
         let current: NewsItem? = thisWeek.first(where: plain)
         let page: Press.FrontPage? = e.frontPages.sorted(by: { $0.week > $1.week }).first(where: { (f: Press.FrontPage) -> Bool in !f.headline.hasPrefix("Tip: ") })
-        if let p = page, p.week >= e.state.week || current == nil {
+        if let p = page, p.week >= e.state.week || (current == nil && fresh(week: p.week, now: e.state.week)) {
             let side: [String] = p.side.filter { (t: String) -> Bool in !t.hasPrefix("Tip: ") }.map { e.displayText($0) }
             let bad: Bool = news.contains { (n: NewsItem) -> Bool in n.tone == "bad" && (n.text == p.headline || n.text == e.displayText(p.headline)) }
             lead = NewsLeadSummary(headline: e.displayText(p.headline), standfirst: e.displayText(p.deck), brief: side,
                                    dateline: "Front page · " + GameCalendar.dateString(week: p.week, dayOffset: p.week == e.state.week ? e.state.day : 0), isBad: bad)
             skipText = e.displayText(p.headline)
-        } else if let n = current ?? older.first(where: plain) ?? thisWeek.first ?? older.first {
+        } else if let n = current ?? older.first(where: { (n: NewsItem) -> Bool in plain(n) && fresh(week: n.week, now: e.state.week) }) ?? thisWeek.first ?? older.first {
             lead = NewsLeadSummary(headline: n.text, standfirst: "", brief: [],
                                    dateline: "Top story · " + GameCalendar.dateString(week: n.week, dayOffset: n.week == e.state.week ? e.state.day : 0), isBad: n.tone == "bad")
             skipText = n.text
@@ -60,8 +63,8 @@ struct NewsFrontSummary: ScreenSummary {
         var earlier: [NewsStorySummary] = []
         if let lead {
             let shown: Set<String> = Set(([skipText ?? lead.headline] + lead.brief).map { (t: String) -> String in NewsText.subject(t) })
-            week = thisWeek.filter { (n: NewsItem) -> Bool in !shown.contains(NewsText.subject(n.text)) }.map { story($0) }
-            earlier = older.filter { $0.text != skipText }.map { story($0) }
+            week = thisWeek.filter { (n: NewsItem) -> Bool in !shown.contains(NewsText.subject(n.text)) }.map { story($0, e) }
+            earlier = older.filter { $0.text != skipText }.map { story($0, e) }
         }
         return NewsFrontSummary(
             paperName: e.paperName,
@@ -76,14 +79,20 @@ struct NewsFrontSummary: ScreenSummary {
             weatherOpen: Gates.isOpen(.weather, e.state, data: e.data))
     }
 
-    private static func story(_ n: NewsItem) -> NewsStorySummary {
+    static func picture(_ companyID: Int, _ e: GameEngine) -> MBArtKey {
+        guard companyID != 0, let co = e.state.company(companyID) else { return .file("moment.board") }
+        let cell: String = e.companyLogoID(companyID: companyID)
+        return cell.isEmpty ? .file("trade." + co.type) : .cell(sheet: "logos", cell: cell)
+    }
+
+    private static func story(_ n: NewsItem, _ e: GameEngine) -> NewsStorySummary {
         let kicker: String
         switch n.tone {
         case "bad": kicker = "Warning"
         case "good": kicker = "Good news"
         default: kicker = "Report"
         }
-        return NewsStorySummary(id: UpdateFeed.newsKey(n), text: n.text, kicker: kicker, tone: n.tone, dateText: GameCalendar.dateString(week: n.week), body: n.body)
+        return NewsStorySummary(id: UpdateFeed.newsKey(n), text: n.text, kicker: kicker, tone: n.tone, dateText: GameCalendar.dateString(week: n.week), body: n.body, picture: picture(n.companyID, e))
     }
 
     private static func icon(_ kind: String) -> MBIcon {
@@ -104,6 +113,7 @@ struct NewsReadItem: Identifiable, Equatable {
     var detail: [String]
     var tone: String
     var isNew: Bool
+    var picture: MBArtKey? = nil
 }
 
 struct PaperPageSummary: Equatable, Sendable, Identifiable {
@@ -143,7 +153,7 @@ struct NewsView: View {
     @State private var showPaper = false
     @DayKept("news") private var section: NewsSection = .world
     @State private var story: NewsReadItem?
-    @State private var showCountry = false
+    @State private var showWorld = false
 
     enum NewsSection: String, CaseIterable, Identifiable {
         case world, players, weather
@@ -173,7 +183,7 @@ struct NewsView: View {
             .accessibilityIdentifier("news-app")
             .peoplePage(title: "News") { NewsHeader(sections: shownSections, section: $section) }
             .navigationDestination(isPresented: $showPaper) { NewsPaperPage() }
-            .countryPageEntry(isPresented: $showCountry, countryCode: store.engine?.state.homeCountryCode ?? "")
+            .navigationDestination(isPresented: $showWorld) { WorldEconomyScreen() }
             .mbSheet(item: $story, title: { (_: NewsReadItem) -> String in "Story" }, detent: .page) { (n: NewsReadItem) in storySheet(n) }
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }
@@ -211,20 +221,18 @@ struct NewsView: View {
     @ViewBuilder private func world(_ s: NewsFrontSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             masthead(s)
-            countryLink
+            worldLink
             if let lead = s.lead {
                 newsGroup(title: "Top story", items: [leadItem(lead)])
                 if !s.week.isEmpty { newsGroup(title: "This week", items: s.week.map { readItem($0) }) }
                 paperLink(s)
                 if !s.earlier.isEmpty { newsGroup(title: "Earlier", items: s.earlier.map { readItem($0) }) }
-                footer(s)
             } else {
                 MBEmptyState(drawing: .emptyNews, title: "No news yet. Headlines appear as the weeks go by.", action: nil)
                     .frame(maxWidth: .infinity, minHeight: 360)
                     .padding(.top, MB.Space.xxl)
                     .accessibilityIdentifier("empty-news")
                 paperLink(s)
-                footer(s)
             }
         }
     }
@@ -238,7 +246,7 @@ struct NewsView: View {
         let cut: Range<String.Index>? = n.text.count > 60 ? n.text.range(of: ". ") : nil
         let headline: String = cut.map { String(n.text[..<$0.lowerBound]) } ?? n.text
         let rest: [String] = (cut.map { [String(n.text[$0.upperBound...])] } ?? []) + (n.body.isEmpty ? [] : [n.body])
-        return NewsReadItem(id: n.id, headline: headline, caption: n.kicker + " \u{00B7} " + n.dateText, detail: rest, tone: n.tone, isNew: store.isNew(.inbox, "n" + n.id))
+        return NewsReadItem(id: n.id, headline: headline, caption: n.kicker + " \u{00B7} " + n.dateText, detail: rest, tone: n.tone, isNew: store.isNew(.inbox, "n" + n.id), picture: n.picture)
     }
 
     private func newsGroup(title: String, items: [NewsReadItem]) -> some View {
@@ -271,7 +279,7 @@ struct NewsView: View {
 
     private func newsRow(_ n: NewsReadItem) -> some View {
         Button { MBHaptics.play(.tick); story = n } label: {
-            InboxLineRow(icon: toneIcon(n.tone), title: n.headline, caption: n.caption, isNew: n.isNew, chevron: true)
+            InboxLineRow(icon: toneIcon(n.tone), title: n.headline, caption: n.caption, isNew: n.isNew, chevron: true, picture: n.picture)
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("news-row")
@@ -289,12 +297,12 @@ struct NewsView: View {
         .accessibilityIdentifier("news-story")
     }
 
-    private var countryLink: some View {
-        Button { showCountry = true } label: {
-            MBRow(title: "Your country's economy", chevron: true) { EmptyView() }
+    private var worldLink: some View {
+        Button { showWorld = true } label: {
+            MBRow(title: "World economy and trade", chevron: true) { EmptyView() }
         }
         .buttonStyle(MBPressStyle())
-        .accessibilityIdentifier("news-country-link")
+        .accessibilityIdentifier("news-world-link")
         .mbCard(lift: .flat)
     }
 
@@ -309,14 +317,10 @@ struct NewsView: View {
         .mbCard(lift: .flat)
     }
 
-    private func footer(_ s: NewsFrontSummary) -> some View {
-        Text("Source: the newsroom. Weather, banks, markets and the economy, and what happens to your companies.")
-            .mbText(.caption)
-            .fixedSize(horizontal: false, vertical: true)
-    }
 
     private func take() {
         if store.takeNewsPlayersRequest() { section = .players }
+        if store.takeNewsWeatherRequest() { section = .weather }
     }
 }
 
@@ -372,16 +376,20 @@ private struct NewsHeader: View {
     let sections: [NewsView.NewsSection]
     @Binding var section: NewsView.NewsSection
     @Environment(PhoneTabSelection.self) private var selection
+    @Environment(\.mbTabActive) private var tabActive
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             InboxTitleBar(title: "News") { EmptyView() }
-            InboxChipStrip(label: "News section") {
+                .mbBack(selection.stepsBackToInbox ? { selection.tab = .inbox } : nil)
+                .swipeBackEnabled(canStep: { tabActive && selection.stepsBackToInbox }, step: { selection.tab = .inbox })
+            InboxChipStrip(label: "News section", selected: "news-section-" + section.shortTitle.lowercased()) {
                 InboxChip(title: PhoneTab.inbox.title, identifier: "phone-tab-" + PhoneTab.inbox.title) { selection.tab = .inbox }
                 ForEach(sections) { (n: NewsView.NewsSection) in
                     InboxChip(title: n.shortTitle, isOn: section == n, identifier: "news-section-" + n.shortTitle.lowercased()) {
                         withAnimation(MBMotion.pill) { section = n }
                     }
+                    .id("news-section-" + n.shortTitle.lowercased())
                 }
             }
         }

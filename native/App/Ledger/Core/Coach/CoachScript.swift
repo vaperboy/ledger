@@ -11,6 +11,8 @@ struct CoachNames: Equatable {
     var homeTab: String
     var phoneTab: String
     var phoneOpen: Bool = true
+    var map: String = "Map"
+    var mapTab: String = "build"
 }
 
 struct CoachScript: Equatable {
@@ -21,7 +23,7 @@ struct CoachScript: Equatable {
     static let finish = "Done"
 
     var routeWords: CoachRouteWords {
-        CoachRouteWords(back: "Tap Back.", home: "Tap \(names.home) at the bottom.", close: "Tap the X to close this.",
+        CoachRouteWords(back: "Go back. Tap the arrow at the top.", home: "Tap \(names.home) at the bottom.", close: "Tap the X to close this.",
                         scrollUp: "Scroll up.", scrollDown: "Scroll down.", stuck: "Nothing to tap here. Tap Later to go on.",
                         later: Self.later, homeStop: .tabItem(names.homeTab))
     }
@@ -51,28 +53,36 @@ struct CoachScript: Equatable {
     }
 
     private var founding: [CoachMark] {
-        [CoachMark(stop: .tradeOpen, text: "Now tap the button to go on."),
+        [CoachMark(stop: .dealSign, text: "Tap this button to sign the deal."),
+         CoachMark(stop: .foundPay, text: "Now tap Open to start!"),
+         CoachMark(stop: .foundSign, text: "Sign your name here with your finger."),
+         CoachMark(stop: .dealNext, text: "Read the deal, then tap this button."),
+         CoachMark(stop: .foundLook, text: "Give it a name, then tap Next."),
+         CoachMark(stop: .mapChoose, text: "Now tap Choose this place."),
+         CoachMark(stop: .cityPicker, text: "Tap a free place on the map."),
+         CoachMark(stop: .foundPlace, text: "Pick a place, then tap Take this place."),
+         CoachMark(stop: .foundWork, text: "No place to pick here. Tap Next."),
+         CoachMark(stop: .foundContinue, text: "Tap Open my own to choose this one."),
+         CoachMark(stop: .tradeOpen, text: "Now tap Open."),
          CoachMark(stop: .tradeList, text: "Tap the business you want to run."),
          CoachMark(stop: .startBusiness, text: "Tap here to start your first business.")]
     }
 
     func marks(_ step: TutorialStep) -> [CoachMark] {
         switch step {
-        case .chooseTrade:
-            return [CoachMark(stop: .foundContinue, text: "Tap Open my own to take this business.")] + founding
-        case .setUpCompany:
-            return [CoachMark(stop: .foundReview, text: "Set it up, then go on at the bottom."),
-                    CoachMark(stop: .foundContinue, text: "Tap Open my own to take this business.")] + founding
-        case .signCompany:
-            return [CoachMark(stop: .foundPay, text: "Sign your name, then tap Found."),
-                    CoachMark(stop: .foundReview, text: "Go on at the bottom to see the price."),
-                    CoachMark(stop: .foundContinue, text: "Tap Open my own to take this business.")] + founding
+        case .chooseTrade, .setUpCompany, .signCompany:
+            return founding
         case .setPrice:
-            return [CoachMark(stop: .itemPrice, text: "Pick a price, then tap Done.", inSheet: true),
-                    CoachMark(stop: .firstItemRow, text: "Tap what you sell to set its price.")]
+            return [CoachMark(stop: .itemPrice, text: "Pick a price, then tap Use this price.", inSheet: true),
+                    CoachMark(stop: .firstItemRow, text: "Tap what you sell to pick its price.")]
                 + inCompany(.managePrices, "Tap your prices.")
         case .nextDay:
             return [CoachMark(stop: .nextDay, text: "Tap Next day and see who buys.")]
+        case .marketing:
+            return [CoachMark(stop: .marketingChoose, text: "Go with this one, if you like it.", ack: Self.later),
+                    CoachMark(stop: .marketingAsk, text: "Read your wish, then tap Ask three agencies.", ack: Self.later),
+                    CoachMark(stop: .marketingRunning, text: "People are hearing about your shop now.", ack: Self.gotIt)]
+                + inCompany(.manageMarketing, "Tell people about your shop. Tap Marketing.")
         case .customers:
             return [CoachMark(stop: .customersPage, text: "Customers are the people who buy from you.", ack: Self.gotIt)]
                 + inCompany(.manageCustomers, "Tap Customers to see who buys.")
@@ -81,9 +91,11 @@ struct CoachScript: Equatable {
                     CoachMark(stop: .manageSuppliers, text: "Tap Suppliers to see who sends your stock.")]
                 + inCompany(.manageStock, "Tap Stock: the things you have to sell.")
         case .hire:
-            return [CoachMark(stop: .hireTalk, text: "Make an offer they like.", patient: true),
-                    CoachMark(stop: .hireApplicant, text: "Tap a person to offer them work.", ack: Self.later),
-                    CoachMark(stop: .hireActions, text: "Look for people with this button.", ack: Self.later),
+            return [CoachMark(stop: .hireTalk, text: "Tap an offer they will like.", patient: true),
+                    CoachMark(stop: .hireApplicant, text: "Tap Talk to meet this person.", ack: Self.later),
+                    CoachMark(stop: .hireRole, text: "Tap the kind of worker you need.", ack: Self.later),
+                    CoachMark(stop: .hireActions, text: "Tap this button to find people.", ack: Self.later),
+                    CoachMark(stop: .hireWait, text: "People answer in a few days.", ack: Self.later),
                     CoachMark(stop: .teamHire, text: "Tap Hire to find a helper.", ack: Self.later)]
                 + inCompany(.manageTeam, "Tap Team to hire a helper.")
         case .team:
@@ -106,6 +118,9 @@ struct CoachScript: Equatable {
         case .goal:
             return [CoachMark(stop: .goalsPage, text: "\(names.goals) give you prizes. Pick one to try.", ack: Self.gotIt),
                     CoachMark(stop: .homeGoals, text: "Tap \(names.goals) to see your prizes.")]
+        case .map:
+            return [CoachMark(stop: .mapActions, text: "Here you rent or buy places in town.", ack: Self.gotIt),
+                    CoachMark(stop: .tabItem(names.mapTab), text: "Tap \(names.map) at the bottom.")]
         case .finish:
             return [CoachMark(stop: .nextDay, text: "Now sell, earn and hire. Tap Next day.", ack: Self.finish)]
         }
@@ -118,6 +133,7 @@ struct CoachScript: Equatable {
         case .signCompany: return "You did it! Your business is open."
         case .setPrice: return "Price set! People can buy from you now."
         case .nextDay: return "First day done! You saw your day."
+        case .marketing: return "Now you know how to tell people."
         case .customers: return "Now you know who you sell to."
         case .suppliers: return "Good! You know where your stock comes from."
         case .hire: return hired ? "Welcome your new helper!" : "Okay, you can hire later."
@@ -128,6 +144,7 @@ struct CoachScript: Equatable {
         case .tax: return "\(names.tax) sorted. No surprises."
         case .insurance: return "Good, your business can stay safe."
         case .goal: return "You have something to aim for."
+        case .map: return "Now you know where to find places."
         case .finish: return "You did it! Now run your business."
         }
     }

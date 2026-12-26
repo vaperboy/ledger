@@ -40,8 +40,8 @@ final class StoreShelfTests: XCTestCase {
     func testTodayAndPicksShelvesFit() {
         let deals: [StoreDeal] = longest.prefix(3).map { (c: GoldCosmetic) -> StoreDeal in StoreDeal(item: c, basePrice: dearest * 2, percent: 50, price: dearest) }
         let picks: [SeasonPick] = longest.map { (c: GoldCosmetic) -> SeasonPick in SeasonPick(item: c, price: dearest) }
-        assertFits(StoreTodayShelf(deals: deals, ends: Date().addingTimeInterval(86_000), ask: { _ in }), "today")
-        assertFits(StorePicksShelf(picks: picks, daysLeft: 30, ask: { _ in }), "picks")
+        assertFits(StoreTodayShelf(deals: deals, ends: Date().addingTimeInterval(86_000), open: { _ in }), "today")
+        assertFits(StorePicksShelf(picks: picks, daysLeft: 30, open: { _ in }), "picks")
     }
 
     func testBundleShelfFits() {
@@ -54,7 +54,7 @@ final class StoreShelfTests: XCTestCase {
 
     func testFreeGoldListFits() {
         let service = MockOnlineService(suiteName: "test.freegold." + UUID().uuidString, key: "k", latencyMilliseconds: 0)
-        let list = StoreFreeGoldSection(openPass: {}, openLevels: {}, openFriends: {})
+        let list = StoreFreeGoldSection(openPass: {}, openLevels: {}, openRace: {})
             .environment(GameStore())
             .environment(AdCoordinator(entitlements: Entitlements()))
             .environment(OnlineSession(service: service))
@@ -75,6 +75,57 @@ final class StoreShelfTests: XCTestCase {
             .environment(\.dynamicTypeSize, .accessibility5)
         for phone in phones {
             XCTAssertLessThanOrEqual(size(tabs, width: phone - 32).height, 90, "editor tabs at \(phone)")
+        }
+    }
+
+    func testTheShelfLeadsWithWhatIsOwnedAndKeepsEveryBackground() throws {
+        let all = StoreLooks.backgrounds
+        let mine: Set<String> = Set(all.prefix(3).map(\.id))
+        let row = StoreLooks.shelf(all, owned: mine)
+        XCTAssertEqual(row.count, all.count)
+        XCTAssertEqual(Set(row.map(\.id)), Set(all.map(\.id)))
+        let firstMissing = try XCTUnwrap(row.firstIndex { !StoreLooks.isOwned($0.id, mine) })
+        XCTAssertFalse(row[firstMissing...].contains { StoreLooks.isOwned($0.id, mine) })
+        XCTAssertEqual(StoreLooks.backgroundsHeading, "Home backgrounds")
+    }
+
+    func testTheBackgroundIsTheMainThingOnItsPhone() {
+        XCTAssertEqual(StoreHomeFrame.cardShare, 0.6)
+        XCTAssertEqual(StoreHomeFrame.panelShare, 0.32)
+    }
+
+    func testTryOnTabsSayWhatTheyShow() throws {
+        let card = try XCTUnwrap(SeasonRewards.item(try XCTUnwrap(StoreLooks.bankCards.first).id))
+        XCTAssertEqual(TryOnSurface.list(card).map { $0.title(for: card) }, ["Close up", "On Home"])
+        XCTAssertEqual(TryOnSurface.list(card).map(\.rawValue), ["Item", "Home"])
+        XCTAssertEqual(TryOnStage.useTitle(card), "Use it")
+        XCTAssertEqual(TryOnStage.rarityLine(.bankCard, .common), MBRarity.common.title + " card")
+    }
+
+    func testTheTryOnPickerWearsStoreColours() {
+        let palette = TryOnStage.pickerPalette
+        XCTAssertEqual(palette.onPage(MB.well), MBStoreTone.shelf)
+        XCTAssertEqual(palette.onPage(MB.brass), MBStoreTone.gold)
+    }
+
+    func testRaysAreOnlyForRareThingsThatAreNotBackgrounds() {
+        XCTAssertFalse(TryOnStage.hasRays(.bankCard, .common))
+        XCTAssertTrue(TryOnStage.hasRays(.bankCard, .rare))
+        XCTAssertFalse(TryOnStage.hasRays(.screenBackground, .epic))
+        XCTAssertFalse(TryOnStage.hasRays(.backdrop, .legendary))
+    }
+
+    func testAScreenBackgroundIsShownTallAndFromItsTop() throws {
+        XCTAssertEqual(TryOnStage.sceneRatio(.screenBackground), 9.0 / 16.0)
+        XCTAssertEqual(TryOnStage.sceneRatio(.richListFlair), 1)
+        let skyline = try XCTUnwrap(SeasonRewards.item("screen.skylinewindows"))
+        XCTAssertEqual(skyline.previewCrop, .top)
+    }
+
+    func testABankCardFitsItsSmallTile() {
+        for phone in phones {
+            let tile: CGFloat = (phone - 2 * MBStoreTone.side - 3 * MB.Space.m) / 4
+            XCTAssertLessThan(TryOnStage.relatedArtWidth(.bankCard, tile: tile), tile, "\(phone)")
         }
     }
 }

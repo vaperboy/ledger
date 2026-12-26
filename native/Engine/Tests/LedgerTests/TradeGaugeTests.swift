@@ -19,7 +19,7 @@ final class TradeGaugeTests: XCTestCase {
             XCTAssertFalse(g.label.isEmpty, co.type)
             XCTAssertEqual(g.family, e.tradeFamily(co.type), co.type)
             if co.type == "cafe" {
-                XCTAssertEqual(g.label, "Covers served")
+                XCTAssertEqual(g.label, "Customers served")
                 XCTAssertTrue(g.hasData)
             }
             if co.type == "cardealer" { XCTAssertEqual(g.label, "Cars on the lot") }

@@ -19,23 +19,33 @@ public enum CompanySetup {
         return b.isNull ? nil : b.string
     }
 
-    static func generateName(country: Country, family: String, _ r: inout DeterministicRandom) -> String {
+    static func generateName(country: Country, family: String, trade: String = "", _ r: inout DeterministicRandom) -> String {
         let endings = country.pack["names"]["companyEnd"]
-        let list: [String]
-        if endings.object.isEmpty { list = endings.array.map { $0.string } }
-        else { list = (endings[family].isNull ? endings["svc"] : endings[family]).array.map { $0.string } }
-        let end = list.isEmpty ? "Group" : r.pick(list)
+        let own: [String]
+        if endings.object.isEmpty { own = endings.array.map { $0.string } }
+        else { own = (endings[family].isNull ? endings["svc"] : endings[family]).array.map { $0.string } }
+        let fitted = NameWords.endings(own, country: country.code, family: family, trade: trade)
+        let end = fitted.list.isEmpty ? "Group" : r.pick(fitted.list)
+        func named(_ stem: String) -> String { fitted.wordFirst ? end + " " + stem : stem + " " + end }
         let roll = r.range(0, 1)
         let lasts = country.lastNames
-        if roll < 0.3 && !lasts.isEmpty { return r.pick(lasts) + " " + end }
+        if roll < 0.3 && !lasts.isEmpty { return named(r.pick(lasts)) }
         if roll < 0.42 && (family == "svc" || family == "fin") && lasts.count > 1 {
             let a = r.pick(lasts)
             let b = r.pick(lasts.filter { $0 != a })
-            return "\(a) & \(b) \(end)"
+            return named("\(a) & \(b)")
         }
         let starts = country.companyNameStarts
-        if roll < 0.82 { return coined(starts, endings: country.pack["names"]["coinEnd"].array.map { $0.string }, &r) + " " + end }
-        return (starts.isEmpty ? "Nova" : r.pick(starts)) + " " + end
+        if roll < 0.82 { return named(coined(starts, endings: country.pack["names"]["coinEnd"].array.map { $0.string }, &r)) }
+        return named(starts.isEmpty ? "Nova" : r.pick(starts))
+    }
+
+    public static func suggestedName(tradeID: String, state s: GameState, data: GameData) -> String? {
+        guard let bd = data.catalog[tradeID], let country = data.countries[s.homeCountryCode] else { return nil }
+        var hash: UInt32 = 2_166_136_261
+        for byte in "\(s.seed)|\(s.companies.count)|\(tradeID)".utf8 { hash = (hash ^ UInt32(byte)) &* 16_777_619 }
+        var random = DeterministicRandom(seed: Int(hash))
+        return generateName(country: country, family: bd.family, trade: bd.id, &random)
     }
 
     static func coined(_ starts: [String], endings: [String], _ r: inout DeterministicRandom) -> String {
@@ -156,7 +166,7 @@ public enum CompanySetup {
         var co = Company(raw: [:])
         co.id = s.makeID()
         co.type = tradeID; co.countryCode = code
-        co.name = name ?? generateName(country: country, family: bd.family, &s.random)
+        co.name = name ?? generateName(country: country, family: bd.family, trade: bd.id, &s.random)
         co.cityID = city.id; co.size = chosenSize; co.status = .setup
         co.foundedWeek = s.week; co.openedWeek = nil; co.ownership = 100
         co.set(CompanyKey.shareholders, .array([])); co.set(CompanyKey.documents, .object([:]))
@@ -197,6 +207,7 @@ public enum CompanySetup {
         public var requiredEquipmentUpfront = 0.0
         public var premisesLeast = 0.0
         public var minimumPayroll = 0.0
+        public var coreHeads = 0, heads = 0
         public var premisesFitOut = 0.0
         public var monthlyRent = 0.0
         public var property = 0.0
@@ -256,7 +267,14 @@ public enum CompanySetup {
             let n = (i == 0 && bd.ownerFillsFirstPost && !FarmFactory.handles(bd.id)) ? max(0, needed - 1) : needed
             let cost = n * Wages.market(role: st.role, company: co, state: tmp, data: data) * country.employerCostFactor
             r.firstPayroll += cost
-            if i == 0 { r.minimumPayroll += cost }
+            if i == 0 {
+                r.minimumPayroll += cost
+            }
+        }
+        for (i, st) in openingStaff(bd, co, size: size).enumerated() {
+            let n: Int = i == 0 && ownerFillsPost(co, bd) ? max(0, st.count - 1) : st.count
+            r.heads += n
+            if i == 0 { r.coreHeads = n }
         }
         r.buffer = bd.weeklyFixedCosts * 6 * pow(size, 0.9) * city.rent * 0.5 + SpecialFamilies.extraStartupBuffer(bd, size: size, country: country)
         RentalFinance.addEstimate(&r, bd, size: size, city: city, currency: w.currency(co), tmp, w)
@@ -404,7 +422,7 @@ public enum CompanySetup {
                 if n > 0 { rep.skipped.append(SetupSkipped(id: "staff:\(st.role)", kind: .staff, title: roleName, count: n, cost: wage * Double(n), reason: "Not needed to open; hire when the money is coming in.")) }
                 continue
             }
-            var attempts = 0; let allowed = faithfulHiring || FarmFactory.handles(bd.id) ? max(6, n) : 6
+            var attempts = 0; let allowed = faithfulHiring || FarmFactory.handles(bd.id) ? max(6, n) : idx == 0 ? max(6, n + 4) : 6
             while n > 0 && attempts < allowed {
                 if let months = options.payrollMonthsReserve, !carries(s, s.companies[i], cash: s.cash, extraMonthly: wage, months: months, instalments: s.loans(onAssetsOf: companyID).reduce(0.0) { $0 + $1.monthlyPayment }) {
                     rep.skipped.append(SetupSkipped(id: "staff:\(st.role)", kind: .staff, title: roleName, count: n, cost: wage * Double(n),

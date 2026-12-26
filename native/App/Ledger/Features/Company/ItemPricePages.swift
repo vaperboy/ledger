@@ -39,29 +39,99 @@ struct PricePartsPage: View {
     var price: Double
     var unitCost: Double
     var cur: Currency
+    var need: SalesNeed?
+    var words: OfferWords
+    var crowd: PriceCrowd?
+    var open: (PriceSheetPage) -> Void
+
+    var body: some View {
+        let source: ItemSource? = store.engine?.itemSource(companyID: companyID, itemID: itemID)
+        let parts: PriceParts? = store.engine?.priceParts(companyID: companyID, price: price, unitCost: unitCost)
+        let kept: Double = store.engine?.keptPerSale(companyID: companyID, price: price, unitCost: unitCost) ?? price - unitCost
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            CompanyHeadline(text: kept < 0 ? "You lose {money} on each \(words.one)." : "You keep {money} of each \(words.one).",
+                            money: itemAmount(abs(kept), cur), good: kept >= 0, line: advice(kept))
+            if let parts {
+                if GameEngine.menuTradeIDs.contains(store.engine?.state.company(companyID)?.type ?? "") {
+                    bar(parts)
+                } else {
+                    PriceSlip(title: name, subtitle: "One \(words.one), sold for \(itemAmount(price, cur))", lines: [
+                        PriceSlip.Line(id: "Costs you", detail: "Things used up", value: "\u{2212}" + itemAmount(unitCost, cur)),
+                        PriceSlip.Line(id: "You keep", detail: "For pay, rent and tax", value: (kept < 0 ? "\u{2212}" : "") + itemAmount(abs(kept), cur), strong: true)
+                    ])
+                }
+            }
+            if let need { week(need) }
+            if let crowd { PriceCrowdRow(crowd: crowd) }
+            if let source {
+                CompanyRowLink(title: "Local or imported", detail: source.isLocal ? "Local now" : "See what local would cost", id: "item-price-source", leading: {
+                    MBIconView(.truck, size: MB.Icon.m, color: MB.brass)
+                }) { open(.source) }
+            }
+            MBMoreLine(hint: "All prices, feedback", id: "item-price-parts-all") { open(.menu) }
+            MBFeedbackRow(place: name)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbSheetTitle("What is in \(itemAmount(price, cur))")
+    }
+
+    private func advice(_ kept: Double) -> String {
+        if kept < 0 { return "Raise the price, or stop selling it." }
+        guard let need, need.sold < Double(need.needed) else { return "" }
+        return "The price is fine. You need more customers."
+    }
+
+    private func week(_ need: SalesNeed) -> some View {
+        let sold: Int = Int(saturating: need.sold.rounded())
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Sold this week").mbText(.body, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                Text("about \(sold) of \(need.needed)").mbText(.rowFigure, color: MB.ink)
+            }
+            MBProgressBar(fraction: min(1, need.sold / Double(need.needed)), tint: MB.loss, height: 8)
+            Text("\(need.needed) a week pay for everything the company costs.").mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func bar(_ p: PriceParts) -> some View {
+        let lines: [PriceCup.Part] = [PriceCup.Part(id: "You keep", value: p.keep, fill: p.keep < 0 ? .shortfall : .keep),
+                                      PriceCup.Part(id: "Materials", value: p.materials, fill: .materials),
+                                      PriceCup.Part(id: "Staff", value: p.staff, fill: .staff),
+                                      PriceCup.Part(id: "Rent and power", value: p.rent, fill: .rent),
+                                      PriceCup.Part(id: "Other costs", value: p.running, fill: .running),
+                                      PriceCup.Part(id: "Tax", value: p.tax, fill: .tax)]
+            .filter { p.hasWeek || $0.id == "You keep" || $0.id == "Materials" }
+        PriceCup(parts: lines, words: { (v: Double) -> String in itemAmount(v, cur) }, handle: NewItemChoice.menuTrades.contains(store.engine?.state.company(companyID)?.type ?? ""))
+        Text(p.hasWeek ? "Shared out from the costs of the last 7 days." : "Staff, rent and tax show after the first week.")
+            .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+struct PriceSourcePage: View {
+    @Environment(GameStore.self) var store
+    var companyID: Int
+    var itemID: String
+    var name: String
+    var price: Double
+    var unitCost: Double
+    var cur: Currency
     var onBack: () -> Void
     var onSource: () -> Void
     @State private var picked: Bool?
-
-    private struct Line: Identifiable {
-        var id: String
-        var value: Double
-        var color: Color
-    }
 
     var body: some View {
         let source: ItemSource? = store.engine?.itemSource(companyID: companyID, itemID: itemID)
         let local: Bool = picked ?? source?.isLocal ?? false
         let parts: PriceParts? = store.engine?.priceParts(companyID: companyID, price: price, unitCost: source?.unitCost(local: local) ?? unitCost)
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            if let parts { bar(parts) }
             if let source { sourcing(source, local, parts) }
-            Button("Back to the price") { MBHaptics.play(.tick); onBack() }
-                .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                .accessibilityIdentifier("item-price-parts-back")
+            MBFeedbackRow(place: name)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbSheetTitle("What is in \(itemAmount(price, cur))")
+        .mbSheetTitle("Local or imported")
     }
 
     private func sourcing(_ s: ItemSource, _ local: Bool, _ parts: PriceParts?) -> some View {
@@ -99,39 +169,6 @@ struct PricePartsPage: View {
         picked = nil
         onSource()
     }
-
-    @ViewBuilder private func bar(_ p: PriceParts) -> some View {
-        let lines: [Line] = [Line(id: "You keep", value: p.keep, color: p.keep < 0 ? MB.loss : MB.gain), Line(id: "Materials", value: p.materials, color: MB.brass),
-                             Line(id: "Staff", value: p.staff, color: MB.caution), Line(id: "Rent", value: p.rent, color: MB.inkSoft),
-                             Line(id: "Other costs", value: p.running, color: MB.inkFaint), Line(id: "Tax", value: p.tax, color: MB.hairStrong)]
-            .filter { p.hasWeek || $0.id == "You keep" || $0.id == "Materials" }
-        let total: Double = lines.reduce(0) { $0 + max(0, $1.value) }
-        GeometryReader { (g: GeometryProxy) in
-            HStack(spacing: MB.Space.xxs) {
-                ForEach(lines.filter { $0.value > 0 }) { (l: Line) in
-                    Rectangle().fill(l.color).frame(width: total > 0 ? max(2, (g.size.width - MB.Space.l) * l.value / total) : 0)
-                }
-            }
-        }
-        .frame(height: 14)
-        .clipShape(Capsule())
-        .accessibilityHidden(true)
-        VStack(spacing: 0) {
-            ForEach(lines) { (l: Line) in
-                HStack(spacing: MB.Space.s) {
-                    Circle().fill(l.color).frame(width: 8, height: 8)
-                    Text(l.id).mbText(.body)
-                    Spacer(minLength: MB.Space.s)
-                    Text(l.value < 0 ? "\u{2212}" + itemAmount(-l.value, cur) : itemAmount(l.value, cur)).mbText(.rowFigure).monospacedDigit()
-                }
-                .frame(minHeight: MB.Space.touch)
-                .accessibilityElement(children: .combine)
-                MBHairline()
-            }
-        }
-        Text(p.hasWeek ? "Shared out from last week's costs." : "Staff, rent and tax show after the first week.")
-            .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-    }
 }
 
 struct PriceMenuPage: View {
@@ -140,11 +177,13 @@ struct PriceMenuPage: View {
     var cur: Currency
     var onBack: () -> Void
     var onClose: () -> Void
+    var initialTier: String = ""
     @State private var tier = ""
     @State private var rows: [MenuItemView] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
+            premisesPicture
             MBSegmented(selection: $tier, items: PriceTier.allCases.map(\.rawValue), title: { (t: String) -> String in PriceTier(rawValue: t)?.title ?? t },
                         style: .tabs, label: "All prices", identifier: { (t: String) -> String in "price-menu-" + t })
             LazyVStack(spacing: 0) {
@@ -152,7 +191,7 @@ struct PriceMenuPage: View {
                     HStack(spacing: MB.Space.s) {
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text(r.name).mbText(.name)
-                            Text("\(ItemPriceWords.units(r.units)) a week").mbText(.caption, color: MB.inkSoft)
+                            Text("\(ItemPriceWords.units(r.units / 7)) a day").mbText(.caption, color: MB.inkSoft)
                         }
                         Spacer(minLength: MB.Space.s)
                         Text(itemAmount(r.price, cur)).mbText(.rowFigure).monospacedDigit()
@@ -163,9 +202,9 @@ struct PriceMenuPage: View {
                 }
             }
             HStack {
-                Text("Profit a week before other costs").mbText(.caption, color: MB.inkSoft)
+                Text("A day after materials").mbText(.caption, color: MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
-                MBRollingFigure(value: rows.reduce(0) { $0 + $1.profit }, currency: cur, role: .rowFigure, kind: .change, feedback: false)
+                MBRollingFigure(value: rows.reduce(0) { $0 + $1.profit } / 7, currency: cur, role: .rowFigure, kind: .change, feedback: false)
             }
             Button("Back to one price") { MBHaptics.play(.tick); onBack() }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
@@ -179,7 +218,18 @@ struct PriceMenuPage: View {
                 .disabled(tier.isEmpty)
                 .accessibilityIdentifier("price-menu-save")
         }
+        .onAppear { if tier.isEmpty { tier = initialTier } }
         .task(id: tier) { await load() }
+    }
+
+    @ViewBuilder private var premisesPicture: some View {
+        if let e = store.engine, let co = e.state.company(companyID) {
+            let squareMetres: Double = e.state.premises(of: co).squareMetres
+            if squareMetres > 0 {
+                MBPictureBand(art: TradeArt.hero(tradeID: co.type, premisesKind: e.tradeInfo(companyID: companyID)?.premisesKind, squareMetres: squareMetres, companyID: companyID),
+                              kind: "", height: 140)
+            }
+        }
     }
 
     private func load() async {

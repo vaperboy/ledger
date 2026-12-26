@@ -4,6 +4,7 @@ import Countries
 import Finance
 import Businesses
 import Simulation
+@testable import Property
 
 final class MoneyScalingTests: XCTestCase {
     func newGame(_ code: String) throws -> GameEngine { try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: 7) }
@@ -41,6 +42,29 @@ final class MoneyScalingTests: XCTestCase {
         XCTAssertEqual(a, b, accuracy: 0.6 * max(a, b), "offers should be comparable in months of wages: PL \(a), CH \(b)")
     }
 
+    func testGaragePricesFollowTheCountrysPriceLevel() throws {
+        let book = try CountryBook.bundled()
+        let no = try newGame("NO"), us = try newGame("US")
+        for look in GarageLook.allCases where look != .simple {
+            let a = no.garageLookPrice(look, for: "none"), b = us.garageLookPrice(look, for: "none")
+            XCTAssertNotEqual(a, b, look.rawValue)
+            XCTAssertEqual(a / book["NO"]!.costIndex, look.basePrice, accuracy: look.basePrice * 0.05)
+            XCTAssertEqual(b / book["US"]!.costIndex, look.basePrice, accuracy: look.basePrice * 0.05)
+        }
+        XCTAssertNotEqual(no.homeCurrency.scaledPrice(HomeParking.extensionBase), us.homeCurrency.scaledPrice(HomeParking.extensionBase))
+    }
+
+    func testTheFundingSaleExampleKeepsItsSizeInEveryCurrency() {
+        func example(target: Int, land: Int) -> Int {
+            CityFunding(fundingID: "f", kind: "mill", label: "Old mill", placeID: "p", target: target, minPledge: 10, raised: 0,
+                        status: .open, expiresAt: 1, readyAt: nil, funders: [], stateShare: 0, owned: true, owner: nil, mine: false, audience: .open, ventureID: nil,
+                        landValue: land).saleExample()
+        }
+        XCTAssertEqual(example(target: 300_000, land: 100_000), 500_000)
+        XCTAssertEqual(example(target: 3_000_000, land: 1_000_000), 5_000_000)
+        XCTAssertEqual(example(target: 300_000_000, land: 100_000_000), 500_000_000)
+    }
+
     func testFinesAndThresholdsScaleWithThePriceLevel() throws {
         let book = try CountryBook.bundled()
         let ch = book["CH"]!, br = book["BR"]!
@@ -60,9 +84,10 @@ final class MoneyLiteralLintTests: XCTestCase {
         "VentureFounding.swift": ["1_000_000": "number of founding shares, not money"],
         "Country.swift": ["56000": "ReferenceEconomy: the reference economy's own numbers", "2500": "ReferenceEconomy", "330000": "ReferenceEconomy"],
         "Currency.swift": ["1000": "rounding steps of nicePrice", "5000": "rounding steps", "10000": "rounding steps", "50000": "rounding steps", "100000": "rounding steps", "0142": "unicode escape of a currency sign, not money"],
+        "TradeRoutes.swift": ["86_400": "seconds in a day, not money"],
         "Cover.swift": ["1_000": "city population in thousands, not money"],
         "LandRules.swift": ["16_000": "square metres of land per million people, not money", "160_000": "minimum square metres of a country, not money"],
-        "ComputerLandlords.swift": ["2166136261": "FNV-1a offset basis for a stable id prefix, not money", "16777619": "FNV-1a prime, not money"],
+        "ComputerLandlords.swift": ["1000": "hashed fraction turned into a small number for a name, not money", "1_000_000_000": "hashed fraction turned into a random seed, not money", "2166136261": "FNV-1a offset basis for a stable id prefix, not money", "16777619": "FNV-1a prime, not money"],
         "UsedVehicleSupply.swift": ["1000": "modulus of a stable draw, not money", "14_000": "kilometres a year, not money", "9_000": "kilometres of spread, not money"],
         "Wages.swift": ["80000": "wage elasticity against the role table's reference wage"],
         "TradeCatalog.swift": ["3400": "calibration of a trade at the reference economy"],
@@ -74,7 +99,7 @@ final class MoneyLiteralLintTests: XCTestCase {
         "StaffTalks.swift": ["70000": "compared with the role table's reference wage", "45000": "compared with the role table's reference wage", "50000": "fallback role wage at the reference level"],
         "StaffRoutine.swift": ["40000": "fallback role wage at the reference level"],
         "Hiring.swift": ["40000": "fallback role wage at the reference level (scaled by the city wage right after)"],
-        "CompanySetup.swift": ["1000": "rounding step", "300000": "fallback vehicle price at the reference level", "40000": "fallback role wage at the reference level",
+        "CompanySetup.swift": ["2_166_136_261": "hash arithmetic, not money", "16_777_619": "hash arithmetic, not money", "1000": "rounding step", "300000": "fallback vehicle price at the reference level", "40000": "fallback role wage at the reference level",
                                "220000": "inside scaledPrice", "50000": "inside scaledPrice", "25000": "inside scaledPrice", "8000": "inside scaledPrice", "3000": "inside scaledPrice"],
         "DailyTrade.swift": ["100000": "trade ticket class (reference level)", "20000": "trade ticket class", "1500": "trade ticket class"],
         "Marketing.swift": ["8000": "trade size at the reference level"],
@@ -106,7 +131,7 @@ final class MoneyLiteralLintTests: XCTestCase {
         "ServicesAgents.swift": ["1000": "per-mille sale fee divisor, not money"],
         "CityServicesReads.swift": ["3600": "seconds in an hour, not money"],
         "CityMarket.swift": ["1000": "thousand people per population unit (quantity)"],
-        "SoftwareProducts.swift": ["15000": "list price passed through the scale closure of the caller / hash", "1200": "list price passed through the scale closure of the caller / hash", "5000": "list price passed through the scale closure of the caller / hash", "1_000_000_000": "list price passed through the scale closure of the caller / hash"],
+        "SoftwareProducts.swift": ["10_000": "loop guard on weeks of building, not money", "15000": "list price passed through the scale closure of the caller / hash", "1200": "list price passed through the scale closure of the caller / hash", "5000": "list price passed through the scale closure of the caller / hash", "1_000_000_000": "list price passed through the scale closure of the caller / hash"],
         "StaffPerks.swift": ["5500": "perk cost a month at the reference level; scaled with scaledPrice in monthlyCost", "1500": "perk cost a month at the reference level; scaled with scaledPrice in monthlyCost"],
         "Luxury.swift": ["1000": "small floor on a luxury excess in accounting units"],
         "ManagerWeek.swift": ["3000": "reference-level fallback weekly revenue / ranking of candidates by asking wage per skill point (relative)", "1500": "reference-level fallback weekly revenue / ranking of candidates by asking wage per skill point (relative)"],
@@ -176,6 +201,7 @@ final class MoneyLiteralLintTests: XCTestCase {
         "TradeAssociations.swift": ["1000": "rounding of a discount rate to a tenth of a percent, not an amount"],
         "GroupReview.swift": ["1000": "rounding of a target ratio to three decimals, not an amount"],
         "GoldBoxes.swift": ["10_000": "drop weights out of 10 000 (odds, not money)", "1500": "drop weights out of 10 000 (odds, not money)", "3500": "drop weights out of 10 000 (odds, not money)", "3000": "drop weights out of 10 000 (odds, not money)", "2800": "drop weights out of 10 000 (odds, not money)", "1400": "drop weights out of 10 000 (odds, not money)", "1000": "drop weights out of 10 000 (odds, not money)", "2500": "drop weights out of 10 000 (odds, not money)", "2000": "drop weights out of 10 000 (odds, not money)", "3450": "drop weights out of 10 000 (odds, not money)", "1_000": "cash prize at the reference level; scaled to the player's currency when it is paid", "2_000": "cash prize at the reference level; scaled to the player's currency when it is paid", "5_000": "cash prize at the reference level / its cap; scaled to the player's currency when it is paid", "1300": "drop weights out of 10 000 (odds, not money)", "1900": "drop weights out of 10 000 (odds, not money)"],
+        "ClockWords.swift": ["3_600": "seconds in an hour (real-time words, not money)", "86_400": "seconds in a day", "172_800": "seconds in two days", "1_800": "seconds a server deadline stays fresh"],
         "AuctionRules.swift": ["3_600": "seconds in an hour: real-time auction length", "86_400": "seconds in a day: real-time catch-up limit", "1_200": "artifact value at the reference level; multiplied by the player's price level (priceLevel) when a listing is made", "4_000": "artifact value at the reference level; multiplied by the player's price level (priceLevel) when a listing is made", "15_000": "artifact value at the reference level; multiplied by the player's price level (priceLevel) when a listing is made"],
         "Artifacts.swift": ["5_000": "gold value of an artifact, not game money", "1_500": "gold value of an artifact, not game money"],
         "PlayerRhythm.swift": ["3600": "seconds in an hour (clock arithmetic, not money)", "86400": "seconds in a day", "2400": "seconds of waking jitter (40 minutes)"],
@@ -185,11 +211,30 @@ final class MoneyLiteralLintTests: XCTestCase {
         "CompanySaleSettlement.swift": ["10000": "ratio: a share of ownership as a percent with two decimals, not an amount"],
         "PlayerDeals.swift": ["1000": "rounding step of a counter offer in the deal's own currency, not an amount"],
         
-        "CityMapReads.swift": ["1000": "unit conversion of per mille and ppm into fractions, not money", "100_000_000": "unit conversion of per mille and ppm into fractions, not money"],
+        "CountryTraits.swift": ["6371": "earth radius in kilometres"],
+        "ClubSquad.swift": ["2654435761": "hash multiplier of a squad's random seed, not money"],
+        "FieldRules.swift": ["1_000_000_000": "hashed fraction turned into a random seed, not money"],
+        "BusinessRequests.swift": ["1000": "rounding of a ratio to three decimals, not money"],
+        "CityFootfall.swift": ["50_000": "riders at a transport stop (people), not money", "1000": "per mille divisor and rounding of a factor to three decimals, not money"],
+        "PlotDressing.swift": ["1_000_000": "resolution of a hashed draw between two sizes, not money"],
+        "HomeParking.swift": ["60_000": "garage price at the reference level; scaled with scaledPrice where shown and charged", "95_000": "garage price at the reference level; scaled with scaledPrice where shown and charged", "180_000": "garage price at the reference level; scaled with scaledPrice where shown and charged", "220_000": "garage price at the reference level; scaled with scaledPrice where shown and charged"],
+        "CityJobs.swift": ["2000": "tram passengers (people), not money", "1000": "per mille tax rate divisor, not money"],
+        "CityReachReads.swift": ["1000": "metres in a kilometre, not money"],
+        "FranchiseReads.swift": ["2001": "modulus of a hashed bias between -1 and 1, not money", "1000": "divisor of the same hashed bias, not money"],
+        "CityLocalRules.swift": ["100_000": "tile key of a map cell, not money", "1000": "city rent level held as per mille, not money"],
+        "AreaRisk.swift": ["1000": "per mille draws and divisors, not amounts"],
+        "AreaInputs.swift": ["1_000_003": "random seed mixing prime, not money", "7_919": "random seed mixing prime, not money", "104_729": "random seed mixing prime, not money", "1000": "per mille scale of a draw and of nearness, not money"],
+        "TogetherCentre.swift": ["1000": "per mille base of a footfall factor, not money"],
+        "AreaEnvironment.swift": ["100_000": "per mille and percent divisor of noise and smoke, not money", "1000": "per mille divisor, not money", "10_000": "percent divisor of a power quantity per square metre, not money"],
+        "TogetherVenture.swift": ["86_400": "seconds in a day, not money"],
+        "AreaCrowds.swift": ["100_000": "per mille and percent divisor of a crowd, not money"],
+        "TogetherFunding.swift": ["1000": "per mille share of pledges, not money"],
+        "LateState.swift": ["1000": "rounding of a rate to a tenth of a percent, not money"],
+        "CityMapReads.swift": ["1_000_003": "modulus of a hash that picks a picture, not money", "1000": "unit conversion of per mille and ppm into fractions, not money", "100_000_000": "unit conversion of per mille and ppm into fractions, not money"],
         "CityPlace.swift": ["1000": "city rent level held as per mille, not money", "100_000": "percent and per mille divisor of the land value shared with the server", "100_000_000": "percent and per mille divisor of the land value shared with the server"],
         "CityDeeds.swift": ["1000": "penalty that ranks places of a refusing zone last, not money"],
         "CityZones.swift": ["1000": "city rent level held as per mille, not money"],
-        "CityStreets.swift": ["100_000": "street geometry in thousandths of a map cell and the hash offset of its points, not money", "1000": "street geometry in thousandths of a map cell, not money", "1100": "street geometry in thousandths of a map cell, not money", "1200": "street geometry in thousandths of a map cell, not money", "1400": "street geometry in thousandths of a map cell, not money", "1500": "street geometry in thousandths of a map cell, not money", "1600": "street geometry in thousandths of a map cell, not money", "2000": "street geometry in thousandths of a map cell, not money", "2500": "street geometry in thousandths of a map cell, not money", "2600": "street geometry in thousandths of a map cell, not money", "3000": "street geometry in thousandths of a map cell, not money", "5000": "street geometry in thousandths of a map cell, not money", "24_000": "street geometry in thousandths of a map cell, not money", "16_000": "street geometry in thousandths of a map cell, not money", "12_500": "street geometry in thousandths of a map cell, not money", "4_000_000": "key multiplier that tells street points apart, not money", "11_000": "street geometry in thousandths of a map cell, not money", "17_000": "street geometry in thousandths of a map cell, not money", "13_000": "street geometry in thousandths of a map cell, not money", "12_000": "street geometry in thousandths of a map cell, not money", "15_000": "street geometry in thousandths of a map cell, not money", "2200": "street geometry in thousandths of a map cell, not money", "80_000": "street geometry in thousandths of a map cell, not money", "1800": "street geometry in thousandths of a map cell, not money", "1499": "street geometry in thousandths of a map cell, not money", "1700": "street geometry in thousandths of a map cell, not money", "4500": "street geometry in thousandths of a map cell, not money"],
+        "CityStreets.swift": ["8000": "reach of a crossing in thousandths of a map cell, not money", "4096": "tile key stride of the street grid, not money", "100_000": "street geometry in thousandths of a map cell and the hash offset of its points, not money", "1000": "street geometry in thousandths of a map cell, not money", "1100": "street geometry in thousandths of a map cell, not money", "1200": "street geometry in thousandths of a map cell, not money", "1400": "street geometry in thousandths of a map cell, not money", "1500": "street geometry in thousandths of a map cell, not money", "1600": "street geometry in thousandths of a map cell, not money", "2000": "street geometry in thousandths of a map cell, not money", "2500": "street geometry in thousandths of a map cell, not money", "2600": "street geometry in thousandths of a map cell, not money", "3000": "street geometry in thousandths of a map cell, not money", "5000": "street geometry in thousandths of a map cell, not money", "24_000": "street geometry in thousandths of a map cell, not money", "16_000": "street geometry in thousandths of a map cell, not money", "12_500": "street geometry in thousandths of a map cell, not money", "4_000_000": "key multiplier that tells street points apart, not money", "11_000": "street geometry in thousandths of a map cell, not money", "17_000": "street geometry in thousandths of a map cell, not money", "13_000": "street geometry in thousandths of a map cell, not money", "12_000": "street geometry in thousandths of a map cell, not money", "15_000": "street geometry in thousandths of a map cell, not money", "2200": "street geometry in thousandths of a map cell, not money", "80_000": "street geometry in thousandths of a map cell, not money", "1800": "street geometry in thousandths of a map cell, not money", "1499": "street geometry in thousandths of a map cell, not money", "1700": "street geometry in thousandths of a map cell, not money", "4500": "street geometry in thousandths of a map cell, not money"],
         "CityMaker.swift": ["1200": "count of plot sites in the city plan, not money", "1500": "count of plot sites in the city plan, not money", "100_003": "hash multiplier of the site buckets, not money"],
         "CityLayout.swift": ["100_000_000": "percent and per mille divisor of the layout price shared with the server", "2_147_483_647": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server", "48271": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server", "1000": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server", "100_000": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server", "1_200_000": "hash arithmetic, per mille and percent divisors and price rounding of the layout shared with the server", "10_000": "people per step of the town size percent, not money", "2850": "people per step of the town size percent, not money"],
         "CityHoldingRules.swift": ["1000": "per mille, ppm and percent divisors, not amounts", "1_200_000_000": "per mille, ppm and percent divisors, not amounts"],
@@ -206,6 +251,7 @@ final class MoneyLiteralLintTests: XCTestCase {
         "Claims.swift": ["100_000": "cover floor at the reference level; scaled with scaledPrice where the insured amount is worked out", "250_000": "cover floor at the reference level; scaled with scaledPrice where the insured amount is worked out"],
         "Banking.swift#annuity": ["100000": "ratio: instalment per 100 000 borrowed, any currency"],
         "Unlocks.swift": ["300_000": "compared with a trade's opening cost from trades.json, which is at the reference level", "1_500_000": "compared with a trade's opening cost from trades.json, which is at the reference level"],
+        "Milestones.swift": ["100_000": "net worth mark at the reference level; turned into the player's money by Trophies.netWorthMark or Currency.scaledPrice"],
         "PlayMissions.swift": ["86400": "seconds in a day (clock arithmetic, not money)"],
         "TradeGauge.swift": ["2013": "en dash escape, not money"],
         "Backoff.swift": ["1001": "URL error code, not money", "1003": "URL error code, not money", "1004": "URL error code, not money", "1005": "URL error code, not money", "1009": "URL error code, not money"],
@@ -215,6 +261,13 @@ final class MoneyLiteralLintTests: XCTestCase {
         "WriteQueue.swift": ["3600": "seconds in an hour: queue time to live, not money", "3_600": "seconds in an hour: queue time to live, not money", "86_400": "seconds in a day: queue time to live, not money", "21_600": "seconds in six hours: queue time to live, not money"],
         "HomeGarage.swift": ["10_007": "hash arithmetic, not money", "30_000_000": "compared with a Luxury catalogue price, which is at the reference level", "7_000_000": "compared with a Luxury catalogue price, which is at the reference level", "2_500_000": "compared with a Luxury catalogue price, which is at the reference level"],
         "HomeCatalog.swift": ["1_000": "square metres of a design plot, not money", "1_100": "square metres of a design plot, not money", "1_500": "square metres of a design plot, not money", "2_000": "square metres of a design plot, not money", "3_000": "square metres of a design plot, not money", "1_200": "square metres, not money", "480_000": "design building cost at the reference level, converted by the country costIndex", "900_000": "design building cost at the reference level, converted by the country costIndex", "1_700_000": "design building cost at the reference level, converted by the country costIndex", "2_900_000": "design building cost at the reference level, converted by the country costIndex", "7_600_000": "design building cost at the reference level, converted by the country costIndex", "4_300_000": "design building cost at the reference level, converted by the country costIndex", "520_000": "design building cost at the reference level, converted by the country costIndex", "950_000": "design building cost at the reference level, converted by the country costIndex", "1_800_000": "design building cost at the reference level, converted by the country costIndex", "3_100_000": "design building cost at the reference level, converted by the country costIndex", "8_200_000": "design building cost at the reference level, converted by the country costIndex", "4_100_000": "design building cost at the reference level, converted by the country costIndex", "460_000": "design building cost at the reference level, converted by the country costIndex", "880_000": "design building cost at the reference level, converted by the country costIndex", "1_650_000": "design building cost at the reference level, converted by the country costIndex", "2_800_000": "design building cost at the reference level, converted by the country costIndex", "7_000_000": "design building cost at the reference level, converted by the country costIndex", "4_200_000": "design building cost at the reference level, converted by the country costIndex", "420_000": "design building cost at the reference level, converted by the country costIndex", "820_000": "design building cost at the reference level, converted by the country costIndex", "1_550_000": "design building cost at the reference level, converted by the country costIndex", "2_700_000": "design building cost at the reference level, converted by the country costIndex", "6_600_000": "design building cost at the reference level, converted by the country costIndex", "3_900_000": "design building cost at the reference level, converted by the country costIndex", "18_000": "base price, converted by Currency.scaledPrice where used", "42_000": "base price, converted by Currency.scaledPrice where used", "150_000": "base price, converted by Currency.scaledPrice where used", "8_000": "base price, converted by Currency.scaledPrice where used", "12_000": "base price, converted by Currency.scaledPrice where used", "35_000": "base price, converted by Currency.scaledPrice where used", "90_000": "base price, converted by Currency.scaledPrice where used", "140_000": "base price, converted by Currency.scaledPrice where used", "450_000": "base price, converted by Currency.scaledPrice where used", "6_000": "base price, converted by Currency.scaledPrice where used", "15_000": "base price, converted by Currency.scaledPrice where used", "2_500": "base price, converted by Currency.scaledPrice where used", "22_000": "base price, converted by Currency.scaledPrice where used", "60_000": "base price, converted by Currency.scaledPrice where used", "180_000": "base price, converted by Currency.scaledPrice where used", "500_000": "base price, converted by Currency.scaledPrice where used"],
+        "BrandActions.swift": ["90_000": "campaign cost at the reference level; scaled with scaledPrice where it is used", "6_000": "campaign cost at the reference level; scaled with scaledPrice where it is used"],
+        "StorePlans.swift": ["1_000_000_000_000": "funds of a throwaway trial game, large enough never to bind (not a price)"],
+        "BoardQuestions.swift": ["1_000": "smallest payout at the reference level; scaled with scaledPrice where it is used", "2_000": "equipment cost worth asking about at the reference level; scaled with scaledPrice where it is used"],
+        "GroupYearGoals.swift": ["2009": "thin space escape, not money"],
+        "PlayerMarketServerGoods.swift": ["10_000": "days until a listing ends on the own clock (a duration, not money)"],
+        "DayReportLines.swift": ["2019": "curly apostrophe escape, not money"],
+        "CityLots.swift": ["100_003": "tile key stride of the lot grid, not money"],
     ]
     static let skipFiles: Set<String> = ["GameCalendar.swift", "LZString.swift", "JSONValue.swift", "HashedRandom.swift", "DeterministicRandom.swift", "FaceCatalog.swift", "FaceTraits.swift"]
     static let scalingMarkers = ["scaledPrice(", "medianMonthlyWage", "roundedStep(", "step:", ".tidy(", "wageLevel", "costIndex", "ReferenceEconomy", "Balance"]

@@ -39,11 +39,11 @@ struct CityJobReminderPage: View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text("Your \(CityServiceText.noun(job.kind)) on \(CityServiceText.street(job.address)) \(CityServiceText.needs(job.kind))")
                 .mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
-            Text("\(job.address). The job waits 3 days.").mbText(.body, color: MB.inkSoft)
+            Text("\(job.address). The job waits \(RealTimeWords.days(3)).").mbText(.body, color: MB.inkSoft)
         }
         HStack(alignment: .top, spacing: MB.Space.m) {
             CityServiceFigure(value: CityServiceText.money(job.market, engine), label: "usual price")
-            CityServiceFigure(value: CityServiceText.left(hours), label: "left to choose")
+            CityServiceFigure(value: CityServiceText.left(hours), label: "left to choose", clock: .real)
             if let building { CityServiceFigure(value: "\(Int(building.condition.rounded())) of 100", label: "building condition") }
         }
         offers(engine)
@@ -83,7 +83,9 @@ struct CityJobReminderPage: View {
                 }
             }
             MBHairline()
-            if providers.isEmpty { CityServiceNote(text: "No company can do this yet. Post it on the map.") }
+            if providers.isEmpty {
+                CityServiceNote(text: job.freeToPost ? "No company can do this yet. Posting it is free." : "No company to call yet. Post it on the map.")
+            }
             ForEach(providers.prefix(3)) { (p: CityServiceProvider) in
                 HStack(spacing: MB.Space.m) {
                     CityServiceTradeArt(trade: p.trade)
@@ -111,10 +113,11 @@ struct CityJobReminderPage: View {
     private func engineTrade(_ trade: String) -> String { store.engine?.cityServiceTradeName(trade) ?? trade }
 
     private func post(_ job: CityServiceJob, _ engine: GameEngine) -> some View {
-        let fee: Double = CityServiceJobs.advertFee(market: engine.cityServiceMoney(nok: Double(job.market)))
+        let fee: Double = job.freeToPost ? 0 : CityServiceJobs.advertFee(market: engine.cityServiceMoney(nok: Double(job.market)))
         let posted: Bool = job.stage == "advertised"
         return Button {
-            pending = PendingAction(title: "Post it on the map", message: "The fee is \(engine.homeCurrency.amount(fee)). Companies send offers and you pick.",
+            pending = PendingAction(title: "Post it on the map", 
+                                    message: job.freeToPost ? "No company can do this yet, so there is no fee." : "The fee is \(engine.homeCurrency.amount(fee)). Companies send offers and you pick.",
                                     button: "Post", alwaysAsk: true) { run(.advertise(job: job.id), "Posted on the map.") }
         } label: {
             HStack(spacing: MB.Space.m) {
@@ -127,7 +130,7 @@ struct CityJobReminderPage: View {
                 Spacer(minLength: MB.Space.s)
                 if !posted {
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text(engine.homeCurrency.amount(fee)).mbText(.rowFigure, color: MB.ink)
+                        Text(job.freeToPost ? "Free" : engine.homeCurrency.amount(fee)).mbText(.rowFigure, color: MB.ink)
                         Text("fee").mbText(.micro, color: MB.inkSoft)
                     }
                 }
@@ -179,5 +182,31 @@ struct CityJobReminderPage: View {
     private func run(_ action: CityServiceAction, _ done: String) {
         guard let online else { return }
         Task { await model.send(action, done: done, online: online, store: store) }
+    }
+}
+
+struct BuildingJobRow: View {
+    var placeID: String
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+
+    static func job(at placeID: String, among jobs: [CityServiceJob]) -> CityServiceJob? { jobs.first { $0.placeID == placeID } }
+
+    var body: some View {
+        Group {
+            if let job = Self.job(at: placeID, among: CityServicesModel.shared.inbox?.jobs ?? []) {
+                Button {
+                    MBHaptics.play(.tick)
+                    store.push(.cityServices(.job(job.id)))
+                } label: {
+                    PlotMoreRow(icon: .wrench, title: "\(CityServiceText.noun(job.kind).capitalized) \(CityServiceText.needs(job.kind))", detail: "Choose who does the job")
+                }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("building-repair")
+            }
+        }
+        .task(id: placeID) {
+            if let online { await CityServicesModel.shared.refresh(online, store: store) }
+        }
     }
 }

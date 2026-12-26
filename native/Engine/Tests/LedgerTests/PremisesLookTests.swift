@@ -41,6 +41,27 @@ final class PremisesLookTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
+    func testWhatIsSpentOnABuildingIsRemembered() throws {
+        var e = try game()
+        let id = try cafe(&e)
+        let building = try XCTUnwrap(e.premisesLookRead(companyID: id)?.building)
+        let before = e.state.buildingSpend(building)
+        let price = try choice(e, id, "wall.plaster.1").price
+        XCTAssertEqual(e.usePremisesLook(companyID: id, itemID: "wall.plaster.1"), .applied)
+        XCTAssertEqual(e.state.buildingSpend(building), before + price, accuracy: 1)
+        XCTAssertEqual(e.usePremisesLook(companyID: id, itemID: "wall.plaster.3"), .applied)
+        let both = e.state.buildingSpend(building)
+        XCTAssertEqual(e.usePremisesLook(companyID: id, itemID: "wall.plaster.1"), .applied)
+        XCTAssertEqual(e.state.buildingSpend(building), both, accuracy: 0.01)
+    }
+
+    func testABuildingBoughtStartsFromItsPrice() throws {
+        var e = try game()
+        let id = try cafe(&e, buy: true)
+        let building = try XCTUnwrap(e.premisesLookRead(companyID: id)?.building)
+        XCTAssertEqual(e.state.buildingSpend(building), e.state.building(building)?.buildCost ?? 0, accuracy: 0.01)
+    }
+
     func testNoCashNoLook() throws {
         var e = try game()
         let id = try cafe(&e)
@@ -136,7 +157,7 @@ final class PremisesLookTests: XCTestCase {
         let styles = PremisesLooks.items.filter(\.isSpecial).map(\.id)
         let cosmetics = GoldCosmetics.everything.filter { $0.item.kind == .buildingStyle }.map(\.item.id)
         XCTAssertEqual(Set(styles), Set(cosmetics))
-        XCTAssertEqual(GoldCosmetics.cosmetic("style.coppercrown").flatMap(StoreRotation.price), 120)
+        XCTAssertEqual(GoldCosmetics.cosmetic("style.coppercrown").flatMap(StoreRotation.price), GoldCosmetics.storePrice(.epic))
     }
 
     func testSolarPanelsLowerPowerAndOutsideTablesAddSeats() throws {
@@ -165,7 +186,7 @@ final class PremisesLookTests: XCTestCase {
 
     func testTheOwnerDressesAnEmptyPlotAndItOnlyCostsOnce() throws {
         var e = try game()
-        guard case .success(let plot) = e.buyPlot(cityID: e.state.player.cityID, district: CityArea.centre.district(), intendedKind: .house) else { throw SetupFailure("no plot") }
+        guard case .success(let plot) = e.buyPlot(cityID: e.state.player.cityID, district: CityArea.oldTown.district(), intendedKind: .house) else { throw SetupFailure("no plot") }
         let price = try XCTUnwrap(e.plotLookRead(plot: plot)?.choices.first { $0.id == "trees.linden" }?.price)
         let cash = e.state.cash
         XCTAssertEqual(e.usePlotLook(plot: plot, itemID: "trees.linden"), .applied)
@@ -220,7 +241,7 @@ final class PremisesLookTests: XCTestCase {
 
     func testBuildingOnADressedPlotKeepsTheDressing() throws {
         var e = try game()
-        guard case .success(let plot) = e.buyPlot(cityID: e.state.player.cityID, district: CityArea.centre.district(), intendedKind: .house) else { throw SetupFailure("no plot") }
+        guard case .success(let plot) = e.buyPlot(cityID: e.state.player.cityID, district: CityArea.oldTown.district(), intendedKind: .house) else { throw SetupFailure("no plot") }
         XCTAssertEqual(e.usePlotLook(plot: plot, itemID: "trees.linden"), .applied)
         _ = try e.startBuild(plot: plot, kind: .house, floors: 1, mode: .projectManager).get()
         for _ in 0..<80 where !e.state.buildProjects.isEmpty { BuildTestSupport.week(&e) }

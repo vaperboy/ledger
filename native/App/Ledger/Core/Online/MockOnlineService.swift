@@ -15,6 +15,7 @@ actor MockOnlineService: OnlineService {
         var extra: [String: Data] = [:]
         var adultConfirmed: Bool?
         var linkRewardPaid: Bool?
+        var cityStyles: [String: String]?
     }
 
     private let defaults: UserDefaults
@@ -338,4 +339,22 @@ extension MockOnlineService {
     func pendingSettlements() async throws -> [OnlineSettlementRow] { await MockMarketBook.shared.pending() }
 
     func acknowledgeSettlements(_ ids: [String]) async throws { await MockMarketBook.shared.acknowledge(ids) }
+}
+
+extension MockOnlineService {
+    func cityStyle(place: String, style: String) async throws {
+        await pause()
+        var styles: [String: String] = state.cityStyles ?? [:]
+        styles[place] = style
+        state.cityStyles = styles
+        save()
+    }
+
+    func cityBrowse(country: String, city: String) async throws -> CityBrowseRead {
+        let town: String = "\(country).\(city)."
+        let styles: [(key: String, value: String)] = (state.cityStyles ?? [:]).filter { $0.key.hasPrefix(town) }.sorted { $0.key < $1.key }
+        guard !styles.isEmpty else { throw OnlineError.offline }
+        let holders: [CityBrowseRead.Holder] = styles.map { CityBrowseRead.Holder(placeID: $0.key, name: state.me?.displayName, mine: true, tenure: "own", style: $0.value) }
+        return CityBrowseRead(areas: [], holders: holders)
+    }
 }

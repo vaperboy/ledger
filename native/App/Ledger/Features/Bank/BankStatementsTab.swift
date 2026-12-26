@@ -25,6 +25,7 @@ struct BankStatementSummary: ScreenSummary {
     let lines: [StatementLineSummary]
     let moreText: String?
     let hasStatement: Bool
+    let spending: [FinanceLine]
 
     static func make(_ e: GameEngine, kind: ReportKind, back: Int) -> BankStatementSummary {
         let all: [PeriodReport] = e.reports(kind)
@@ -33,7 +34,8 @@ struct BankStatementSummary: ScreenSummary {
         let currency: Currency = e.homeCurrency
         guard let s = e.bankStatement(.personal, kind: kind, reportID: reportID) else {
             return BankStatementSummary(count: all.count, title: "", range: "", opening: 0, moneyIn: 0, moneyOut: 0, closing: 0,
-                                        currency: currency, lines: [], moreText: nil, hasStatement: false)
+                                        currency: currency, lines: [], moreText: nil, hasStatement: false,
+                                        spending: BankStatement.spending(e.bankTransactions(.personal, limit: 4000)))
         }
         var running: Double = s.closing
         var lines: [StatementLineSummary] = []
@@ -48,21 +50,7 @@ struct BankStatementSummary: ScreenSummary {
         let more: String? = s.lines.count > 200 ? "The latest 200 of \(s.lines.count) movements." : nil
         return BankStatementSummary(count: all.count, title: s.title, range: s.range, opening: s.opening, moneyIn: s.moneyIn,
                                     moneyOut: s.moneyOut, closing: s.closing, currency: currency, lines: lines, moreText: more,
-                                    hasStatement: true)
-    }
-}
-
-struct BankCostsSummary: ScreenSummary {
-    let month: [FinanceLine]
-    let monthTotal: Double
-    let year: [FinanceLine]
-    let yearTotal: Double
-    let currency: Currency
-
-    static func make(_ e: GameEngine) -> BankCostsSummary {
-        let o = e.financeOverview()
-        return BankCostsSummary(month: o.costsThisMonth, monthTotal: o.costTotalThisMonth, year: o.costsThisYear,
-                                yearTotal: o.costTotalThisYear, currency: e.homeCurrency)
+                                    hasStatement: true, spending: s.spending)
     }
 }
 
@@ -72,7 +60,6 @@ struct BankStatementsTab: View {
     var openGiving: () -> Void
     @State private var kind: ReportKind = .week
     @State private var back = 0
-    @State private var yearlyCosts = false
     @State private var direction: Int = 0
 
     var body: some View {
@@ -103,8 +90,8 @@ struct BankStatementsTab: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        if let c = store.summary("bank.costs", { BankCostsSummary.make($0) }) {
-            costs(c)
+        if let s {
+            costs(s)
         }
         if let s, s.hasStatement {
             ledger(s)
@@ -155,11 +142,11 @@ struct BankStatementsTab: View {
 
     private func figures(_ s: BankStatementSummary) -> some View {
         MBFigureGrid(items: [
-            MBFigureItem(label: "Opening", value: s.currency.compact(s.opening)),
-            MBFigureItem(label: "In", value: s.currency.compact(s.moneyIn), tint: MB.gain),
-            MBFigureItem(label: "Out", value: s.currency.compact(s.moneyOut)),
-            MBFigureItem(label: "Closing", value: s.currency.compact(s.closing), tint: s.closing < 0 ? MB.loss : MB.ink),
-        ], columns: 4)
+            MBFigureItem(label: "Opening", value: s.currency.amount(s.opening)),
+            MBFigureItem(label: "Closing", value: s.currency.amount(s.closing), tint: s.closing < 0 ? MB.loss : MB.ink),
+            MBFigureItem(label: "In", value: s.currency.amount(s.moneyIn), tint: MB.gain),
+            MBFigureItem(label: "Out", value: s.currency.amount(s.moneyOut)),
+        ], columns: 2)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("bank-statement-figures")
     }
@@ -191,20 +178,18 @@ struct BankStatementsTab: View {
         .transition(slide)
     }
 
-    private func costs(_ c: BankCostsSummary) -> some View {
-        let lines: [FinanceLine] = (yearlyCosts ? c.year : c.month).sorted { $0.amount > $1.amount }
-        let total: Double = yearlyCosts ? c.yearTotal : c.monthTotal
+    private func costs(_ s: BankStatementSummary) -> some View {
+        let lines: [FinanceLine] = s.spending
+        let total: Double = lines.reduce(0) { $0 + $1.amount }
         let largest: Double = lines.first?.amount ?? 0
         return BankSection(title: "Where the money goes", trailing: {
-            Text(c.currency.compact(total)).mbText(.caption, color: MB.inkSoft)
+            Text(s.currency.amount(total)).mbText(.caption, color: MB.inkSoft)
         }) {
-            MBSegmented(selection: $yearlyCosts, items: [false, true], title: { $0 ? "This year" : "This month" },
-                        style: .range, label: "Costs period")
             if lines.isEmpty {
-                MBEmptyState.nothingYet(title: "No costs booked yet.", action: nil)
+                MBEmptyState.nothingYet(title: "No money has gone out yet.", action: nil)
             } else {
                 ForEach(lines) { (l: FinanceLine) in
-                    MBMeterRow(title: l.label, value: c.currency.compact(l.amount) + " " + Figures.percent(total > 0 ? l.amount / total : 0, decimals: 0),
+                    MBMeterRow(title: l.label, value: s.currency.amount(l.amount), note: Figures.percent(l.share, decimals: 0),
                                fraction: largest > 0 ? l.amount / largest : 0)
                         .accessibilityElement(children: .combine)
                 }
@@ -257,7 +242,9 @@ struct BankRecentSummary: ScreenSummary {
     let lines: [BankRecentLine]
 
     static func make(_ e: GameEngine) -> BankRecentSummary {
-        BankRecentSummary(currency: e.homeCurrency, lines: e.bankTransactions(.personal, limit: 8).map { (t: BankTransaction) -> BankRecentLine in
+        let currency = e.homeCurrency
+        let shown = e.bankTransactions(.personal, limit: 40).filter { abs($0.amount / currency.rate) >= 0.5 }.prefix(8)
+        return BankRecentSummary(currency: currency, lines: shown.map { (t: BankTransaction) -> BankRecentLine in
             let words = BankRecentLine.words(label: t.label, dateText: t.dateText)
             return BankRecentLine(id: t.id, title: words.title, reason: words.reason, amount: t.amount,
                                   isToday: t.week == e.state.week && t.day == e.state.day)
