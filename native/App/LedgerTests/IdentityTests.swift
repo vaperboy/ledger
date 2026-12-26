@@ -64,6 +64,20 @@ final class IdentityTests: XCTestCase {
         XCTAssertEqual(picture.cgImage?.width, 240)
     }
 
+    func testOnlyOutfitsAlreadyReachedAreKeptWithoutADrawing() throws {
+        let key = "ledger.avatar.keptOutfits"
+        let held = UserDefaults.standard.object(forKey: key)
+        defer { UserDefaults.standard.set(held, forKey: key) }
+        UserDefaults.standard.removeObject(forKey: key)
+        AvatarModel.shared.keepOutfits(level: 40, rank: 0, badges: [], worn: "shirt")
+        let first = AvatarModel.shared.keptOutfits
+        XCTAssertTrue(first.contains("outfit.camel"))
+        XCTAssertFalse(first.contains("outfit.tailcoat"))
+        AvatarModel.shared.keepOutfits(level: 100, rank: 9, badges: [], worn: "shirt")
+        XCTAssertEqual(AvatarModel.shared.keptOutfits, first)
+        XCTAssertTrue(AvatarOwnership().owns("outfit.camel"))
+    }
+
     func testWornThingsTravelWithTheSharedLook() throws {
         var look = AvatarLook()
         look.wear = HeadWear.clean(["hat.cap", "glasses.round"])

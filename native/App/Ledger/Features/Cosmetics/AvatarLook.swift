@@ -195,7 +195,8 @@ struct AvatarOwnership {
     init() {
         let m: AvatarModel = AvatarModel.shared
         let earned: Set<String> = CosmeticCatalog.earned(level: m.bestLevel, bestRank: m.bestRank, goalRewards: Array(m.earnedBadges))
-        owned = earned.union(SeasonModel.shared.pass.owned).union(LevelRewards.outfits(upTo: m.bestLevel))
+        let reached: Set<String> = earned.union(LevelRewards.outfits(upTo: m.bestLevel)).filter { GoldCosmetics.isDrawn($0) }
+        owned = reached.union(m.keptOutfits).union(SeasonModel.shared.pass.owned)
         drops = Dictionary(CosmeticCatalog.entries().map { (e: CatalogEntry) -> (String, String) in (e.id, e.drop) }, uniquingKeysWith: { (a: String, _: String) -> String in a })
     }
 

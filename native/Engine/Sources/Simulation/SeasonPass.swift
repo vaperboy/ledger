@@ -98,7 +98,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public var earnedUnclaimed: [String] {
         guard tier > 0 else { return [] }
         return (1...tier).flatMap { (t: Int) -> [String] in
-            [Track.free, .premium].filter { (k: Track) -> Bool in reward(k, tier: t) != nil && !isClaimed(k, tier: t) }.map { (k: Track) -> String in Self.key(k, t) }
+            [Track.free, .premium].filter { (k: Track) -> Bool in reward(k, tier: t).map { GoldCosmetics.isDrawn($0.id) } == true && !isClaimed(k, tier: t) }.map { (k: Track) -> String in Self.key(k, t) }
         }
     }
 
@@ -216,13 +216,13 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public func isClaimed(_ track: Track, tier t: Int) -> Bool { claimed.contains(Self.key(track, t)) }
 
     public func canClaim(_ track: Track, tier t: Int, isPlus: Bool) -> Bool {
-        guard reward(track, tier: t) != nil, t <= tier, !isClaimed(track, tier: t) else { return false }
+        guard let waiting = reward(track, tier: t), GoldCosmetics.isDrawn(waiting.id), t <= tier, !isClaimed(track, tier: t) else { return false }
         return track == .free || isPlus
     }
 
     public mutating func claim(_ track: Track, tier t: Int, isPlus: Bool, today: Int = SeasonCatalog.today()) -> ClaimResult {
         guard isCurrent(today: today) else { return .seasonEnded }
-        guard let r = reward(track, tier: t, today: today) else { return .noReward }
+        guard let r = reward(track, tier: t, today: today), GoldCosmetics.isDrawn(r.id) else { return .noReward }
         if isClaimed(track, tier: t) { return .alreadyClaimed }
         if t > tier { return .tierNotReached }
         if track == .premium && !isPlus { return .needsPlus }

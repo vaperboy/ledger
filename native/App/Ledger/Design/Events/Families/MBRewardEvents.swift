@@ -106,7 +106,7 @@ enum MBRewardEvents {
         m.perLine = CardCatalog.levelRewards.first { $0.level == n }.flatMap { CardCatalog.def($0.defID)?.name }
         let reward: LevelRewards.Reward? = LevelRewards.reward(at: n)
         m.rewardGold = reward?.gold
-        m.rewardOutfit = reward?.outfit
+        m.rewardOutfit = reward?.outfit.flatMap { GoldCosmetics.isDrawn($0) ? $0 : nil }
         m.wellLeft = unlocks.isEmpty ? "Reward" : "Unlocks"
         m.wellRight = unlocks.isEmpty ? "Gold for reaching it" : unlocks.joined(separator: ", ")
         m.copy = c.detail
@@ -129,7 +129,7 @@ enum MBRewardEvents {
         m.figure = .words(title)
         if let rank = PlayerRanks.all.first(where: { (r: PlayerRanks.Rank) -> Bool in r.title == title }), let reward = LevelRewards.reward(at: rank.level) {
             m.rewardGold = reward.gold
-            m.rewardOutfit = reward.outfit
+            m.rewardOutfit = reward.outfit.flatMap { GoldCosmetics.isDrawn($0) ? $0 : nil }
         }
         m.wellLeft = "Next"
         if let at = PlayerRanks.all.firstIndex(where: { (r: PlayerRanks.Rank) -> Bool in r.title == title }) {

@@ -60,7 +60,7 @@ final class StoreOneWayInTests: XCTestCase {
         for pick in StoreSession.shared.limited where !deals.contains(pick.id) { XCTAssertEqual(prices.price(pick.id), pick.price, pick.id) }
         let special: Set<String> = deals.union(StoreSession.shared.limited.map(\.id))
         for look in GoldCosmetics.everything where look.source == .store && !special.contains(look.id) {
-            XCTAssertEqual(prices.price(look.id), StoreRotation.price(look), look.id)
+            XCTAssertEqual(prices.price(look.id), GoldCosmetics.isDrawn(look.id) ? StoreRotation.price(look) : nil, look.id)
         }
     }
 

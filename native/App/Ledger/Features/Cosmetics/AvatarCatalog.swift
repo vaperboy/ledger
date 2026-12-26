@@ -80,6 +80,7 @@ final class AvatarModel: ObservableObject {
         static let badges = "ledger.avatar.badges"
         static let level = "ledger.avatar.bestLevel"
         static let headWear = "ledger.avatar.headWear"
+        static let keptOutfits = "ledger.avatar.keptOutfits"
     }
 
     @Published private(set) var owned: Set<String>
@@ -129,6 +130,19 @@ final class AvatarModel: ObservableObject {
         guard !earned.isSubset(of: headWear) else { return }
         headWear.formUnion(earned)
         UserDefaults.standard.set(Array(headWear), forKey: Key.headWear)
+    }
+
+    var keptOutfits: Set<String> { Set(UserDefaults.standard.stringArray(forKey: Key.keptOutfits) ?? []) }
+
+    var hasKeptOutfits: Bool { UserDefaults.standard.object(forKey: Key.keptOutfits) != nil }
+
+    func keepOutfits(level: Int, rank: Int, badges: [String], worn: String) {
+        guard !hasKeptOutfits else { return }
+        let reached: Int = max(level, bestLevel)
+        let had: Set<String> = CosmeticCatalog.earned(level: reached, bestRank: max(rank, bestRank), goalRewards: badges + Array(earnedBadges))
+            .union(LevelRewards.outfits(upTo: reached))
+            .union(["outfit." + worn])
+        UserDefaults.standard.set(had.filter { !GoldCosmetics.isDrawn($0) }.sorted(), forKey: Key.keptOutfits)
     }
 
     func grant(_ id: String) {

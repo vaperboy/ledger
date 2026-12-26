@@ -10,7 +10,7 @@ let package = Package(
     targets: [
         .target(name: "GameCore"),
         .target(name: "OnlineLogic"),
-        .target(name: "CharacterArt"),
+        .target(name: "CharacterArt", swiftSettings: [.unsafeFlags(["-O"])]),
         .testTarget(name: "CharacterArtTests", dependencies: ["CharacterArt", "Simulation"], resources: [.copy("reference.json")]),
         .target(name: "LateGame", dependencies: ["GameCore"], resources: [.copy("Resources")]),
         .target(name: "Countries", dependencies: ["GameCore"], resources: [.copy("Resources")]),
