@@ -683,7 +683,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/season/`: bonus_track.json, season_1.json, season_2.json, season_3.json
 - Server migrations: 0032_server_wallet, 0036_pass_50_tiers_catalog, 0080_season_claims, 0081_pass_rewards, 0090_pass_bonus_track
 - Server SQL tests: pass_bonus
-- Tours: FeatureToursNavStore, FilmTests
+- Tours: FilmTests, FeatureToursNavStore
 
 ### Boxes, packs, gold, cosmetics, deals (system)
 - Engine rules:
