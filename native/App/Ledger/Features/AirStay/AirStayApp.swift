@@ -419,7 +419,8 @@ struct AirStayListingSummary: ScreenSummary {
         let rent: Double = buy ? 0 : o.price
         var own: String?
         if let f = e.freeSpaceInYourBuildings(cityID: o.cityID, squareMetres: o.listing.squareMetres).first {
-            own = "\(f.name) has \(Int(f.freeSquareMetres)) m\u{00B2} free. A franchise unit can start there, and the rent stays in your group."
+            let free: String = "\(f.name) has \(Int(f.freeSquareMetres)) m\u{00B2} free."
+            own = LaterFeatures.offers(.franchise) ? free + " A franchise unit can start there, and the rent stays in your group." : free
         }
         let note: String = e.data.catalog.tables.premises[o.placeKind]?.note ?? ""
         let seller: String = o.fromCity ? "" : " Offered by another player."
