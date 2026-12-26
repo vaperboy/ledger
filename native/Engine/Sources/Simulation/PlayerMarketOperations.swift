@@ -123,7 +123,7 @@ extension GameState {
 
     mutating func marketBuy(listingID: Int, buyer: OwnerRef, quantity: Int?, buyerCountryCode: String, world: inout MarketWorld, catalog: MarketCatalog) -> Result<Void, MarketError> {
         guard let listing = world.market.listing(listingID) else { return .failure(.listingNotFound) }
-        if listing.seller == MarketFiller.owner, listing.kind == .goods, let good = listing.good, GoodsMarket.priceClass(of: good) != nil {
+        if let good = Self.importedGood(listing) {
             return buyImport(listing, good: good, buyer: buyer, quantity: quantity ?? listing.quantity, countryCode: buyerCountryCode, world: &world)
         }
         let ownGoods = listing.kind == .goods && listing.seller == playerOwner && heldUnits(listingID: listingID) > 0
@@ -173,6 +173,18 @@ extension GameState {
             }
             return .success(())
         }
+    }
+
+    static func importedGood(_ listing: Listing) -> GoodID? {
+        guard listing.seller == MarketFiller.owner, listing.kind == .goods, let good = listing.good, GoodsMarket.priceClass(of: good) != nil else { return nil }
+        return good
+    }
+
+    func homeDelivery(of listing: Listing, units: Int, catalog: MarketCatalog, logistics: BuyerLogistics) -> DeliveryQuote? {
+        if Self.importedGood(listing) != nil { return DeliveryQuote(days: GoodsMarket.rules.deliveryDays, shippingCost: 0) }
+        return DeliveryPlanner.quote(kind: listing.kind, units: units, fromCountryCode: listing.countryCode, toCountryCode: homeCountryCode,
+                                     distance: catalog.regions.distance(from: listing.countryCode, to: homeCountryCode), logistics: logistics,
+                                     tariff: catalog.tariff, good: listing.good, unitPrice: listing.unitPrice)
     }
 
     private mutating func buyImport(_ listing: Listing, good: GoodID, buyer: OwnerRef, quantity: Int, countryCode: String, world: inout MarketWorld) -> Result<Void, MarketError> {

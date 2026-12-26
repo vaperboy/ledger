@@ -69,8 +69,7 @@ public extension GameEngine {
         let chosen = listing.kind == .goods ? min(max(1, quantity ?? 1), max(1, listing.quantity)) : listing.quantity
         let units = listing.kind == .goods ? chosen : max(1, listing.assets.count)
         let logistics = state.buyerLogistics(state.playerOwner, countryCode: state.homeCountryCode, catalog: catalog)
-        let delivery = DeliveryPlanner.quote(kind: listing.kind, units: units, fromCountryCode: listing.countryCode, toCountryCode: state.homeCountryCode,
-                                             distance: catalog.regions.distance(from: listing.countryCode, to: state.homeCountryCode), logistics: logistics, tariff: catalog.tariff, good: listing.good, unitPrice: listing.unitPrice)
+        let delivery = state.homeDelivery(of: listing, units: units, catalog: catalog, logistics: logistics)
         let price = CentRounding.cents(listing.unitPrice * Double(chosen))
         let shipping = delivery?.shippingCost ?? 0
         var trial = self
