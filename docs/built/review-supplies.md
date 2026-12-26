@@ -54,3 +54,15 @@ LaterFeaturesTests, ClockScanTests, LegacySaveTests, StoreOldSaveTests and SaveR
 
 ## What compiled
 GitHub run 51925377673 (which=build) passed design-guard and app-build on commit 1f7a7e50. Later commits change only this file. The app's own tests and the screen tours were not run.
+
+## D134: own goods need a manager
+Done:
+- Without a manager, goods from your own farm or factory no longer reach your shops by themselves. With a manager they still do.
+- Old saves without a manager switch those goods to "Your own production" once, at the next day. Player deals and your own supplier companies are kept. The usual runs out warning and the Home line cover them.
+- On a good's sellers page your own production is the first row and preselected, with its Order button. It shows "No charge"; freight is paid when the order leaves, as before.
+Differs:
+- Farm goods still reach your factory without a manager. The owner's answer was about your own shops, factory lines buy their inputs by themselves, and `GroupChainTests` covers that flow.
+- If your farm holds nothing, the order says so and you pick another seller.
+Tests: `OwnGoodsByHandTests` (the no-manager test failed with 450 units before the change).
+
+Engine tests on Linux (golden, old save, supplier, market, manager and farm suites): 907 run, 8 skipped, 11 failures. The same 11 fail on `claude/w-80-join` without this change (GoldenSaveGenerator, MissionPace, PlayerMarketScreenReads, PricingDividendsDelegation, SalesRules, StoreOldSave). When the golden save is next written it also needs the new "mog" key.
