@@ -3,7 +3,7 @@
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
 ## 26 Dec: hidden for later (picture book), branch claude/w-79-hide
-App not compiled yet, app tests and tours not run, in no build. Every way in, old saves and choices to confirm: docs/built/hide.md.
+App compiles (run 51890738841), app tests and tours not run, not seen on a screen, in no build. Every way in, old saves and choices to confirm: docs/built/hide.md.
 - Hidden through one list (LaterFeatures): trophies and collections, market research, assistant manager, franchise, football club, building customising, all prices, discounts, own products, company switcher.
 - Page 26 (a new company opens with nothing to sell) is not built; how it works today is in the same file.
 

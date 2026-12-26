@@ -33,7 +33,7 @@ One list: `native/Engine/Sources/GameCore/LaterFeatures.swift`, `LaterFeatures.h
 - `Company/CompanyOwnership.swift:190` "More" detail no longer says franchise.
 - `Company/GrowthBrandResearch.swift:13` group brand help no longer names franchise fees.
 - `Settings/SettingsAlerts.swift:31` franchise alert switch.
-- `Businesses/Unlocks.swift:52` level 18 row.
+- `Businesses/Unlocks.swift:52` level 18 row; `Businesses/Gates.swift:86` unlock roadmap.
 - `Businesses/Ambitions.swift:135` goal reads "A branch abroad".
 - `Events/StrategicDecisionsCorporate.swift:69` decision "Look at franchising".
 - `Businesses/FranchiseBrands.swift:450`, `:457` Inbox answers to brand applications.
@@ -97,6 +97,11 @@ No mission, Battle Pass step or level reward asks for anything hidden. The only 
 
 ## Proof
 `native/Engine/Tests/LedgerTests/LaterFeaturesTests.swift`, 13 tests, pass on Linux. `testEveryWayInAsksTheOneList` reads the app source and fails if an entrance loses its check.
+App compile: run 51890738841 on `5c778dbb4`, success. After it only `Businesses/Gates.swift` (the unlock roadmap uses the listed rows) and engine tests changed.
+`LevelGatesTests` and `LevelRewardsTests` expected the two hidden level rows in the unlock lists; they now expect the listed rows.
+The suites that touch these features were run, not the whole engine suite (the balance simulations were not finished).
+Still failing, also in `docs/qa/ENGINE_TESTS_77.md`: `CountedOneWayTests`, `FailureAndGrowthTests` (2), `PricingTests` (3), `StoreOldSaveTests` (2), `StoreForecastTests` (2), `MoneyLiteralLintTests`, `GoldenSaveGeneratorTests`, `ScenarioTests.testFranchisorGetsUnitsAndRoyalties`.
+Failing and not on that list, in files this branch does not touch: `SupplierProfileTests.testCheaperThanGovernmentFactNeedsALowerPrice` ("20 %" against "20%"), `TypedMoneyTests.testEveryPlaceThatTakesATypedAmountChangesItIntoTheGamesMoney` (`Marketplace/MarketplacePlayers.swift`).
 
 ## Not tested
 The app was not run; no screen was looked at. App unit tests and UI tours were not run. Tour and screenshot steps that used a hidden entrance were moved to "What is in it" or dropped.
