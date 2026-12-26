@@ -29,7 +29,7 @@ public enum ServiceHelp {
         }
         let taken = min(units, capacity)
         guard taken > 0, listed > 0 else { return Bought() }
-        let price = SupplierRules.cents(listed * (1 - SupplierBook.groupRate(s, companyID: companyID, good: good)))
+        let price = SupplierRules.cents(listed)
         let cost = SupplierRules.cents(price * taken)
         var bought = Bought(units: taken)
         if let own {

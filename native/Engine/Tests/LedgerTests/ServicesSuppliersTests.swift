@@ -40,7 +40,8 @@ final class ServicesSuppliersTests: XCTestCase {
     }
 
     func testNoTwoSuppliersOfAGoodShareANameAndOnlyTheImporterIsTheGovernment() throws {
-        let (e, ids) = try game()
+        var (e, ids) = try game()
+        sellAsAPlayer(&e, ids[0])
         var traders = 0
         for row in e.supplierGoods(companyID: ids[0]) {
             let offers = e.supplierOffers(companyID: ids[0], good: row.good)
@@ -66,8 +67,14 @@ final class ServicesSuppliersTests: XCTestCase {
         }
     }
 
+    private func sellAsAPlayer(_ e: inout GameEngine, _ companyID: Int) {
+        let goods = e.supplierGoods(companyID: companyID).filter { !$0.isService }.map(\.good)
+        e.mirrorServerGoods(goods.map { ServerGoodsListing(serverID: "s-" + $0.rawValue, sellerName: "Ola Nordmann", mine: false, countryCode: "NO", good: $0.rawValue, quantity: 100_000, unitPrice: 0.5, daysLeft: 5) })
+    }
+
     func testImportedMeansThePortImporterAndEveryOtherSellerIsLocal() throws {
-        let (e, ids) = try game()
+        var (e, ids) = try game()
+        sellAsAPlayer(&e, ids[0])
         var checked = 0
         for row in e.supplierGoods(companyID: ids[0]) {
             let offers = e.supplierOffers(companyID: ids[0], good: row.good)
@@ -155,8 +162,8 @@ final class ServicesSuppliersTests: XCTestCase {
             XCTAssertFalse(profile.cityName.isEmpty)
             XCTAssertEqual(profile.source, .otherPlayer)
         }
-        XCTAssertEqual(e.supplierProfile(sellerID: filler, good: accounting)?.name, "Government help desk")
-        XCTAssertEqual(e.supplierProfile(sellerID: filler, good: GoodID(rawValue: "flour"))?.name, "Government imports")
+        XCTAssertEqual(e.supplierProfile(sellerID: filler, good: accounting)?.name, "Government import")
+        XCTAssertEqual(e.supplierProfile(sellerID: filler, good: GoodID(rawValue: "flour"))?.name, "Government import")
     }
 
     func testTheContractSaysHowMuchAWeekAndWhatItCosts() throws {
@@ -167,7 +174,7 @@ final class ServicesSuppliersTests: XCTestCase {
         let goods = e.supplierGoods(companyID: ids[0])
         let stock = try XCTUnwrap(goods.first { $0.good == bread }?.contracts.first)
         XCTAssertEqual(stock.amountText, "\(stock.unitsPerWeek) pieces")
-        XCTAssertEqual(stock.weeklyCost, stock.priceAfterGroup * Double(stock.unitsPerWeek), accuracy: 0.01)
+        XCTAssertEqual(stock.weeklyCost, stock.unitPrice * Double(stock.unitsPerWeek), accuracy: 0.01)
         let help = try XCTUnwrap(goods.first { $0.good == accounting }?.contracts.first)
         XCTAssertTrue(help.isService)
         XCTAssertTrue(help.amountText.hasSuffix("hour") || help.amountText.hasSuffix("hours"), help.amountText)

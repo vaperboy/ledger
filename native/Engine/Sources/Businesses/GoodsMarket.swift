@@ -59,8 +59,10 @@ public struct GoodsMarketQuote: Codable, Equatable, Sendable {
     public var demand: Double
     public var supply: Double
     public var importShare: Double?
+    public var importPrice: Double?
 
-    public init(good: GoodID, countryCode: String, price: Double, demand: Double, supply: Double, importShare: Double? = nil) {
+    public init(good: GoodID, countryCode: String, price: Double, demand: Double, supply: Double, importShare: Double? = nil, importPrice: Double? = nil) {
+        self.importPrice = importPrice
         self.importShare = importShare
         self.good = good
         self.countryCode = countryCode
@@ -88,11 +90,15 @@ public enum GoodsMarket {
         static let serverDemand = "qd"
         static let serverSupply = "qs"
         static let serverImportShare = "qi"
+        static let serverImportPrice = "qm"
         static let imported = "im"
         static let sold = "so"
         static let history = "h"
         static let serverHistory = "qh"
     }
+
+    static let quotedAtKey = "gqt"
+    static let sharedPricesKey = "gsp"
 
     static let restingIndex = 0.001
     static let restingUnits = 0.01
@@ -270,7 +276,10 @@ public enum GoodsMarket {
     }
 
     public static func importPrice(record: JSONValue, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {
-        landedPrice(good, price(record: record, good, countryCode: countryCode, listPrice: listPrice))
+        let market = price(record: record, good, countryCode: countryCode, listPrice: listPrice)
+        let quoted = record[id(good, countryCode)][Field.serverImportPrice].number ?? 0
+        let landed = quoted > 0 ? quoted : landedPrice(good, market)
+        return priceClass(of: good) == nil ? landed : max(landed, market + 0.01)
     }
 
     public static func importPrice(_ s: GameState, _ good: GoodID, countryCode: String, listPrice: Double) -> Double {
@@ -381,6 +390,28 @@ public enum GoodsMarket {
         s.rest[key] = store.isEmpty ? nil : .object(store)
     }
 
+    public static func requiresSharedPrices(_ s: GameState) -> Bool { s.rest[sharedPricesKey] != nil }
+
+    public static func setRequiresSharedPrices(_ s: inout GameState, _ on: Bool) {
+        s.rest[sharedPricesKey] = on ? .bool(true) : nil
+    }
+
+    public static func mayOfferImport(_ s: GameState, _ good: GoodID, countryCode: String) -> Bool {
+        !requiresSharedPrices(s) || priceClass(of: good) == nil || isQuoted(s, good, countryCode: countryCode)
+    }
+
+    public static func quotedAt(_ s: GameState) -> Double? { s.rest[quotedAtKey]?.number }
+
+    public static func setQuotedAt(_ s: inout GameState, _ seconds: Double) {
+        s.rest[quotedAtKey] = .number(seconds)
+    }
+
+    public static func importUnit(_ s: GameState, _ good: GoodID, countryCode: String, listPrice: Double, factor: Double) -> Double {
+        let landed = importPrice(s, good, countryCode: countryCode, listPrice: listPrice) * factor
+        guard priceClass(of: good) != nil else { return landed }
+        return max(landed, price(s, good, countryCode: countryCode, listPrice: listPrice) + 0.01)
+    }
+
     public static func apply(_ s: inout GameState, quotes: [GoodsMarketQuote]) {
         var store = s.rest[key]?.object ?? [:]
         for name in store.keys {
@@ -389,6 +420,7 @@ public enum GoodsMarket {
             entry[Field.serverDemand] = nil
             entry[Field.serverSupply] = nil
             entry[Field.serverImportShare] = nil
+            entry[Field.serverImportPrice] = nil
             store[name] = entry.isEmpty ? nil : .object(entry)
         }
         s.rest[key] = store.isEmpty ? nil : .object(store)
@@ -398,6 +430,7 @@ public enum GoodsMarket {
                 $0[Field.serverDemand] = .number(quote.demand)
                 $0[Field.serverSupply] = .number(quote.supply)
                 $0[Field.serverImportShare] = quote.importShare.map { .number($0) }
+                $0[Field.serverImportPrice] = quote.importPrice.map { .number($0) }
             }
         }
     }
@@ -438,16 +471,18 @@ public struct GoodsMarketBoard: Decodable, Equatable, Sendable {
         public var demand: Double?
         public var supply: Double?
         public var importShare: Double?
+        public var importPrice: Double?
     }
 
     public var country: String
     public var goods: [Row]
+    public var updatedAt: Double?
 
     public var quotes: [GoodsMarketQuote] {
         goods.compactMap { row in
             guard let price = row.price, price > 0 else { return nil }
             return GoodsMarketQuote(good: GoodID(rawValue: row.good), countryCode: country, price: price, demand: row.demand ?? 0, supply: row.supply ?? 0,
-                                    importShare: row.importShare.map { min(1, max(0, $0)) })
+                                    importShare: row.importShare.map { min(1, max(0, $0)) }, importPrice: row.importPrice)
         }
     }
 }

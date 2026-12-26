@@ -146,17 +146,13 @@ public extension GameEngine {
         let catalog = MarketCatalog(state: state, data: data)
         guard state.supplierIsExternal(sellerID), let id = Int(sellerID.dropFirst(GameState.externalPrefix.count)), let co = state.company(id) else {
             guard !sellerID.isEmpty else { return nil }
-            let owner = OwnerRef.player(sellerID)
-            let government = sellerID == DeliveryRules.importSeller
-            let code = ComputerLandlords.countryCode(of: owner)
-            let city = government ? nil : CityPorts.firmPlace(seller: sellerID, among: profiles(code))?.city.cityID
-            return SupplierProfile(sellerID: sellerID, name: ComputerLandlords.supplierName(owner, good: asked, countries: data.countries), source: government ? .government : .otherPlayer,
-                                                companyID: nil, backdropID: "", logoID: "",
-                                                tradeName: government ? "" : ComputerLandlords.wholesalerCharacter(owner), ownerName: "",
-                                                cityName: city.flatMap { data.countries[code]?.city($0)?.name } ?? "", countryName: government ? "" : data.countries[code]?.name ?? "",
-                                                establishedDate: "", establishedWeek: nil, staffCount: 0, locationCount: 0,
-                                                milestones: [], track: SupplierTrackRecord(deliveryReliability: nil, qualityScore: 1, clientCount: 0, clientLimit: nil, rating: nil, reviewCount: 0,
-                                                                                           missFreeWeeks: 0, unitsDelivered: 0, cheapestWeeks: 0), funFacts: [])
+            let person = state.playerSupplierName(sellerID: sellerID)
+            let government = person == nil
+            return SupplierProfile(sellerID: sellerID, name: person ?? ComputerLandlords.governmentImportsName, source: government ? .government : .otherPlayer,
+                                   companyID: nil, backdropID: "", logoID: "", tradeName: "", ownerName: person ?? "", cityName: "", countryName: "",
+                                   establishedDate: "", establishedWeek: nil, staffCount: 0, locationCount: 0,
+                                   milestones: [], track: SupplierTrackRecord(deliveryReliability: nil, qualityScore: 1, clientCount: 0, clientLimit: nil, rating: nil, reviewCount: 0,
+                                                                              missFreeWeeks: 0, unitsDelivered: 0, cheapestWeeks: 0), funFacts: [])
         }
         let standing = SupplierBook.standing(state, sellerID: sellerID)
         let good = ExternalSupply.good(of: co.type)
