@@ -8,7 +8,7 @@ import Simulation
 
 extension ClosureQuote: ScreenSummary {}
 
-enum CompanySettings {
+@MainActor enum CompanySettings {
     static func reopen(_ store: GameStore, _ company: Company) {
         switch store.act({ $0.reopenCompany(companyID: company.id) }) {
         case .ok?:
