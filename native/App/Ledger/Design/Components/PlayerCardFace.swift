@@ -39,7 +39,6 @@ struct PlayerFigureArt: View {
     var look: AvatarLook
     var width: CGFloat
     var still: Bool = false
-    @Environment(\.self) private var env
 
     var body: some View {
         Group {
@@ -54,8 +53,8 @@ struct PlayerFigureArt: View {
     }
 
     private var composed: UIImage? {
-        guard let plan = AvatarPlan.make(look, in: env) else { return nil }
-        return AvatarComposer.body(plan, pixelWidth: Int(width * 3)).map { UIImage(cgImage: $0) }
+        guard let recipe = CharacterLibrary.recipe(look) else { return nil }
+        return CharacterPictures.body(recipe, pixelWidth: Int(width * 3), scale: 3)
     }
 }
 

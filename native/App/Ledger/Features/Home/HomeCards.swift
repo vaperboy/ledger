@@ -76,7 +76,7 @@ struct HomeTopBar: View {
             store.openProfile()
         } label: {
             HStack(spacing: MB.Space.s) {
-                AvatarHead(look: ProfileLocal.shared.avatar, size: MB.Space.touch)
+                AvatarHead(look: ProfileLocal.shared.avatar, size: MB.Space.touch, mood: store.engine?.ownerMood ?? .calm)
                     .overlay {
                         Circle().inset(by: -MB.Space.xxs).stroke(LookTone.white.color.opacity(0.2), lineWidth: 2)
                         Circle().inset(by: -MB.Space.xxs)

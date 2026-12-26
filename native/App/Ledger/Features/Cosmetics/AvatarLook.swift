@@ -6,6 +6,7 @@ struct AvatarLook: Equatable, Hashable, Sendable {
     var hair: String = "short"
     var hairColour: Int = 0
     var outfit: String = AvatarParts.defaultOutfit
+    var wear: [String] = []
 
     var skin: String {
         get { AvatarParts.tone(ofFace: face) }
@@ -17,11 +18,12 @@ struct AvatarLook: Equatable, Hashable, Sendable {
         return "\(face),\(h),\(hairColour),\(outfit)"
     }
 
-    init(face: Int = AvatarParts.firstFace, hair: String = "short", hairColour: Int = 0, outfit: String = AvatarParts.defaultOutfit, skin: String = "") {
+    init(face: Int = AvatarParts.firstFace, hair: String = "short", hairColour: Int = 0, outfit: String = AvatarParts.defaultOutfit, skin: String = "", wear: [String] = []) {
         self.face = AvatarParts.resolvedFace(face, skin: skin)
         self.hair = AvatarParts.hair(hair) == nil ? "short" : hair
         self.hairColour = AvatarParts.clamp(hairColour, AvatarParts.hairColours.count)
         self.outfit = AvatarParts.outfit(outfit) == nil ? AvatarParts.defaultOutfit : outfit
+        self.wear = HeadWear.clean(wear)
     }
 
     init?(code: String) {
@@ -193,7 +195,8 @@ struct AvatarOwnership {
     init() {
         let m: AvatarModel = AvatarModel.shared
         let earned: Set<String> = CosmeticCatalog.earned(level: m.bestLevel, bestRank: m.bestRank, goalRewards: Array(m.earnedBadges))
-        owned = earned.union(SeasonModel.shared.pass.owned).union(LevelRewards.outfits(upTo: m.bestLevel))
+        let reached: Set<String> = earned.union(LevelRewards.outfits(upTo: m.bestLevel)).filter { GoldCosmetics.isDrawn($0) }
+        owned = reached.union(m.keptOutfits).union(SeasonModel.shared.pass.owned)
         drops = Dictionary(CosmeticCatalog.entries().map { (e: CatalogEntry) -> (String, String) in (e.id, e.drop) }, uniquingKeysWith: { (a: String, _: String) -> String in a })
     }
 
@@ -219,6 +222,7 @@ struct ProfileLookCode {
             parts.append(part)
             length += 1 + part.count
         }
+        if !avatar.wear.isEmpty { add("wr=" + avatar.wear.joined(separator: ",")) }
         for k in keys {
             guard let id = worn[k.kind], !id.isEmpty else { continue }
             let shareable: String = k.kind == "profileCard" ? CardCatalog.defID(ofItem: id) : id
@@ -238,7 +242,7 @@ struct ProfileLookCode {
     static func decode(_ text: String?) -> (avatar: AvatarLook, worn: [String: String], badges: [String], shelf: [String], trophies: Int, collection: [String])? {
         guard let text, !text.isEmpty else { return nil }
         let segments: [Substring] = text.split(separator: "|", omittingEmptySubsequences: true)
-        guard let first = segments.first, let avatar = AvatarLook(code: String(first)) else { return nil }
+        guard let first = segments.first, var avatar = AvatarLook(code: String(first)) else { return nil }
         var worn: [String: String] = [:]
         var badges: [String] = []
         var shelf: [String] = []
@@ -249,7 +253,8 @@ struct ProfileLookCode {
             guard kv.count == 2 else { continue }
             let key: String = String(kv[0])
             let value: String = String(kv[1])
-            if key == "bg" { badges = value.split(separator: ",").map { String($0) } }
+            if key == "wr" { avatar.wear = HeadWear.clean(value.split(separator: ",").map { String($0) }) }
+            else if key == "bg" { badges = value.split(separator: ",").map { String($0) } }
             else if key == "sh" { shelf = value.split(separator: ",").prefix(shelfSlots).map { String($0) } }
             else if key == "lx" { collection = value.split(separator: ",").prefix(collectionSlots).map { String($0) } }
             else if key == "tr" { trophies = max(0, min(9_999, Int(value) ?? 0)) }

@@ -89,6 +89,9 @@ final class GameStore {
                 Analytics.shared.tutorial(step: e.tutorialStep?.rawValue)
                 ProfileStore.record(PlayerLevel.profile(of: e.state))
                 SeasonModel.shared.activate(save: Self.saveID(e.state))
+                if !AvatarModel.shared.hasKeptOutfits {
+                    AvatarModel.shared.keepOutfits(level: e.playerLevel.level, rank: e.playerRank.index, badges: e.goalOutfits, worn: ProfileLocal.shared.avatar.outfit)
+                }
             }
         }
     }

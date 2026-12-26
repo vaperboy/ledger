@@ -16,6 +16,7 @@ struct StorePrices {
     }
 
     func good(_ id: String) -> GoldGood? {
+        guard CharacterLibrary.isDrawn(id) else { return nil }
         if let found = special[id] { return found }
         guard let c = GoldCosmetics.cosmetic(id), c.source == .store || onShelf.contains(id), StoreRotation.price(c) != nil else { return nil }
         return .cosmetic(c)

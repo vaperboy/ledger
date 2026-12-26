@@ -96,6 +96,7 @@ struct SeasonSummary: ScreenSummary {
         else if track == .premium && !premium { state = .premiumLocked }
         else if t <= pass.tier { state = .reached }
         else { state = .locked }
-        return NodeReward(title: r.title, item: Unlockable(r), state: state, skin: MBSkinCatalog.item(r.id))
+        let waits: Bool = state != .claimed && !GoldCosmetics.isDrawn(r.id)
+        return NodeReward(title: waits ? "New drawing coming" : r.title, item: Unlockable(r), state: state, skin: MBSkinCatalog.item(r.id))
     }
 }

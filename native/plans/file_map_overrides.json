@@ -765,9 +765,11 @@
     "0281_trade_between_countries.sql",
     "0282_trade_export_indexes.sql",
     "0505_import_quotes.sql",
-    "0506_world_event_length.sql"
+    "0506_world_event_length.sql",
+    "0597_suppliers_real_players.sql"
    ],
    "sqltests": [
+    "suppliers_real_players.sql",
     "goods_market.sql",
     "supplier_feature_level.sql",
     "goods_prices_match_the_game.sql",
@@ -798,6 +800,12 @@
     "Features/Profile/SkinEquipSummary.swift",
     "Features/Company/CompanyBuildingArt.swift",
     "Features/Company/CompanyBuildingLookPage.swift"
+   ],
+   "engine": [
+    "CharacterArt/*"
+   ],
+   "sqltests": [
+    "undrawn_outfits.sql"
    ],
    "migrations": [
     "0030_avatar.sql",

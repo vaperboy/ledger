@@ -56,6 +56,10 @@ public enum GoldCosmetics {
 
     public static let retired: [GoldCosmetic] = GoldCosmetics.file["retired"].array.map { (e: JSONValue) -> GoldCosmetic in parse(e) }
 
+    public static let undrawn: Set<String> = Set(ContentFile.load("cosmetics", "undrawn")["outfits"].array.map { (v: JSONValue) -> String in v.string })
+
+    public static func isDrawn(_ id: String) -> Bool { !undrawn.contains(id) }
+
     public static var all: [GoldCosmetic] { visible() }
 
     public static func visible(today: Int = SeasonCatalog.today()) -> [GoldCosmetic] {
@@ -67,7 +71,7 @@ public enum GoldCosmetics {
 
     public static func boxPool(_ rarity: BoxRarity, owned: Set<String>, today: Int = SeasonCatalog.today()) -> [GoldCosmetic] {
         visible(today: today).filter { (c: GoldCosmetic) -> Bool in
-            c.rarity == rarity && (c.source == .box || c.source == .store) && !owned.contains(c.id)
+            c.rarity == rarity && (c.source == .box || c.source == .store) && !owned.contains(c.id) && isDrawn(c.id)
         }
     }
 

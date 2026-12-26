@@ -1,4 +1,5 @@
 import SwiftUI
+import Simulation
 
 @MainActor
 final class ProfileLocal: ObservableObject {
@@ -8,6 +9,7 @@ final class ProfileLocal: ObservableObject {
     private static let showcaseKey = "ledger.profile.showcase"
     static let showcaseSlots = 3
     private static let avatarKey = "ledger.profile.avatar"
+    private static let wearKey = "ledger.profile.wear"
     private static let hairFixKey = "ledger.profile.hairColourFixed"
 
     @Published private(set) var name: String
@@ -29,6 +31,7 @@ final class ProfileLocal: ObservableObject {
             }
             UserDefaults.standard.set(true, forKey: Self.hairFixKey)
         }
+        saved?.wear = HeadWear.clean(UserDefaults.standard.stringArray(forKey: Self.wearKey) ?? [])
         hasAvatar = saved != nil
         avatar = saved ?? AvatarLook.generated(for: storedName)
     }
@@ -39,6 +42,7 @@ final class ProfileLocal: ObservableObject {
         avatar = look
         hasAvatar = true
         UserDefaults.standard.set(look.code, forKey: Self.avatarKey)
+        UserDefaults.standard.set(look.wear, forKey: Self.wearKey)
     }
 
     var trophyCount = 0

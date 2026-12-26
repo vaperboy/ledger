@@ -302,7 +302,7 @@ struct StoreCollectionShelves: View {
     var open: (String) -> Void
 
     var body: some View {
-        let pool: [GoldCosmetic] = StoreRotation.eligible()
+        let pool: [GoldCosmetic] = StoreRotation.eligible().filter { (c: GoldCosmetic) -> Bool in CharacterLibrary.isDrawn(c.id) }
         VStack(alignment: .leading, spacing: MB.Space.l) {
             ForEach(StoreCollection.allCases, id: \.self) { (collection: StoreCollection) in
                 shelf(collection, StoreCollection.items(kind: collection.kind, pool: pool, owned: owned))

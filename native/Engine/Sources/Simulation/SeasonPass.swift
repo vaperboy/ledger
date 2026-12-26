@@ -98,7 +98,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public var earnedUnclaimed: [String] {
         guard tier > 0 else { return [] }
         return (1...tier).flatMap { (t: Int) -> [String] in
-            [Track.free, .premium].filter { (k: Track) -> Bool in reward(k, tier: t) != nil && !isClaimed(k, tier: t) }.map { (k: Track) -> String in Self.key(k, t) }
+            [Track.free, .premium].filter { (k: Track) -> Bool in reward(k, tier: t).map { GoldCosmetics.isDrawn($0.id) } == true && !isClaimed(k, tier: t) }.map { (k: Track) -> String in Self.key(k, t) }
         }
     }
 
@@ -113,7 +113,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         settlement = nil
         return s.keys.compactMap { (key: String) -> SettledReward? in
             guard let track = Track(rawValue: String(key.prefix(1))), let t = Int(key.dropFirst()), track == .free || premium,
-                  let r = SeasonRewards.reward(track, tier: t, season: s.season, today: today) else { return nil }
+                  let r = SeasonRewards.reward(track, tier: t, season: s.season, today: today), GoldCosmetics.isDrawn(r.id) else { return nil }
             owned.insert(r.id)
             return SettledReward(reward: r, track: track, tier: t)
         }
@@ -216,7 +216,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public func isClaimed(_ track: Track, tier t: Int) -> Bool { claimed.contains(Self.key(track, t)) }
 
     public func canClaim(_ track: Track, tier t: Int, isPlus: Bool) -> Bool {
-        guard reward(track, tier: t) != nil, t <= tier, !isClaimed(track, tier: t) else { return false }
+        guard let waiting = reward(track, tier: t), GoldCosmetics.isDrawn(waiting.id), t <= tier, !isClaimed(track, tier: t) else { return false }
         return track == .free || isPlus
     }
 
@@ -226,6 +226,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         if isClaimed(track, tier: t) { return .alreadyClaimed }
         if t > tier { return .tierNotReached }
         if track == .premium && !isPlus { return .needsPlus }
+        if !GoldCosmetics.isDrawn(r.id) { return .noReward }
         claimed.insert(Self.key(track, t)); owned.insert(r.id)
         if r.kind == .xp { owedXP += max(0, r.amount) }
         if equipped[r.kind.rawValue] == nil && r.kind.isEquippable && r.fitsPlayerCard { equipped[r.kind.rawValue] = r.id }

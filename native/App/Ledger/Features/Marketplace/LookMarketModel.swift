@@ -22,7 +22,7 @@ struct LookMarketFilter: Equatable {
     func apply(_ all: [LookListing], now: Double) -> [LookListing] {
         let words: String = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let found: [LookListing] = all.filter { (l: LookListing) -> Bool in
-            guard l.isLive(at: now), let item = SeasonRewards.item(l.look) else { return false }
+            guard l.isLive(at: now), GoldCosmetics.isDrawn(l.look), let item = SeasonRewards.item(l.look) else { return false }
             return (kind == nil || item.kind == kind) && (words.isEmpty || (item.title + " " + item.kindLabel).lowercased().contains(words))
         }
         switch sort {
@@ -83,11 +83,13 @@ final class LookMarketModel {
     }
 
     func buy(_ l: LookListing) async -> Bool {
+        guard GoldCosmetics.isDrawn(l.look) else { return false }
         let request: String = UUID().uuidString
         return await change { (s: SupabaseOnlineService) in try await s.lookBuy(l.id, seen: l.price, request: request) }
     }
 
     func bid(_ l: LookListing, amount: Int) async -> Bool {
+        guard GoldCosmetics.isDrawn(l.look) else { return false }
         let request: String = UUID().uuidString
         return await change { (s: SupabaseOnlineService) in try await s.lookBid(l.id, amount: amount, request: request) }
     }
