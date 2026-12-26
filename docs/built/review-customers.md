@@ -48,7 +48,7 @@ Seen and not changed:
 ## Checked
 - Film run 51990359007: the Reviews pictures (both films passed). Film run 51991463473: the question pictures, after the footer fix. Both on the rented Mac, commit on this branch.
 - App unit tests: the one failure in the last run is `CoachDirectorTests.testEveryTargetIsAnchoredInTheApp` (setUp stops, company setup, not this part). An earlier wider run also failed `AppLookTests.testEveryAppRouteWearsItsOwnLook` (goals) and `RouteHitTests.testCompanyTopBarButtonsAllHaveDifferentIcons`, neither changed here.
-- Engine tests on Linux: all 720 classes finished. 17 tests fail beyond the known list; 16 of them fail the same way on `claude/w-80-join` without the second round. The last one, `BalanceGuardTests.testCapitalHeavyTradesEarnModestReturns`, did not finish on that branch in 20 minutes; a longer run is not finished, so whether it also fails there is not known.
+- Engine tests on Linux: all 720 classes finished. 17 tests fail beyond the known list, and all 17 also fail on `claude/w-80-join` without the second round (the slow balance test with the same numbers).
 - SQL tests: all pass on a local Postgres 16 (first round; no SQL changed since).
 
 ## Not checked
