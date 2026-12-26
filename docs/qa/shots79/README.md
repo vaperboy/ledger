@@ -80,7 +80,6 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 | p59-supplies-manager-2.jpg | p59 | supplies-manager | managed-suppliers |
 | p59-supplies-manager.jpg | p59 | supplies-manager | managed-suppliers |
 | p60-choose-seller.jpg | p60 | choose-seller | managed-supplier-list |
-| p61-seller.jpg | p61 | seller | managed-supplier |
 | p64-equipment-manager.jpg | p64 | equipment-manager | managed-equipment |
 | p64-equipment.jpg | p64 | equipment | company-equipment |
 | p65-machine.jpg | p65 | machine | managed-equipment-item |
@@ -97,3 +96,4 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 - normal, testC_Company: C20-company-customise-banner: tapping it did not open a page
 - normal, testC_Company: C19-company-customise-logo: tapping it did not open a page
 - normal, testC_Company: C17-company-partners: no partners card on the overview of this company
+- normal, C2_Management: page 61 (one seller) was not reached; the step stayed on the list of sellers.

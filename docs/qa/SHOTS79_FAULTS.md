@@ -53,3 +53,75 @@ App: `claude/w-80-join` `22f596f00`. Pictures: `docs/qa/shots79/`. Drawings: `do
 ## Page 44, team
 
 - The pound sign under "1 barista" is cut off and reads like a euro sign (`p44-team.jpg`).
+
+## Page 29, marketing and ads
+
+- The request page matches the build 75 picture.
+- Running ad: the agency shows as the letters "CP", not a face, and its row has no arrow. The row sits against the left edge of the screen, outside the margin of the rest of the page.
+- Running ad: no message button at the top right.
+- Not reached: the three ideas, and the running and finished ad with numbers.
+
+## Page 33, licences
+
+- The picture is a board room with a document, not the court room in the drawing.
+- Under "Documents and permits", "Food safety plan (HACCP)" and "Workplace health and safety system" show a tick and also a price, so it is not clear whether they are held. The heading says "0 of 2 held".
+- That "Documents and permits" block is not in the drawing.
+- A "..." button at the top right is not in the drawing.
+
+## Page 45, hire someone
+
+- First screen: nine jobs in a grid; the drawing has the three the shop needs.
+- First screen: the headline is "Who do you need?" and the bottom button says the same. The drawing's headline is the problem ("64 people a day give up waiting").
+- First screen: no lost customers marked on the hour chart.
+- Not reached: applicants, offer, "starts on Monday".
+
+## Page 46, one worker
+
+- The photo is a grey, square box with soft edges. The drawing has a colour person cut out against the background.
+- No message button at the top right.
+- A red line "Working their notice: 1 week left." repeats the headline "Fiona leaves in 1 week".
+
+## Page 50, perks
+
+- Five perks (company car, gym, health insurance, team trip, free lunch). The drawing has four (free lunch, extra day off, health cover, staff flat).
+- The third figure says "pay applicants ask"; the drawing says "more applicants".
+- "Save" is below the first screen; the drawing fits it all on one screen.
+- The title and company name sit on the bright part of the picture and are hard to read.
+
+## Page 55, your manager
+
+- The layout follows the drawing.
+- No message button at the top right (there is "...").
+- The last row says "Put it to the vote"; the drawing says "Dismiss".
+- The photo sits in a soft box, unlike the cut-out person in the drawing.
+- The line under the name says "Guest manager".
+- "Pay and bonus" opens a talk page where most rows are greyed out with red reasons.
+
+## Page 59, supplies
+
+- Manager-run state follows the drawing's rows. Bought hours show "Paid as used".
+- No pictured state with goods running out, so the order button was not seen.
+
+## Page 60, choose a seller
+
+- Only one seller in this save, so sorting and comparing were not seen.
+- No "More" row, as REVIEW_GAPS asks.
+
+## Page 64, equipment
+
+- "Optional extras" and "Buy it in the Marketplace" are under the list; the drawing ends with the list.
+- The big picture shows a dishwasher that runs well. The drawing uses it for the machine that needs care; here nothing does.
+
+## Page 65, one machine
+
+- With "Service" chosen, the line on the chart rises and there is no second line. The drawing shows two falling lines.
+- A gear button and a "..." button at the top right; the drawing has neither.
+- Not reached: "Good as new" after the service.
+
+## Page 68, name and sign
+
+- "Board" preview has an odd second frame around it that the other two do not have.
+- The sign picture overlaps the bottom edge of the photo.
+- No "Save the sign" button.
+- A "..." button and a gold counter at the top; drawing 3 has "Use it".
+- Not reached: the new name page.
