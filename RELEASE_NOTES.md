@@ -1,4 +1,15 @@
 # What's new
+- Starting a company: you pay for the papers, sign, and get an empty company with a list of steps to follow.
+- Battle Pass is a road you swipe along, with a big picture of your next reward.
+- A Reviews app on the Phone: stars, complaints, regulars and business customers.
+- Marketing: compare up to three ads from agencies and pick one.
+- One calmer page for the place your business is in, and new company, results and factory pages.
+- The price page shows how many would buy and what others charge. You decide.
+- Net worth sits inside the bank card on Home.
+- Closing a company puts its things up for sale first.
+- Fixed: a course you couldn't afford could take your money and give nothing.
+
+# Build 78
 - New characters. New faces, hair and clothes in one style, with moods that follow how your business is going. Everything you own is kept; pieces without a new drawing say so.
 - My look has Extras: glasses, hats, caps and scarves. Work hats are earned by doing well in that trade.
 - Suppliers are simple: your own goods first, then one Government import that always costs a little more. Invented suppliers and group discounts are gone.
