@@ -3,7 +3,7 @@ import GameCore
 import Countries
 import Simulation
 
-extension PayWords {
+extension PayAskWords {
     static func done(_ answer: DecisionAnswered, pay: PayRequest?, engine: GameEngine?) -> String {
         guard let pay, let choice = pay.choices.first(where: { $0.option == answer.option }), let e = engine else { return "Done: " + answer.title + "." }
         let currency: Currency = e.state.company(pay.companyID).map { e.currency(for: $0) } ?? e.homeCurrency

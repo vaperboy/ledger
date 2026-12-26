@@ -357,8 +357,8 @@ struct DecisionChoices: View {
                 ForEach(pay.choices) { (c: PayRequest.Choice) in
                     payButton(c) {
                         VStack(spacing: MB.Space.xxs) {
-                            Text(PayWords.title(c.kind)).mbText(.name)
-                            Text(PayWords.full(c.kind, pay: pay, currency: currency)).mbText(.caption, color: MB.inkSoft)
+                            Text(PayAskWords.title(c.kind)).mbText(.name)
+                            Text(PayAskWords.full(c.kind, pay: pay, currency: currency)).mbText(.caption, color: MB.inkSoft)
                         }
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -371,13 +371,13 @@ struct DecisionChoices: View {
                 payButton(c) {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: MB.Space.s) {
-                            Text(PayWords.title(c.kind)).mbText(.name).lineLimit(1)
+                            Text(PayAskWords.title(c.kind)).mbText(.name).lineLimit(1)
                             Spacer(minLength: MB.Space.s)
-                            Text(PayWords.brief(c.kind, pay: pay, currency: currency)).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                            Text(PayAskWords.brief(c.kind, pay: pay, currency: currency)).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                         }
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                            Text(PayWords.title(c.kind)).mbText(.name)
-                            Text(PayWords.brief(c.kind, pay: pay, currency: currency)).mbText(.caption, color: MB.inkSoft)
+                            Text(PayAskWords.title(c.kind)).mbText(.name)
+                            Text(PayAskWords.brief(c.kind, pay: pay, currency: currency)).mbText(.caption, color: MB.inkSoft)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -494,7 +494,7 @@ struct DecisionChoices: View {
     }
 }
 
-enum PayWords {
+enum PayAskWords {
     static func title(_ kind: PayRequest.Choice.Kind) -> String {
         switch kind {
         case .give: return "Give the raise"

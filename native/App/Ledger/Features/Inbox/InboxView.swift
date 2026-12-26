@@ -384,7 +384,7 @@ struct InboxView: View {
             answered = done
             return
         }
-        groupDone = PayWords.done(done, pay: pay, engine: store.engine)
+        groupDone = PayAskWords.done(done, pay: pay, engine: store.engine)
         detailID = nil
         if waitingRows.isEmpty { closeSheet() }
     }
@@ -418,7 +418,7 @@ struct InboxView: View {
     @ViewBuilder private var groupPage: some View {
         if waitingRows.first?.groupLabel == "Pay requests" {
             PayRequestGroup(rows: waitingRows, done: groupDone, onOpen: { (r: InboxRowSummary) in show(r) },
-                            onAnswered: { (d: DecisionAnswered, pay: PayRequest?) in groupDone = PayWords.done(d, pay: pay, engine: store.engine) },
+                            onAnswered: { (d: DecisionAnswered, pay: PayRequest?) in groupDone = PayAskWords.done(d, pay: pay, engine: store.engine) },
                             onLeave: closeSheet)
         } else {
             VStack(alignment: .leading, spacing: MB.Space.m) {
