@@ -11,6 +11,8 @@ public enum LaterFeature: String, CaseIterable, Sendable {
     case companySwitching
     case deliveryVans
     case harbourWarehouse
+    case weeklyPlan
+    case inventedDayOffers
 }
 
 public enum LaterFeatures {
@@ -27,6 +29,8 @@ public enum LaterFeatures {
         .companySwitching,
         .deliveryVans,
         .harbourWarehouse,
+        .weeklyPlan,
+        .inventedDayOffers,
     ]
 
     public static func offers(_ feature: LaterFeature) -> Bool { !hidden.contains(feature) }
@@ -35,7 +39,11 @@ public enum LaterFeatures {
 public extension GameState {
     mutating func closeHiddenQuestions() {
         guard !LaterFeatures.offers(.franchise) else { return }
-        for i in messages.indices where messages[i].status == "open" && messages[i].value("data")["id"].string == "g_franinq" {
+        closeQuestions { $0.value("data")["id"].string == "g_franinq" }
+    }
+
+    mutating func closeQuestions(where hidden: (Message) -> Bool) {
+        for i in messages.indices where messages[i].status == "open" && hidden(messages[i]) {
             messages[i].status = "done"
             messages[i].isRead = true
             dequeueEvent(messages[i].id)

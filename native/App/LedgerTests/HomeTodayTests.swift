@@ -1,6 +1,6 @@
 import XCTest
 import GameCore
-import Simulation
+@testable import Simulation
 @testable import Ledger
 
 @MainActor
@@ -75,7 +75,11 @@ final class HomeTodayTests: XCTestCase {
 
     func testAnOpenOfferNeedsYouOnHome() throws {
         var e = try played()
-        for _ in 0..<200 where e.dayOffer == nil { e.nextDay() }
+        let company: Int = try XCTUnwrap(e.state.liveCompanies.first).id
+        e.update { s, _, _ in
+            let made = DayOffer(kind: .bulkOrder, companyID: company, title: "Bulk order", detail: "d", revenue: 900, cost: 300, fee: 0, saving: 0)
+            DayLoop.edit(&s) { (v: inout JSONValue) -> Void in v["offer"] = DayOffers.json(made) }
+        }
         let offer = try XCTUnwrap(e.dayOffer)
         XCTAssertEqual(HomeSummary.make(e, cards: [], seasonReady: 0).dayOffer?.title, "Needs you: " + offer.title)
     }
