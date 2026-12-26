@@ -151,7 +151,7 @@ public enum CompanySetup {
     }
 
     public static func create(_ s: inout GameState, tradeID: String, cityID: String, size: Double? = nil, name: String? = nil,
-                              countryCode: String? = nil, data: GameData, context: FinanceContext, financedDeposit: Double? = nil) -> Result<Int, StartError> {
+                              countryCode: String? = nil, data: GameData, context: FinanceContext, financedDeposit: Double? = nil, shareCapital: Double? = nil) -> Result<Int, StartError> {
         guard let bd = data.catalog[tradeID] else { return .failure(.notAllowedHere) }
         let code = countryCode ?? s.homeCountryCode
         guard let country = data.countries[code], let city = country.city(cityID) ?? country.cities.first else { return .failure(.notAllowedHere) }
@@ -161,7 +161,8 @@ public enum CompanySetup {
         let abroadFee = foreignEntryFee(bd, countryCode: code, state: s, data: data, context: context)
         let upfront = financedDeposit ?? (country.registrationFee + abroadFee)
         if abroad && s.cash < (financedDeposit ?? abroadFee) + currency.scaledPrice(50000) { return .failure(.notEnoughCash) }
-        if s.cash < country.shareCapitalMinimum + upfront { return .failure(.notEnoughCash) }
+        let capital = shareCapital ?? country.shareCapitalMinimum
+        if s.cash < capital + upfront { return .failure(.notEnoughCash) }
         let chosenSize = size ?? recommendedSize(bd, city: city)
         var co = Company(raw: [:])
         co.id = s.makeID()
@@ -187,8 +188,8 @@ public enum CompanySetup {
         let i = s.companies.count - 1
         let id = co.id
         if financedDeposit == nil { Payments.playerPays(&s, country.registrationFee, label: "Registration of \(co.name)", companyID: id) }
-        Payments.recordInvestment(&s, companyID: id, amount: country.shareCapitalMinimum)
-        s.companies[i].shareCapital = country.shareCapitalMinimum
+        Payments.recordInvestment(&s, companyID: id, amount: capital)
+        s.companies[i].shareCapital = capital
         if abroad && financedDeposit == nil { Payments.playerPays(&s, abroadFee, label: "Local representative, travel and legal counsel abroad", companyID: id) }
         let used = CapacityModel.ownerHoursCommitted(s, except: id)
         let hours = max(0, (min(s.companies[i].ownerHours, 80 - used, max(10, 55 - used)) / 5).rounded(.down) * 5)
