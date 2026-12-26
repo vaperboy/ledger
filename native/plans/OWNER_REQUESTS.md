@@ -6,6 +6,7 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 "Going inside some map features locks you in with no way back", "navigation inside company tabs goes back to unexpected screens". Walk of claude/next-build b789dc565 in docs/qa/WAY_BACK.md (partial). Confirmed in pictures: Back from Customers goes to Home; Back from an insurance company and from the Bank Tax page goes to the phone home screen; closing a place opened from the Map list lands on the map; edge swipe does nothing on Choose a city. No failing-first test yet beyond the walk.
 Batch 39 (mac-fixes 28b0cc7e3) crashes at launch in a Debug simulator build (main thread runs out of stack while building the first screen): docs/qa/FILMS.md. Release and device not checked.
 Batch 44 (7bf0ed0a2) launches. Films: report-close animation cuts its text, company page picture arrives late, clipped headings on box reveal and Profile, messages cover content (docs/qa/FILMS.md).
+next-build 99cd42ad8, filmed 26 Dec: tapping a bar tab jumps instead of sliding (the new page stays under the old one until the end); the batch 44 report-close, company picture and box heading faults remain (docs/qa/FILMS.md).
 
 ## Builds on TestFlight (contents checked)
 - 40 = 8319ec8e: UI patch 3, Wardrobe, animations, balance part 1

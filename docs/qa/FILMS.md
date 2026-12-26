@@ -1,5 +1,27 @@
 # Films
 
+## next-build 99cd42ad8 (includes c14743864)
+
+Debug build, iOS 27 simulator (iPhone 18 Pro), rich showcase game, 26 Dec. Films: day turn, tab switches, company open and close, a place on the map, opening a box. All five tests passed, with no crash report. Frame numbers are at 30 per second. Tab switches were recorded twice. Pictures are on the test Mac only.
+
+### Faults
+
+| Film | Frames | Fault |
+|---|---|---|
+| Tabs, both takes | Take 2: 1381 to 1390 (Home to Map), 1753 to 1764 (Phone to Store), 1847 to 1858 (Store to Phone) | Tapping a tab does not look like a slide. The old page shifts a little and stays on top, the new page shows only as a thin strip at one edge, then it replaces the old page in one frame, about a third of a second after the tap. The bar pill moves smoothly meanwhile. Drags slide correctly. In take 1 one switch (Home to Map, 1312) did fade in on top. |
+| Day turn | 1816 to 1826 | Closing the report shrinks it into the Next day button as a hard-edged box: words cut in half over the bottom bar, "Decide" inside the button. Same as batch 44. |
+| Company | 1381 to 1385 | The company page slides in with a blank brown band where its picture belongs. Same as batch 44. |
+| Box | 1736 to 1990 | The heading is cut off: "You opened a Winter Gala Elite b..." Same as batch 44. |
+| Map | 2070 | The "See the place" page (30 Walker Road) has an empty top third. A missing picture is my guess. Same as batch 44. |
+| Map, Tabs | G 1250 to 1254 | A new message fades in over the company cards on Home and both texts show through. |
+| Company | 1062 | At launch Home shows "Level 1" and "In the bank £0" before the real figures. |
+
+Suspected cause of the tab fault, not proven: `Design/Components/MBTabHost.swift` `page(_:)` puts the incoming page on top with `zIndex(tab == travel.heading ...)`, and `heading` reads `target`, which `MBTabTravel.swift` marks `@ObservationIgnored`.
+
+### Looked right
+
+Next day: Home fades to the day picture, the date turns (2 to 3, 3 to 4 Feb), the report grows out of the button. Company page closes with a clean slide. Map card to "See the place" slides in (about 330 ms). Box: closed chest, card, then the prize page.
+
 ## Batch 44 (origin/claude/mac-fixes 7bf0ed0a2, includes batch 41)
 
 Debug build, iOS 27 simulator (iPhone 18 Pro), rich showcase game, 25 Dec. No crash in eleven recordings or at launch. Frame numbers are at 30 per second. A, E, G and L were recorded twice; "A2", "G2", "L2" mean the second take. Pictures are on the test Mac only.
