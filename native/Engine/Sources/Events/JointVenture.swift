@@ -653,7 +653,7 @@ public enum JointVenture {
         }
         guard let hit = found.min(by: { ($0.0.urgent ? 0 : 1, $0.0.closesAt ?? 0) < ($1.0.urgent ? 0 : 1, $1.0.closesAt ?? 0) }) else { return nil }
         var out = PendingVote(companyName: hit.1.name, urgent: hit.0.urgent, reason: hit.0.reason, weeksLeft: max(0, hit.0.deadline - s.week))
-        if let closes = hit.0.closesAt, let now { out.hoursLeft = max(0, Int(((closes - now) / 3600).rounded(.up))) }
+        if let closes = hit.0.closesAt, let now { out.hoursLeft = max(0, Int(saturating: ((closes - now) / 3600).rounded(.up))) }
         return out
     }
 

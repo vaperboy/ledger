@@ -10,7 +10,7 @@ extension CompanySale {
 
     public static func largestShareSold(_ s: GameState, companyID: Int) -> Int {
         guard let co = s.company(companyID) else { return 0 }
-        return max(0, Int((co.ownership - keptShare).rounded(.down)))
+        return max(0, Int(saturating: (co.ownership - keptShare).rounded(.down)))
     }
 
     public static func shareProblem(_ s: GameState, companyID: Int, percent: Int) -> String? {

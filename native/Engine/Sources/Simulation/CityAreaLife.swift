@@ -506,7 +506,7 @@ public extension GameEngine {
     func cityWeatherRows(cityID: String, countryCode: String) -> [CityWeatherRow] {
         state.companies.filter { $0.status == .open && $0.cityID == cityID && $0.countryCode == countryCode }.compactMap { company -> CityWeatherRow? in
             guard let line = WeatherEvents.companyLine(state, data, companyID: company.id) else { return nil }
-            let percent = Int(((line.weather - 1) * 100).rounded())
+            let percent = Int(saturating: ((line.weather - 1) * 100).rounded())
             return percent == 0 ? nil : CityWeatherRow(companyID: company.id, name: company.name, kind: line.kind, percent: percent)
         }
     }

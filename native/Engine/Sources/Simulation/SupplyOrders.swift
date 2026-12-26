@@ -95,8 +95,8 @@ enum SupplyOrders {
             let coming = world.deliveries.filter { $0.buyer == s.playerOwner && $0.forBusiness == co.id && $0.good == use.good && $0.assets.isEmpty }
             let onTheWay = coming.reduce(0) { $0 + $1.quantity }
             let inTime = coming.filter { $0.arrivesOnDay <= today + next }.reduce(0) { $0 + $1.quantity }
-            let perWeek = max(1, Int(use.quantity.rounded(.up)))
-            let onHand = Int(held.rounded(.down))
+            let perWeek = max(1, Int(saturating: use.quantity.rounded(.up)))
+            let onHand = Int(saturating: held.rounded(.down))
             let weeks = Int((held + Double(inTime)) / use.quantity + 0.000001)
             let good = catalog.production.good(use.good)
             return SupplyLine(good: use.good, name: good?.name ?? use.good.rawValue, unitName: good?.unit.marketName ?? "",
@@ -104,7 +104,7 @@ enum SupplyOrders {
                               arrivesInDays: coming.map { max(0, $0.arrivesOnDay - today) }.min(), runsOutInDays: weeks == 0 ? 0 : next + 7 * (weeks - 1),
                               leadDays: leadDays(s, sellerID: contract?.sellerID, good: use.good),
                               isShort: byHand(co) && held + Double(onTheWay) + 0.000001 < use.quantity * weeksNeeded,
-                              orderUnits: max(1, Int((use.quantity * (1 + cover) - held).rounded(.up)) - onTheWay))
+                              orderUnits: max(1, Int(saturating: (use.quantity * (1 + cover) - held).rounded(.up)) - onTheWay))
         }
         var result = empty
         result.lines = lines.sorted { ($0.runsOutInDays, $0.name) < ($1.runsOutInDays, $1.name) }

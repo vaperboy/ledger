@@ -113,7 +113,7 @@ extension GameState {
     }
 
     mutating func supplierOwnSupply(good: GoodID, quantity: Int, companyID: Int, countryCode: String, regions: RegionTable, stockNow: Bool = true) -> SupplierDelivery? {
-        let whole = min(quantity, Int(stockHeld(of: good).rounded(.down)))
+        let whole = min(quantity, Int(saturating: stockHeld(of: good).rounded(.down)))
         guard whole > 0 else { return nil }
         let carriage = ownCarriage(good: good, quantity: Double(whole), to: countryCode, regions: regions)
         if carriage > 0 {
@@ -122,7 +122,7 @@ extension GameState {
         let moved = consumeStock(good: good, quantity: Double(whole))
         let units = moved.taken.reduce(0) { $0 + $1.quantity }
         let cost = moved.taken.reduce(0) { $0 + $1.quantity * $1.unitCost }
-        let count = Int(units.rounded(.down))
+        let count = Int(saturating: units.rounded(.down))
         guard count > 0 else { return nil }
         let unit = cost / max(1, units)
         if stockNow { addMarketStock(owner: playerOwner, good: good, quantity: count, unitCost: unit, countryCode: countryCode, forBusiness: companyID) }
@@ -226,7 +226,7 @@ enum SupplierRestock {
             let stored = own ? s.suppliedStockQuantity(good: good, countryCode: co.countryCode, forBusiness: co.id)
                 : s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id)
             let held = stored + Double(incoming[good] ?? 0)
-            var missing = Int((need.target - held).rounded(.up))
+            var missing = Int(saturating: (need.target - held).rounded(.up))
             var failed: [(contract: SupplierContract, missing: Int)] = []
             for contract in list {
                 if contract.isPlayerDeal { continue }

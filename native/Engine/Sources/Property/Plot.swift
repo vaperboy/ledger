@@ -41,7 +41,7 @@ public struct Plot: Codable, Equatable, Sendable, Identifiable {
 
     public func scaled(_ capacity: Int, _ kind: BuildingKind, tuning: PropertyTuning = .bundled) -> Int {
         let part = share(kind, tuning: tuning)
-        return part < 1 ? max(1, Int((Double(capacity) * part).rounded())) : capacity
+        return part < 1 ? max(1, Int(saturating: (Double(capacity) * part).rounded())) : capacity
     }
 
     public func currentValue(districtIndex: Double) -> Double {

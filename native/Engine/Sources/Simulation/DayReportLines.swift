@@ -126,11 +126,11 @@ extension GameEngine {
     func lostCustomersReason(_ co: Company, facts: GameState.DayCompanyFacts?) -> String? {
         guard let facts else { return nil }
         if facts.stockLost >= 1 {
-            let n: Int = Int(facts.stockLost.rounded())
+            let n: Int = Int(saturating: facts.stockLost.rounded())
             return "\(n) \(n == 1 ? "customer" : "customers") found \(co.name) sold out."
         }
         guard facts.leaving >= 1 else { return nil }
-        let n: Int = Int(facts.leaving.rounded())
+        let n: Int = Int(saturating: facts.leaving.rounded())
         let head: String = "\(n) \(n == 1 ? "customer" : "customers") left the \(co.name) queue: "
         if let sick = state.staff(of: co).first(where: { ($0.sickUntilWeek ?? 0) > state.week }) {
             return head + (state.people[sick.id]?.name ?? "a team member") + " was off sick."

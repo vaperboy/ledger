@@ -54,7 +54,7 @@ public struct ConstructionProject: Codable, Equatable, Sendable, Identifiable {
     public func missingMaterials(upTo share: Double = 1) -> [GoodID: Int] {
         var missing: [GoodID: Int] = [:]
         for (good, needed) in plan.materials {
-            let wanted = Int((Double(needed) * min(share, 1)).rounded(.up))
+            let wanted = Int(saturating: (Double(needed) * min(share, 1)).rounded(.up))
             let gap = wanted - (delivered[good] ?? 0)
             if gap > 0 { missing[good] = gap }
         }

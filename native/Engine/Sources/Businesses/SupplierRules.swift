@@ -24,7 +24,7 @@ public enum SupplierRules {
     public static var termWeeks: Int { tables.termWeeks }
     public static var nearlyFullShare: Double { tables.nearlyFullShare }
 
-    public static func weeklyOrder(need: Double) -> Int { max(1, Int((max(1, need) * tables.orderMargin).rounded(.up))) }
+    public static func weeklyOrder(need: Double) -> Int { max(1, Int(saturating: (max(1, need) * tables.orderMargin).rounded(.up))) }
 
     public static let noticeWeeks = 1
     public static let overbookedQualityFloor = 0.5

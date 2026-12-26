@@ -245,7 +245,7 @@ public enum PlayerInventory {
 
     public static func revealNote(_ i: InventoryItem) -> (text: String, tone: String)? {
         if i.cond < i.seen - 0.12 {
-            return ("On a closer look \(i.title) is in worse shape than it was shown: about \(Figures.percent(i.cond, decimals: 0)) condition against the \(Int((i.seen * 100).rounded())) it looked. A repair would lift it again.", "bad")
+            return ("On a closer look \(i.title) is in worse shape than it was shown: about \(Figures.percent(i.cond, decimals: 0)) condition against the \(Int(saturating: (i.seen * 100).rounded())) it looked. A repair would lift it again.", "bad")
         }
         if i.cond > i.seen + 0.06 { return ("\(i.title) turns out to be in better shape than it looked.", "good") }
         return nil
@@ -310,7 +310,7 @@ public enum PlayerInventory {
             out[k].seen = max(out[k].seen, out[k].cond - 0.02)
             out[k].lock = ""
             out[k].repairDue = 0; out[k].repairTo = 0; out[k].repairShop = 0
-            s.addMessage(kind: "info", from: "Repairs", title: "\(out[k].title) is repaired", body: "It is back in your inventory at about \(Figures.percent(out[k].cond, decimals: 0)) condition, worth about \(Int(out[k].value.rounded())) more or less on the market.", companyID: 0, tone: "good", app: "marketplace")
+            s.addMessage(kind: "info", from: "Repairs", title: "\(out[k].title) is repaired", body: "It is back in your inventory at about \(Figures.percent(out[k].cond, decimals: 0)) condition, worth about \(Int(saturating: out[k].value.rounded())) more or less on the market.", companyID: 0, tone: "good", app: "marketplace")
         }
         save(&s, out)
     }

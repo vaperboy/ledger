@@ -3,6 +3,11 @@ import GameCore
 public struct DeliveryQuote: Equatable, Sendable {
     public var days: Int
     public var shippingCost: Double
+
+    public init(days: Int, shippingCost: Double) {
+        self.days = days
+        self.shippingCost = shippingCost
+    }
 }
 
 public enum DeliveryPlanner {
