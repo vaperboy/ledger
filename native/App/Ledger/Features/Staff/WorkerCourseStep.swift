@@ -16,7 +16,6 @@ struct CourseNews: Equatable {
     var pronoun: PeoplePronoun
     var cost = ""
     var picture: MBArtKey? = nil
-    var subline = ""
 
     var learnedNothing: Bool { result.hasPrefix("Nothing") || result.hasPrefix("No noticeable") }
 
