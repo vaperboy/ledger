@@ -39,6 +39,11 @@ struct ManageTilesSummary: ScreenSummary {
             st.id == "manage-suppliers" && st.lock == nil ? supplies(e, co, st, days: page.stockDays) : station(st)
         }
         if sections.contains(.operations) {
+            if !stations.contains(where: { $0.id == "manage-licences" }), !e.financeOverview(companyID: companyID).licences.isEmpty {
+                out.append(ManageTile(id: "manage-licences", icon: .licence, title: "Licences", state: "Papers", warning: false,
+                                      target: .station(StationSummary(id: "manage-licences", picture: nil, icon: .licence, name: "Licences", detail: "Papers", gauge: nil,
+                                                                      statusText: nil, statusState: nil, target: .licences, sheet: false, leaf: nil))))
+            }
             out.append(marketing(e, co))
             out.append(customers(page))
             if sections.contains(.projects) {
