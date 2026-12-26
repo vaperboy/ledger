@@ -8,8 +8,9 @@ func itemAmount(_ v: Double, _ cur: Currency) -> String {
     let sym: String = cur.country.currencySymbol
     let size: Double = abs(v) / cur.rate
     let shown: String = NumberStyle.home.number(size, decimals: size >= 10 ? 0 : 2)
-    if shown == "0.00" && v != 0 { return "<" + MBMoneyFormat.placed("0.01", symbol: sym) }
-    return MBMoneyFormat.placed(shown, symbol: sym)
+    let sign: String = v < 0 ? "\u{2212}" : ""
+    if shown == "0.00" && v != 0 { return sign + "<" + MBMoneyFormat.placed("0.01", symbol: sym) }
+    return sign + MBMoneyFormat.placed(shown, symbol: sym)
 }
 
 private struct PriceSheetLoad: Sendable {

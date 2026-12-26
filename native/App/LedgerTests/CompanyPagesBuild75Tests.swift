@@ -72,6 +72,13 @@ final class CompanyPagesBuild75Tests: XCTestCase {
         }
     }
 
+    func testALossKeepsItsMinusSign() throws {
+        let e = try GameEngine.showcase(wealthy: false)
+        let co = try XCTUnwrap(e.state.liveCompanies.first)
+        let cur = e.currency(for: co)
+        XCTAssertEqual(itemAmount(-23 * cur.rate, cur), "\u{2212}" + itemAmount(23 * cur.rate, cur))
+    }
+
     func testSalesWordsArePlain() {
         XCTAssertEqual(SalesWords.pace(weeklyUnits: 0.7, numbers: NumberStyle.home), "about 1 a week")
         XCTAssertNil(SalesWords.status("Service", isService: true))
