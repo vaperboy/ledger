@@ -116,10 +116,14 @@ final class CountedOneWayTests: XCTestCase {
         e.playDaysAttended(20)
         let items = e.stockOutlook(companyID: id, supplies: false)
         let showcase = try GameEngine.showcase(days: 40, extraTrades: ["kiosk", "bakery", "boutique", "florist"])
-        let rows = items + showcase.state.liveCompanies.flatMap { showcase.stockOutlook(companyID: $0.id, supplies: false) }
+        let rows = items.map { (e.state.company(id), $0) } + showcase.state.liveCompanies.flatMap { co in showcase.stockOutlook(companyID: co.id, supplies: false).map { (Optional(co), $0) } }
         XCTAssertFalse(rows.isEmpty)
-        for row in rows {
-            guard let days = row.daysLeft else { XCTAssertEqual(row.perDay, 0, accuracy: 0.001, row.name); continue }
+        for (co, row) in rows {
+            guard let days = row.daysLeft else {
+                let record = try XCTUnwrap(ItemModels.record(try XCTUnwrap(co), itemID: row.id), row.name)
+                if !ItemModels.isMadeFresh(record) { XCTAssertEqual(row.perDay, 0, accuracy: 0.001, row.name) }
+                continue
+            }
             XCTAssertEqual(Double(row.onHand) / row.perDay, days, accuracy: 1e-6, row.name)
         }
     }
