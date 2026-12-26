@@ -110,6 +110,12 @@ One line each. The number points to the dated entry below. Entries marked **[...
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see". **[Probably overtaken: the company pages were redrawn and approved on 24 Dec. Please confirm and close.]**
 
 ## Decided
+- **D133** 26 Dec 2026, owner, clickable answers:
+  - Starting a company: "Yes, build it (Recommended)" for docs/mockups/review79/founding-1 and -2. Prices in the drawing are examples; the game uses its own.
+  - Battle Pass: "A: The Road" (battlepass-1, with the shared pages of battlepass-3). Not B's compare page.
+  - Factory page 36: "Left: bars" (factory-both.jpg, left).
+  - Price of one item, page 27: "Never show a right price (Recommended)": no Fair button, no best price, no verdict; the slider, how many would buy and what nearby shops charge.
+  - Perks, page 50: "Today's five, new look": rules unchanged, page redrawn.
 - **D132** 26 Dec 2026, how open points of the review are read until the owner says otherwise (coordinator's reading of the owner's own words, not separate answers):
   - Company Today: money with rating when the player runs it, a headline with daily bars and the manager when a manager runs it (page 22).
   - "Use this for all hiring" (page 54) is taken literally: workers, managers and head office people use the same search, candidate and offer pages.
