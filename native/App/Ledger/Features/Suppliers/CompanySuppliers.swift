@@ -38,7 +38,7 @@ struct CompanySuppliers: View {
                     }
                 }
                 if !outlook.short.isEmpty { order(outlook) }
-            } else {
+            } else if company.status != .setup {
                 MBEmptyState(drawing: .emptySupply, title: "This business buys no goods.")
                     .accessibilityIdentifier("empty-supply")
             }

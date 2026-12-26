@@ -641,3 +641,4 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `native/App/Ledger/Features/Bank/MoneyTroublePage.swift:BankLoansPage` and its route: coordinator, 26 Dec 2026, no door led to it once "Your loans" left Money trouble (review page 16). Loans live in the Bank app.
 - `test testYourLoansKeepsTheMoneyPageUnderneath`: same request; the page it opened is gone.
 - `mbSectionSlide` (the slide-in modifier for tab content): D134, 26 Dec 2026. Replaced by `MBTabPages`, which slides the same way and also follows the finger. The direction rule `MBSectionSlide.edge` stays.
+- `test testStartingACompanyFillsInNoDocumentsAndBuysNothing`: joined branch, D115 (free papers are sent with the signature). Now testStartingACompanySendsOnlyTheFreePapersAndBuysNothing.
