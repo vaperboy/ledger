@@ -70,7 +70,7 @@ final class DayReportLayoutTests: XCTestCase {
         XCTAssertEqual(DayReportWords.caption(-3153), "lost today")
         XCTAssertEqual(DayReportWords.caption(20), "earned today")
         XCTAssertEqual(DayReportWords.caption(0), "today")
-        XCTAssertEqual(DayReportWords.total, "Today\u{2019}s total")
+        XCTAssertEqual(DayReportWords.total, "Day result")
     }
 
     func testTheChevronPointsDownWhenClosedAndUpWhenOpen() {
