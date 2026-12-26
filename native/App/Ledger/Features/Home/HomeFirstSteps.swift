@@ -13,7 +13,6 @@ struct HomeFirstStepsSummary: Equatable, Sendable {
         lines.first { (l: FirstSteps.Line) -> Bool in l.ready } ?? currentLine
     }
     var goal: FirstSteps.Line? { week < Self.earlyWeeks ? currentLine : nil }
-    var asksForFirstBusiness: Bool { goal?.step == .openBusiness }
     var foldedText: String? {
         guard let next = nextLine else { return nil }
         return next.ready ? "Reward ready: " + next.title : next.title

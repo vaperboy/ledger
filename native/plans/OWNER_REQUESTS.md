@@ -2,6 +2,10 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 26 Dec: owner's review, Home, start, next day, Goals, Luxury, AirStay (branch claude/w-80-home, in no build)
+
+- Built pages 3, 4, 11, 12, 19 and the Home, Choose a business, Luxury and AirStay notes; differences and open questions in docs/built/review-home.md. App tests not run, nothing looked at.
+
 ## 26 Dec: suppliers fully online (D127, branch claude/w-79-suppliers, in no build)
 - Sellers are real players, then one dearer "Government import". No invented firms, no computer traders, no group or first-order discounts. Notes: docs/built/suppliers.md.
 - Picture book 26 Dec: "Choose a seller for one good" is the list of sellers with "Remove the more"; "One supplier and your deal" is a standing supply deal with a player; vans on the map are for the next update; the harbour warehouse is a later update (entrances hidden, rules and saves kept).

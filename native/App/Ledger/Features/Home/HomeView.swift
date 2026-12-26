@@ -178,7 +178,7 @@ private struct HomePanel: View {
             if let debt = summary.debt { HomeDebtCard(summary: debt, look: look) }
             if noBusiness && summary.debt == nil { HomeFirstSteps(summary: summary.firstSteps, folded: false, look: look) }
             ForEach(summary.parts) { (part: HomePart) in section(part) }
-            if !noBusiness, let steps = summary.firstSteps { HomeFirstSteps(summary: steps, folded: true, look: look) }
+            if !noBusiness || summary.debt != nil, let steps = summary.firstSteps { HomeFirstSteps(summary: steps, folded: true, look: look) }
             HomeFeedbackLine(look: look)
         }
     }
