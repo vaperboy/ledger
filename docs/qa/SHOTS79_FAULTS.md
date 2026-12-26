@@ -98,6 +98,13 @@ All of them: still there, the Home tab is lit where the drawings light Group. Fi
 **68, name and sign**
 - Not reached again: tapping the company's logo, banner and name rows opened no page in the tour.
 
+### Page 14, a question for you
+
+- The footer reads "No answer in 13 days: nothing changed: Accept." It does not say in plain words what happens.
+- The sender is "Your landlord" with a plain person sign; the drawing has a named person with a photo.
+- The choice cards have a wide empty gap between the name and the line under it.
+- Not reached: the dark question card (drawings 1 to 5), the confirm step, pay requests.
+
 ## Older build `22f596f00`
 
 App: `claude/w-80-join` `22f596f00`. Pictures: `docs/qa/shots79/`. Drawings: `docs/mockups/owner-review/` on `claude/ecstatic-brahmagupta-454xy4`. Only what can be seen in the pictures is listed; no button was pressed to check behaviour. A page not listed here has not been compared yet.
