@@ -20,6 +20,7 @@ struct CompanySuppliers: View {
         let outlook: SupplyOutlook? = engine.supplyOutlook(companyID: company.id)
         let lines: [SupplyLine] = outlook?.lines ?? []
         VStack(alignment: .leading, spacing: MB.Space.l) {
+            openingOrder
             if let outlook, !lines.isEmpty || !hours.isEmpty {
                 header(outlook)
                 VStack(spacing: 0) {
@@ -37,7 +38,7 @@ struct CompanySuppliers: View {
                     }
                 }
                 if !outlook.short.isEmpty { order(outlook) }
-            } else {
+            } else if company.status != .setup {
                 MBEmptyState(drawing: .emptySupply, title: "This business buys no goods.")
                     .accessibilityIdentifier("empty-supply")
             }
@@ -49,6 +50,34 @@ struct CompanySuppliers: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .navigationDestination(item: $opened) { (r: SupplierNeedRoute) in SupplierListScreen(companyID: company.id, need: r).modifier(CompanyColours(companyID: company.id)) }
+    }
+
+    @ViewBuilder private var openingOrder: some View {
+        if company.status == .setup, let setUp = engine.companySetUp(companyID: company.id), let step = setUp.steps.first(where: { $0.kind == .goods }), !step.done {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Your first goods").mbText(.cardTitle)
+                Text(setUp.isBlocked(step) ? "Pick what to sell first." : "About \(engine.currency(for: company).amount(step.cost)). They are yours before you open.")
+                    .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Button("Order the first goods") { orderFirst() }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .disabled(setUp.isBlocked(step))
+                    .coachAnchor(.openingOrder, enabled: !setUp.isBlocked(step))
+                    .accessibilityIdentifier("setup-stock")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+        }
+    }
+
+    private func orderFirst() {
+        let id: Int = company.id
+        if store.act({ $0.orderOpeningStock(companyID: id) }) == true {
+            MBHaptics.play(.stamp)
+            store.show("The first goods are ordered.", tone: "good")
+        } else {
+            MBHaptics.play(.refuse)
+            store.show("Not enough cash for the first goods.", tone: "warn")
+        }
     }
 
     private func header(_ outlook: SupplyOutlook) -> some View {

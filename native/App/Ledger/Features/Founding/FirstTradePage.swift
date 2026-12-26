@@ -5,21 +5,18 @@ import Simulation
 enum FirstTradeWords {
     private static let people: Set<String> = ["photo", "handy", "carclean"]
 
-    static func open(_ id: String, noun: String) -> String {
-        let thing: String = people.contains(id) ? noun + " business" : noun
-        let vowel: Bool = thing.first.map { (c: Character) -> Bool in "aeiou".contains(c.lowercased()) } ?? false
-        return "Open \(vowel ? "an" : "a") \(thing)"
-    }
+    static func thing(_ id: String, noun: String) -> String { people.contains(id) ? noun + " business" : noun }
 
-    static func pick(_ count: Int) -> String {
-        count == StartChoices.count ? "Pick one. You can open any of the four today." : "Pick one. You can open any of them today."
-    }
+    static func choose(_ id: String, noun: String) -> String { "Choose the \(thing(id, noun: noun))" }
+
+    static let pick = "Pick one. Today you only pay for the papers."
 }
 
 struct FirstTradePage: View {
     var city: String
     var choices: [TradeChoice]
     var needs: [String: TradeSupply]
+    var quotes: [String: RegistrationQuote]
     var currency: Currency
     var startMoney: Double
     @Binding var picked: String?
@@ -35,27 +32,28 @@ struct FirstTradePage: View {
 
     var body: some View {
         VStack(spacing: MB.Space.l) {
-            CityPageHeading(title: "\(city) needs these", text: FirstTradeWords.pick(choices.count))
+            CityPageHeading(title: "\(city) needs these", text: FirstTradeWords.pick)
             LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
                 ForEach(choices) { (t: TradeChoice) in
-                    FirstTradeCard(choice: t, need: needs[t.id]?.reason, price: t.cost.map { (c: Double) -> String in currency.amount(c) }, selected: t.id == chosen?.id) { pick(t) }
+                    FirstTradeCard(choice: t, need: needs[t.id]?.reason, now: quotes[t.id].map { (q: RegistrationQuote) -> String in "\(currency.amount(q.total)) now" },
+                                   later: quotes[t.id].map { (q: RegistrationQuote) -> String in "then about \(currency.amount(q.openingAbout))" }, selected: t.id == chosen?.id) { pick(t) }
                         .coachAnchor(.tradeList, enabled: picked == nil && t.id == choices.first?.id)
                 }
             }
             VStack(spacing: MB.Space.xxs) {
                 HStack {
-                    Text("You start with").mbFace(14, 500, MB.inkSoft)
+                    Text("You have").mbFace(14, 500, MB.inkSoft)
                     Spacer(minLength: MB.Space.s)
                     Text(currency.amount(startMoney)).mbFace(14, 650, MB.ink, .figure)
                 }
-                if choices.contains(where: { (t: TradeChoice) -> Bool in (t.cost ?? 0) > startMoney }) {
-                    Text("The bank lends what the opening costs beyond that.").mbFace(12.8, 500, MB.inkSoft)
+                if quotes.values.contains(where: { (q: RegistrationQuote) -> Bool in q.total + q.openingAbout > startMoney }) {
+                    Text("The bank can lend what opening costs beyond that.").mbFace(12.8, 500, MB.inkSoft)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .accessibilityElement(children: .combine)
             if let t = chosen {
-                Button { open(t) } label: { Text(FirstTradeWords.open(t.id, noun: needs[t.id]?.noun ?? t.name.lowercased())).mbFace(16, 650, MB.brassInk) }
+                Button { open(t) } label: { Text(FirstTradeWords.choose(t.id, noun: needs[t.id]?.noun ?? t.name.lowercased())).mbFace(16, 650, MB.brassInk) }
                     .buttonStyle(MBGoldButtonStyle(height: 50))
                     .coachAnchor(.tradeOpen, enabled: picked != nil)
                     .accessibilityIdentifier("first-trade-open")
@@ -80,7 +78,8 @@ struct FirstTradePage: View {
 private struct FirstTradeCard: View {
     let choice: TradeChoice
     let need: String?
-    let price: String?
+    let now: String?
+    let later: String?
     let selected: Bool
     let action: () -> Void
 
@@ -88,7 +87,7 @@ private struct FirstTradeCard: View {
     private static let badge: CGFloat = 26
 
     private var spoken: String {
-        [choice.name, need, price.map { (p: String) -> String in "\(p) to open" }].compactMap { $0 }.joined(separator: ", ")
+        [choice.name, need, now, later].compactMap { $0 }.joined(separator: ", ")
     }
 
     var body: some View {
@@ -99,7 +98,8 @@ private struct FirstTradeCard: View {
                 Text(choice.name).mbFace(16.5, 650)
                 Text(need ?? " ").mbFace(12.8, 500, MB.inkSoft).lineLimit(2, reservesSpace: true)
                 Spacer(minLength: 0)
-                Text(price ?? " ").mbFace(15, 650, MB.brass, .figure)
+                Text(now ?? " ").mbFace(15, 650, MB.brass, .figure)
+                Text(later ?? " ").mbFace(12, 500, MB.inkSoft, .figure)
             }
             .multilineTextAlignment(.leading)
             .padding(MB.Space.fieldInset)

@@ -61,15 +61,15 @@ final class TutorialTests: XCTestCase {
     }
 
     func testStepsTeachTheLoopInOrder() {
-        XCTAssertEqual(TutorialStep.allCases, [.chooseTrade, .setUpCompany, .signCompany, .pickProduct, .setPrice, .nextDay, .marketing, .customers, .suppliers, .hire, .team,
+        XCTAssertEqual(TutorialStep.allCases, [.chooseTrade, .setUpCompany, .signCompany, .findPlace, .buyGear, .pickProduct, .orderGoods, .openDoors, .setPrice, .nextDay, .marketing, .customers, .suppliers, .hire, .team,
                                                .money, .phone, .bank, .tax, .insurance, .goal, .map, .finish])
-        XCTAssertEqual(Tutorial.stepCount, 19)
+        XCTAssertEqual(Tutorial.stepCount, 23)
     }
 
     func testFreshGameStartsOnPricingAndOtherStartsHaveNone() throws {
         let e = try fresh()
         XCTAssertEqual(e.tutorialStep, .setPrice)
-        XCTAssertEqual(e.tutorialPosition, 5)
+        XCTAssertEqual(e.tutorialPosition, 9)
         let loan = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 11)
         XCTAssertTrue(loan.tutorialComplete)
     }
@@ -354,7 +354,7 @@ final class TutorialTests: XCTestCase {
         e.tutorialFinish()
         e.tutorialRestart()
         XCTAssertEqual(e.tutorialStep, .setPrice)
-        XCTAssertEqual(e.tutorialPosition, 5)
+        XCTAssertEqual(e.tutorialPosition, 9)
     }
 
     func testAStepThatCanNoLongerBeDoneDoesNotTrapThePlayer() throws {

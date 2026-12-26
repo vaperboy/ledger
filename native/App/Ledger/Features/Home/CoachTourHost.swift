@@ -62,7 +62,6 @@ private struct CoachTourLayer: View {
         var out: Set<CoachBlocker> = []
         if LaunchState.shared.phase != .done || (store.engine != nil && LaunchState.shared.menuOpen) { out.insert(.menu) }
         if store.isAdvancing || store.isDayTurning || store.dayCover != nil { out.insert(.film) }
-        if FoundingCenter.shared.isActive { out.insert(.founding) }
         if store.popupOpen || store.awayReport != nil || store.rewardReveal != nil || store.reminderPromptOpen
             || store.showsGameOverPage { out.insert(.popup) }
         if host.claims > 0 { out.insert(.popup) }

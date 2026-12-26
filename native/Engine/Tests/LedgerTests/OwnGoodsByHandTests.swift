@@ -79,4 +79,33 @@ final class OwnGoodsByHandTests: XCTestCase {
         }
         XCTAssertEqual(SupplierBook.contracts(e.state, companyID: cafe, good: flour).map(\.sellerName), ["Ola Nordmann"])
     }
+
+    private func registerSecondCafe(_ e: inout GameEngine) throws -> Int {
+        e.update { s, _, _ in s.cash += 2_000_000 }
+        guard case .success(let id) = e.register(tradeID: "cafe", cityID: e.state.player.cityID, name: "Second") else {
+            XCTFail("the second cafe should be registered")
+            throw CocoaError(.featureUnsupported)
+        }
+        let choice = try XCTUnwrap(e.salesItemChoices(companyID: id).first { $0.reason == nil })
+        _ = e.setItemOffered(companyID: id, itemID: choice.id, on: true)
+        return id
+    }
+
+    func testTheFirstOrderOfANewCompanyComesFromOwnProductionAndOnlyWhenOrdered() throws {
+        var (e, _, _) = try world()
+        let second = try registerSecondCafe(&e)
+        e.runBuildWeeks(1)
+        XCTAssertEqual(try held(e, second), 0)
+        XCTAssertTrue(e.orderOpeningStock(companyID: second))
+        XCTAssertEqual(SupplierBook.contracts(e.state, companyID: second, good: flour).map(\.isOwn), [true])
+        XCTAssertGreaterThan(try held(e, second), 0)
+    }
+
+    func testAnEmptyOwnStoreStillGivesANewCompanyItsFirstGoods() throws {
+        var (e, _, _) = try world()
+        e.update { s, _, _ in for r in s.holdings.held(by: s.playerOwner, kind: .stockLot) { _ = try? s.holdings.remove(r.ref) } }
+        let second = try registerSecondCafe(&e)
+        XCTAssertTrue(e.orderOpeningStock(companyID: second))
+        XCTAssertGreaterThan(e.state.company(second)?.inventory ?? 0, 0)
+    }
 }

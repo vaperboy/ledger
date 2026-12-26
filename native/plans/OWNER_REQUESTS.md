@@ -2,6 +2,9 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 26 Dec: starting a company as drawn (D133, founding-1 and founding-2), branch claude/w-80-founding
+- Built in the engine and the app: choose, name, sign (only papers and registration paid), Registered, then the set-up list on the company page, the start-up loan offer and Open the doors. In no build. Details and open questions: docs/built/review-founding.md.
+
 ## 26 Dec: the seven review branches joined (branch claude/w-80-join, in no build)
 
 company, customers, place, people, supplies, home, questions. "Let the manager decide" is in Talk to on the manager's page; the last Customers leftovers are gone and the rating on a company's Today opens the Reviews app. Each part's notes: docs/built/review-*.md. Not looked at on a screen; unit tests and tours not run.

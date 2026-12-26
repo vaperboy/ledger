@@ -4,290 +4,346 @@ import Countries
 import Businesses
 import Simulation
 
-struct SetupChecklistSummary: ScreenSummary {
-    enum ActionKind: Equatable {
-        case papers(docIDs: [String], fee: Double)
-        case review
-        case rent
-        case buy(equipmentID: String)
-        case line
-        case order
-        case hire
-        case stock
-        case loan(amount: Double)
-        case none
+enum SetUpWords {
+    static func subtitle(_ setUp: CompanySetUp) -> String { "Set-up: \(setUp.doneCount) of \(setUp.needed.count)" }
+
+    static func list(_ names: [String]) -> String {
+        guard names.count > 1, let last = names.last else { return names.first ?? "" }
+        return names.dropLast().joined(separator: ", ") + " and " + last
     }
 
-    struct Item: Equatable, Sendable, Identifiable {
-        var id: String
-        var title: String
-        var detail: String
-        var isDone: Bool
-        var cost: Double
-        var action: ActionKind
-        var refused: Bool
+    static func title(_ step: SetUpStep, place: String) -> String {
+        switch step.kind {
+        case .place: return step.done ? "Place: \(place)" : "Find a place"
+        case .equipment: return step.done ? "Equipment bought" : "Buy equipment"
+        case .sell: return step.done ? "You sell \(list(step.names))" : "Pick what to sell"
+        case .goods: return step.done ? "Goods ordered" : "Order goods"
+        case .team:
+            if !step.needed { return "Hire: not needed" }
+            return step.done ? "Team hired" : "Hire a \(step.names.first?.lowercased() ?? "worker")"
+        case .other: return step.names.first ?? "One more thing"
+        }
     }
 
-    var items: [Item]
-    var done: Int
-    var total: Int
-    var toSpend: Double
-    var stillNeeded: Double
-    var openingDays: Int?
-    var isFresh: Bool
-
-    static func make(_ e: GameEngine, companyID: Int) -> SetupChecklistSummary {
-        let co = e.state.company(companyID)
-        let raw: [OpeningChecklist.Item] = e.openingChecklist(companyID: companyID)
-        let needsPlace: Bool = {
-            guard let kind = e.tradeInfo(companyID: companyID)?.premisesKind else { return false }
-            return kind != "none"
-        }()
-        var items: [Item] = raw.filter { (it: OpeningChecklist.Item) -> Bool in !it.id.hasPrefix("doc:") }.map { (it: OpeningChecklist.Item) -> Item in
-            var action: ActionKind = .none
-            if !it.isDone {
-                if it.id == "prem" && needsPlace {
-                    action = .rent
-                } else if it.id.hasPrefix("eq:") {
-                    action = .buy(equipmentID: String(it.id.dropFirst(3)))
-                } else if it.id == "line" {
-                    action = .line
-                } else if it.id == "mw" {
-                    action = .order
-                } else if it.id == "team" {
-                    action = .hire
-                } else if it.id == "stock" {
-                    let gap: Double = it.cost - e.state.cash
-                    action = gap > 0 ? .loan(amount: (gap / 100).rounded(.up) * 100) : .stock
-                }
-            }
-            return Item(id: it.id, title: it.title, detail: it.detail, isDone: it.isDone, cost: it.cost, action: action, refused: false)
+    static func detail(_ step: SetUpStep, currency: Currency, blocked: Bool) -> String {
+        switch step.kind {
+        case .place:
+            if step.done { return "\(Int(step.squareMetres)) m², \(currency.amount(step.monthlyRent)) rent a month" }
+            if step.squareMetres > 0 { return "The fire check of your room: \(currency.amount(step.cost))" }
+            return "About \(currency.amount(step.cost)) to get in"
+        case .equipment:
+            if step.done { return list(step.names) }
+            return "\(list(Array(step.names.prefix(3)))): \(currency.amount(step.cost))"
+        case .sell: return step.done ? "Change it any time." : list(step.names)
+        case .goods:
+            if step.done { return "Ready for the first customers." }
+            if blocked { return "About \(currency.amount(step.cost)), after you pick" }
+            return "About \(currency.amount(step.cost))"
+        case .team:
+            if !step.needed { return "You serve the customers yourself." }
+            return step.done ? "Ready to work." : "You cannot do this work alone."
+        case .other: return step.cost > 0 ? currency.amount(step.cost) : ""
         }
-        if let first = raw.firstIndex(where: { (it: OpeningChecklist.Item) -> Bool in it.id.hasPrefix("doc:") }) {
-            let before: Int = raw[..<first].filter { (it: OpeningChecklist.Item) -> Bool in !it.id.hasPrefix("doc:") }.count
-            items.insert(papers(e, companyID: companyID, raw.filter { (it: OpeningChecklist.Item) -> Bool in it.id.hasPrefix("doc:") }), at: before)
-        }
-        let done: Int = items.filter { $0.isDone }.count
-        let fresh: Bool = done == 0 && (co.map { e.state.week - $0.foundedWeek <= 1 } ?? false)
-        let toSpend: Double = items.filter { !$0.isDone }.reduce(0) { $0 + $1.cost }
-        return SetupChecklistSummary(
-            items: items, done: done, total: items.count,
-            toSpend: toSpend, stillNeeded: max(0, toSpend - e.state.cash),
-            openingDays: e.daysToOpeningCheck(companyID: companyID),
-            isFresh: fresh)
     }
 
-    private static func papers(_ e: GameEngine, companyID: Int, _ docs: [OpeningChecklist.Item]) -> Item {
-        let held = e.state.company(companyID)?.value("docs")
-        let missing: [OpeningChecklist.Item] = docs.filter { (it: OpeningChecklist.Item) -> Bool in !it.isDone }
-        var toApply: [String] = []
-        var fee: Double = 0
-        var refused = false
-        for it in missing {
-            let docID = String(it.id.dropFirst(4))
-            let st: String = held?[docID]["st"].string ?? ""
-            guard ["", "rejected", "lapsed"].contains(st) else { continue }
-            refused = refused || st == "rejected"
-            toApply.append(docID)
-            fee += e.documentForm(companyID: companyID, documentID: docID)?.fee ?? it.cost
+    static func action(_ step: SetUpStep) -> String {
+        switch step.kind {
+        case .place: return step.squareMetres > 0 ? "Pay the fire check" : "Find a place"
+        case .equipment: return "Buy equipment"
+        case .sell: return "Choose what to sell"
+        case .goods: return "Order goods"
+        case .team: return "Hire"
+        case .other: return "Do this"
         }
-        let action: ActionKind = missing.isEmpty ? .none : (toApply.isEmpty ? .review : .papers(docIDs: toApply, fee: fee))
-        let named: [OpeningChecklist.Item] = missing.isEmpty ? docs : missing
-        return Item(id: "papers", title: "Papers", detail: named.map { $0.title }.joined(separator: ", "), isDone: missing.isEmpty,
-                    cost: missing.reduce(0) { $0 + $1.cost }, action: action, refused: refused)
+    }
+
+    static func anchor(_ step: SetUpStep) -> CoachStop? {
+        switch step.kind {
+        case .place: return .setUpPlace
+        case .equipment: return .setUpGear
+        case .sell: return .setUpSell
+        case .goods: return .setUpGoods
+        case .team, .other: return nil
+        }
     }
 }
 
 struct CompanySetupScreen: View {
     @Environment(GameStore.self) var store
-    @Environment(\.mbTabActive) private var tabActive
     var engine: GameEngine
     var company: Company
-    @State private var summary: SetupChecklistSummary?
-    @State private var sealShown = false
+    @State private var selling = false
+
+    private var currency: Currency { engine.currency(for: company) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
-            if let s = summary {
-                hero(s)
-                heading(s)
-                steps(s)
-                figures(s)
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            if let setUp = engine.companySetUp(companyID: company.id) {
+                header(setUp)
+                if setUp.canOpen {
+                    ready(setUp)
+                } else {
+                    progress(setUp)
+                    steps(setUp)
+                    if let offer = setUp.offer { loanCard(offer, setUp) }
+                }
+                figures(setUp)
+                openButton(setUp)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .task(id: tabActive ? store.revision : -1) { if tabActive { build() } }
+        .navigationDestination(isPresented: $selling) {
+            WhatYouSellPage(companyID: company.id).modifier(CompanyColours(companyID: company.id))
+        }
     }
 
-    private func build() {
-        let next = SetupChecklistSummary.make(engine, companyID: company.id)
-        guard let old = summary else {
-            summary = next
-            sealShown = next.total > 0 && next.done == next.total
-            return
+    private var placeName: String {
+        let title = engine.state.premises(ofBusiness: company.id).title
+        return title.isEmpty ? "rented" : title
+    }
+
+    private func header(_ setUp: CompanySetUp) -> some View {
+        let sells: SetUpStep? = setUp.steps.first { $0.kind == .sell }
+        let line: String = sells.map { $0.done ? "You sell \(SetUpWords.list($0.names))" : "Nothing to sell yet" } ?? "Not open yet"
+        return HStack(spacing: MB.Space.m) {
+            MBPortrait(look: ProfileLocal.shared.avatar, mood: nil, size: .l, label: ProfileLocal.shared.name, ring: .none)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(company.name).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
+                Text(line).mbText(.caption, color: sells?.done == false ? MB.caution : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
         }
-        let before = Set(old.items.filter { $0.isDone }.map { $0.id })
-        let turned = next.items.contains { $0.isDone && !before.contains($0.id) }
-        let complete = next.total > 0 && next.done == next.total
-        if turned {
-            withAnimation(MBMotion.gauge) { summary = next }
-            if complete && !sealShown {
-                MBHaptics.play(.sealThud)
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(600))
-                    withAnimation(MBMotion.reward) { sealShown = true }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func progress(_ setUp: CompanySetUp) -> some View {
+        HStack(spacing: MB.Space.xs) {
+            ForEach(setUp.needed) { (step: SetUpStep) in
+                Capsule().fill(step.done ? MB.gain : MB.hair).frame(height: 6)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("\(setUp.doneCount) of \(setUp.needed.count) done")
+    }
+
+    private func steps(_ setUp: CompanySetUp) -> some View {
+        let next: String? = setUp.next?.id
+        return MBRowStack {
+            ForEach(setUp.steps) { (step: SetUpStep) in
+                if setUp.guided && step.id == next {
+                    lit(step, number: number(step, setUp))
+                } else {
+                    row(step, setUp: setUp)
                 }
-            } else {
-                MBHaptics.play(.stamp)
-                MBSound.play(.stamp)
             }
-        } else if next != old {
-            summary = next
         }
     }
 
-    private func hero(_ s: SetupChecklistSummary) -> some View {
-        CompanyPageHero(engine: engine, company: company)
-            .overlay(alignment: .topTrailing) {
-                if sealShown && s.done == s.total {
-                    MBSeal(text: "Ready", feel: nil, cue: .stamp)
-                        .padding(MB.Space.m)
-                        .transition(.mbReward)
+    private func number(_ step: SetUpStep, _ setUp: CompanySetUp) -> Int {
+        (setUp.needed.firstIndex { $0.id == step.id } ?? 0) + 1
+    }
+
+    private func lit(_ step: SetUpStep, number: Int) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                Text("\(number)").mbText(.cardTitle, color: MB.brass)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(SetUpWords.title(step, place: placeName)).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
+                    Text(SetUpWords.detail(step, currency: currency, blocked: false)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
             }
-    }
-
-    private func heading(_ s: SetupChecklistSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("\(s.done) of \(s.total) done").mbText(.pageTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
-            if s.isFresh {
-                Text("\(company.name) is founded. These come before opening.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            }
-            if s.done == s.total {
-                Text("It opens once the paperwork is approved.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            }
+            stepButton(step)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
-    private func steps(_ s: SetupChecklistSummary) -> some View {
-        MBRowStack {
-            ForEach(s.items) { (it: SetupChecklistSummary.Item) in
-                if it.isDone { doneRow(it) } else { missingRow(it) }
-            }
-        }
+    private func stepButton(_ step: SetUpStep) -> some View {
+        Button(SetUpWords.action(step)) { act(step) }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .modifier(SetUpAnchor(stop: SetUpWords.anchor(step)))
+            .accessibilityIdentifier("setup-\(step.id)")
     }
 
-    private func figures(_ s: SetupChecklistSummary) -> some View {
-        let cur: Currency = engine.currency(for: company)
-        let days: String? = s.openingDays.map { (d: Int) -> String in Figures.counted(d, "day", "days") }
-        var items: [CompanyFigureBand.Item] = [CompanyFigureBand.Item(value: cur.amount(s.toSpend), label: "left to spend")]
-        if let days { items.append(CompanyFigureBand.Item(value: days, label: "earliest opening")) }
-        items.append(CompanyFigureBand.Item(value: cur.amount(s.stillNeeded), label: "still needed"))
-        return CompanyFigureBand(items: items)
-    }
-
-    private func icon(_ a: SetupChecklistSummary.ActionKind) -> MBIcon {
-        switch a {
-        case .papers, .review: return .document
-        case .rent: return .bed
-        case .buy: return .laptop
-        case .line: return .factory
-        case .order: return .cart
-        case .hire: return .team
-        case .stock: return .truck
-        case .loan: return .bank
-        case .none: return .coin
-        }
-    }
-
-    private func missingRow(_ it: SetupChecklistSummary.Item) -> some View {
-        MBRow(title: it.title, subtitle: it.detail.isEmpty ? nil : it.detail) {
-            MBIconView(icon(it.action), size: MB.Icon.m, color: MB.brass)
+    @ViewBuilder private func row(_ step: SetUpStep, setUp: CompanySetUp) -> some View {
+        let blocked: Bool = setUp.isBlocked(step)
+        let opens: Bool = step.needed && !blocked && (step.done ? step.kind == .sell : !setUp.guided)
+        let content = MBRow(title: SetUpWords.title(step, place: placeName), subtitle: SetUpWords.detail(step, currency: currency, blocked: blocked), chevron: opens) {
+            mark(step, number: number(step, setUp))
         } trailing: {
-            actionChip(it)
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    private func doneRow(_ it: SetupChecklistSummary.Item) -> some View {
-        MBRow(title: it.title, subtitle: it.detail.isEmpty ? nil : it.detail) {
-            MBIconView(.check, size: MB.Icon.m, color: MB.gain)
-        } trailing: {
-            MBIconView(.check, size: MB.Icon.s, color: MB.gain).accessibilityHidden(true)
-        }
-        .accessibilityValue("Done")
-    }
-
-    @ViewBuilder private func actionChip(_ it: SetupChecklistSummary.Item) -> some View {
-        switch it.action {
-        case .papers(let docIDs, let fee):
-            step(fee > 0 ? engine.currency(for: company).compact(fee) : it.refused ? "Apply again" : "Get") { getPapers(docIDs) }
-                .accessibilityLabel(fee > 0 ? "Apply for the papers, \(engine.currency(for: company).compact(fee))" : "Get the papers")
-                .accessibilityIdentifier("setup-papers")
-        case .review:
-            MBStatusPill(text: "Under review", state: .live)
-        case .rent:
-            step("Rent in AirStay") { store.openAirStay(companyID: company.id) }
-        case .buy(let equipmentID):
-            step("Buy") { store.openMachineMarket(companyID: company.id, equipmentID: equipmentID) }
-                .accessibilityLabel("Buy in the Marketplace")
-        case .line:
-            step("Set up") { setUpLines() }
-                .accessibilityIdentifier("setup-production-line")
-        case .hire:
-            step("Hire now") { store.push(.hire(company.id)) }
-                .accessibilityIdentifier("setup-hire")
-        case .stock:
-            step("Order") { orderStock() }
-                .accessibilityIdentifier("setup-stock")
-        case .order:
-            step("Order") { store.push(.ops(company.id, OpsPart.equipment.rawValue)) }
-        case .loan(let amount):
-            step("Get a loan") { store.openBank(tab: .loans, applyLoan: amount > 0 ? amount : nil) }
-        case .none:
             EmptyView()
         }
+        if opens {
+            Button { act(step) } label: { content }
+                .buttonStyle(MBRowButtonStyle())
+                .modifier(SetUpAnchor(stop: step.done ? nil : SetUpWords.anchor(step)))
+                .accessibilityIdentifier("setup-\(step.id)")
+        } else {
+            content
+                .accessibilityValue(step.done ? "Done" : "")
+                .accessibilityIdentifier("setup-row-\(step.id)")
+        }
     }
 
-    private func step(_ title: String, _ action: @escaping () -> Void) -> some View {
-        Button(title) { MBHaptics.play(.tick); action() }
-            .buttonStyle(MBPrimaryButtonStyle(size: .compact))
-            .mbFixedUnlessLarge()
+    @ViewBuilder private func mark(_ step: SetUpStep, number: Int) -> some View {
+        if step.done {
+            MBIconView(.check, size: MB.Icon.m, color: MB.gain)
+        } else if !step.needed {
+            Text("\u{2013}").mbText(.name, color: MB.inkFaint)
+        } else {
+            Text("\(number)").mbText(.name, color: MB.inkSoft)
+        }
     }
 
-    private func getPapers(_ docIDs: [String]) {
-        let id: Int = company.id
-        var approved = 0
-        var short = false
-        for docID in docIDs {
-            switch store.act({ $0.applyForDocument(companyID: id, documentID: docID) }) {
-            case .ok?: approved += 1
-            case .notEnoughCash?: short = true
-            default: break
+    private func loanCard(_ offer: StartLoanOffer, _ setUp: CompanySetUp) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Bank offer, for your start").mbText(.caption, color: MB.inkSoft)
+            Text(currency.amount(offer.amount)).mbText(.pageTitle)
+            offerLine("Each month, for \(offer.months / 12) years", currency.amount(offer.monthlyPayment))
+            offerLine("Interest", "\(Figures.percent(offer.annualRate, decimals: 1)) a year")
+            offerLine("You pay back about", currency.amount(offer.totalBack))
+            MBHairline()
+            Text("You have \(currency.amount(setUp.cash)). Say no and you can still look, but you cannot pay for what is left.")
+                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            if let grant = setUp.grant {
+                Text("A start-up grant comes when you open: a gift of up to \(currency.amount(grant)).")
+                    .mbText(.caption, color: MB.gain).fixedSize(horizontal: false, vertical: true)
+            }
+            Button("Take the loan") { takeLoan() }
+                .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                .coachAnchor(.takeLoan)
+                .accessibilityIdentifier("setup-loan")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.m)
+        .background(RoundedRectangle(cornerRadius: MBLandShape.paper, style: .continuous).fill(MBPaperTone.sheet).mbPaperShadow())
+        .mbPaperInk()
+    }
+
+    private func offerLine(_ title: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: MB.Space.s)
+            Text(value).mbText(.name)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func ready(_ setUp: CompanySetUp) -> some View {
+        VStack(spacing: MB.Space.s) {
+            CompanyPageHero(engine: engine, company: company)
+            Text("\(company.name) is ready").mbText(.pageTitle).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+            ForEach(setUp.steps) { (step: SetUpStep) in
+                MBRow(title: SetUpWords.title(step, place: placeName), subtitle: SetUpWords.detail(step, currency: currency, blocked: false)) {
+                    mark(step, number: number(step, setUp))
+                } trailing: {
+                    EmptyView()
+                }
             }
         }
-        if short {
-            MBHaptics.play(.refuse)
-            store.show("Not enough cash in \(company.name) for every fee.", tone: "warn")
-        } else if approved > 0 {
-            store.show("The papers are approved.", tone: "good")
+        .frame(maxWidth: .infinity)
+    }
+
+    private func figures(_ setUp: CompanySetUp) -> some View {
+        VStack(spacing: MB.Space.xs) {
+            MBHairline()
+            if setUp.monthlyRent + setUp.monthlyLoan > 0 {
+                offerLine("Rent and loan, each month", currency.amount(setUp.monthlyRent + setUp.monthlyLoan))
+            }
+            offerLine("In your account", currency.amount(setUp.cash))
+            if setUp.canOpen, let grant = setUp.grant { offerLine("Start-up grant when you open", "up to \(currency.amount(grant))") }
+            if !setUp.guided { offerLine("Start-up loan and grant", "first company only") }
         }
     }
 
-    private func orderStock() {
+    private func openButton(_ setUp: CompanySetUp) -> some View {
+        Button("Open the doors") { openDoors() }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .disabled(!setUp.canOpen)
+            .coachAnchor(.openDoors, enabled: setUp.canOpen)
+            .accessibilityIdentifier("setup-open")
+    }
+
+    private func act(_ step: SetUpStep) {
+        MBHaptics.play(.tick)
         let id: Int = company.id
-        if store.act({ $0.orderOpeningStock(companyID: id) }) == true {
-            store.show("The first stock is ordered.", tone: "good")
+        switch step.kind {
+        case .place:
+            if step.squareMetres > 0 { getPaper("fire_safety") } else { store.openAirStay(companyID: id) }
+        case .equipment:
+            if let equipment = step.equipmentID {
+                store.openMachineMarket(companyID: id, equipmentID: equipment)
+            } else {
+                store.buildAction("The production line is set up.") { (e: inout GameEngine) -> Result<Void, BuildRefusal> in e.setUpProductionLines(companyID: id) }
+            }
+        case .sell: selling = true
+        case .goods: store.openCompany(id, section: .suppliers)
+        case .team: store.push(.hire(id))
+        case .other:
+            if step.id.hasPrefix("doc:") {
+                getPaper(String(step.id.dropFirst(4)))
+            } else if step.id == "mw" {
+                store.push(.ops(id, OpsPart.equipment.rawValue))
+            }
+        }
+    }
+
+    private func getPaper(_ document: String) {
+        let id: Int = company.id
+        if store.act({ $0.applyForDocument(companyID: id, documentID: document) }) == .notEnoughCash {
+            MBHaptics.play(.refuse)
+            store.show("Not enough cash for that fee.", tone: "warn")
+        }
+    }
+
+    private func takeLoan() {
+        let id: Int = company.id
+        if store.act({ $0.takeStartLoan(companyID: id) }) == true {
+            MBHaptics.play(.stamp)
+            MBSound.play(.stamp)
+        }
+    }
+
+    private func openDoors() {
+        let id: Int = company.id
+        if store.act({ $0.openDoors(companyID: id) }) == .ok {
+            MBHaptics.play(.sealThud)
+            MBSound.play(.signature)
+            store.show("\(company.name) is open.", tone: "good")
         } else {
             MBHaptics.play(.refuse)
-            store.show("The stock cannot be ordered yet.", tone: "warn")
+            store.show("Something on the list is not done yet.", tone: "warn")
         }
     }
+}
 
-    private func setUpLines() {
-        let id: Int = company.id
-        store.buildAction("The production line is set up.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in
-            e.setUpProductionLines(companyID: id)
-        })
+private struct SetUpAnchor: ViewModifier {
+    var stop: CoachStop?
+
+    func body(content: Content) -> some View {
+        if let stop {
+            content.coachAnchor(stop)
+        } else {
+            content
+        }
+    }
+}
+
+struct WhatYouSellPage: View {
+    @Environment(GameStore.self) private var store
+    var companyID: Int
+
+    var body: some View {
+        MBScroll {
+            if let e = store.engine, let company = e.state.company(companyID) {
+                if e.canStillChooseSalesChannel(companyID: companyID) {
+                    SalesChannelPicker(tradeID: company.type, channel: Binding(get: { .consumers }, set: { (channel: SalesChannel) in
+                        store.act { (e: inout GameEngine) -> Void in _ = e.chooseSalesChannel(companyID: companyID, channel: channel) }
+                    }))
+                }
+                CompanySales(engine: e, company: company)
+            }
+        }
+        .mbScreen(title: "What you sell", showsBack: true)
     }
 }

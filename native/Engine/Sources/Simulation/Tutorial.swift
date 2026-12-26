@@ -3,7 +3,7 @@ import GameCore
 import Businesses
 
 public enum TutorialStep: String, CaseIterable, Sendable {
-    case chooseTrade, setUpCompany, signCompany, pickProduct, setPrice, nextDay, marketing, customers, suppliers, hire, team, money, phone, bank, tax, insurance, goal, map, finish
+    case chooseTrade, setUpCompany, signCompany, findPlace, buyGear, pickProduct, orderGoods, openDoors, setPrice, nextDay, marketing, customers, suppliers, hire, team, money, phone, bank, tax, insurance, goal, map, finish
 
     public var isFounding: Bool { self == .chooseTrade || self == .setUpCompany || self == .signCompany }
 
@@ -64,7 +64,7 @@ public enum Tutorial {
     }
 
     public static func start(_ s: inout GameState) {
-        put(&s, hasLiveCompany(s) ? .pickProduct : .chooseTrade)
+        put(&s, hasLiveCompany(s) ? .findPlace : .chooseTrade)
     }
 
     public static func advance(_ s: inout GameState, from done: TutorialStep) {
@@ -88,7 +88,7 @@ public enum Tutorial {
         guard let current = step(s) else { return }
         let live: Bool = hasLiveCompany(s)
         if current.isFounding {
-            if live { put(&s, .pickProduct) }
+            if live { put(&s, .findPlace) }
         } else if !live {
             finish(&s)
         } else if hiredSomeone(s) {
@@ -125,8 +125,16 @@ public extension GameEngine {
         switch step {
         case .chooseTrade, .setUpCompany, .signCompany, .nextDay, .money, .bank, .tax, .goal, .map, .finish:
             return false
+        case .findPlace:
+            return setUpStepSettled(co, .place)
+        case .buyGear:
+            return setUpStepSettled(co, .equipment)
         case .pickProduct:
-            return co.status != .open || !salesItems(companyID: co.id).isEmpty || salesItemChoices(companyID: co.id).isEmpty
+            return co.status == .closed || !salesItems(companyID: co.id).isEmpty || salesItemChoices(companyID: co.id).isEmpty
+        case .orderGoods:
+            return setUpStepSettled(co, .goods)
+        case .openDoors:
+            return co.status != .setup
         case .setPrice:
             return co.status != .open || !salesItems(companyID: co.id).contains { (i: SalesItem) -> Bool in i.priceSetter.isOwner }
         case .marketing, .customers:
@@ -142,6 +150,11 @@ public extension GameEngine {
         case .insurance:
             return !FeatureUnlocks.isUnlocked(.insurance, state) || !FeatureUnlocks.isUnlocked(.phone, state)
         }
+    }
+
+    private func setUpStepSettled(_ co: Company, _ kind: SetUpStep.Kind) -> Bool {
+        guard co.status == .setup, let step = companySetUp(companyID: co.id)?.steps.first(where: { $0.kind == kind }) else { return true }
+        return !step.needed || step.done
     }
 
     var tutorialNeedsSettle: Bool {

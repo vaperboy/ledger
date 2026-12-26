@@ -23,7 +23,7 @@ struct WhatsNewHost: View {
     private var quiet: Bool {
         !store.popupOpen && !popups.hasVisible && store.workerPopup == nil
             && store.rewardReveal == nil && !store.reminderPromptOpen && !store.isAdvancing && !store.isDayTurning
-            && !store.events.alarmPending && online.accountChoice == nil && !FoundingCenter.shared.isActive
+            && !store.events.alarmPending && online.accountChoice == nil
     }
 
     private var ready: Bool { center.waiting && !center.presented && !blocked && homeReady && quiet }

@@ -101,7 +101,26 @@ enum LifeStories {
                                    "loan": .number(assembly.loan), "weeks": .number(weeks)])
     }
 
-    static func firstRunPending(_ s: GameState) -> Bool { s.rest[StateKey.startingStory]?["pending"].bool ?? false }
+    static func firstRunPending(_ s: GameState) -> Bool { (s.rest[StateKey.startingStory]?["pending"].bool ?? false) && firstCompanyID(s) == nil }
+
+    static func firstCompanyID(_ s: GameState) -> Int? {
+        guard let story = s.rest[StateKey.startingStory], story["pending"].bool, !story["first"].isNull else { return nil }
+        let id = story["first"].int
+        return s.company(id)?.status.isLive == true ? id : nil
+    }
+
+    static func payStartGrant(_ s: inout GameState, companyID: Int, data: GameData, context: FinanceContext) {
+        guard let i = s.companyIndex(companyID) else { return }
+        let fy = data.balance.firstYear
+        let savings = s.rest[StateKey.startingStory]?["own"].double ?? 0
+        let borrowed = s.rest[StateKey.startingStory]?["loan"].double ?? 0
+        let monthly = s.loans.filter { $0.name == OpeningLoan.label }.reduce(0.0) { $0 + $1.monthlyPayment }
+        let weekly = context.weeklyOverheads(s.companies[i], s) + monthly * 12 / 52
+        let grant = StartGrant.roundUp(min(savings * fy.startGrantCapShare, max(0, weekly * Double(fy.startRunwayWeeks))))
+        StartGrant.pay(&s, companyID: companyID, amount: grant)
+        s.rest[StateKey.startingStory] = .object(["story": .string(LifeStory.fresh.rawValue), "cash": .number(savings + grant), "own": .number(savings), "grant": .number(grant),
+                                                  "loan": .number(borrowed), "weeks": .number(Double(fy.startRunwayWeeks))])
+    }
 
     static func openAtOnce(_ s: inout GameState, companyID id: Int, data: GameData) {
         guard let i = s.companyIndex(id), let bd = data.catalog[s.companies[i].type] else { return }

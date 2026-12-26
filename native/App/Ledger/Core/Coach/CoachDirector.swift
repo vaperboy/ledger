@@ -3,7 +3,8 @@ import Foundation
 enum CoachStop: Hashable {
     case founderFace, founderName, founderCountry
     case nextDay, homeCompany
-    case startBusiness, tradeList, tradeOpen, foundContinue, mapChoose, cityPicker, foundPlace, foundWork, foundLook, foundSign, foundPay, dealNext, dealSign
+    case startBusiness, tradeList, tradeOpen, mapChoose, cityPicker, foundName, foundSign, foundPay, registeredSetUp, dealNext, dealSign
+    case setUpPlace, setUpGear, setUpSell, setUpGoods, takeLoan, openDoors, openingOrder
     case firstItemRow, itemPrice
     case companyBar, manageGrid, managePrices, manageStock, manageSuppliers, manageTeam, manageMarketing, teamHire
     case marketingChoose, marketingAsk, marketingRunning
@@ -67,7 +68,7 @@ enum CoachSight: Equatable {
 }
 
 enum CoachBlocker: Hashable {
-    case menu, popup, sheet, film, founding, keyboard, transition, toast
+    case menu, popup, sheet, film, keyboard, transition, toast
 }
 
 struct CoachScene: Equatable {

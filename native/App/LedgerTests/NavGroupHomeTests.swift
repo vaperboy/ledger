@@ -86,19 +86,10 @@ final class NavGroupHomeTests: XCTestCase {
         XCTAssertEqual(FoundingBack.from(.trade, seeingAll: false, hasFirstChoices: true), .leave)
         XCTAssertEqual(FoundingBack.from(.trade, seeingAll: true, hasFirstChoices: true), .firstChoices)
         XCTAssertEqual(FoundingBack.from(.trade, seeingAll: true, hasFirstChoices: false), .leave)
-        XCTAssertEqual(FoundingBack.from(.about, seeingAll: true, hasFirstChoices: true), .step(.trade))
-        XCTAssertEqual(FoundingBack.from(.ready, seeingAll: false, hasFirstChoices: false), .step(.look))
-        XCTAssertTrue((try? source("Features/Founding/FoundCompanyScreen.swift"))?.contains(".swipeBackEnabled(canStep:") == true)
-    }
-
-    func testContinueAfterFoundingDropsTheOldPageOnHome() {
-        let store = GameStore()
-        store.setPath([.company(1)], for: .company)
-        store.tab = .group
-        FoundingCenter.shared.leave(store: store)
-        FoundingCenter.shared.landed()
-        XCTAssertEqual(store.tab, .company)
-        XCTAssertTrue(store.path(for: .company).isEmpty)
+        XCTAssertEqual(FoundingBack.from(.name, seeingAll: true, hasFirstChoices: true), .step(.trade))
+        XCTAssertEqual(FoundingBack.from(.sign, seeingAll: false, hasFirstChoices: false), .step(.name))
+        XCTAssertEqual(FoundingBack.from(.registered, seeingAll: false, hasFirstChoices: false), .leave)
+        XCTAssertTrue((try? source("Features/Founding/StartCompanyScreen.swift"))?.contains(".swipeBackEnabled(canStep:") == true)
     }
 
     func testASignedFranchiseCountsAsAFoundedCompany() throws {
@@ -149,7 +140,7 @@ final class NavGroupHomeTests: XCTestCase {
             XCTAssertTrue(controls.contains { text.contains($0) }, "\(name) draws no shared back control")
         }
         XCTAssertTrue(try source("Features/Contracts/ContractPaperKit.swift").contains("MBAppBack("))
-        XCTAssertTrue(try source("Features/Founding/FoundCompanyScreen.swift").contains(".mbScreen("))
+        XCTAssertTrue(try source("Features/Founding/StartCompanyScreen.swift").contains(".mbScreen("))
     }
 
     func testTheStartMenuPagesCanBeLeft() throws {

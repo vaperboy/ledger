@@ -49,7 +49,7 @@ enum TradeListWords {
     }
 }
 
-extension FoundCompanyScreen {
+extension StartCompanyScreen {
     private var activeFilters: [(String, () -> Void)] {
         var out: [(String, () -> Void)] = []
         if fitsCash { out.append(("Enough money", { fitsCash = false })) }
@@ -59,7 +59,7 @@ extension FoundCompanyScreen {
         return out
     }
 
-    private func matching(_ s: FoundCompanySummary) -> [TradeChoice] {
+    private func matching(_ s: StartTradeSummary) -> [TradeChoice] {
         TradeListWords.shown(s.trades, query: query, sector: sector, fitsCash: fitsCash, fastPayback: fastPayback, handsOff: handsOffOnly, skill: skillOnly)
     }
 
@@ -81,7 +81,7 @@ extension FoundCompanyScreen {
                     ForEach(0..<StartChoices.count, id: \.self) { _ in MBSkeletonCard(kind: .half) }
                 }
             } else if onlyFour, let s = summary {
-                FirstTradePage(city: s.cityName, choices: firstChoices, needs: needs, currency: s.currency, startMoney: s.cash, picked: $firstPick,
+                FirstTradePage(city: s.cityName, choices: firstChoices, needs: needs, quotes: s.quotes, currency: s.currency, startMoney: s.cash, picked: $firstPick,
                                open: { (t: TradeChoice) in select(t) }, seeAll: { showAllTrades = true })
             } else if let s = summary {
                 everyTrade(s)
@@ -94,7 +94,7 @@ extension FoundCompanyScreen {
         }
     }
 
-    @ViewBuilder private func everyTrade(_ s: FoundCompanySummary) -> some View {
+    @ViewBuilder private func everyTrade(_ s: StartTradeSummary) -> some View {
         let list: [TradeChoice] = matching(s)
         let loading: Bool = TradeListWords.loading(s.trades)
         CityPageHeading(title: TradeListWords.headline(total: list.count, fits: list.filter(\.choosable).count, sector: sector, loading: loading, city: s.cityName, nothing: list.isEmpty),

@@ -111,7 +111,6 @@ private struct RootLayers: View {
                 .accessibilityHidden(true, isEnabled: startShown)
             if startShown { StartView().transition(.opacity).zIndex(5) }
             if let blocker = LaunchGuard.shared.blocker { LaunchBlockScreen(blocker: blocker).transition(.opacity).zIndex(22) } else if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if StartRule.showsSignInGate(mustSignIn: online.mustSignInWithApple && online.termsSettled, surface: LaunchState.shared.surface(store)) { AppleStartGate(close: { LaunchState.shared.note(.asked) }).transition(.opacity).zIndex(20) }
-            if FoundingCenter.shared.isActive { FoundingMoment().accessibilityAddTraits(.isModal).transition(.identity).zIndex(10) }
         }
         .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)
         .onAppear { TestHookRunner.online = online }
