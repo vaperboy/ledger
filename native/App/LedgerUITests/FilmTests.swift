@@ -38,14 +38,6 @@ final class FilmTests: XCTestCase {
         launch([])
     }
 
-    private func still(_ name: String) {
-        hold(1.5)
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        a.name = name
-        a.lifetime = .keepAlways
-        add(a)
-    }
-
     private func tapped(_ id: String, _ drags: Int = 8) {
         let button = app.buttons[id].firstMatch
         expect(button, 12)
@@ -59,13 +51,17 @@ final class FilmTests: XCTestCase {
 
     func testF80_ReviewsPages() {
         launch(["-ui-open", "app:reviews"])
+        hold(1.5)
         still("reviews-top")
         app.swipeUp()
+        hold(1.5)
         still("reviews-lower")
         tapped("reviews-regulars")
+        hold(1.5)
         still("reviews-regulars")
         tapped("back-button")
         tapped("customers-business")
+        hold(1.5)
         still("reviews-business-customers")
     }
 
@@ -74,8 +70,10 @@ final class FilmTests: XCTestCase {
         url("open?route=payAsk")
         url("open?route=app:inbox")
         expect(app.buttons["home-decision-option-0"].firstMatch, 20)
+        hold(1.5)
         still("pay-request")
         tapped("home-decision-option-0")
+        hold(1.5)
         still("pay-confirm")
     }
 
