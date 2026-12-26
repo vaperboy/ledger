@@ -79,5 +79,5 @@ Closing: CompanyEnd, DayAccrual, TogetherPhone, WindUpAndFigures, OneAccountLimi
 
 ## Not checked
 
-- App unit tests were edited but not run.
+- The app compiles at 785bd9ef (CI run 51957623820). App unit tests were edited but not run.
 - No screen pictures, films or UI tests. UI tours that used the removed settings page or the old switches on goods on sale were only partly updated (`FeatureToursCompany`, `FeatureToursNavCompany`).
