@@ -390,6 +390,7 @@
     "Features/Reports/BusinessResultsView.swift",
     "Features/Decisions/DecisionCards.swift",
     "Features/Decisions/DecisionPopup.swift",
+    "Features/Decisions/DecisionResult.swift",
     "Features/Home",
     "Features/NextDay",
     "Features/Reports",

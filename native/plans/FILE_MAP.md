@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 85 (tabs 5, phone apps 12, systems 64, screens 4).
 - Features with no files: 3.
-- Files read: app 1077, engine 1090, tours 88, migrations 322, server functions 12, SQL tests 222.
-- Shared infrastructure files (design system, core, test kits; not a feature): 363.
-- Orphans (match no feature and no shared group): 1.
+- Files read: app 1078, engine 1090, tours 89, migrations 322, server functions 12, SQL tests 222.
+- Shared infrastructure files (design system, core, test kits; not a feature): 364.
+- Orphans (match no feature and no shared group): 2.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -854,7 +854,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Art/`: ArtLibrary, ArtLoader, ArtTone, BuildingArt, BuildingComposer, CosmeticArt, FaceSheet, ItemArt, MBArt, MBThumbnail, PlateInsets, ProductPicture, TileSet, TradeArt
   - `A:Design/Charts/`: MBBarSlots, MBDayBars, MBGlowChart, MBGlowLine, MBProgressBar, MBRingGauge, MBShareBar, MBSparkline
   - `A:Design/Chat/`: MBChatBubble, MBChatComposer, MBChatFiguresCard, MBChatMessage, MBChatOfferCard, MBChatThread, MBChatTyping, MBChatVoteCard, MBTalk, MBTalkArchive, MBTalkRouter, MBTalkSamples
-  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, ClockLabels, CompanyCardFace, CompanyChrome, CompanyLook, CompanyPictureCard, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBMore, MBMoreLine, MBNetworkMap, MBNumbers, MBObjectCard, MBOrb, MBOrderTicket, MBPageParts, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabTravel, MBTicker, MBTradeHero, MBTradeSheet, PersonCutout, PictureFill, PlayerCardFace, PriceCup, ProfileFront, SeasonColor, WrapRow
+  - `A:Design/Components/`: BusinessHealthStyle, ClaimMoment, ClockLabels, CompanyCardFace, CompanyChrome, CompanyLook, CompanyPictureCard, CompanySign, FunderMedal, LogoTile, MBAppChrome, MBAppIcon, MBBankCard, MBBankCardSkin, MBBoardTable, MBButtons, MBCardGrid, MBCashPill, MBChips, MBChoiceRow, MBConfirm, MBConfirmButton, MBControls, MBDashboard, MBDirectionalDrag, MBFigureGrid, MBFloorShadow, MBFounderCard, MBGoldPill, MBHScroll, MBHeadline, MBInfoButton, MBLevelAvatar, MBLinkMark, MBMoney, MBMore, MBMoreLine, MBNetworkMap, MBNumbers, MBObjectCard, MBOrb, MBOrderTicket, MBPageParts, MBPager, MBPayTalk, MBPendingMark, MBPillToggle, MBPopupHost, MBPortrait, MBReceipt, MBRow, MBScreen, MBSeasonTrack, MBSegmented, MBSheet, MBSkinCatalog, MBSpotlight, MBStaleStamp, MBStarRow, MBStates, MBStoreKit, MBTabBar, MBTabHost, MBTabPages, MBTabTravel, MBTicker, MBTradeHero, MBTradeSheet, PersonCutout, PictureFill, PlayerCardFace, PriceCup, ProfileFront, SeasonColor, WrapRow
   - `A:Design/Cosmetics/`: BackdropArt, FlairMark, RarityFrame
   - `A:Design/Events/`: MBAlarm, MBErrorSheet, MBEvent, MBEventCatalog, MBEventCenter, MBEventKit, MBEventRouter, MBMoment, MBToast
   - `A:Design/Events/Families/`: MBBoardEvents, MBBreakEvents, MBDealLostEvents, MBDealSignedEvents, MBDebtEvents, MBDecisionEvents, MBEconomyEvents, MBLawEvents, MBMoneyInEvents, MBMoneyOutEvents, MBPeopleJoinEvents, MBPeopleLeaveEvents, MBRewardEvents, MBRivalEvents, MBSeriousDecisionEvents, MBWeatherEvents
@@ -890,8 +890,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 ## Orphans
 
 
-**Tours (1)**
-- `T:./`: NavigationBackUITests
+**Tours (2)**
+- `T:./`: NavigationBackUITests, TabSwipeTests
 
 ## Duplicates and dead code
 

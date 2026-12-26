@@ -158,8 +158,8 @@ struct CompanyProjects: View {
                 .accessibilityHidden(true)
             MBSegmented(selection: $tab, items: tabs, title: { (t: ProjectTab) -> String in t.rawValue }, style: .tabs,
                         label: board.isDeveloper ? "Developments" : "Jobs", identifier: { (t: ProjectTab) -> String in "project-tab-\(t)" })
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                switch current {
+            MBTabPages(items: tabs, selection: Binding(get: { current }, set: { (t: ProjectTab) in tab = t }), spacing: MB.Space.m) { (t: ProjectTab) in
+                switch t {
                 case .running:
                     if board.isDeveloper { developments(summary, board) } else { jobs(summary, board) }
                 case .bids:
@@ -168,7 +168,6 @@ struct CompanyProjects: View {
                     finished(board)
                 }
             }
-            .mbSectionSlide(current, in: tabs)
         }
     }
 

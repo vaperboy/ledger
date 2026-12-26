@@ -70,14 +70,16 @@ struct CompanyLookPage: View {
                 }
                 if trying { tryingBar(head, co, now, shown, logos, banners) }
                 CompanyPartsBar(parts: BusinessTab.allCases.map { (t: BusinessTab) -> (id: String, title: String) in (t.identifier, t.title) },
-                                selected: tab.identifier, identifier: { (id: String) -> String in id }) { (id: String) in
+                                selected: tab.identifier, identifier: { (id: String) -> String in id }, follow: MBPageProgress.channel(BusinessTab.self)) { (id: String) in
                     if let t = BusinessTab.allCases.first(where: { (t: BusinessTab) -> Bool in t.identifier == id }) { withAnimation(MBMotion.pill) { tab = t } }
                 }
                 .editorTabSize()
-                switch tab {
-                case .logo: logoPart(co, now, shown, logos)
-                case .banner: bannerPart(co, now, shown, banners)
-                case .name: namePart(e, co, now, shown, wait)
+                MBTabPages(items: BusinessTab.allCases, selection: $tab, spacing: MB.Space.m) { (t: BusinessTab) in
+                    switch t {
+                    case .logo: logoPart(co, now, shown, logos)
+                    case .banner: bannerPart(co, now, shown, banners)
+                    case .name: namePart(e, co, now, shown, wait)
+                    }
                 }
                 otherRows(e, co, shown)
             }

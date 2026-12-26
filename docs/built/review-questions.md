@@ -27,8 +27,23 @@ Differs: feature unlocks show an icon, not a painted picture (there is no art fo
 Built as drawn. "Reduce costs" is now "Spend less", "Cash not below" is "Never end below".
 
 ## Open questions
-1. The Loans page opened from Money trouble has no door now. It and `testYourLoansKeepsTheMoneyPageUnderneath` are still in the code. Delete both?
-2. Should the day's choice show a money figure per choice, as drawn?
+1. Answered by the coordinator: the Loans page and its test are deleted (REMOVALS.md).
+2. Answered: a figure only when the engine knows it. The engine has only an estimate ("About ... profit"), so it stays inside the sentence.
 
 ## Engine changes
 `Simulation/QuestionReads.swift` (pay figures, no-answer line), the "is sold" message now carries price, your money, your share and the reason, and two target words changed. Old saves need no migration.
+
+## D134 · Small tabs can be swiped
+Built once in `Design/Components/MBTabPages.swift`: the page follows the finger beside its neighbour, the highlight follows, Reduce Motion switches without sliding, VoiceOver gets a three-finger swipe. The left 32 points stay for Back. A sideways row, chart scrub, slider or map keeps its own swipe.
+
+Swipes: company Today, Manage, Results; Group company page; Work; Club; projects; Used cars; Store Looks and Boxes; Company look; My home repairs; Garage; Museum; sell picker; worker course or duty; founder look; price details; Inbox All and Needs you; Auctions. Pages that already swiped (News, Profile, Goals, Market, Marketplace, AirStay, World, partners, groups) now move their highlight with the finger too.
+
+Does not swipe, and why:
+- My look, the clothes and card tabs, Plot look and the home room tabs: under the tabs there is only a sideways row, which keeps its own swipe.
+- Battle Pass inside Goals, and any tabs inside another swiped page: the outer tabs take the swipe.
+- Inbox to News: News is a separate Phone page.
+- Filters, sorts and choices (statement period, discount, price tier and the like) are not tabs.
+
+The design check's `drag-dismiss` rule blocks custom pan gestures. `MBTabPages.swift` is added to its allow list: the gesture only changes tabs and ignores the left edge.
+
+Tests written and not run: `LedgerUITests/TabSwipeTests.swift` (swipe, edge back, sideways row), `LedgerTests/TabSwipeRulesTests.swift`.

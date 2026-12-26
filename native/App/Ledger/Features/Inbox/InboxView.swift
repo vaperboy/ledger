@@ -23,6 +23,7 @@ struct InboxView: View {
     @State private var kind: InboxKind? = nil
     @State private var limit = InboxView.page
     @State private var summary: InboxSummary?
+    @State private var summaryTab: InboxFilter?
     @State private var pending: PendingAction?
     @State private var detailID: Int?
     @State private var opened: InboxRowSummary?
@@ -69,6 +70,7 @@ struct InboxView: View {
         if summary != nil { await MBMotion.sleep(0.15) }
         guard !Task.isCancelled, let e = store.engine else { return }
         summary = InboxSummary.make(e, filter: tab, query: query, companyFilter: companyFilter, limit: limit, pinned: pinned, kind: kind)
+        summaryTab = tab
     }
 
     private func allRows(_ s: InboxSummary) -> [InboxRowSummary] { s.pinned + s.sections.flatMap { $0.rows } }
@@ -268,7 +270,9 @@ struct InboxView: View {
         ScrollViewReader { (proxy: ScrollViewProxy) in
             MBScroll {
                 if let s = summary {
-                    list(s)
+                    MBTabPages(items: Self.swipeTabs, selection: $tab, spacing: MB.Space.gutter, lazy: true) { (f: InboxFilter) in
+                        list(f == summaryTab ? s : beside(f) ?? s, filter: f)
+                    }
                 } else {
                     dayOfferRow
                     offersRow
@@ -305,12 +309,20 @@ struct InboxView: View {
         }
     }
 
-    private func list(_ s: InboxSummary) -> some View {
-        InboxList(summary: s, tab: tab, searching: searching, query: $query, kind: kind,
+    static let swipeTabs: [InboxFilter] = [.all, .needsYou]
+
+    private func beside(_ filter: InboxFilter) -> InboxSummary? {
+        store.memo("inbox.beside.\(filter.rawValue).\(pinnedText)") { (e: GameEngine) -> InboxSummary in
+            InboxSummary.make(e, filter: filter, query: "", companyFilter: nil, limit: Self.page, pinned: pinned)
+        }
+    }
+
+    private func list(_ s: InboxSummary, filter: InboxFilter) -> some View {
+        InboxList(summary: s, tab: filter, searching: searching, query: $query, kind: kind,
                   onOpen: { (r: InboxRowSummary) in show(r) },
                   onAnswer: { (r: InboxRowSummary, a: InboxAnswer) in answer(r, a) },
                   onGroup: { (k: String) in openGroup(k) },
-                  onMore: { limit += Self.page },
+                  onMore: { if filter == tab { limit += Self.page } },
                   onEndSearch: toggleSearch) {
             dayOfferRow
             offersRow

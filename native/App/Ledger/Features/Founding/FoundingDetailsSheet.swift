@@ -118,10 +118,12 @@ struct FoundingDetailsSheet: View {
                             title: { $0 == .open ? "To open" : $0 == .month ? "Each month" : "Cheaper ways" }, label: "Price",
                             identifier: { "price-tab-" + $0.rawValue })
             }
-            switch tab {
-            case .open: openTab
-            case .month: monthTab
-            case .cheaper: cheaperTab
+            MBTabPages(items: tabs, selection: Binding(get: { tab }, set: { picked = $0 }), spacing: MB.Space.m) { t in
+                switch t {
+                case .open: openTab
+                case .month: monthTab
+                case .cheaper: cheaperTab
+                }
             }
         }
         .padding(.horizontal, MB.Space.page)

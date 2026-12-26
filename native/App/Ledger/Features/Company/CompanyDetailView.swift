@@ -154,10 +154,9 @@ struct CompanyDetailView: View {
                     heading(look, air)
                     bar(tabs, current)
                 }
-                VStack(alignment: .leading, spacing: MB.Space.gutter) {
-                    content(current, co, e, summary)
+                MBTabPages(items: Self.swipeTabs(tabs), selection: Binding(get: { current }, set: { (t: CompanyTab) in show(t) }), spacing: MB.Space.gutter) { (t: CompanyTab) in
+                    content(t, co, e, summary)
                 }
-                .mbSectionSlide(current, in: tabs, spacing: MB.Space.gutter)
                 if current == .dashboard && !tabs.contains(.manage) && co.status.isLive && store.tabLockReason(.group) != nil {
                     sellOrCloseRow
                 }
@@ -316,7 +315,7 @@ struct CompanyDetailView: View {
         var parts: [(id: String, title: String)] = [(CompanyTab.dashboard.id, "Today")]
         if tabs.contains(.manage) || tabs.contains(.team) { parts.append((CompanyTab.manage.id, "Manage")) }
         parts.append((CompanyTab.results.id, "Results"))
-        return CompanyPartsBar(parts: parts, selected: part(of: current).id) { (id: String) in
+        return CompanyPartsBar(parts: parts, selected: part(of: current).id, follow: MBPageProgress.channel(CompanyTab.self)) { (id: String) in
             if let t = CompanyTab.allCases.first(where: { (t: CompanyTab) -> Bool in t.id == id }) { show(t) }
         }
         .coachAnchor(.companyBar)
@@ -519,6 +518,13 @@ struct CompanyDetailView: View {
         if a.contains(.staff) { out.append(.team) }
         if a.contains(.operations) || a.contains(.club) { out.append(.manage) }
         if a.contains(.operations) { out.append(.sales) }
+        out.append(.results)
+        return out
+    }
+
+    static func swipeTabs(_ tabs: [CompanyTab]) -> [CompanyTab] {
+        var out: [CompanyTab] = [.dashboard]
+        if tabs.contains(.manage) || tabs.contains(.team) { out.append(.manage) }
         out.append(.results)
         return out
     }
