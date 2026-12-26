@@ -233,9 +233,10 @@ enum TestHookRunner {
             }) else { return false }
             store.push(.cityPlace(countryCode: town.countryCode, cityID: town.cityID, placeID: place.id))
         case "place":
-            guard let arg, let id = placeCompany(arg, store: store) else { return false }
+            guard let arg, let id = placeCompany(arg, store: store),
+                  let building = store.engine?.locationLines(companyID: id).first(where: { $0.isFlagship })?.building.id else { return false }
             store.selectTab(.company, resetRoot: true)
-            store.push(.businessPlace(id, nil))
+            store.push(.businessPlace(id, building))
         case "franchises":
             store.push(.franchises)
         case "franchising":
