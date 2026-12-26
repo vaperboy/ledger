@@ -40,7 +40,8 @@ Season 3 (24): 1 free Deck-shoe polo, 1 Azure linen suit, 2 Sailor stripe top, 6
 
 ## Not checked
 - No picture or film of any of these pages; none seen on an iPhone, at large text or on a small phone.
-- App tests and UI tours were not run, and the build job does not compile them, so the edited test files are not proven to compile.
+- App tests and UI tours were not run.
+- The edited app test files are not proven to compile. The compile-with-tests job (which=check, run 51947736480, older Xcode) stopped before reaching them on Features/Founding/FoundingDetailsSheet.swift:113 ("unable to type-check this expression in reasonable time"), a file this work does not touch.
 - Buying was not tried against StoreKit.
 
 ## Open questions for the owner
