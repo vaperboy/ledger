@@ -1,6 +1,7 @@
 import XCTest
 import SwiftUI
 import Simulation
+import Businesses
 @testable import Ledger
 
 @MainActor
