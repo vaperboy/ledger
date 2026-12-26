@@ -584,3 +584,8 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `test testThreeAgenciesAnswerWithinTheBudget`: same request. Now testTheCityPrintShopFillsAllThreePlacesWithinTheBudget.
 - `test testAnOwnAgencyAnswersWithItsRealSkill`: same request. Now testNobodySeesTheirOwnAgency.
 - `test testAnAgencyIsRatedOnceAfterTheCampaign`: same request, only campaigns from before have an own agency. Now testAnAgencyFromAnOldSaveIsRatedOnceAfterTheCampaign.
+- `test testARunningFranchiseStaysAndANewOneIsNotOffered`: owner, 26 Dec 2026 (D131, D132 "hide everything about franchise", in old games too). Now testARunningFranchiseKeepsRunningWithoutAnyFranchisePage.
+- `test testAFranchiseShopKeepsItsAlerts`: same decision. Now testAFranchiseShopKeepsRunningWithoutAnyFranchisePage.
+- `page: the Map's own page for a company's building`: owner, 26 Dec 2026 (D129/D131, one place page). The company's place page is used from both.
+- `button: Choose on the city map in Open another location`: owner's picked drawing p39, 26 Dec 2026. Replaced by the price map in the same step; renting from the city map stays on the Map tab.
+

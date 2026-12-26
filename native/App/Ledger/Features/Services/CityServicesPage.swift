@@ -50,6 +50,14 @@ enum CityServiceText {
         }
     }
 
+    static func photo(_ kind: String?) -> String? {
+        switch kind {
+        case "brokenLift": return "equipment.hotel.lift"
+        case "alarm": return "equipment.alarm"
+        default: return nil
+        }
+    }
+
     static func needs(_ kind: String?) -> String { kind == "deadLights" ? "need service" : "needs service" }
 
     static func street(_ address: String) -> String {

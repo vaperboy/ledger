@@ -97,7 +97,7 @@ enum GroupEntities {
         for c in live { values[c.id] = Valuation.companyValue(c, state: st, trades: e.data.catalog) }
         var top: [GroupEntity] = []
         for c in live {
-            let franchisee: Bool = !c.value("franchise").isNull
+            let franchisee: Bool = LaterFeatures.offers(.franchise) && !c.value("franchise").isNull
             let places: Int = st.locationCount(ofBusiness: c.id)
             var kind: String = (franchisee ? "Franchise \u{00B7} " : "") + "\(e.tradeName(c)) \u{00B7} \(e.cityName(c))"
             if places > 1 { kind += " \u{00B7} \(places) locations" }

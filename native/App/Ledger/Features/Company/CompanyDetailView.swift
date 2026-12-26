@@ -209,7 +209,10 @@ struct CompanyDetailView: View {
         case .team: return CompanyTab.team.rawValue
         case .sales:
             switch salesPart {
-            case .sales: return e.offerWords(companyID: co.id).title
+            case .sales:
+                if co.type == CarDealer.tradeID { return "Showroom" }
+                if co.type == UsedCarDealer.tradeID { return "Used cars" }
+                return e.offerWords(companyID: co.id).title
             case .work: return summary.workTitle
             case .customers: return "Customers"
             }
