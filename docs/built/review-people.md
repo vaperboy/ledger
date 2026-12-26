@@ -68,3 +68,4 @@ See native/plans/REMOVALS.md, the last four lines.
 - Perks: one icon column, a stronger shade behind the title.
 - Header: title and subtitle are centred on each other on every page with a centred title block, not only mine.
 - None of these has been seen in a picture yet.
+- Mac app compile after these fixes (run 51948961323, which=build): passed. Unit tests and UI tours were not run.
