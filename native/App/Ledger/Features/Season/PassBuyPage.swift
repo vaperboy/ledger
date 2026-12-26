@@ -15,7 +15,7 @@ struct PassBuyPage: View {
         }
         .scrollIndicators(.hidden)
         .mbScreen(title: "Get the pass",
-                  subtitle: "Season \(season.pass.seasonNumber) \u{00B7} \(season.pass.daysLeft(today: season.today)) days left") { MBGoldPill(id: "passBuy") }
+                  subtitle: "Season \(season.pass.seasonNumber) \u{00B7} \(RealTimeWords.daysLeft(season.pass.daysLeft(today: season.today)))") { MBGoldPill(id: "passBuy") }
         .task {
             await StoreSession.shared.load()
             if !purchases.catalogLoaded { await purchases.loadProducts() }
