@@ -15,6 +15,11 @@ extension FilmTests {
         expect(app.buttons["chat-answer-0"])
         app.buttons["chat-answer-2"].tap()
         hold(3)
+        let done: XCUIElement = app.buttons["hire-talk-done"]
+        expect(done)
+        done.tap()
+        expect(app.staticTexts["hire-payoff"])
+        hold(3)
     }
 
     func testP13_ManagerHireTalkGoesBackToManager() {

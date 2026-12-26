@@ -55,7 +55,7 @@ extension ManagerModel {
         }
         if timeUntil(co, week: s.week) == nil {
             out.append(ManagerHelp(kind: .time, title: "Give \(name) more time",
-                                   detail: "The next month end will not count against \(name), and they like the job a bit more. The company earns the same.",
+                                   detail: "The next month end will not count against \(name), and \(name) likes the job a bit more. The company earns the same.",
                                    done: "\(name) has more time."))
         }
         if let profit = easierProfit(co, s, data: data, weekProfit: weekProfit) {

@@ -86,6 +86,12 @@ struct TeamWallSummary: ScreenSummary {
         return "Everyone is in place"
     }
 
+    var teamLine: String {
+        var team: TeamWallSummary = self
+        team.soldOut = 0
+        return team.subline
+    }
+
     var subline: String {
         if lost > 0 { return "\(lost.countText("customer")) gave up waiting on the last day." }
         if soldOut > 0 { return "\(CompanyHourWords.soldOut(soldOut)) on the last day. Order more stock." }

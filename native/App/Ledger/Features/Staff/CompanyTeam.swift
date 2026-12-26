@@ -214,7 +214,7 @@ private struct TeamEmpty: View {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(s.flatMap { $0.lost > 0 ? $0.headline : nil } ?? store.engine?.noStaffWords(companyID: id) ?? "No staff yet").mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text(s?.reason ?? TeamNeedSummary.plainReason)
+                Text(s.map { $0.lost > 0 ? $0.reason : TeamNeedSummary.plainReason } ?? TeamNeedSummary.plainReason)
                     .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             if let s, !s.roles.isEmpty { needed(s.roles, city: s.city) }
@@ -374,7 +374,7 @@ private struct TeamHeadline: View {
 
     private var line: String {
         if full { return TeamWords.fullLine(home: summary.atHome, capacity: summary.capacity) }
-        if !summary.subline.isEmpty { return summary.subline }
+        if !summary.teamLine.isEmpty { return summary.teamLine }
         return PayWords.team(summary.people, inAll: currency.amount(summary.monthlyCost))
     }
 

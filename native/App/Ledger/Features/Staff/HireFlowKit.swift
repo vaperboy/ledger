@@ -169,8 +169,10 @@ struct HireHourChart: View {
         let away: Int = hours.turnedAway ?? 0
         let now: [Int] = hours.spread(away)
         let left: [Int] = hours.spread(away - min(away, max(0, extra)))
+        let without: [Int] = hours.spread(hours.soldOut)
         let served: [Int] = hours.lastDay.indices.map { (h: Int) -> Int in hours.lastDay[h] + max(0, now[h] - left[h]) }
-        return (served, left)
+        let lost: [Int] = left.indices.map { (h: Int) -> Int in left[h] + without[h] }
+        return (served, lost)
     }
 
     private var note: String {

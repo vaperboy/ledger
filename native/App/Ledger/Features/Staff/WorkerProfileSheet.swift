@@ -193,7 +193,6 @@ struct WorkerProfileBody: View {
             PeopleCutout(face: faceName, name: s.name, height: 240)
             PeopleHeadline(title: title, line: subline(s))
             PeopleFigures(figures: figures(s, cur))
-            if let line = s.noticeLine { Text(line).mbText(.body, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
             if let line = s.problemText { Text(line).mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
             if let says = s.says { PeopleSays(text: says, name: s.firstName) }
             ViewThatFits(in: .horizontal) {
@@ -288,8 +287,8 @@ struct WorkerProfileBody: View {
     private func wait(_ id: Int) {
         let eid = employeeID
         let r: PromiseReminders.Outcome? = store.act { $0.askToWait(employeeID: eid, promiseID: id) }
-        if case .notPossible(let why)? = r { MBHaptics.play(.refuse); store.show(why.isEmpty ? "They will not wait longer." : why, tone: "warn") }
-        else { store.show("They agree to wait a little.", tone: "n") }
+        if case .notPossible(let why)? = r { MBHaptics.play(.refuse); store.show(why.isEmpty ? "No more waiting." : why, tone: "warn") }
+        else { store.show("Agreed to wait a little.", tone: "n") }
     }
 }
 

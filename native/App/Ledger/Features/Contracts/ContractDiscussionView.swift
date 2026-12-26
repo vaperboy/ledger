@@ -447,8 +447,8 @@ extension MBTalkRouter {
             return out
         }
         if !i.chosen {
-            for t in s.topics {
-                add("topic:\(t.topic.rawValue)", t.topic.title, t.available ? "" : t.why, blocked: t.available ? nil : t.why)
+            for t in s.topics where t.available {
+                add("topic:\(t.topic.rawValue)", t.topic.title)
             }
             if !s.contract.isEmpty { add("contract", "Show the contract") }
             return out
