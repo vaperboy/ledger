@@ -1,6 +1,6 @@
 # Review pages 14 to 18 (part "questions", branch claude/w-80-questions)
 
-Checked: Mac compile (see the last run on the branch) and, on Linux, the new engine tests `QuestionReadsTests`. Nothing was seen on a screen: no pictures, films or UI tests were run, and the app unit tests were not run.
+Checked: the Mac compile passed on 14577d35 (run 51931314905). On Linux the new engine tests `QuestionReadsTests` pass, and so do the golden, save, shareholder, contract talk and determinism suites apart from `GoldenSaveGenerator`, `MissionPaceTests` and `StoreOldSaveTests`, which also fail on claude/next-build without these changes. Nothing was seen on a screen: no pictures, films or UI tests were run, and the app unit tests were not run.
 
 ## 14 · A question or offer
 Built: a question opened from the Inbox is the drawn Message page (sender, days left, title, text, company picture, pay figure rows, manager's quote, choices, the real no-answer line). After Next day the pop-up stays: sender on the picture, "Today's choice" with Back and ? for the day's choice, the next question shown on the result. Pay requests: choices on the card, "Open the message", one after another.
