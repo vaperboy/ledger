@@ -4,7 +4,7 @@ import Countries
 import Finance
 import Employees
 @testable import Businesses
-import Simulation
+@testable import Simulation
 @testable import Events
 
 final class QuestionReadsTests: XCTestCase {

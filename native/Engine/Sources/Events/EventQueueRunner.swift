@@ -9,6 +9,12 @@ public struct DueEvent: Sendable {
     public let entry: QueuedEvent
     public let outcome: IgnoreOutcome
 
+    package init(message: Message, entry: QueuedEvent, outcome: IgnoreOutcome) {
+        self.message = message
+        self.entry = entry
+        self.outcome = outcome
+    }
+
     public var optionIndex: Int? {
         guard case .choice(let i) = outcome.kind else { return nil }
         let count: Int = message.options.count
