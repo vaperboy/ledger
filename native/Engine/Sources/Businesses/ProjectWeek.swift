@@ -222,7 +222,7 @@ public enum ProjectWeek {
                 s.note("\(j.what.prefix(1).uppercased() + j.what.dropFirst()) for \(j.client) finished. Final payment \(cur.amount(last)) (the whole job \(cur.amount(j.contractValue))).", tone: "good", companyID: id)
             }
             let pr = min(0.7, ProjectModel.reviewRate(bd) * [1, 1.4, 2][j.sizeClass])
-            if s.random.next() < pr { ProjectModel.addReview(&s, i, bias: (j.hours > j.quotedHours * 1.25 ? -0.4 : 0) + (prep < 0.9 ? -1 : 0)) }
+            if s.random.next() < pr { ProjectModel.addReview(&s, i, bias: (j.hours > j.quotedHours * 1.25 ? -0.4 : 0) + (prep < 0.9 ? -1 : 0), late: j.hours > j.quotedHours * 1.25) }
         }
         let finSet = Set(fin)
         jobs = jobs.enumerated().filter { !finSet.contains($0.offset) }.map { $0.element }

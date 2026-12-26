@@ -712,7 +712,7 @@ public enum ContractTalk {
         }
     }
 
-    static func employeeAsks(_ s: inout GameState, companyIndex i: Int, staffID: Int, topic: Topic, data: GameData) {
+    package static func employeeAsks(_ s: inout GameState, companyIndex i: Int, staffID: Int, topic: Topic, data: GameData) {
         guard let k = s[staffAt: i].firstIndex(where: { $0.id == staffID }), let n = s.people[staffID] else { return }
         let co = s.companies[i], m = s.staff(of: co)[k]
         let w = World(state: s, data: data), cur = w.currency(co)

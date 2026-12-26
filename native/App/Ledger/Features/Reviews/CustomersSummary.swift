@@ -38,7 +38,7 @@ struct CustomersSummary: ScreenSummary {
         let info = e.keyAccountInfo(co)
         return CustomersSummary(
             performance: PerformanceSummary.make(e.operationsFigures(companyID: companyID)),
-            review: e.reviewSummary(co, limit: max(12, co.value("rv41").array.count)),
+            review: e.reviewSummary(co),
             reputationWord: StandingWords.reputation(co.reputation).lowercased(),
             mix: e.customerMix(co).map { (m: (kind: CustomerMix.Kind, consumerShare: Double, weeks: [CustomerMix.Week])) -> Mix in
                 Mix(kind: m.kind, consumerShare: m.consumerShare, consumers: m.weeks.suffix(12).map { $0.consumers }, businesses: m.weeks.suffix(12).map { $0.businesses })

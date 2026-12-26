@@ -182,7 +182,7 @@ struct MBAppLook: Equatable, Sendable {
         ink: Color(hex: 0x14130F), inkSoft: Color(hex: 0x3F3A22), accent: Color(hex: 0x17130A), onAccent: Color(hex: 0xFFD21F),
         gain: Color(hex: 0x0D5231), loss: Color(hex: 0x8C1C14), warn: Color(hex: 0x633C00), barTint: Color(hex: 0xFFD21F),
         selected: Color(hex: 0xFFF0B0),
-        radii: MBLookRadii(card: 0, control: 0, button: 0, segment: 0, photo: 0), shadow: 0, bordered: false,
+        radii: MBLookRadii(card: 0, control: 22, button: 22, segment: 0, photo: 0), shadow: 0, bordered: false,
         fonts: MBLookFonts(title: .barlow, body: .system, figure: .barlow))
 
     static let inbox = MBAppLook(

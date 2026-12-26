@@ -53,6 +53,60 @@ final class FilmTests: XCTestCase {
         }
     }
 
+    private func tapped(_ id: String, _ drags: Int = 8) {
+        let button = app.buttons[id].firstMatch
+        expect(button, 12)
+        var left = drags
+        while !button.isHittable && left > 0 {
+            app.swipeUp()
+            left -= 1
+        }
+        button.tap()
+    }
+
+    func testF80_ReviewsPages() {
+        launch([])
+        tapped("tab-Phone")
+        tapped("phone-app-Reviews")
+        expect(app.buttons["reviews-regulars"].firstMatch, 20)
+        hold(1.5)
+        still("reviews-top")
+        app.swipeUp()
+        hold(1.5)
+        still("reviews-lower")
+        tapped("reviews-regulars")
+        hold(1.5)
+        still("reviews-regulars")
+        tapped("back-button")
+        tapped("customers-business")
+        hold(1.5)
+        still("reviews-business-customers")
+    }
+
+    func testF81_PayRequest() {
+        launch([])
+        url("open?route=payAsk")
+        url("open?route=app:inbox")
+        tapped("inbox-question-answer")
+        expect(app.buttons["home-decision-option-0"].firstMatch, 20)
+        hold(1.5)
+        still("pay-request")
+        app.swipeUp()
+        hold(1.5)
+        still("pay-request-footer")
+        tapped("home-decision-option-0")
+        hold(1.5)
+        still("pay-answered")
+        url("open?route=app:bank")
+        url("open?route=app:inbox")
+        tapped("inbox-row")
+        hold(1.5)
+        still("other-question")
+        app.swipeUp()
+        hold(1.5)
+        still("other-question-footer")
+    }
+
     func testF01_DayTurn() {
         launch(["-ui-slow", "4"])
         hold(1.5)

@@ -17,11 +17,10 @@ struct CompanyBusinessPage: View {
                 ?? CustomersSummary.make(e, company: co)
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    Text(s.businessHeadline).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
-                    if s.accountsAllowed || !s.accounts.isEmpty { accounts(e, co, s) }
-                    else if s.businessCount == 0 && s.requests.isEmpty {
-                        MBEmptyState(drawing: .emptyCustomers, title: "No business customers yet.").accessibilityIdentifier("empty-customers")
+                    if s.businessCount > 0 {
+                        Text(s.businessHeadline).mbText(.pageTitle).fixedSize(horizontal: false, vertical: true)
                     }
+                    if !s.accounts.isEmpty { accounts(e, co, s) }
                     ForEach(s.requests) { (r: BusinessRequest) in request(r, e.currency(for: co)) }
                     CompanyContracts(engine: e, company: co)
                 }
@@ -35,18 +34,13 @@ struct CompanyBusinessPage: View {
         }
     }
 
-    @ViewBuilder private func accounts(_ e: GameEngine, _ co: Company, _ s: CustomersSummary) -> some View {
-        if s.accounts.isEmpty {
-            MBEmptyState(drawing: .emptyCustomers, title: "No business accounts yet. Companies that want to buy from you send a request.")
-                .accessibilityIdentifier("empty-customers")
-        } else {
-            VStack(spacing: 0) {
-                ForEach(s.accounts) { (a: CustomersSummary.Account) in
-                    MBHairline()
-                    accountRow(a, e.currency(for: co))
-                    if openAccount == a.id {
-                        CustomerAccountCard(engine: e, company: co, entry: a).transition(.opacity)
-                    }
+    private func accounts(_ e: GameEngine, _ co: Company, _ s: CustomersSummary) -> some View {
+        VStack(spacing: 0) {
+            ForEach(s.accounts) { (a: CustomersSummary.Account) in
+                MBHairline()
+                accountRow(a, e.currency(for: co))
+                if openAccount == a.id {
+                    CustomerAccountCard(engine: e, company: co, entry: a).transition(.opacity)
                 }
             }
         }

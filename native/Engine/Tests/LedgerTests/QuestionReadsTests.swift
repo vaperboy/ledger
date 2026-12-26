@@ -4,7 +4,7 @@ import Countries
 import Finance
 import Employees
 @testable import Businesses
-import Simulation
+@testable import Simulation
 @testable import Events
 
 final class QuestionReadsTests: XCTestCase {
@@ -54,6 +54,27 @@ final class QuestionReadsTests: XCTestCase {
         let message = try XCTUnwrap(e.state.messages.last { $0.actionID == "staffx" })
         XCTAssertEqual(e.noAnswerLine(messageID: message.id), "the request was turned down and morale suffers.")
         XCTAssertNil(e.noAnswerLine(messageID: -1))
+    }
+
+    func testAQuestionSaysWhichAnswerIsChosenWhenNobodyAnswers() throws {
+        var (e, company, person) = try shopWithWorker()
+        e.update { s, d, _ in ContractTalk.employeeAsks(&s, companyIndex: s.companyIndex(company)!, staffID: person, topic: .payRise, data: d) }
+        let message = try XCTUnwrap(e.state.messages.last { $0.actionID == "staffx" })
+        XCTAssertEqual(e.noAnswer(messageID: message.id), .picks("Decline"))
+        XCTAssertNil(e.noAnswer(messageID: -1))
+    }
+
+    func testEveryQuestionThatCanLapseHasPlainWords() {
+        for (id, words) in NoAnswer.plain {
+            XCTAssertNotNil(EventCatalogue.definition(id), id)
+            XCTAssertTrue(words.hasSuffix(".") && !words.hasPrefix("Nobody"), id)
+        }
+        for definition in CodeEvents.definitions {
+            guard case .choice = definition.ignoreOutcome.kind else {
+                XCTAssertNotNil(NoAnswer.plain[definition.id], definition.id)
+                continue
+            }
+        }
     }
 
     func testASoldCompanySaysWhatWasPaidAndWhatCameToYou() throws {

@@ -64,8 +64,18 @@ struct InboxQuestionPage: View {
         }
     }
 
-    static func noAnswerWords(days: Int, line: String) -> String {
-        days <= 0 ? "No answer today: " + line : "No answer in " + (days == 1 ? "1 day" : "\(days) days") + ": " + line
+    static func shownName(_ answer: NoAnswer, message: Message, pay: PayRequest?) -> NoAnswer {
+        guard case .picks(let label) = answer, let pay,
+              let choice = pay.choices.first(where: { message.options.indices.contains($0.option) && message.options[$0.option]["l"].string == label }) else { return answer }
+        return .picks(PayAskWords.title(choice.kind))
+    }
+
+    static func noAnswerWords(days: Int, answer: NoAnswer) -> String {
+        let when: String = days <= 0 ? "today" : "in " + (days == 1 ? "1 day" : "\(days) days")
+        switch answer {
+        case .picks(let label): return "If you do not answer \(when), \u{201C}\(label)\u{201D} is chosen for you."
+        case .happens(let line): return "If you do not answer \(when), " + line
+        }
     }
 
     @ViewBuilder private func question(_ m: Message, _ e: GameEngine) -> some View {
@@ -83,8 +93,8 @@ struct InboxQuestionPage: View {
             if let pay { figures(pay, e) }
             DecisionChoices(summary: summary, pay: pay,
                             onAnswered: { (d: DecisionAnswered) in onAnswered(d, pay) }, onLeave: onClose)
-            if let days, let line = e.noAnswerLine(messageID: m.id) {
-                Text(Self.noAnswerWords(days: days, line: e.displayText(line, companyID: m.companyID)))
+            if let days, let answer = e.noAnswer(messageID: m.id) {
+                Text(e.displayText(Self.noAnswerWords(days: days, answer: Self.shownName(answer, message: m, pay: pay)), companyID: m.companyID))
                     .mbText(.caption, color: MB.inkSoft)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
