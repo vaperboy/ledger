@@ -616,3 +616,4 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `native/App/Ledger/Design/Components/MBSeasonTrack.swift`: same decision. Replaced by Features/Season/PassRoad.swift.
 - `native/App/Ledger/Features/Season/PassPiece.swift`: same decision. The buy page counts the rewards instead.
 - `test testPassShelfFits`: same decision. Now testPassBuyPageFits.
+- `test testStartingACompanyFillsInNoDocumentsAndBuysNothing`: D115, founding sends the free police paper with the signature (commit c97e89e38). Now testStartingACompanySendsOnlyTheFreePapersAndBuysNothing.
