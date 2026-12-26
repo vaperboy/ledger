@@ -30,9 +30,6 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 | start-company-2-trade-chosen.jpg | start-company | 2-trade-chosen | founding-2-trade-chosen |
 | start-company-3-setup.jpg | start-company | 3-setup | founding-3-setup |
 | start-company-4-sign-2.jpg | start-company | 4-sign | founding-4-sign |
-| start-company-4-sign-3.jpg | start-company | 4-sign | founding-4-sign |
-| start-company-4-sign-4.jpg | start-company | 4-sign | founding-4-sign |
-| start-company-4-sign-5.jpg | start-company | 4-sign | founding-4-sign |
 | start-company-4-sign.jpg | start-company | 4-sign | founding-4-sign |
 
 ## Steps the tours could not reach

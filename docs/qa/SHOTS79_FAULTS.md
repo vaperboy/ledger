@@ -1,5 +1,35 @@
 # Build 79 pages beside the picked drawings
 
+## New build `5b7252b0a`
+
+Pages taken again are below. "Older build" further down is the first pass on `22f596f00`; a page there is only marked fixed or still there once its new picture has been compared. The compile error at `CompanyPeopleActions.swift:108` is fixed.
+
+### Starting a company (drawings `review79/founding-1` and `founding-2`)
+
+Seen: choose a business, name it, sign the papers, the set-up list at 0 of 4.
+
+- The tutorial bubble covers things on every step: "Left after you pay" on the papers page, the café name and then the step list on the set-up page, and "Choose the café" when the trade list is scrolled.
+- A "..." button at the top right of the founding pages is not in the drawings.
+- Name it: the name box looks empty and greyed although a suggested name is chosen. The drawing shows the name in a white box.
+- A new company with nothing to sell shows "9 things to order today", "bread runs out today" and a loss of €985 on Home.
+- Day report: "It cannot trade until documents, premises and equipment are in place", although the papers were just paid.
+- Set-up list: follows drawing 5.
+- Not reached: "You own a company" (drawing 4), halfway, ready to open, the second company (drawings 6 to 8), the terms page and the face steps. The tour stops on the new start flow.
+
+### Battle Pass (drawings `review79/battlepass-1` and `-3`)
+
+Seen: the road for a player without the pass at step 0, and the Goals page.
+
+- The chosen tab's name cannot be read: pale text on a pale tab, both "Battle Pass" and "Missions" (`p20-battle-pass.jpg`, `p19-goals.jpg`).
+- Says "Tier" ("Tier 0 of 50", "Tier 50 prize"); the drawing says "Step".
+- The "PASS" label is under the pass cards; the drawing has it above them.
+- Long reward names wrap into two cramped lines ("Walnut waistcoat", "Advisor: patience pays").
+- The season shows 96 days left.
+- Page 19, the Battle Pass card under the level card: fixed, it is back.
+- Not reached: the reward page, the step 50 prize, buying the pass, claiming, the last 7 days. The save has no reward ready.
+
+## Older build `22f596f00`
+
 App: `claude/w-80-join` `22f596f00`. Pictures: `docs/qa/shots79/`. Drawings: `docs/mockups/owner-review/` on `claude/ecstatic-brahmagupta-454xy4`. Only what can be seen in the pictures is listed; no button was pressed to check behaviour. A page not listed here has not been compared yet.
 
 ## Build
