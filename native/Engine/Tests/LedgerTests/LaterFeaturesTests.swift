@@ -189,6 +189,46 @@ final class LaterFeaturesTests: XCTestCase {
         XCTAssertEqual(loaded.state.cash, e.state.cash)
     }
 
+    func testHalfAYearBringsNoWeeklyPlanAndNoInventedOffer() throws {
+        var e = try game()
+        let cafe = openCafe(&e)
+        var offers = 0, possible = 0
+        for _ in 0..<(26 * 7) {
+            e.orderWhatIsShort()
+            _ = e.nextDay()
+            if DailyOrders.offer(e.state, data: e.data) != nil { possible += 1 }
+            if e.dayOffer != nil { offers += 1 }
+        }
+        XCTAssertEqual(e.state.company(cafe)?.status, .open)
+        XCTAssertGreaterThanOrEqual(e.state.week, 25)
+        XCTAssertEqual(offers, 0)
+        XCTAssertGreaterThan(possible, 0)
+        XCTAssertFalse(e.state.messages.contains { $0.actionID == DailyOrders.action })
+        XCTAssertFalse(e.state.messages.contains { $0.actionID == WeeklyFocus.action })
+        XCTAssertFalse(FeatureUnlocks.listed.contains { $0.feature == .weeklyPlan })
+    }
+
+    func testAnOpenWeeklyPlanAndOfferAreClosedOnLoad() throws {
+        var e = try game()
+        _ = openCafe(&e)
+        e.update { s, data, _ in
+            WeeklyFocus.offer(&s, data: data)
+            let offer = DayOffer(kind: .bulkOrder, companyID: s.companies[0].id, title: "Bulk order", detail: "", revenue: 900, cost: 300, fee: 0, saving: 0)
+            DayLoop.edit(&s) { (v: inout JSONValue) -> Void in v["offer"] = DayOffers.json(offer) }
+            s.postEvent(kind: "ask", from: "Ava Brown", title: "Special order", body: "", companyID: s.companies[0].id, tone: "n", status: "open",
+                        options: [.option("Accept", ""), .option("Not now", "")], action: DailyOrders.action, data: .object([:]), expiresWeek: s.week + 1)
+        }
+        XCTAssertTrue(e.openDecisions.contains { $0.actionID == WeeklyFocus.action })
+        XCTAssertTrue(e.openDecisions.contains { $0.actionID == DailyOrders.action })
+        XCTAssertNotNil(e.dayOffer)
+        let loaded = GameEngine(state: e.state, data: e.data, events: e.events, marketing: e.marketing)
+        XCTAssertFalse(loaded.openDecisions.contains { $0.actionID == WeeklyFocus.action })
+        XCTAssertNil(loaded.dayOffer)
+        XCTAssertFalse(loaded.openDecisions.contains { $0.actionID == DailyOrders.action })
+        XCTAssertEqual(loaded.state.cash, e.state.cash)
+        XCTAssertEqual(PlayerLevel.info(loaded.state).xp, PlayerLevel.info(e.state).xp)
+    }
+
     func testAnOwnProductStaysOnSale() throws {
         var e = try game()
         let cafe = openCafe(&e)

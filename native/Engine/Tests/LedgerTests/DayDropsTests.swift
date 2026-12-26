@@ -5,6 +5,24 @@ import Finance
 @testable import Businesses
 @testable import Simulation
 
+extension GameEngine {
+    @discardableResult
+    mutating func rollDayOffer() -> DayOffer? {
+        var made: DayOffer?
+        update { s, data, _ in
+            guard DayLoop.offer(s) == nil else { return }
+            let open: [Company] = s.companies.filter { $0.status == .open }
+            let revenue: Double = (DayLoop.result(s)?.revenue ?? 0) / Double(max(1, open.count))
+            let figures: [Int: DayFigures] = Dictionary(uniqueKeysWithValues: open.map { ($0.id, DayFigures(units: 10, revenue: revenue, gross: revenue / 2)) })
+            var r = HashedRandom("roll:\(s.seed):\(s.week):\(s.day)")
+            guard let o = DayOffers.make(&s, data: data, figures: figures, random: &r) else { return }
+            DayLoop.edit(&s) { $0["offer"] = DayOffers.json(o) }
+            made = o
+        }
+        return made
+    }
+}
+
 final class DayDropsTests: XCTestCase {
     private let rolls = 20_000
 
@@ -253,6 +271,7 @@ final class DayDropsTests: XCTestCase {
             var (e, _) = try world(seed)
             for _ in 0..<80 {
                 let r = try playDay(&e)
+                if let o = e.rollDayOffer() { kinds.insert("offer.\(o.kind.rawValue)") }
                 if e.dayOffer != nil { e.answerDayOffer(take: false) }
                 for d in r.drops {
                     switch d {
@@ -444,11 +463,16 @@ final class DayDropsTests: XCTestCase {
         var found: DayOffer?
         for _ in 0..<150 {
             _ = try playDay(&e)
-            if let o = e.dayOffer { found = o; break }
+            if let o = e.rollDayOffer() { found = o; break }
         }
         let offer = try XCTUnwrap(found)
         XCTAssertFalse(offer.title.isEmpty)
         XCTAssertEqual(DayOffers.parse(DayOffers.json(offer)), offer)
-        XCTAssertEqual(DayLoop.result(e.state)?.offer, offer)
+        var result = try XCTUnwrap(DayLoop.result(e.state))
+        result.drops.append(.offer(offer))
+        e.update { s, _, _ in DayLoop.save(&s, result) }
+        let loaded = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
+        XCTAssertEqual(DayLoop.offer(loaded), offer)
+        XCTAssertEqual(DayLoop.result(loaded)?.offer, offer)
     }
 }

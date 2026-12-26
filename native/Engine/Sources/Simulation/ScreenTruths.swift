@@ -29,7 +29,7 @@ public enum SalesWords {
             let text = numbers.trimmed(daily, daily >= 10 ? 0 : 1)
             return text + " a day"
         }
-        let weekly = Int(weeklyUnits.rounded())
+        let weekly = Int(saturating: weeklyUnits.rounded())
         return weekly >= 1 ? "about \(weekly) a week" : "less than 1 a week"
     }
 

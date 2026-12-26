@@ -99,7 +99,7 @@ public enum Claims {
 
     public static func waitDays(reliability: Double) -> Int {
         let share = clamp((reliability - slowestReliability) / (fastestReliability - slowestReliability), 0, 1)
-        return longestWait - Int((share * Double(longestWait - shortestWait)).rounded())
+        return longestWait - Int(saturating: (share * Double(longestWait - shortestWait)).rounded())
     }
 
     public static func all(_ s: GameState) -> [InsuranceClaim] { (s.rest[StateKey.claims]?.array ?? []).map(InsuranceClaim.init) }

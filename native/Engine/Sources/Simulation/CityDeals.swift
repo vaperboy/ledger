@@ -133,7 +133,7 @@ extension GameState {
                   let wish = cityWish(for: record, data: data), wish.profile.countryCode == profile.countryCode,
                   let place = Self.freePlace(wish, taken: used, layouts: &layouts) else { continue }
             used.insert(place.id)
-            out[place.id] = CityOffer(offerID: offer.id, isSale: offer.isSale, price: Int(offer.price.rounded()), landlord: offer.listing.landlord, title: offer.title)
+            out[place.id] = CityOffer(offerID: offer.id, isSale: offer.isSale, price: Int(saturating: offer.price.rounded()), landlord: offer.listing.landlord, title: offer.title)
         }
         return out
     }

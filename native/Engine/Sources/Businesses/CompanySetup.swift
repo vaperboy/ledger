@@ -120,7 +120,7 @@ public enum CompanySetup {
     @discardableResult
     public static func buyEquipment(_ s: inout GameState, companyID: Int, equipmentID: String, quantity q: Double, data: GameData) -> Bool {
         guard let market = data.marketPurchasing, s.companyIndex(companyID) != nil else { return false }
-        let wanted = Int(q.rounded(.up))
+        let wanted = Int(saturating: q.rounded(.up))
         guard wanted > 0 else { return false }
         return market.buyMachines(&s, businessID: companyID, equipmentID: equipmentID, quantity: wanted, data: data) == wanted
     }

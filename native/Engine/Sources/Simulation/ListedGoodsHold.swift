@@ -130,7 +130,7 @@ public extension GameEngine {
 
     var listedGoodsRows: [ListedGoodsRow] {
         state.listedGoodsHolds.compactMap { hold in
-            hold.serverID.map { ListedGoodsRow(id: $0, good: GoodID(rawValue: hold.good), countryCode: hold.countryCode, quantity: Int(hold.quantity.rounded())) }
+            hold.serverID.map { ListedGoodsRow(id: $0, good: GoodID(rawValue: hold.good), countryCode: hold.countryCode, quantity: Int(saturating: hold.quantity.rounded())) }
         }
     }
 

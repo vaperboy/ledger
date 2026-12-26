@@ -241,7 +241,7 @@ public enum RoleEffects {
     public static let receptionistGain = 0.08
 
     struct Extra { var id: String; var effect: String }
-    static func points(_ v: Double) -> Int { Int((v * 100).rounded()) }
+    static func points(_ v: Double) -> Int { Int(saturating: (v * 100).rounded()) }
 
     static let table: [String: Extra] = [
         "guard": Extra(id: "guard", effect: "Thieves take \(points(1 - guardLossFactor))% less."),

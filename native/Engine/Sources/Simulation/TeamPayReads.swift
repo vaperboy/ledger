@@ -23,7 +23,7 @@ public struct PayLine: Equatable, Sendable, Identifiable {
 
     public var percentFromCity: Int? {
         guard let cityPay, cityPay > 0 else { return nil }
-        return Int(((pay / cityPay - 1) * 100).rounded())
+        return Int(saturating: ((pay / cityPay - 1) * 100).rounded())
     }
 
     public static func furthestBelow(_ lines: [PayLine]) -> PayLine? {
