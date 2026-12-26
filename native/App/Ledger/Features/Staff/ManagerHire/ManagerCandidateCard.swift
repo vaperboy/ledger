@@ -32,9 +32,9 @@ struct ManagerCandidateDetail: View {
                 Text("asked a month").mbText(.caption)
             }
             ManagerCandidateChecks(person: person, companyID: companyID, currency: currency)
-            Button("Hire") { (outerHire ?? { (r: HireRequest) in store.push(.hireTalk(r)) })(request) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                .accessibilityIdentifier("hire-talk-terms")
+            PeopleWideButton(title: HireDeskWords.offer(HireWords.first(person.name)), id: "hire-talk-terms") {
+                (outerHire ?? { (r: HireRequest) in store.push(.hireTalk(r)) })(request)
+            }
         }
     }
 }

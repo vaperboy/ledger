@@ -1,0 +1,55 @@
+# Review build 79, part "people"
+
+Nothing here has been looked at on a phone. Compile and test results are at the end.
+
+## Page 54, all hiring
+- One search page, one candidate page and one offer page for workers, managers, a leaving manager's successor, head office seats and the data analyst. Group open posts open the manager page.
+- A tap on a pay card sends the offer. After a counter offer a "Pay ..." button takes it.
+- "Terms and extras" holds the exact amount, chance of a yes, costs, contract terms, staff flat, promises, "Hear their ask" and what you know about the person.
+- Differs: "Search again" sits under the candidate; workers also have "Show first" (the old sorting) when more than one applied.
+- Differs: the manager's search text also says goods are ordered by themselves only with a manager.
+- Not changed: the hidden assistant manager still has its own applicant list.
+
+## Page 45, hiring a worker
+- First page keeps the customer chart, shows the jobs still needed, and puts other jobs, another job by name, free places and the hour card behind "More". Then "Find a ..." opens the shared pages.
+- Posting an ad and an agency still ask before charging.
+- The starts page says "starts today", because a hire starts at once.
+
+## Page 46, one worker
+- Status headline, mood bar gone, four rows with a value on the right, the same layout when a raise is asked for.
+- No message button: Talk is the one way in.
+- People are lifted from their photo background on the phone itself (Apple's person segmentation). If that fails the photo is shown with soft edges. Not seen on a device or simulator.
+
+## Page 48, course or extra duty
+- Result screen with banner, headline, role line and three figures. Too little money shows the box and greys Pay before you tap.
+- Engine fix found on the way: a course you could not pay for took the money and gave nothing. Test: testACourseYouCannotPayForTakesNoMoney.
+- Differs: a "Done" button stays on the result screen.
+
+## Page 49, how a person is doing
+- Underpaid version with "Pay and skill", "look again in N weeks", new worker headline, shorter "How the work goes" value, three figures on the leading page.
+
+## Page 55, your manager
+- Cut-out with the manager's line, headline, question line, three figures, "Talk to ...", five rows.
+- Talk to holds pending questions, help choices, what to go for, the meeting and the assistant row. `managerDecidesRow` in ManagerPage.swift is empty and waits for the "Let the manager decide" row.
+- Differs: the headline is "... is on target / behind target", not "Sales are ...", because the game has no sales target. Mood says "Fine" where the drawing says "Content", as an existing test asks.
+- Differs: a leaving manager adds a "Find who comes after" button.
+
+## Page 44 and 52
+- Team: the pay under "Who you need" no longer shrinks, which should stop the pound sign being cut. Not seen on a picture.
+- Staffing plan: the gone state has a building picture.
+
+## Pages 47, 51, 53
+- Matched already. Page 50 (perks) waits for the owner's answer and was not touched.
+
+## Open questions
+- Page 55: should the headline name sales even though the targets are profit, team and rating?
+- Page 46: is the photo cut-out good enough, or should the new characters replace the photos here?
+
+## Removed
+See native/plans/REMOVALS.md, the last four lines.
+
+## Checks
+- Engine, golden, save and determinism suites: 218 tests, 1 skipped, 5 failures. The same 5 failures appear with the course change removed: testTheCurrentFormatGoldenSaveIsWhatTheGeneratorWrites, testAGoalSavedBeforeTakingsCountedDailyKeepsItsOldCount, testOldSavesEarnWhatTheyEarnedBeforeStoresHadTheirOwnTeams (two saves), testStoresFromBeforeKeepSellingAsTheyDid.
+- StaffFactsTests and EmploymentTests: 39 tests, 1 failure (testNoProbabilitiesOrScoresInPlayerVisibleEngineText), which also fails without the change.
+- Mac app compile (run 51926308351, which=build): passed. Later commits change only this file.
+- The build compiles the app only. The changed unit tests, UI tours and films were not compiled or run.

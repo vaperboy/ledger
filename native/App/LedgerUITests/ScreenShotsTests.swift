@@ -841,7 +841,7 @@ extension ScreenShotsTests {
         }
         companyTab("managed-team", "team")
         page("managed-manager") { inCompany("no manager row") { seekID("manager-row") && has("manager-header", wait: 4) } }
-        for (name, id) in [("managed-manager-talk", "manager-answer"), ("managed-manager-did", "manager-did"), ("managed-manager-free", "manager-free"), ("managed-manager-pay", "manager-pay-talk")] {
+        for (name, id) in [("managed-manager-talk", "manager-talk"), ("managed-manager-did", "manager-did"), ("managed-manager-free", "manager-free"), ("managed-manager-pay", "manager-pay-talk")] {
             screen(name) { inCompany("no \(id) row on the manager page") { seekID("manager-row") && seekID(id) } }
             act { backToCompany() }
         }

@@ -589,3 +589,7 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - `page: the Map's own page for a company's building`: owner, 26 Dec 2026 (D129/D131, one place page). The company's place page is used from both.
 - `button: Choose on the city map in Open another location`: owner's picked drawing p39, 26 Dec 2026. Replaced by the price map in the same step; renting from the city map stays on the Map tab.
 
+- The hiring chat (greeting, figure cards, "Change the terms" answers, "Meet in the middle", "Offer the going rate"): owner, 26 Dec 2026, review page 54 "Use this for all hiring". Replaced by one offer page with three pay cards; the exact amount, chance of a yes, contract terms, staff flat and promises are behind "Terms and extras" on it.
+- The separate candidate lists for a leaving manager's successor, the data analyst, head office seats and Group open posts: same words. All use the one search and candidate pages.
+- The worker page's mood bar and its second layout for a pay request: owner's pick, review page 46. Mood is the row "How she is doing".
+- `test testABehindManagerGetsButtonsToHelpOnTheMainPage`: owner's pick, review page 55, help choices move into Talk to. Now testABehindManagerGetsButtonsToHelpInTalk.
