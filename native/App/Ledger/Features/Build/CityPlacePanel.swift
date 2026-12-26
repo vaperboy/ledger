@@ -619,7 +619,7 @@ struct CityPlaceScreen: View {
     }
 
     @ViewBuilder private func main(_ place: CityPlaceRead, read: CityMapRead, held: CityMapSummary, mine: CityOwnedFacts?) -> some View {
-        PlaceArtLayer(key: .city(place.id)) { EmptyView() }
+        PlaceArtLayer(key: .city(place.id)) { Color.clear }
             .frame(height: 220)
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
         PlaceHeadline(title: headline(place, mine: mine), sentence: sentence(place, held: held, mine: mine))
