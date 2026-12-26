@@ -28,7 +28,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | AirStay | phone app | 5 | 1 | 1 | 2 |
 | Rankings | phone app | 13 | 0 | 14 | 1 |
 | Reviews | phone app | 0 | 0 | 0 | 0 |
-| Inbox | phone app | 21 | 0 | 1 | 3 |
+| Inbox | phone app | 21 | 0 | 1 | 4 |
 | Profile | phone app | 18 | 0 | 0 | 1 |
 | Settings | phone app | 27 | 0 | 4 | 1 |
 | Admin | phone app | 26 | 0 | 10 | 1 |
@@ -224,7 +224,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/News/`: NewsView, NewsWeather, PlayerNewsSection
 - Server migrations: 0089_no_pass_news
 - Server SQL tests: pass_news
-- Tours: FeatureToursFlows, ScreenShotsStage8a, ScreenShotsEmpty
+- Tours: FeatureToursFlows, ScreenShotsStage8a, FilmTests, ScreenShotsEmpty
 
 ### Profile (phone app)
 - Screens and app logic:
