@@ -110,6 +110,18 @@ One line each. The number points to the dated entry below. Entries marked **[...
 - Improvement 1, the business page (19 Dec 2026): option A (explain the number), B (the shop floor) or C (the day book). Recommended: B built on top of A's cause line. Mockups: artifact "Ledger improvement 1: the business you can see". **[Probably overtaken: the company pages were redrawn and approved on 24 Dec. Please confirm and close.]**
 
 ## Decided
+- **D132** 26 Dec 2026, how open points of the review are read until the owner says otherwise (coordinator's reading of the owner's own words, not separate answers):
+  - Company Today: money with rating when the player runs it, a headline with daily bars and the manager when a manager runs it (page 22).
+  - "Use this for all hiring" (page 54) is taken literally: workers, managers and head office people use the same search, candidate and offer pages.
+  - Net worth sits inside the bank card on every Home, and the box under the card slides over it. Day 1 looks like any other day, with First steps lower down.
+  - The start page of Company look goes; it opens straight on Logo, Banner and Name, titled Company look. "Where seen" and "Share the company card" are hidden ("Remove more").
+  - The name rule stays as in the game: a price and 26 weeks between changes.
+  - "Hide everything about franchise" also hides it in old games; money already agreed keeps running.
+  - Whole day page: rivals and news go, the reason stays.
+  - Money trouble: no "Pause new hiring" button, since the game has no such rule.
+  - The company's own Brand page goes; the Group's Brand page stays.
+  - Delivery speed and Local or imported stay as two rows on the supplier page.
+  - Not decided yet: the Group's Work page stays as it is.
 - **D131** 26 Dec 2026, owner: "Go through my review and try fixing it a lil bit put some gas on it with multiple users. Ask before". Asked, answered:
   - Order: tonight's version goes to TestFlight first (build 78); the review fixes are build 79, built by several coders at the same time.
   - Marketing (page 29): player agencies set their offers ahead: ad style, price, how many jobs their team can do a week. The buyer sees three ads and picks one; it starts at once, nobody has to accept. Agencies take turns being shown, better rated ones a bit more often. They pay staff either way, so profit is not guaranteed. With no player agency a dearer city print shop fills in.
