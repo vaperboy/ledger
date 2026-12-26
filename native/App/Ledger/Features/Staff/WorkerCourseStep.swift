@@ -54,7 +54,15 @@ struct WorkerExtraStep: View {
                                 title: { $0 == .duty ? "Extra duty" : "Course" }, style: .tabs, label: "Course or extra duty",
                                 identifier: { $0 == .duty ? "worker-tab-duty" : "worker-course" })
                 }
-                if step == .duty { duty(s) } else { courses(s, e, co) }
+                if s.duties.count > 1 && !s.courses.isEmpty {
+                    MBTabPages(items: [WorkerProfileSheet.Step.duty, .course], selection: Binding<WorkerProfileSheet.Step>(get: { step }, set: { go($0) })) { (t: WorkerProfileSheet.Step) in
+                        if t == .duty { duty(s) } else { courses(s, e, co) }
+                    }
+                } else if step == .duty {
+                    duty(s)
+                } else {
+                    courses(s, e, co)
+                }
             }
         } else {
             WorkerGone()

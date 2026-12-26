@@ -175,22 +175,6 @@ struct MoneyTroublePage: View {
     }
 }
 
-struct BankLoansPage: View {
-    @Environment(GameStore.self) private var store
-    @State private var applying: LoanApplyRequest?
-
-    var body: some View {
-        BankLoansTab(active: true, applying: $applying)
-            .mbScreen(title: "Loans", accent: PhoneApp.bank.mbAccent)
-            .mbPhoneStyle(PhoneApp.bank.look)
-            .onChange(of: applying) { _, request in
-                guard let request else { return }
-                applying = nil
-                store.push(.loanTalk(request.prefill), here: true)
-            }
-    }
-}
-
 struct MoneyTroubleLanding: ViewModifier {
     @Environment(GameStore.self) private var store
 
