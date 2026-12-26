@@ -303,6 +303,7 @@ struct CityMapView: View {
     }
 
     private func onTheRoad(hour: Int) -> [CityVan] {
+        guard LaterUpdate.deliveryVans else { return [] }
         let country: String = key.countryCode
         let city: String = key.cityID
         let held: CityVanTrips? = store.summary("map.vans." + key.text, live: tabActive) { (e: GameEngine) -> CityVanTrips in
@@ -312,7 +313,7 @@ struct CityMapView: View {
     }
 
     private var weekTrips: Int {
-        store.engine?.deliveryTrips(countryCode: key.countryCode, cityID: key.cityID).count ?? 0
+        LaterUpdate.deliveryVans ? store.engine?.deliveryTrips(countryCode: key.countryCode, cityID: key.cityID).count ?? 0 : 0
     }
 
     private var vanMarks: [String: CityVanMark] {

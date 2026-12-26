@@ -136,7 +136,7 @@ struct SupplyDealScreen: View {
 
     @ViewBuilder private func price(_ good: GoodID, _ d: GoodsDealWire, buying: Bool, _ e: GameEngine) -> some View {
         if let market = e.averagePrice(good: good), market.price > 0 {
-            let mine: Double = d.unitPrice * OnlineSettlements.rate(d.currency, e.state, e.data)
+            let mine: Double = d.unitPrice * OnlineSettlements.gameRate(d.currency, e.state, e.data)
             let gap = Int(((mine / market.price - 1) * 100).rounded())
             let verb: String = buying ? "You pay" : "You get"
             let against: String = gap == 0 ? "\(verb) the same." : "\(verb) \(Figures.percentPoints(Double(abs(gap)), decimals: 0)) \(gap < 0 ? "less" : "more")."

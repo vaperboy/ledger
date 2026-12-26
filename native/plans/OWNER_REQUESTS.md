@@ -2,6 +2,11 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 26 Dec: suppliers fully online (D127, branch claude/w-79-suppliers, in no build)
+- Sellers are real players, then one dearer "Government import". No invented firms, no computer traders, no group or first-order discounts. Notes: docs/built/suppliers.md.
+- Picture book 26 Dec: "Choose a seller for one good" is the list of sellers with "Remove the more"; "One supplier and your deal" is a standing supply deal with a player; vans on the map are for the next update; the harbour warehouse is a later update (entrances hidden, rules and saves kept).
+- Needs migration 0597 on the server before the app build. Not applied.
+
 ## 25 Dec: one page and one way in, the Store (D122, D123)
 On claude/w-m-store (app not compiled, app tests and tours not run, in no build). Row by row: docs/built/store.md. Removals with their new home: native/plans/REMOVALS.md.
 - One item page, one price and one purchase code for the Store, My look and box prizes. The second premium page, the paywall and the odds sheet are gone.

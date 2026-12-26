@@ -333,6 +333,14 @@ actor SupabaseOnlineService: OnlineService {
         }
     }
 
+    func publicData(_ name: String, _ params: [String: Any]) async throws -> Data {
+        let req: URLRequest = SupabaseWire.request(base: base, path: "/rest/v1/rpc/" + name, method: "POST", body: try JSONSerialization.data(withJSONObject: params),
+                                                   apiKey: apiKey, extra: ["X-Ledger-Class": "read"])
+        let reply: HTTPReply = try await transport.reply(req)
+        guard (200..<300).contains(reply.status) else { throw SupabaseWire.mapError(status: reply.status, body: reply.data) }
+        return reply.data
+    }
+
     func functionData(_ name: String, _ params: [String: Any]) async throws -> Data {
         try await raw(path: "/functions/v1/" + name, method: "POST", body: try JSONSerialization.data(withJSONObject: params))
     }

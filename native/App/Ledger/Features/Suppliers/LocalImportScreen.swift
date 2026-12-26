@@ -115,13 +115,14 @@ struct LocalImportScreen: View {
         refusal = nil
         let id: Int = companyID
         let item = GoodID(rawValue: good)
-        let result: SupplierChoice? = store.act { (e: inout GameEngine) -> SupplierChoice in e.supplierChoose(companyID: id, good: item, sellerID: seller) }
-        if case .refused(let why)? = result {
-            MBHaptics.play(.refuse)
-            refusal = why
-        } else {
-            store.show("Supplier chosen.", tone: "good")
-            dismiss()
+        Task { @MainActor in
+            if let why = await SupplierSigning.choose(store: store, companyID: id, good: item, sellerID: seller) {
+                MBHaptics.play(.refuse)
+                refusal = why
+            } else {
+                store.show("Supplier chosen.", tone: "good")
+                dismiss()
+            }
         }
     }
 }

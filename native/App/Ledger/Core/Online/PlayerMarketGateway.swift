@@ -37,6 +37,11 @@ final class PlayerMarketGateway {
         return ServerWorldStore.shared.isLive(session) && OnlineLink.shared.canWrite
     }
 
+    func syncWallet(store: GameStore) async {
+        guard let session, let engine = store.engine else { return }
+        await session.syncValue(from: engine)
+    }
+
     func refresh(store: GameStore) async {
         guard !refreshing else { return }
         refreshing = true
@@ -78,23 +83,41 @@ final class PlayerMarketGateway {
         let feed = GoodsPriceFeed.shared
         guard isOnline, let countries = store.engine?.goodsMarketCountries else {
             feed.unread = true
+            await syncPublicPrices(store: store, service: service)
             return
         }
         let economy: WorldEconomyBoard? = try? await service.worldEconomy()
         store.act { (e: inout GameEngine) in e.useSharedEconomy(economy) }
         await sendWeek(store: store, service: service)
         await syncExports(store: store, service: service)
-        var quotes: [GoodsMarketQuote] = []
+        var boards: [GoodsMarketBoard] = []
         for country in countries {
             guard let board = try? await service.goodsMarket(country: country) else {
                 feed.unread = true
                 return
             }
-            quotes += board.quotes
+            boards.append(board)
         }
-        store.act { (e: inout GameEngine) in e.applyGoodsMarketQuotes(quotes) }
+        apply(boards, store: store)
         feed.unread = false
         await readItemPrices(store: store, service: service)
+    }
+
+    private func syncPublicPrices(store: GameStore, service: SupabaseOnlineService) async {
+        guard let countries = store.engine?.goodsMarketCountries else { return }
+        var boards: [GoodsMarketBoard] = []
+        for country in countries {
+            guard let board = try? await service.publicGoodsPrices(country: country) else { return }
+            boards.append(board)
+        }
+        apply(boards, store: store)
+        GoodsPriceFeed.shared.unread = false
+    }
+
+    private func apply(_ boards: [GoodsMarketBoard], store: GameStore) {
+        let quotes: [GoodsMarketQuote] = boards.flatMap(\.quotes)
+        let quotedAt: Double = boards.compactMap(\.updatedAt).min() ?? clock().timeIntervalSince1970
+        store.act { (e: inout GameEngine) in e.applySharedGoodsPrices(quotes, quotedAt: quotedAt) }
     }
 
     private func syncExports(store: GameStore, service: PlayerMarketService) async {

@@ -76,24 +76,18 @@ struct ChainSupplyContractPage: View {
     }
 
     private func sign() {
-        var refusal: String?
-        let row: SupplierContractRow? = signing.sign { () -> SupplierContractRow? in
-            let choice: SupplierChoice? = store.act { (e: inout GameEngine) -> SupplierChoice in
-                e.supplierChoose(companyID: terms.companyID, good: terms.good, sellerID: terms.deal.sellerID)
-            }
-            switch choice {
-            case .signed(let row)?: return row
-            case .refused(let why)?: refusal = why; return nil
-            case nil: return nil
-            }
-        }
-        guard row != nil else {
-            if let refusal {
+        Task { @MainActor in
+            if let why = await SupplierSigning.choose(store: store, companyID: terms.companyID, good: terms.good, sellerID: terms.deal.sellerID) {
                 MBHaptics.play(.refuse)
-                store.show(refusal, tone: "warn")
+                store.show(why, tone: "warn")
+                return
             }
-            return
+            _ = signing.sign { () -> Bool? in true }
+            stampAndLeave()
         }
+    }
+
+    private func stampAndLeave() {
         MBSound.play(.signature)
         Task { @MainActor in
             await MBMotion.sleep(MBMotion.medium)

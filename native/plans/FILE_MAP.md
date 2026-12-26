@@ -9,9 +9,9 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 84 (tabs 5, phone apps 11, systems 64, screens 4).
 - Features with no files: 2.
-- Files read: app 1054, engine 1071, tours 87, migrations 319, server functions 12, SQL tests 220.
+- Files read: app 1054, engine 1072, tours 87, migrations 320, server functions 12, SQL tests 221.
 - Shared infrastructure files (design system, core, test kits; not a feature): 363.
-- Orphans (match no feature and no shared group): 0.
+- Orphans (match no feature and no shared group): 2.
 
 | Feature | Kind | App | Engine | Server | Tours |
 |---|---|---|---|---|---|
@@ -37,7 +37,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Run a business (sales, prices, products, customers, marketing) | system | 109 | 308 | 4 | 13 |
 | Set prices and marketing | system | 1 | 3 | 0 | 0 |
 | City services: jobs on buildings, offers between companies, standing deals, service streets, estate agents | system | 11 | 12 | 0 | 0 |
-| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 7 | 6 | 10 | 1 |
+| Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying | system | 7 | 7 | 10 | 1 |
 | Hiring, staff, wages | system | 4 | 11 | 0 | 3 |
 | Shared job market per town (roles wanted by many players cost more; a place far from homes and without a tram stop costs more to staff); owner's town tools (next town, new street, tram stop, park, town tax, all logged) | system | 1 | 2 | 2 | 0 |
 | Managers | system | 2 | 21 | 0 | 0 |
@@ -360,10 +360,10 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ### Suppliers: one supplier per business and good at the seller's own price, capacity and promised numbers, own farm or factory, group buying (system)
 - Screens and app logic:
-  - `A:Features/Suppliers/`: CompanySuppliers, SupplierKit, SupplierListModel, SupplierListScreen, SupplierMoreScreen, SupplierPlaces, SupplierProfileScreen
+  - `A:Features/Suppliers/`: CompanySuppliers, SupplierKit, SupplierListModel, SupplierListScreen, SupplierPlaces, SupplierProfileScreen, SupplierSigning
 - Engine rules:
   - `E:Businesses/`: SupplierBook, SupplierRules
-  - `E:Simulation/`: SupplierActions, SupplierFailure, SupplierMarket, SupplierProfile
+  - `E:Simulation/`: SupplierActions, SupplierFailure, SupplierMarket, SupplierPlayers, SupplierProfile
 - Server migrations: 0160_supplier_feature_level, 0175_suppliers_from_start_feature_levels_and_health_words, 0178_goods_market, 0195_goods_prices_match_the_game, 0198_farm_factory_goods, 0280_world_economy, 0281_trade_between_countries, 0282_trade_export_indexes, 0505_import_quotes, 0506_world_event_length
 - Server SQL tests: cheat_follow_stop_listing_fee, cheat_follow_supply_price, cheat_follow_unbacked_supply, cheat_money_broke_buyer_supply, farm_factory_goods, goods_market, goods_prices_match_the_game, import_quotes, market_trades_move_prices, supplier_feature_level, trade_between_countries, world_economy, world_event_length
 - Tours: FeatureToursCompany
@@ -880,7 +880,12 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 ## Orphans
 
-- None.
+
+**Server migrations (1)**
+- `S:./`: 0597_suppliers_real_players.sql
+
+**Server SQL tests (1)**
+- `supabase/tests/./`: suppliers_real_players.sql
 
 ## Duplicates and dead code
 
