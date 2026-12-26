@@ -95,18 +95,15 @@ final class StoreOneWayInTests: XCTestCase {
     }
 
     func testTheSeasonPassPageHasNoLinkToTheBattlePass() throws {
-        let shelf = try source("Features/Store/StorePassShelf.swift")
-        for word in ["openPass", "openGoals", "store-open-pass"] { XCTAssertFalse(shelf.contains(word), word) }
-        let pages = try source("Features/Store/StorePages.swift")
-        let page = try XCTUnwrap(pages.range(of: "struct StoreSeasonPassPage"))
-        let end = try XCTUnwrap(pages.range(of: "struct StoreLegalFooter"))
-        XCTAssertFalse(pages[page.lowerBound..<end.lowerBound].contains("openGoals"))
-        XCTAssertTrue(try source("Features/Goals/GoalsApp.swift").contains("store.push(.storePage(.pass)"))
+        let page = try source("Features/Season/PassBuyPage.swift")
+        for word in ["openPass", "openGoals", "store-open-pass"] { XCTAssertFalse(page.contains(word), word) }
+        XCTAssertTrue(try source("Features/Goals/GoalsApp.swift").contains("store.push(.passBuy"))
+        XCTAssertTrue(try source("Features/Store/StorePages.swift").contains("store.push(.passBuy"))
     }
 
     func testThePassPageShowsWhatWaitsBeforeAndAfterBuying() throws {
-        let shelf = try source("Features/Store/StorePassShelf.swift")
-        for words in ["gifts(\"Yours right now\")", "gifts(claimable ? \"Waiting for you\" : \"Yours right now\")"] { XCTAssertTrue(shelf.contains(words), words) }
+        let page = try source("Features/Season/PassBuyPage.swift")
+        for words in ["pass rewards now", "wait for you in the Battle Pass"] { XCTAssertTrue(page.contains(words), words) }
     }
 
     func testAnItemThatCostsTooMuchStillPointsAtFreeGold() throws {

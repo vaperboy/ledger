@@ -4,7 +4,7 @@ extension NavRoute {
     var homeTab: AppTab {
         switch self {
         case .company, .newCompany, .companyAt, .companyPart, .ops, .wardrobeBusiness, .dealerAddons, .companySettings,
-             .hire, .companyShows, .businessPlace, .workerHome, .abroad, .hireTalk, .tenderTalk, .contractTalk, .franchising, .app(.goals), .homeResults:
+             .hire, .companyShows, .businessPlace, .workerHome, .abroad, .hireTalk, .tenderTalk, .contractTalk, .franchising, .app(.goals), .homeResults, .passBuy, .passReward, .passRewards:
             return .company
         case .entity, .entityOwners, .groupPage, .reviewTalk, .franchises:
             return .group
@@ -102,11 +102,13 @@ extension NavRoute {
         case .findLand, .rentPlaces: return .land
         case .landPlot, .rentPlot, .cityPlace, .cityRecords, .cityLife, .cityStreet, .cityMeasures, .sharedBuild, .cityResidents, .ownBuilding, .tenants, .house, .cityServices, .homeOffer, .homeDesigns, .designBuilding, .extendBuilding, .whoBuilds, .buildProject, .building, .rentBuilding, .productionPlan, .factory: return .place()
         case .contract, .contractDeal: return .contractPaper
+        case .app(.goals): return nil
         default: return phoneApp?.look
         }
     }
 
     var placeGround: MBPlaceGround? {
+        if case .app(.goals) = self { return nil }
         if let phoneApp { return phoneApp.ground }
         return homeTab == .phone ? .phone : nil
     }

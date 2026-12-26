@@ -10,7 +10,7 @@ struct StoreFreeGoldSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             adChoice
-            choice("Season Pass", "Gold waits on some steps", identifier: "free-gold-pass", action: openPass)
+            choice("Season Pass", "Gold waits on some tiers", identifier: "free-gold-pass", action: openPass)
             choice("Goals", "Daily reward and missions. Mission gold has a daily and weekly limit", identifier: "free-gold-missions", action: openLevels)
             choice("Level up", "Many levels pay gold", identifier: "free-gold-levels", action: openLevels)
             choice("Friends' weekly race", "The best three win gold", identifier: "free-gold-friends", action: openRace)

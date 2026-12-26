@@ -131,7 +131,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Football club | Business > Club; `CompanyClub` | `E:Businesses/FootballModel` | - | 16 (big trade) |
 | Expand abroad | Business > Growth; `ExpandAbroadView` | `E:Businesses/Abroad`, `Expansion` | country_offices | 21 |
 | Goals, missions, level ladder, streak | Home > Goals button | `E:Simulation/Resources/Content/season/mission_pool.json`, `Progression` | mission_drops, mission_gold, level_card_grants | 1 |
-| Battle Pass (seasons 1 to 3) | Goals > Battle Pass; Store > Plans row | `E:Simulation/Resources/Content/season` | pass_owners, pass_claims, pass_season_xp | 1 (Store 2) |
+| Battle Pass (seasons 1 to 3) | Goals > Battle Pass; Get the pass page (from the pass and from the Store pass row) | `E:Simulation/Resources/Content/season` | pass_owners, pass_claims, pass_season_xp | 1 (Store 2) |
 | Boxes, packs, gold, cosmetics, deals | Store tab | `E:Simulation/Resources/Content/boxes`, `pricing`, `cosmetics`, `GoldDeals` | store_* (private), gold_wallets, gold_ledger, store_buy | 2 |
 | What's new | Once after an update over Home; older updates in Settings > What's new; `A:Features/WhatsNew` (content: `Resources/Content/whats-new.json`, one entry per build that players get, `fromBuild` = first build with it) | - | - | 1 |
 | Wardrobe, avatar, backgrounds, bank card | Profile > My look | `E:Simulation/SeasonRewards`, `A:Features/Cosmetics` | cosmetic_grants | 1 |
@@ -175,9 +175,9 @@ Funding any big project has one page, `A:Features/Build/FundingScreens.swift` (`
 
 - Gold: bought with real money in gold packs (existing Apple products only), earned from goals, missions and free packs (twice a day). Deals, bundles and limited items are paid with gold only. 1 gold is about 1 NOK.
 - Plans (D111): Magnate Plus (4.99 monthly, 39.99 yearly: no ads, premium pass every season, 60 gold a month, Plus flair and icon, monthly club flair), Plus for life (99.99 once, id com.ledger.pro: all of Plus, 500 gold, gilded icon), Founder's Edition (199.99, Season 1 only: Plus for life, 2,500 gold, Founders' wall on the capital's map). Pro yearly is removed and still counts as Plus. Starter Pack 0.99 is the first offer. Server: grant_purchase, revoke_purchase, restore_purchase, store_state, founders_wall, admin_season_start, admin_set_season_start.
-- Season Pass: bought on Store > Plans and pass > Season Pass; See premium in the Battle Pass opens the same page.
-- Battle Pass: seasons in `Content/season/season_N.json`, 30 tiers, free and premium tracks, daily, weekly and monthly missions give pass XP.
-- Boxes: Basic, Premium, Elite; themed boxes (own loot and pictures); rotating event boxes (12 sets, rotation every 14 days, Basic, Premium, Elite each). Chances and rules: one page per box (`A:Features/Store/StoreBoxChances.swift`) from the box, or from Box odds in the Battle Pass. Opening has a film, rarity glow and Open all. Weights add to 10000; paid boxes return less gold than their price.
+- Season Pass: one Get the pass page, opened from the Battle Pass and from the Store pass row.
+- Battle Pass: seasons in `Content/season/season_N.json`, 50 tiers, free and pass rows (The Road), a reward page per tier, the tier 50 prize page, claimed season rewards behind one row, daily, weekly and monthly missions give pass XP.
+- Boxes: Basic, Premium, Elite; themed boxes (own loot and pictures); rotating event boxes (12 sets, rotation every 14 days, Basic, Premium, Elite each). Chances and rules: one page per box (`A:Features/Store/StoreBoxChances.swift`) from the box, or from Box chances and rules on the Battle Pass. Opening has a film, rarity glow and Open all. Weights add to 10000; paid boxes return less gold than their price.
 - X-ray boxes: Belgium and Netherlands only, paid boxes closed by device region (`xray_scans`).
 - Daily deals (countdown), season picks, item sets and the starter pack replace Today's shelf [plan; the shelf code is still on this branch].
 - Gift codes: removed from the app (App Review 3.1.1, 6 Dec); players cannot type a code for gold or items; the admin code maker is an owner decision [plan].

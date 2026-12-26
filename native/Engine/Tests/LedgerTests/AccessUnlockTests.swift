@@ -47,7 +47,7 @@ final class AccessUnlockTests: XCTestCase {
 
     func testProDoesNotIncludeTheSeasonPremiumTrack() {
         XCTAssertTrue(PlanPerks.premiumUnlockLine(season: 3, ownsPro: true).hasSuffix("You have Plus for life, so it is open."))
-        XCTAssertEqual(PlanPerks.premiumUnlockLine(season: 3, ownsPro: false), "The premium track opens with Magnate Plus, Plus for life or a premium pass for Season 3.")
-        XCTAssertEqual(PlanPerks.premiumUnlockLine(season: 1, ownsPro: false), "The premium track opens with Magnate Plus, Plus for life, a premium pass for Season 1 or the Founder's Edition.")
+        XCTAssertEqual(PlanPerks.premiumUnlockLine(season: 3, ownsPro: false), "The pass opens with Magnate Plus, Plus for life or a pass for Season 3.")
+        XCTAssertEqual(PlanPerks.premiumUnlockLine(season: 1, ownsPro: false), "The pass opens with Magnate Plus, Plus for life, a pass for Season 1 or the Founder's Edition.")
     }
 }

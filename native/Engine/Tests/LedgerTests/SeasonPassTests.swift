@@ -22,7 +22,7 @@ final class SeasonPassTests: XCTestCase {
         p.earned = 130
         XCTAssertEqual(p.tier, 1)
         XCTAssertEqual(p.xpIntoTier, 60)
-        XCTAssertEqual(p.progressText, "Step 1 of 50. 60 of 70 XP to step 2")
+        XCTAssertEqual(p.progressText, "Tier 1 of 50. 60 of 70 XP to tier 2")
         p.earned = 3_500
         XCTAssertTrue(p.isComplete)
         XCTAssertEqual(p.tierProgress, 1)
@@ -133,7 +133,7 @@ final class SeasonPassTests: XCTestCase {
         XCTAssertTrue(waiting?.contains("waiting") == true && waiting?.contains("added to your account") == true, waiting ?? "")
         _ = p.claimAll(isPlus: false, today: late)
         let close = p.endingNote(today: late, isPlus: false)
-        XCTAssertTrue(close?.contains("step 4") == true && close?.contains("XP away") == true, close ?? "")
+        XCTAssertTrue(close?.contains("tier 4") == true && close?.contains("points away") == true, close ?? "")
         XCTAssertEqual(p.xpToNextTier, SeasonPass.xpPerTier)
         p.earned = SeasonPass.maxXP
         _ = p.claimAll(isPlus: true, today: late)
@@ -179,5 +179,28 @@ final class SeasonPassTests: XCTestCase {
         XCTAssertEqual(back.carried, 1000, "the carried amount is not counted twice after a reload")
         XCTAssertTrue(p.rollover(today: start2))
         XCTAssertEqual(p.tier, 0, "carried progress ends with its season")
+    }
+
+    func testClaimingAllThenTheSeasonEndPaysNothingTwice() {
+        var p = SeasonPass(today: day)
+        p.earned = 6 * SeasonPass.xpPerTier
+        let got = p.claimAll(isPlus: true, today: day)
+        XCTAssertFalse(got.isEmpty)
+        XCTAssertTrue(p.claimAll(isPlus: true, today: day).isEmpty)
+        XCTAssertTrue(p.rollover(today: start2))
+        XCTAssertTrue(p.takeSettlement(premium: true, today: start2).isEmpty)
+    }
+
+    func testThePassRewardsThatOpenCountOnlyDrawnOnesNotYetClaimed() {
+        var p = SeasonPass(today: day)
+        p.earned = 14 * SeasonPass.xpPerTier
+        let drawn = (1...14).filter { t in p.reward(.premium, tier: t, today: day).map { GoldCosmetics.isDrawn($0.id) } == true }.count
+        XCTAssertEqual(p.passRewardsOpening(), drawn)
+        var boosted = p
+        boosted.buyTiers(10)
+        XCTAssertEqual(boosted.tier, 24)
+        XCTAssertGreaterThan(boosted.passRewardsOpening(), drawn)
+        _ = p.claimAll(isPlus: true, today: day)
+        XCTAssertEqual(p.passRewardsOpening(), 0)
     }
 }
