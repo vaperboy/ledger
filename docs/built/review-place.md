@@ -140,3 +140,8 @@ Done: the Vans layer is off the map's sheet.
 - `LaterFeaturesTests` after the merge: 16 tests passed.
 - `design-guard.py`, `parse-check.sh`, `file_map.py`, `keep-guard.py`: passed.
 - No engine rule that moves money was changed in this part.
+
+## Compile and film results (26 Dec)
+- Commit 744f26ae: app and tests compiled; `testF90_PlaceStates` passed and saved a picture of each state (run 51983423847, marked failed because the simulator recorded an empty video). Rented, full and late rent showed as intended. Doing well looked the same as rented. The owned page showed a £0 rent line and two numbers.
+- Commit 7a884204 fixes those two. Not compiled or pictured yet: run 51991386282 was cancelled twice because GitHub assigned no Mac.
+- The own-building page (no company) has compiled but has not been pictured, and the tours have not been run.
