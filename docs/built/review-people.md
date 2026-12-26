@@ -79,3 +79,4 @@ See native/plans/REMOVALS.md, the last four lines.
 - Marketing agency row ("CP", outside the margin): not my part, not changed. For the coder who owns marketing.
 - Film: testP10_HireTalk now goes on to the starts page. Not run. The game's hire starts today, so the page says "starts today", not "starts on Monday".
 - Compile of the second-look fixes (run 51974809944, code 408dbd32): not compiled. Four attempts on 26 Dec got no hosted Mac runner. Parse check and design guard pass.
+- The second-look fixes compiled in the joined build 79 code: commit 40864514, which contains 408dbd32 (run 52013567483, app build passed). Unit tests, UI tours and films were not run by this part.
