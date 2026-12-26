@@ -18,12 +18,12 @@ struct TradeSellPicker: View {
             let leased: Int = MachineLeases.leased(e.state).count
             let working: MarketWorkingMachines = e.marketWorkingMachines()
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                if summary.machines.isEmpty && summary.properties.isEmpty && summary.businesses.isEmpty && leased == 0 && working.count == 0 {
-                    MarketPageTitle(title: "You have nothing to sell yet", line: "Machines, buildings, plots and businesses show up here when you own them.")
+                if summary.machines.isEmpty && summary.properties.isEmpty && leased == 0 && working.count == 0 {
+                    MarketPageTitle(title: "You have nothing to sell yet", line: "Machines, buildings and plots show up here when you own them.")
                     Button("See what is for sale", action: seeForSale)
                         .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 } else {
-                    MarketPageTitle(title: SellWords.free(free(summary, tab), tab), line: tab == .businesses ? "Tap one. You can sell it all, or a part." : "Tap one to set its price.")
+                    MarketPageTitle(title: SellWords.free(free(summary, tab), tab), line: "Tap one to set its price.")
                     MBSegmented(selection: $tab, items: SellTab.allCases, title: { (t: SellTab) -> String in "\(t.rawValue) \(free(summary, t))" }, label: "What to sell",
                                 identifier: { (t: SellTab) -> String in "trade-tab-" + t.rawValue })
                     switch tab {
@@ -32,8 +32,6 @@ struct TradeSellPicker: View {
                         endRows(e, leased: leased, working: working)
                     case .places:
                         places(summary.properties)
-                    case .businesses:
-                        businesses(summary.businesses)
                     }
                 }
             }
@@ -44,7 +42,6 @@ struct TradeSellPicker: View {
         switch t {
         case .machines: return s.machines.filter { (m: MarketOwnedMachine) -> Bool in SellWords.block(m) == nil }.count
         case .places: return s.properties.filter { (p: MarketSellableProperty) -> Bool in p.saleBlock == nil }.count
-        case .businesses: return s.businesses.filter { (b: MarketSellableBusiness) -> Bool in b.block == nil || b.largestShare > 0 }.count
         }
     }
 
@@ -62,14 +59,6 @@ struct TradeSellPicker: View {
         ForEach(all) { (p: MarketSellableProperty) in
             card(source: MarketPictures.property(p), icon: .building, ratio: 2.6, title: p.title, detail: p.usage, value: store.unitPrice(p.saleBand.referencePrice),
                  block: p.saleBlock, identifier: "trade-pick-sale-\(p.id)") { choose(.property(p.ref)) }
-        }
-    }
-
-    private func businesses(_ all: [MarketSellableBusiness]) -> some View {
-        ForEach(all) { (b: MarketSellableBusiness) in
-            card(source: MarketPictures.business(b.companyID), icon: .storefront, ratio: 2.3, title: b.name,
-                 detail: "\(Figures.counted(b.machineCount, "machine", "machines")), \(b.staffCount) staff", value: store.unitPrice(b.band.referencePrice),
-                 block: b.largestShare > 0 ? nil : b.block, identifier: "trade-pick-business-\(b.id)") { choose(.business(b.companyID)) }
         }
     }
 

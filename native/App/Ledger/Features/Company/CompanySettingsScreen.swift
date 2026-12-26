@@ -177,7 +177,6 @@ struct CompanySettingsScreen: View {
         case .owners: CompanyOwnersPage(companyID: companyID)
         case .manager: ManagerPage(companyID: companyID)
         case .closing: CompanyClosingPage(companyID: companyID)
-        case .sale: CompanySalePage(companyID: companyID)
         case .closeForGood: CompanyCloseForGoodPage(companyID: companyID)
         case .companies: CompanySwitchPage(companyID: companyID)
         case .running: CompanyRunningPage(companyID: companyID)

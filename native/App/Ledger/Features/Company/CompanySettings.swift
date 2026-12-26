@@ -7,7 +7,7 @@ import Events
 import Simulation
 
 enum CompanySettingsPage: String, Identifiable, Hashable {
-    case documents, name, owners, manager, closing, sale, closeForGood, companies, running
+    case documents, name, owners, manager, closing, closeForGood, companies, running
     var id: String { rawValue }
 }
 
@@ -26,7 +26,6 @@ struct CompanySettingsSummary: ScreenSummary {
     var isClosed: Bool
     var isLive: Bool
     var closedWeeksLeft: Int
-    var saleValue: Double?
     var closedByAuthorities: Bool = false
 
     var papersLine: String { papersTotal == 0 ? "None needed" : papersHeld >= papersTotal ? "All in order" : "\(papersHeld) of \(papersTotal) held" }
@@ -48,8 +47,7 @@ struct CompanySettingsSummary: ScreenSummary {
         }
         return CompanySettingsSummary(name: co.name, papersHeld: papersHeld, papersTotal: papersTotal, ownership: co.ownership, manager: manager,
                                       isOpen: co.status == .open, isClosed: co.status == .closed, isLive: co.status.isLive,
-                                      closedWeeksLeft: co.int("closeW"), saleValue: SaleSummary.make(e, companyID: companyID)?.value,
-                                      closedByAuthorities: co.closedReason == .authorities)
+                                      closedWeeksLeft: co.int("closeW"), closedByAuthorities: co.closedReason == .authorities)
     }
 }
 
@@ -89,9 +87,6 @@ struct CompanySettings: View {
                 MBPageRow(icon: .hourglass, title: "Close for a while", detail: "Reopens by itself", id: "settings-close") { open(.closing) }
             }
             if s.isClosed { closedRow(s) }
-            if let value = s.saleValue {
-                MBPageRow(icon: .exchange, title: "Sell the company", detail: "Worth about " + store.compact(value, in: company), id: "settings-sell") { open(.sale) }
-            }
             if s.isLive {
                 MBPageRow(icon: .close, title: "Close for good", detail: "Get back what is left", id: "settings-wind-up") { open(.closeForGood) }
             }

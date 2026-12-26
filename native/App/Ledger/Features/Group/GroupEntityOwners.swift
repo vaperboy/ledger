@@ -40,7 +40,7 @@ struct OwnerPageView: View {
     var body: some View {
         switch page {
         case .pay(let id): DividendPage(companyID: id)
-        case .sell(let id): SellPartPage(companyID: id)
+        case .sell(let id): SellCompanyPage(companyID: id)
         case .exchange(let id): PublicCompanyPage(companyID: id)
         case .history(let id): ShareHistoryPage(companyID: id)
         case .more(let id): OwnershipMorePage(companyID: id)

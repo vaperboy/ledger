@@ -180,6 +180,7 @@ struct JVInviteSheet: View {
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     var companyID: Int
     var onFindFriends: () -> Void = {}
+    var fixedPercent: Double? = nil
     @State private var friends: [PlayerProfile] = []
     @State private var loaded = false
     @State private var picked: PlayerProfile?
@@ -214,7 +215,11 @@ struct JVInviteSheet: View {
             syncPriceText()
         }
         .onChange(of: factor) { _, _ in syncPriceText() }
+        .onChange(of: fixedPercent) { _, v in
+            if let v { pct = v }
+        }
         .task {
+            if let fixedPercent { pct = fixedPercent }
             JointVentureCoordinator.shared.attach(online.service)
             syncPriceText()
             friends = await JointVentureCoordinator.shared.invitable()
@@ -326,11 +331,13 @@ struct JVInviteSheet: View {
         }
         segments.append(OwnershipBar.Segment(id: "new", label: picked.map { jvFirstName($0.displayName) } ?? "Friend", percent: pct, isYou: false))
         return JVSection(title: "Share", trailing: {
-            valueEntry(shown: Figures.percentPoints(pct, decimals: 1), text: $pctText, editing: $editingPct, suffix: "%", prefix: "", identifier: "jv-pct",
-                       onBegin: { pctText = Self.pctString(pct) }, onCommit: { commitPct() })
-                .onChange(of: pctText) { _, _ in if editingPct, let v = typedPct() { pct = v } }
+            if fixedPercent == nil {
+                valueEntry(shown: Figures.percentPoints(pct, decimals: 1), text: $pctText, editing: $editingPct, suffix: "%", prefix: "", identifier: "jv-pct",
+                           onBegin: { pctText = Self.pctString(pct) }, onCommit: { commitPct() })
+                    .onChange(of: pctText) { _, _ in if editingPct, let v = typedPct() { pct = v } }
+            }
         }) {
-            MBSlider(value: $pct, range: Self.pctRange, step: 1, marks: [], label: "Share")
+            if fixedPercent == nil { MBSlider(value: $pct, range: Self.pctRange, step: 1, marks: [], label: "Share") }
             OwnershipBar(segments: segments, highlight: "new")
         }
     }
