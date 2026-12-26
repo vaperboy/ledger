@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SignatureInk: Equatable, Sendable {
     static let realLength: Double = 0.25
+    static let realWidth: Double = 0.25
     private static let units: Double = 1000
 
     var strokes: [[CGPoint]] = []
@@ -14,7 +15,12 @@ struct SignatureInk: Equatable, Sendable {
         }
     }
 
-    var isReal: Bool { length >= Self.realLength }
+    var width: Double {
+        let across: [Double] = strokes.flatMap { (stroke: [CGPoint]) -> [Double] in stroke.map { Double($0.x) } }
+        return (across.max() ?? 0) - (across.min() ?? 0)
+    }
+
+    var isReal: Bool { length >= Self.realLength && width >= Self.realWidth }
     var isEmpty: Bool { strokes.isEmpty }
 
     var encoded: String {

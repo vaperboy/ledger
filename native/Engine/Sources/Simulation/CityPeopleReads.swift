@@ -318,7 +318,13 @@ public extension GameEngine {
     }
 
     func cityShopRegulars(companyID: Int) -> PeopleRegularsRead? {
-        shopCatchments(companyID: companyID).map { CityShopping.regulars(of: $0.placeID, catchments: $0.catchments, names: cityNames(ofPlace: $0.placeID)) }
+        if let record = state.premisesRecord(ofBusiness: companyID), state.cityPlaceID(of: record.ref) == nil {
+            var placed = self
+            placed.settleCity()
+            guard placed.state.cityPlaceID(of: record.ref) != nil else { return nil }
+            return placed.cityShopRegulars(companyID: companyID)
+        }
+        return shopCatchments(companyID: companyID).map { CityShopping.regulars(of: $0.placeID, catchments: $0.catchments, names: cityNames(ofPlace: $0.placeID)) }
     }
 
     func daysSinceVisit(companyID: Int, personID: String) -> Int? {

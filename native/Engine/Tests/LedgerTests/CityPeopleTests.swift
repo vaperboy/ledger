@@ -88,6 +88,16 @@ final class CityPeopleTests: XCTestCase {
         return (e, id, try XCTUnwrap(e.state.cityPlaceID(of: record.ref)))
     }
 
+    func testACafeHasItsRegularsBeforeTheMapWasEverOpened() throws {
+        var e = try BuildTestSupport.engine()
+        let id = ScenarioTests.start(&e, "cafe")
+        let record = try XCTUnwrap(e.state.premisesRecord(ofBusiness: id))
+        XCTAssertNil(e.state.cityPlaceID(of: record.ref))
+        var seen = e
+        seen.settleCity()
+        XCTAssertEqual(e.cityShopRegulars(companyID: id), try XCTUnwrap(seen.cityShopRegulars(companyID: id)))
+    }
+
     private func employ(_ e: inout GameEngine, _ company: Int) {
         e.update { s, data, _ in
             let person = Hiring.generateCandidate(role: "barista", company: s.company(company), tier: "mid", state: &s, data: data)

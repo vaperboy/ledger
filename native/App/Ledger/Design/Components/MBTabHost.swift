@@ -205,12 +205,17 @@ private struct TabPageMotion: ViewModifier {
 
 enum MBTabStep {
     static let distance: CGFloat = 34
-    static let opaqueAt: CGFloat = 0.6
+    static let goneAt: CGFloat = 0.75
+    static let arrivesFrom: CGFloat = 0.15
+    static let arrivesOver: CGFloat = 0.6
 
     static func opacity(lane: CGFloat, incoming: Bool) -> Double {
-        guard incoming else { return 1 }
-        let progress: CGFloat = min(max(1 - abs(lane), 0), 1)
-        let t: CGFloat = min(progress / opaqueAt, 1)
+        let away: CGFloat = min(abs(lane), 1)
+        return incoming ? eased((1 - away - arrivesFrom) / arrivesOver) : 1 - eased(away / goneAt)
+    }
+
+    private static func eased(_ value: CGFloat) -> Double {
+        let t: CGFloat = min(max(value, 0), 1)
         return Double(t * t * (3 - 2 * t))
     }
 }

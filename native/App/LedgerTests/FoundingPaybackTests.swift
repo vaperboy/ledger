@@ -75,6 +75,33 @@ final class FoundingPaybackTests: XCTestCase {
         XCTAssertEqual(rows.first { $0.id == "capital" }?.amount, plan.estimate.shareCapital)
     }
 
+    private func firstCafePlan() throws -> (cash: Double, rate: Double, plan: NewCompanyPlan) {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .fresh, tutorial: true)
+        let city: String = e.state.player.cityID
+        let size: Double = try XCTUnwrap(e.openingSize(tradeID: "cafe", cityID: city))
+        return (e.state.cash, e.homeCurrency.rate, try XCTUnwrap(e.newCompanyPlan(tradeID: "cafe", cityID: city, size: size)))
+    }
+
+    func testTheFirstFoundingRowsAddUpToToOpenToo() throws {
+        let plan: NewCompanyPlan = try firstCafePlan().plan
+        XCTAssertNotNil(plan.firstRun)
+        XCTAssertEqual(FoundingPriceWords.openRows(plan).reduce(0) { $0 + $1.amount }, plan.price, accuracy: try firstCafePlan().rate)
+    }
+
+    func testTheFirstFoundingSaysTheMoneyThePlayerReallyHas() throws {
+        let made = try firstCafePlan()
+        XCTAssertEqual(FoundingPriceWords.haveNow(made.plan), made.cash, accuracy: 0.5)
+    }
+
+    func testNoTradeMarkedLowCostCostsMoreThanOneThatIsNot() throws {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7, story: .fresh, tutorial: true)
+        let city: String = e.state.player.cityID
+        let trades = FoundCompanySummary.make(e, draft: NewCompanyDraft(tradeID: "", cityID: city, name: "", pick: nil), estimates: [:]).trades.filter { $0.choosable }
+        let dearestLow: Double = try XCTUnwrap(trades.filter { $0.lowCost }.compactMap { $0.cost }.max())
+        let cheapestOther: Double = try XCTUnwrap(trades.filter { !$0.lowCost }.compactMap { $0.cost }.min())
+        XCTAssertLessThanOrEqual(dearestLow, cheapestOther)
+    }
+
     func testAWayThatIsNotEnoughCannotBePicked() throws {
         let plan: NewCompanyPlan = try cafePlan()
         let usable: Double = plan.usable(keepingReserve: true)

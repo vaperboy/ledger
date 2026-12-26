@@ -32,6 +32,10 @@ final class PaymentContractFlowTests: XCTestCase {
         XCTAssertTrue(SignatureInk.spoken.isReal)
     }
 
+    func testASwipeToScrollDoesNotSign() {
+        XCTAssertFalse(SignatureInk(strokes: [[CGPoint(x: 0.5, y: 0.95), CGPoint(x: 0.56, y: 0.05)]]).isReal)
+    }
+
     func testTheSignatureSurvivesSaving() {
         let ink = SignatureInk(strokes: [[CGPoint(x: 0.1, y: 0.25), CGPoint(x: 0.9, y: 0.75)], [CGPoint(x: 0.5, y: 0.5)]])
         XCTAssertEqual(SignatureInk(encoded: ink.encoded), ink)
