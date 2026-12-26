@@ -8,6 +8,12 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 
 | File | Page | State | Name in the tour |
 |---|---|---|---|
+| home-day1-first-home-2.jpg | home-day1 | first-home | first-home |
+| home-day1-first-home-3.jpg | home-day1 | first-home | first-home |
+| home-day1-first-home.jpg | home-day1 | first-home | first-home |
+| luxury-page-inspect.jpg | luxury | page-inspect | popup-luxury-inspect |
+| luxury-page-item.jpg | luxury | page-item | popup-luxury-item |
+| luxury-page-receipt.jpg | luxury | page-receipt | popup-luxury-receipt |
 | new-company-equipment.jpg | new-company | equipment | new-equipment |
 | new-company-hire.jpg | new-company | hire | new-hire |
 | new-company-manage-2.jpg | new-company | manage | new-manage |
@@ -20,6 +26,15 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 | new-company-suppliers-2.jpg | new-company | suppliers | new-suppliers |
 | new-company-suppliers.jpg | new-company | suppliers | new-suppliers |
 | new-company-team.jpg | new-company | team | new-team |
+| p05-face-and-name-3-home-empty.jpg | p05 | face-and-name-3-home-empty | setup-3-home-empty |
+| p12-day-report-2.jpg | p12 | day-report | tutorial-next-day |
+| p12-day-report-3.jpg | p12 | day-report | tutorial-next-day |
+| p12-day-report-4.jpg | p12 | day-report | tutorial-next-day |
+| p12-day-report-v2.jpg | p12 | day-report | first-day-report |
+| p12-day-report-v3.jpg | p12 | day-report | tutorial-next-day |
+| p12-day-report.jpg | p12 | day-report | popup-day-result |
+| p14-question-confirm.jpg | p14 | question-confirm | popup-decision-confirm |
+| p14-question-message.jpg | p14 | question-message | popup-decision-message |
 | p19-goals-2.jpg | p19 | goals | home-goals |
 | p19-goals-3.jpg | p19 | goals | home-goals |
 | p19-goals-4.jpg | p19 | goals | home-goals |
@@ -65,6 +80,8 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 | p44-team-v2.jpg | p44 | team | company-team |
 | p44-team.jpg | p44 | team | company-team-lower |
 | p45-hire.jpg | p45 | hire | company-hire |
+| p45-hireoffer.jpg | p45 | hireoffer | popup-hire-applicant-offer |
+| p45-hireterms.jpg | p45 | hireterms | popup-hire-applicant-terms |
 | p46-worker-2.jpg | p46 | worker | company-worker |
 | p46-worker.jpg | p46 | worker | company-worker |
 | p50-perks-2.jpg | p50 | perks | company-perks |
@@ -89,6 +106,15 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 
 ## Steps the tours could not reach
 
+- normal, testA_FirstLaunch: A19-tutorial-suppliers: no Suppliers card on Manage
+- normal, testA_FirstLaunch: A18-tutorial-equipment: no Equipment card on Manage
+- normal, testA_FirstLaunch: A16-tutorial-price: no product row on Sales
+- normal, testA_FirstLaunch: A07-setup-2-country: Next stayed disabled on the name step
+- normal, testA_FirstLaunch: A06-setup-1-name: Next stayed disabled on the face step
+- normal, testA_FirstLaunch: A05-setup-0-face-outfit: no avatar-part-outfit segment
+- normal, testA_FirstLaunch: A04-setup-0-face-hair: no avatar-part-hair segment
+- normal, testA_FirstLaunch: A03-setup-0-face: the terms could not be accepted
+- normal, testA_FirstLaunch: A02-terms: no terms screen after Start
 - normal, testB_HomeAndTabs: B13-group-company-management: no group-tab-Management
 - normal, testC2_Management: C50-managed-hire-applicant: no applicant after the agency
 - normal, testC2_Management: C49-managed-hire: no team-hire-workers button
@@ -96,4 +122,3 @@ A file ending `-2`, `-3` is the same page scrolled further. `-small` is iPhone S
 - normal, testC_Company: C20-company-customise-banner: tapping it did not open a page
 - normal, testC_Company: C19-company-customise-logo: tapping it did not open a page
 - normal, testC_Company: C17-company-partners: no partners card on the overview of this company
-- normal, C2_Management: page 61 (one seller) was not reached; the step stayed on the list of sellers.
