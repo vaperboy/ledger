@@ -756,6 +756,19 @@ final class FilmTests: XCTestCase {
         hold(2)
     }
 
+    func testF95b_SeasonRoad() {
+        launch(["-ui-event", "season.ready"])
+        url("open?route=seasonPass")
+        expect(app.scrollViews["season-track"])
+        hold(3)
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'season-reward-'")).firstMatch.tap()
+        hold(3)
+        app.buttons["back-button"].firstMatch.tap()
+        expect(app.buttons["season-end-prize"])
+        app.buttons["season-end-prize"].tap()
+        hold(3)
+    }
+
     func testF96_ProfileOpen() {
         launch(["-ui-slow", "1"])
         hold(1)

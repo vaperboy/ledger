@@ -50,7 +50,7 @@ struct CompanyRouteDestination: View {
                  .house, .stayListing, .homeOffer, .homeDesigns:
                 CityRoutePage(route: route)
             case .app, .appTab, .entity, .entityOwners, .groupPage, .box, .trophies,
-                 .goldPacks, .storePage, .storeLook, .boxChances, .galleryEmpire, .gallery, .galleryStates:
+                 .goldPacks, .storePage, .storeLook, .boxChances, .passBuy, .passReward, .passRewards, .galleryEmpire, .gallery, .galleryStates:
 
                 AppRoutePage(route: route)
             }
@@ -188,6 +188,9 @@ private struct AppRoutePage: View {
         case .storePage(let page): StoreSubPage(page: page).storeGround()
         case .storeLook(let id): StoreLookPage(id: id).storeGround()
         case .boxChances(let kind): StoreBoxChancesPage(kind: kind).storeGround()
+        case .passBuy: PassBuyPage()
+        case .passReward(let tier, let premium): PassRewardPage(tier: tier, premiumTrack: premium)
+        case .passRewards: PassRewardsPage()
         default: EmptyView()
         }
     }

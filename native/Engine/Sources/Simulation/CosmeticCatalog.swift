@@ -33,7 +33,7 @@ public enum CosmeticCatalog {
     }
 
     static func drop(_ r: SeasonReward) -> String {
-        "Season \(r.season) pass, step \(r.tier), " + (r.premium ? "premium" : "free")
+        "Season \(r.season) pass, tier \(r.tier), " + (r.premium ? "pass" : "free")
     }
 
     public static func entries(today: Int = SeasonCatalog.today()) -> [CatalogEntry] {

@@ -172,8 +172,9 @@ final class HomeInboxFaultTests: XCTestCase {
     }
 
     func testAPassStepSaysWhichTrackItIsOn() {
-        XCTAssertTrue(StorePassShelf.stepWords(1, premium: true).contains("Premium"))
-        XCTAssertTrue(StorePassShelf.stepWords(1, premium: false).contains("Free"))
+        let s = SeasonSummary.make(pass: SeasonPass(today: 0), premium: false, today: 0, settled: nil)
+        XCTAssertEqual(s.slot(1, .premium)?.trackName, "Pass")
+        XCTAssertEqual(s.slot(1, .free)?.trackName, "Free")
     }
 
     func testGoldRewardsSayTheWordGold() throws {

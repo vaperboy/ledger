@@ -70,6 +70,9 @@ enum NavRoute: Hashable {
     case goldPacks
     case storePage(StorePage)
     case storeLook(String)
+    case passBuy
+    case passReward(Int, Bool)
+    case passRewards
     case boxChances(BoxKind)
     case homeResults
 
@@ -132,6 +135,9 @@ enum NavRoute: Hashable {
         case .storeLook(let id): return "store.look.\(id)"
         case .boxChances(let kind): return "store.chances.\(kind.rawValue)"
         case .homeResults: return "home.results"
+        case .passBuy: return "pass.buy"
+        case .passReward(let tier, let premium): return "pass.reward.\(tier).\(premium ? 1 : 0)"
+        case .passRewards: return "pass.rewards"
         case .house(let key): return key.isEmpty ? "house" : "house.\(key)"
         case .cityServices(let page): return "services.\(page.key)"
         case .abroad(let id): return "abroad.\(id)"

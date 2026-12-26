@@ -3,7 +3,7 @@ import Simulation
 import GameCore
 
 enum StorePage: String, Hashable {
-    case looks, cards, offers, boxes, freeGold, swap, plans, pass, rules, more
+    case looks, cards, offers, boxes, freeGold, swap, plans, rules, more
 }
 
 struct StorePageFrame<Content: View>: View {
@@ -65,7 +65,6 @@ struct StoreSubPage: View {
         case .freeGold: StoreFreeGoldPage()
         case .swap: StoreSwapPage()
         case .plans: StorePlansPage()
-        case .pass: StoreSeasonPassPage()
         case .rules: StoreRulesPage()
         case .more: StoreMorePage()
         }
@@ -259,7 +258,7 @@ struct StorePlansPage: View {
         let left: String = RealTimeWords.daysLeft(pass.daysLeft(today: season.today))
         let fraction: Double = pass.isComplete ? 1 : (Double(pass.tier) + pass.tierProgress) / Double(SeasonPass.tierCount)
         StoreHeadline(title: ready == 0 ? "Season \(pass.seasonNumber) Pass" : ready == 1 ? "A reward is ready for you" : "\(ready) rewards are ready for you",
-                      line: "Step \(pass.tier) of \(SeasonPass.tierCount) in Season \(pass.seasonNumber). " + left)
+                      line: "Tier \(pass.tier) of \(SeasonPass.tierCount) in Season \(pass.seasonNumber). " + left)
         MBProgressBar(fraction: fraction, tint: MBStoreTone.gold, height: 8)
         if ready > 0 {
             Button(ready == 1 ? "Collect it" : "Collect them") { MBHaptics.play(.tick); store.openGoals(tab: .pass) }
@@ -280,7 +279,7 @@ struct StorePlansPage: View {
     private var passRow: some View {
         let price: String = premium ? "Owned" : purchases.priceText(.seasonBundle)
         return StorePlanRow(art: "offer.battlepass", title: "Season Pass", fact: "Every reward this season", price: price, per: premium ? "" : "once", identifier: "store-pass-row") {
-            store.push(.storePage(.pass))
+            store.push(.passBuy, hereWhenLocked: true)
         }
     }
 }
@@ -295,19 +294,6 @@ struct StoreAdFreeDay: View {
                 Task { if !(await ads.watchForPass()) { store.tell("", AdCoordinator.missedLine, tone: "n") } }
             }
             .disabled(ads.isShowing)
-        }
-    }
-}
-
-struct StoreSeasonPassPage: View {
-    @Environment(Entitlements.self) private var ent
-    @ObservedObject private var season = SeasonModel.shared
-
-    var body: some View {
-        StorePageFrame(title: "Season Pass") {
-            StorePassShelf(offer: StoreSummary.offer(session: StoreSession.shared, season: season,
-                                                     premium: season.premiumOpen(plus: ent.hasPlusPerks, founder: ent.isFounder)))
-            StoreLegalFooter()
         }
     }
 }

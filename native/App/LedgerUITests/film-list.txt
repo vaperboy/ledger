@@ -88,6 +88,7 @@ testF92_BoxRepeat 6 1
 testF93_BoxTen 10 1
 testF94_BoxReduced 5 1
 testF95_SeasonClaimAll 4 1
+testF95b_SeasonRoad 4 1
 testF96_ProfileOpen 3 1
 testF97_Wardrobe 5 1
 testF98_StoreOpen 4 1

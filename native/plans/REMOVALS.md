@@ -616,3 +616,7 @@ Hiring page redrawn to the 24 Dec "Hire someone" pictures (owner, 24 Dec 2026, D
 - Price page: the Cheap, Fair and Premium chips, the verdict figure, the Cost and Average marks on the slider, the average here today line and the demand curve (PriceDemandCurve): owner, 26 Dec 2026 (D133, never show a right price). Real players' shops show on the slider instead.
 - Busiest hour card: the staff row, the average line and its legend: owner, 26 Dec 2026 (review page 22).
 - The Licences box on Manage for companies with nothing to get: owner, 26 Dec 2026 (review page 23). Papers already held show on the licences page.
+- `native/App/Ledger/Features/Store/StorePassShelf.swift`: owner, 26 Dec 2026 (D133, Battle Pass A). Replaced by the Get the pass page (Features/Season/PassBuyPage.swift).
+- `native/App/Ledger/Design/Components/MBSeasonTrack.swift`: same decision. Replaced by Features/Season/PassRoad.swift.
+- `native/App/Ledger/Features/Season/PassPiece.swift`: same decision. The buy page counts the rewards instead.
+- `test testPassShelfFits`: same decision. Now testPassBuyPageFits.

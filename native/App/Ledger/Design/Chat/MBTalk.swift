@@ -191,6 +191,8 @@ extension NavRoute: Codable {
         switch (head, parts.count) {
         case ("market", 1): return .app(.market)
         case ("newCompany", 1): return .newCompany
+        case ("pass", 2): return parts[1] == "buy" ? .passBuy : parts[1] == "rewards" ? .passRewards : nil
+        case ("pass", 4): return parts[1] == "reward" ? Int(parts[2]).map { NavRoute.passReward($0, parts[3] == "1") } : nil
         case ("customise", 1): return .customise
         case ("gallery", 1): return .gallery
         case ("company", 2): return Int(parts[1]).map { NavRoute.company($0) }

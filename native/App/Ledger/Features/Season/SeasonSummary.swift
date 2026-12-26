@@ -1,21 +1,35 @@
 import Foundation
+import GameCore
 import Simulation
 
 enum NodeState: Equatable, Sendable { case claimed, ready, reached, locked, premiumLocked }
 
-struct NodeReward: Equatable, @unchecked Sendable {
-    let title: String
-    let item: Unlockable
+struct NodeReward: Equatable, Sendable {
+    let reward: SeasonReward
     let state: NodeState
-    var skin: MBSkinItem? = nil
+    let drawn: Bool
 
-    static func == (a: NodeReward, b: NodeReward) -> Bool { a.title == b.title && a.state == b.state }
+    var title: String { reward.title }
+
+    static func == (a: NodeReward, b: NodeReward) -> Bool { a.reward.id == b.reward.id && a.state == b.state && a.drawn == b.drawn }
 }
 
 struct TierNode: Equatable, Identifiable, Sendable {
     let id: Int
     let free: NodeReward?
     let premium: NodeReward?
+
+    func node(_ track: SeasonPass.Track) -> NodeReward? { track == .premium ? premium : free }
+}
+
+struct PassSlot: Identifiable, Equatable, Sendable {
+    let tier: Int
+    let track: SeasonPass.Track
+    let node: NodeReward
+
+    var id: String { (track == .premium ? "pass-" : "free-") + String(tier) }
+    var trackName: String { track == .premium ? "Pass" : "Free" }
+    var isOutfit: Bool { node.reward.kind == .outfit }
 }
 
 struct BonusTrackSummary: Equatable, Sendable {
@@ -53,17 +67,50 @@ struct SeasonSummary: ScreenSummary {
     let xpIntoTier: Int
     let xpPerTier: Int
     let tierCount: Int
-    let markerPosition: Double
     let premium: Bool
     let ready: Int
     let ending: String?
     let settled: String?
     let nodes: [TierNode]
-    let collection: [SeasonReward]
+    let owned: [SeasonReward]
     let bonus: BonusTrackSummary?
 
+    var lastDays: Bool { daysLeft <= 7 }
+    var complete: Bool { tier >= tierCount }
+    var pointsToNext: Int { complete ? 0 : xpPerTier - xpIntoTier }
+    var progress: Double { complete ? 1 : Double(xpIntoTier) / Double(max(1, xpPerTier)) }
+
+    func slot(_ tier: Int, _ track: SeasonPass.Track) -> PassSlot? {
+        nodes.first { (n: TierNode) -> Bool in n.id == tier }?.node(track).map { PassSlot(tier: tier, track: track, node: $0) }
+    }
+
+    var slots: [PassSlot] {
+        nodes.flatMap { (n: TierNode) -> [PassSlot] in
+            [SeasonPass.Track.premium, .free].compactMap { (k: SeasonPass.Track) -> PassSlot? in
+                n.node(k).map { PassSlot(tier: n.id, track: k, node: $0) }
+            }
+        }
+    }
+
+    var readySlots: [PassSlot] { slots.filter { $0.node.state == .ready } }
+
+    var grandPrize: PassSlot? { slot(tierCount, .premium) ?? slot(tierCount, .free) }
+
+    func outfits(_ track: SeasonPass.Track) -> [PassSlot] {
+        slots.filter { $0.track == track && $0.isOutfit && $0.node.drawn }
+    }
+
+    var spotlight: PassSlot? {
+        if premium {
+            let ready: [PassSlot] = readySlots
+            if let first = ready.first(where: { $0.isOutfit }) ?? ready.first { return first }
+            return slots.first { $0.tier > tier && $0.track == .premium } ?? slots.first { $0.tier > tier }
+        }
+        let looks: [PassSlot] = outfits(.premium).filter { $0.node.state != .claimed }
+        return looks.last { $0.tier <= tier } ?? looks.first ?? slots.first { $0.track == .premium && $0.node.state != .claimed }
+    }
+
     static func make(pass: SeasonPass, premium: Bool, today: Int, settled: String?) -> SeasonSummary {
-        let left: Int = pass.daysLeft(today: today)
         let ending: String? = pass.endingNote(today: today, isPlus: premium)
         let nodes: [TierNode] = (1...SeasonPass.tierCount).map { (t: Int) -> TierNode in
             TierNode(id: t, free: node(pass, .free, t, premium), premium: node(pass, .premium, t, premium))
@@ -72,18 +119,17 @@ struct SeasonSummary: ScreenSummary {
         return SeasonSummary(
             season: pass.seasonNumber,
             name: SeasonCatalog.all.first { (d: SeasonDef) -> Bool in d.number == pass.seasonNumber }?.name ?? "Season \(pass.seasonNumber)",
-            daysLeft: left,
+            daysLeft: pass.daysLeft(today: today),
             tier: pass.tier,
             xpIntoTier: pass.xpIntoTier,
             xpPerTier: SeasonPass.xpPerTier,
             tierCount: SeasonPass.tierCount,
-            markerPosition: pass.isComplete ? Double(SeasonPass.tierCount) : Double(pass.tier) + pass.tierProgress,
             premium: premium,
             ready: pass.claimableCount(isPlus: premium),
             ending: ending,
             settled: ending == nil ? settled : nil,
             nodes: nodes,
-            collection: SeasonRewards.all.filter { pass.owned.contains($0.id) && !hidden.contains($0.kind) },
+            owned: SeasonRewards.all.filter { pass.owned.contains($0.id) && !hidden.contains($0.kind) },
             bonus: pass.isComplete ? BonusTrackSummary(pass: pass, premium: premium) : nil
         )
     }
@@ -96,7 +142,41 @@ struct SeasonSummary: ScreenSummary {
         else if track == .premium && !premium { state = .premiumLocked }
         else if t <= pass.tier { state = .reached }
         else { state = .locked }
-        let waits: Bool = state != .claimed && !GoldCosmetics.isDrawn(r.id)
-        return NodeReward(title: waits ? "New drawing coming" : r.title, item: Unlockable(r), state: state, skin: MBSkinCatalog.item(r.id))
+        return NodeReward(reward: r, state: state, drawn: PassPicture.drawn(r.id))
+    }
+}
+
+struct PassOffer: Equatable, Sendable {
+    let rewards: Int
+    let outfitsDrawn: Int
+    let outfitsComing: Int
+    let gold: Int
+    let boxes: Int
+    let cards: Int
+    let now: Int
+    let nowWithTiers: Int
+    let tierWithTiers: Int
+
+    var contents: String {
+        var parts: [String] = []
+        if outfitsDrawn > 0 { parts.append(outfitsDrawn == 1 ? "1 outfit" : "\(outfitsDrawn) outfits") }
+        if outfitsComing > 0 { parts.append("\(outfitsComing) more being drawn") }
+        if gold > 0 { parts.append("\(gold) gold") }
+        if boxes > 0 { parts.append(boxes == 1 ? "1 box" : "\(boxes) boxes") }
+        if cards > 0 { parts.append(cards == 1 ? "1 card" : "\(cards) cards") }
+        return parts.joined(separator: " \u{00B7} ")
+    }
+
+    static func make(pass: SeasonPass, extraTiers: Int) -> PassOffer {
+        let paid: [SeasonReward] = (1...SeasonPass.tierCount).compactMap { pass.reward(.premium, tier: $0) }
+        let outfits: [SeasonReward] = paid.filter { $0.kind == .outfit }
+        let drawn: Int = outfits.filter { PassPicture.drawn($0.id) }.count
+        var boosted: SeasonPass = pass
+        boosted.buyTiers(extraTiers)
+        return PassOffer(rewards: paid.count, outfitsDrawn: drawn, outfitsComing: outfits.count - drawn,
+                         gold: paid.filter { $0.kind == .gold }.reduce(0) { $0 + $1.amount },
+                         boxes: paid.filter { $0.kind == .box }.reduce(0) { $0 + $1.amount },
+                         cards: paid.filter { $0.kind == .profileCard || $0.kind == .companyCard || $0.kind == .bankCard }.count,
+                         now: pass.passRewardsOpening(), nowWithTiers: boosted.passRewardsOpening(), tierWithTiers: boosted.tier)
     }
 }
