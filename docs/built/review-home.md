@@ -1,6 +1,6 @@
 # Owner's review, part "home" (branch claude/w-80-home)
 
-Nothing here has been looked at on a phone or in a picture. Checked: design guard, parse check, and the compile named at the end.
+Nothing here has been looked at on a phone or in a picture. Checked: design guard, parse check, and the app compile (run 51925702546, commit 4f842efd2, success). The test targets were not compiled or run.
 
 | Page | State | Differences and notes |
 |---|---|---|
