@@ -125,6 +125,8 @@ final class ScenarioTests: XCTestCase {
         }
         var signed = false
         for _ in 0..<(150 * 7) where !signed {
+            e.orderWhatIsShort()
+            e.update { s, _, _ in OwnerAttention.stamp(&s, companyID: id) }
             e.nextDay()
             for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
             if let a = e.franchiseApplicants(companyID: id).first {
