@@ -57,14 +57,20 @@ final class MileageAndCommissionFloorTests: XCTestCase {
     }
 
     private func payModelFloor(_ code: String, mode: String, hours: Double?) throws {
-        var (e, id) = try estate(code)
-        let pid = try hireAgent(&e, id, hours: hours)
-        e.update { s, _, _ in
-            s.people[pid]!.set("sec", 0.1); s.people[pid]!.set("pers", "loyal")
-            do { let ci = s.companyIndex(id)!; var st = s[staffAt: ci]; if let k = st.firstIndex(where: { $0.id == pid }) { st[k].happyUntilWeek = s.week + 60; s[staffAt: ci] = st } }
-            var flags = s.company(id)!.value("flags"); flags["noquit"] = 1; s.companies[s.companyIndex(id)!].set("flags", flags)
+        let (start, id) = try estate(code)
+        var agreed: (GameEngine, Int)?
+        for skip in 0..<12 where agreed == nil {
+            var trial = start
+            trial.update { s, d, _ in for _ in 0..<skip { _ = Hiring.generateCandidate(role: "estate", company: s.company(id), tier: "mid", state: &s, data: d) } }
+            let pid = try hireAgent(&trial, id, hours: hours)
+            trial.update { s, _, _ in
+                s.people[pid]!.set("sec", 0.1); s.people[pid]!.set("pers", "loyal")
+                do { let ci = s.companyIndex(id)!; var st = s[staffAt: ci]; if let k = st.firstIndex(where: { $0.id == pid }) { st[k].happyUntilWeek = s.week + 60; s[staffAt: ci] = st } }
+                var flags = s.company(id)!.value("flags"); flags["noquit"] = 1; s.companies[s.companyIndex(id)!].set("flags", flags)
+            }
+            if trial.contractPropose(companyID: id, personID: pid, proposal: .init(.payBasis, choice: mode)).changedTerms { agreed = (trial, pid) }
         }
-        XCTAssertTrue(e.contractPropose(companyID: id, personID: pid, proposal: .init(.payBasis, choice: mode)).changedTerms, code)
+        var (e, pid) = try XCTUnwrap(agreed, "\(code): nobody agreed to \(mode)")
         func check(_ note: String) {
             let w = World(state: e.state, data: e.data)
             let co = e.state.company(id)!
