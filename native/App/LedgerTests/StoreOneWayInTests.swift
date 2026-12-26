@@ -60,7 +60,7 @@ final class StoreOneWayInTests: XCTestCase {
         for pick in StoreSession.shared.limited where !deals.contains(pick.id) { XCTAssertEqual(prices.price(pick.id), pick.price, pick.id) }
         let special: Set<String> = deals.union(StoreSession.shared.limited.map(\.id))
         for look in GoldCosmetics.everything where look.source == .store && !special.contains(look.id) {
-            XCTAssertEqual(prices.price(look.id), StoreRotation.price(look), look.id)
+            XCTAssertEqual(prices.price(look.id), GoldCosmetics.isDrawn(look.id) ? StoreRotation.price(look) : nil, look.id)
         }
     }
 
@@ -95,18 +95,15 @@ final class StoreOneWayInTests: XCTestCase {
     }
 
     func testTheSeasonPassPageHasNoLinkToTheBattlePass() throws {
-        let shelf = try source("Features/Store/StorePassShelf.swift")
-        for word in ["openPass", "openGoals", "store-open-pass"] { XCTAssertFalse(shelf.contains(word), word) }
-        let pages = try source("Features/Store/StorePages.swift")
-        let page = try XCTUnwrap(pages.range(of: "struct StoreSeasonPassPage"))
-        let end = try XCTUnwrap(pages.range(of: "struct StoreLegalFooter"))
-        XCTAssertFalse(pages[page.lowerBound..<end.lowerBound].contains("openGoals"))
-        XCTAssertTrue(try source("Features/Goals/GoalsApp.swift").contains("store.push(.storePage(.pass)"))
+        let page = try source("Features/Season/PassBuyPage.swift")
+        for word in ["openPass", "openGoals", "store-open-pass"] { XCTAssertFalse(page.contains(word), word) }
+        XCTAssertTrue(try source("Features/Goals/GoalsApp.swift").contains("store.push(.passBuy"))
+        XCTAssertTrue(try source("Features/Store/StorePages.swift").contains("store.push(.passBuy"))
     }
 
     func testThePassPageShowsWhatWaitsBeforeAndAfterBuying() throws {
-        let shelf = try source("Features/Store/StorePassShelf.swift")
-        for words in ["gifts(\"Yours right now\")", "gifts(claimable ? \"Waiting for you\" : \"Yours right now\")"] { XCTAssertTrue(shelf.contains(words), words) }
+        let page = try source("Features/Season/PassBuyPage.swift")
+        for words in ["pass rewards now", "wait for you in the Battle Pass"] { XCTAssertTrue(page.contains(words), words) }
     }
 
     func testAnItemThatCostsTooMuchStillPointsAtFreeGold() throws {
@@ -118,7 +115,7 @@ final class StoreOneWayInTests: XCTestCase {
     func testClothesAreWordsAndTheRaceIsInRankings() throws {
         let pages = try source("Features/Store/StorePages.swift")
         for word in [".customise", "FriendsScreen", "case friends"] { XCTAssertFalse(pages.contains(word), word) }
-        XCTAssertTrue(pages.contains("Text(\"Clothes and hair are in My look.\")"))
+        XCTAssertTrue(pages.contains("Text(\"Clothes and hair are in My look, on your Profile.\")"))
         XCTAssertTrue(pages.contains("store.openFriendRace()"))
     }
 

@@ -10,7 +10,7 @@ public enum StoreRotation {
         let pass: Set<String> = Set(SeasonRewards.everything.map { (r: SeasonReward) -> String in r.id })
         return GoldCosmetics.visible(today: today).filter { (c: GoldCosmetic) -> Bool in
             (c.source == .box || c.source == .store) && c.item.kind != .tradePlate && c.rarity != .legendary
-                && !pass.contains(c.id) && (price(c) ?? 0) > 0
+                && !pass.contains(c.id) && (price(c) ?? 0) > 0 && GoldCosmetics.isDrawn(c.id)
         }
     }
 

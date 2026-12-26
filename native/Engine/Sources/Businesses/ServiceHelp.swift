@@ -29,7 +29,7 @@ public enum ServiceHelp {
         }
         let taken = min(units, capacity)
         guard taken > 0, listed > 0 else { return Bought() }
-        let price = SupplierRules.cents(listed * (1 - SupplierBook.groupRate(s, companyID: companyID, good: good)))
+        let price = SupplierRules.cents(listed)
         let cost = SupplierRules.cents(price * taken)
         var bought = Bought(units: taken)
         if let own {
@@ -41,11 +41,11 @@ public enum ServiceHelp {
             bought.billed = cost
         }
         GoodsMarket.bought(&s, good, co.countryCode, units: taken)
-        SupplierBook.noteDelivery(&s, contract, units: Int(taken.rounded(.up)))
+        SupplierBook.noteDelivery(&s, contract, units: Int(saturating: taken.rounded(.up)))
         let week = s.week
         SupplierBook.update(&s, companyID: companyID, good: good, key: contract.key) {
             $0.lastDeliveryWeek = week
-            $0.delivered += Int(taken.rounded(.up))
+            $0.delivered += Int(saturating: taken.rounded(.up))
             $0.spent += cost
             $0.saved += max(0, listed - price) * taken
         }

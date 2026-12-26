@@ -82,6 +82,8 @@ public enum DeliveryRules {
 
     public static func rentedOutM2(_ s: GameState, placeID: String) -> Double { s.rest[rentedOutKey]?[placeID].double ?? 0 }
 
+    public static func rentsOut(_ s: GameState) -> Bool { s.rest[rentedOutKey]?.object.isEmpty == false }
+
     public static func setRentedOut(_ s: inout GameState, _ squareMetres: [String: Double]) {
         let kept = squareMetres.filter { $0.value > 0 }
         s.rest[rentedOutKey] = kept.isEmpty ? nil : .object(kept.mapValues { .number($0) })

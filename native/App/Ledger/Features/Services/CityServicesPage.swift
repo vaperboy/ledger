@@ -50,6 +50,14 @@ enum CityServiceText {
         }
     }
 
+    static func photo(_ kind: String?) -> String? {
+        switch kind {
+        case "brokenLift": return "equipment.hotel.lift"
+        case "alarm": return "equipment.alarm"
+        default: return nil
+        }
+    }
+
     static func needs(_ kind: String?) -> String { kind == "deadLights" ? "need service" : "needs service" }
 
     static func street(_ address: String) -> String {
@@ -148,7 +156,7 @@ struct CityServiceIcon: View {
     var body: some View {
         MBIconView(icon, size: MB.Icon.m, color: tint)
             .frame(width: 36, height: 36)
-            .background(Circle().fill(MB.well))
+            .background(Circle().fill(MBInk(MB.well)))
     }
 }
 
@@ -192,7 +200,7 @@ struct CityServicePriceStepper: View {
         } label: {
             MBIconView(icon, size: MB.Icon.m, color: MB.ink)
                 .frame(width: MB.Space.touch, height: MB.Space.touch)
-                .background(Circle().fill(MB.well))
+                .background(Circle().fill(MBInk(MB.well)))
                 .contentShape(Circle())
         }
         .buttonStyle(MBPressStyle())

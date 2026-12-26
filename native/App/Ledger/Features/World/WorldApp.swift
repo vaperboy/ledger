@@ -313,7 +313,7 @@ struct WorldOverview: View {
         } label: {
             HStack(spacing: MB.Space.m) {
                 ZStack {
-                    Circle().fill(MB.well)
+                    Circle().fill(MBInk(MB.well))
                     MBIconView(.warning, size: MB.Icon.m, color: MBAccent.shadow.color)
                 }
                 .frame(width: 36, height: 36)

@@ -105,6 +105,6 @@ public enum EventBoxes {
 
     public static func pool(_ kind: BoxKind, _ rarity: BoxRarity, owned: Set<String>, day: Int? = nil) -> [GoldCosmetic] {
         guard let b = box(kind, day: day) else { return [] }
-        return cosmetics.filter { (c: GoldCosmetic) -> Bool in b.items.contains(c.id) && c.rarity == rarity && !owned.contains(c.id) }
+        return cosmetics.filter { (c: GoldCosmetic) -> Bool in b.items.contains(c.id) && c.rarity == rarity && !owned.contains(c.id) && GoldCosmetics.isDrawn(c.id) }
     }
 }

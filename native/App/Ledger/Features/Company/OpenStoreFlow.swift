@@ -6,7 +6,28 @@ import Property
 import Businesses
 import Simulation
 
-private enum OpenStoreStep { case need, place, ready, money }
+private enum OpenStoreStep {
+    case need, place, ready, money, lease
+
+    var number: Int? {
+        switch self {
+        case .need, .lease: return nil
+        case .place: return 1
+        case .ready: return 2
+        case .money: return 3
+        }
+    }
+
+    var back: OpenStoreStep? {
+        switch self {
+        case .need: return nil
+        case .place: return .need
+        case .ready: return .place
+        case .money: return .ready
+        case .lease: return .money
+        }
+    }
+}
 
 struct OpenStoreFlow: View {
     @Environment(GameStore.self) var store
@@ -26,47 +47,49 @@ struct OpenStoreFlow: View {
     @State private var forecastDone = false
     @State private var month: Double = 12
     @State private var year: StoreForecast.Year = .normal
-    @State private var onMap = false
-    @State private var mapPending: PendingAction?
-    @State private var cityRetry: (() -> Void)?
-    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @State private var expected: Double?
+    @State private var expectedSite: String?
 
     private var pace: Stores.FitOutPace { quick ? .quick : .standard }
     private var choices: StorePlans.Choices { StorePlans.Choices(pace: pace, buyMachines: buyMachines, hireTeam: hireTeam, bring: bring) }
 
     var body: some View {
-        if let e = store.engine, let co = e.state.company(companyID) {
-            VStack(alignment: .leading, spacing: MB.Space.xl) {
-                if step != .need { back }
-                switch step {
-                case .need: need(e, co)
-                case .place: place(e, co)
-                case .ready: ready(e, co)
-                case .money: money(e, co).task(id: ForecastKey(site: picked, choices: choices, buys: buyBuilding)) { await loadForecast() }
+        MBScroll(lazy: false) {
+            if let e = store.engine, let co = e.state.company(companyID) {
+                VStack(alignment: .leading, spacing: MB.Space.xl) {
+                    switch step {
+                    case .need: need(e, co)
+                    case .place: place(e, co)
+                    case .ready: ready(e, co)
+                    case .money: money(e, co).task(id: ForecastKey(site: picked, choices: choices, buys: buyBuilding)) { await loadForecast() }
+                    case .lease: lease(e, co)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .mbScreen(title: title, subtitle: step == .need ? "" : companyName, trailing: {
+            if let number = step.number { Text("\(number) of 3").mbText(.caption, color: MB.inkSoft) }
+        })
+        .mbBack(step.back.map { (last: OpenStoreStep) -> () -> Void in { step = last } })
+        .swipeBackEnabled(canStep: { step != .need }, step: { if let last = step.back { step = last } })
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("store-flow")
+    }
+
+    private var companyName: String { store.engine?.state.company(companyID)?.name ?? "" }
+
+    private var title: String {
+        switch step {
+        case .need: return companyName
+        case .place: return "Pick a place"
+        case .ready: return "Get it ready"
+        case .money: return "Will it pay off?"
+        case .lease: return "The lease"
         }
     }
 
-    private var back: some View {
-        Button {
-            MBHaptics.play(.tick)
-            step = step == .money ? .ready : step == .ready ? .place : .need
-        } label: {
-            Text("Back").mbText(.caption, color: MB.inkSoft).frame(minHeight: MB.Space.touch, alignment: .leading).contentShape(Rectangle())
-        }
-        .buttonStyle(MBRowButtonStyle())
-    }
-
-    private func heading(_ title: String, _ number: Int) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
-            Text(title).mbText(.cardTitle, color: MB.inkBright).accessibilityAddTraits(.isHeader)
-            Spacer(minLength: MB.Space.s)
-            Text("\(number) of 3").mbText(.caption, color: MB.inkSoft)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
+    private func trade(_ e: GameEngine, _ co: Company) -> String { e.data.catalog[co.type]?.name.lowercased() ?? "business" }
 
     private func line(_ label: String, _ value: String, tint: Color = MB.ink) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
@@ -85,16 +108,19 @@ struct OpenStoreFlow: View {
             let turned: Int = Int(n.turnedAwayPerDay.rounded())
             let full: Bool = n.turnedAwayPerDay >= 1
             let growing: Bool = grow && n.bigger != nil
+            let noun: String = trade(e, co)
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text(full ? "\(co.name) is full" : "Room for one more?").mbText(.pageTitle).accessibilityAddTraits(.isHeader)
-                Text(full ? "\(turned) people a day are turned away." : "Nobody is turned away today.").mbText(.body, color: MB.inkSoft)
+                Text(full ? "Your \(noun) is full" : "Room for one more?").mbText(.pageTitle).accessibilityAddTraits(.isHeader)
+                Text((full ? "\(turned) people a day are turned away." : "Nobody is turned away today.") + (n.bigger != nil ? " Two ways to serve them." : ""))
+                    .mbText(.body, color: MB.inkSoft)
             }
             .fixedSize(horizontal: false, vertical: true)
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: MB.Space.s) { ways(n, cur, growing).frame(minWidth: MB.Space.xxl * 3) }
-                VStack(spacing: MB.Space.s) { ways(n, cur, growing) }
+            if type.isAccessibilitySize {
+                VStack(spacing: MB.Space.s) { ways(n, co, cur, noun, growing) }
+            } else {
+                HStack(alignment: .top, spacing: MB.Space.s) { ways(n, co, cur, noun, growing) }
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {
                 check("Money", moneyLine(n, cur, growing), ok: n.canPay(growingThisOne: growing))
                 check("Someone to run it", n.manager ?? "No manager yet", ok: n.manager != nil)
@@ -114,25 +140,34 @@ struct OpenStoreFlow: View {
         }
     }
 
-    @ViewBuilder private func ways(_ n: StorePlans.Need, _ cur: Currency, _ growing: Bool) -> some View {
-        way("One more", "New people in another place.", on: !growing, id: "store-more") { grow = false }
+    @ViewBuilder private func ways(_ n: StorePlans.Need, _ co: Company, _ cur: Currency, _ noun: String, _ growing: Bool) -> some View {
+        way("One more \(noun)", "New people in another street." + (n.openCost.map { " From \(cur.compact($0))." } ?? ""),
+            co: co, buildings: 2, on: !growing, id: "store-more") { grow = false }
         if n.bigger != nil {
             way("Make this one bigger", OpenStoreWords.bigger(extraPerDay: n.biggerExtraPerDay, cost: cur.compact(n.biggerCost)),
-                on: growing, id: "store-grow") { grow = true }
+                co: co, buildings: 1, on: growing, id: "store-grow") { grow = true }
         }
     }
 
-    private func way(_ title: String, _ text: String, on: Bool, id: String, _ pick: @escaping () -> Void) -> some View {
+    private func way(_ title: String, _ text: String, co: Company, buildings: Int, on: Bool, id: String, _ pick: @escaping () -> Void) -> some View {
         Button { MBHaptics.play(.select); withAnimation(MBMotion.fade) { pick() } } label: {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
+                HStack(alignment: .bottom, spacing: MB.Space.xxs) {
+                    ForEach(0..<buildings, id: \.self) { (i: Int) in
+                        MBArt(TradeArt.hero(tradeID: co.type, premisesKind: nil, squareMetres: buildings == 1 ? 260 : 60, companyID: co.id + i), contentMode: .fit)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(height: 96)
+                .accessibilityHidden(true)
                 Text(title).mbText(.name)
                 Text(text).mbText(.caption, color: MB.inkSoft)
             }
             .fixedSize(horizontal: false, vertical: true)
-            .padding(MB.Space.l)
+            .padding(MB.Space.m)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
-            .overlay { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(on ? MB.ink : Color.clear, lineWidth: 2) }
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBInk(MB.well)))
+            .overlay { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(on ? MB.brass : Color.clear, lineWidth: 2) }
         }
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .combine)
@@ -167,19 +202,22 @@ struct OpenStoreFlow: View {
         }
     }
 
+    private static let ownID = "own"
+
     private func chosen(_ sites: [StorePlans.Site], city: String) -> StorePlans.Site? {
         sites.first { $0.id == picked } ?? sites.first { $0.cityID == city }
     }
 
     @ViewBuilder private func place(_ e: GameEngine, _ co: Company) -> some View {
         let sites: [StorePlans.Site] = e.storeSites(companyID: companyID)
+        let buildings: [OwnStoreBuilding] = e.ownStoreBuildings(companyID: companyID)
         let cities: [String] = sites.reduce(into: [String]()) { if !$0.contains($1.cityID) { $0.append($1.cityID) } }
         let city: String = cityID.isEmpty ? (cities.contains(co.cityID) ? co.cityID : cities.first ?? "") : cityID
-        heading("Pick a place", 1)
-        own(e, co)
-        if let need = store.cityNeed(companyID: companyID) { mapDoor(need, e.currency(for: co)) }
-        if let site = chosen(sites, city: city) {
-            let cur: Currency = e.currency(for: co)
+        let cur: Currency = e.currency(for: co)
+        let local: [StorePlans.Site] = sites.filter { $0.cityID == city }
+        let showsOwn: Bool = !buildings.isEmpty && (picked == Self.ownID || local.isEmpty)
+        let site: StorePlans.Site? = showsOwn ? nil : chosen(sites, city: city)
+        if cities.count > 1 {
             ScrollView(.horizontal) {
                 HStack(spacing: MB.Space.s) {
                     ForEach(cities, id: \.self) { (id: String) in
@@ -188,28 +226,40 @@ struct OpenStoreFlow: View {
                 }
             }
             .scrollIndicators(.hidden)
-            BuildCityMap(city: site.cityID, tint: BuildMapTint(selected: BuildMapLayout.district(of: site.listing.building, city: site.cityID)))
-                .aspectRatio(BuildMapLayout.size, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+        }
+        if !local.isEmpty {
+            priceMap(local, city: city, chosen: site?.id, cur: cur)
+        }
+        if !local.isEmpty || !buildings.isEmpty {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: MB.Space.s) {
-                    ForEach(sites.filter { $0.cityID == city }) { (s: StorePlans.Site) in siteCard(s, cur, isChosen: s.id == site.id) }
+                    ForEach(local) { (s: StorePlans.Site) in
+                        placeChoice(cur.compact(s.terms.monthlyRent), BuildMapLayout.district(of: s.listing.building, city: s.cityID), isChosen: s.id == site?.id) { picked = s.id }
+                    }
+                    if !buildings.isEmpty {
+                        placeChoice("Yours", buildings.count == 1 ? "No rent" : "\(buildings.count) buildings", isChosen: showsOwn) { picked = Self.ownID }
+                    }
                 }
             }
             .scrollIndicators(.hidden)
+        }
+        if showsOwn {
+            own(buildings, cur)
+        } else if let site {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(site.listing.title.isEmpty ? site.listing.name : site.listing.title).mbText(.cardTitle)
-                    Text("\(Int(site.listing.squareMetres.rounded())) m\u{00B2}").mbText(.caption, color: MB.inkSoft)
+                    Text("\(Int(site.listing.squareMetres.rounded())) m\u{00B2}, about \(Int(site.customersPerDay.rounded())) people a day").mbText(.caption, color: MB.inkSoft)
                 }
                 figures([
-                    (Figures.percent(site.sharedShare, decimals: 0), "shared with your other stores"),
-                    ("\(Int(site.customersPerDay.rounded()))", "people a day expected"),
-                    (cur.compact(site.areaRentPerM2), "average rent a m\u{00B2} a year, here \(cur.compact(site.terms.rentPerM2Year))"),
+                    (Figures.percent(site.sharedShare, decimals: 0), "shared with your other places"),
+                    (expectedText(site, cur), "expected a month"),
+                    (cur.compact(site.areaRentPerM2 * site.listing.squareMetres / 12), "average rent here"),
                 ])
             }
             .fixedSize(horizontal: false, vertical: true)
-            Button("Get it ready") { MBHaptics.play(.tick); picked = site.id; step = .ready }
+            .task(id: site.id) { await loadExpected(site) }
+            Button("Rent this place") { MBHaptics.play(.tick); picked = site.id; step = .ready }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("store-ready")
         } else {
@@ -217,48 +267,76 @@ struct OpenStoreFlow: View {
         }
     }
 
-    private func mapDoor(_ need: CityPlaceNeed, _ cur: Currency) -> some View {
-        Button("Choose on the city map") { MBHaptics.play(.tick); onMap = true }
-            .buttonStyle(MBSecondaryButtonStyle())
-            .accessibilityIdentifier("store-on-map")
-            .fullScreenCover(isPresented: $onMap) {
-                NavigationStack {
-                    CityPlacePicker(need: need) { (choice: CityPlaceChoice) in confirmMap(choice, cur) }
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) { Button("Close") { onMap = false } }
+    private func priceMap(_ sites: [StorePlans.Site], city: String, chosen: String?, cur: Currency) -> some View {
+        let districts: [BuildMapDistrict] = BuildMapLayout.districts(city: city)
+        let selected: String? = sites.first { $0.id == chosen }.map { BuildMapLayout.district(of: $0.listing.building, city: $0.cityID) }
+        return BuildCityMap(city: city, tint: BuildMapTint(selected: selected ?? ""))
+            .aspectRatio(BuildMapLayout.size, contentMode: .fit)
+            .overlay {
+                GeometryReader { (g: GeometryProxy) in
+                    let scale: CGFloat = g.size.width / BuildMapLayout.size.width
+                    ForEach(districts, id: \.name) { (d: BuildMapDistrict) in
+                        Text(d.name).mbText(.micro, color: MB.ink).position(x: d.labelAt.x * scale, y: d.labelAt.y * scale)
+                    }
+                    ForEach(Array(sites.enumerated()), id: \.element.id) { (pair: (offset: Int, element: StorePlans.Site)) in
+                        let name: String = BuildMapLayout.district(of: pair.element.listing.building, city: city)
+                        let above: Int = sites.prefix(pair.offset).filter { BuildMapLayout.district(of: $0.listing.building, city: city) == name }.count
+                        if let district = districts.first(where: { $0.name == name }) {
+                            let middle: CGPoint = BuildMapLayout.centre(district.points)
+                            pin(cur.compact(pair.element.terms.monthlyRent), isChosen: pair.element.id == chosen) { picked = pair.element.id }
+                                .position(x: middle.x * scale, y: middle.y * scale + CGFloat(above) * MB.Space.xxl)
                         }
+                    }
                 }
-                .safeAreaInset(edge: .bottom) {
-                    if let cityRetry { MBEmptyState.error(title: CityWords.unreachable, retry: cityRetry) }
-                }
-                .mbConfirm($mapPending)
-                .overlay(alignment: .bottom) { MBToastHost().environment(store.events) }
-                .mbPopupHost()
-                .environment(\.mbPopupHost, nil)
             }
+            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
     }
 
-    private func confirmMap(_ choice: CityPlaceChoice, _ cur: Currency) {
-        let replacing: Bool = grow
-        mapPending = PendingAction(title: "Rent \(choice.address)?", message: "\(cur.compact(Double(choice.monthlyRent))) a month.",
-                                   button: "Rent it", alwaysAsk: true) { rentOnMap(choice, replacing: replacing) }
-    }
-
-    private func rentOnMap(_ choice: CityPlaceChoice, replacing: Bool) {
-        cityRetry = nil
-        Task { @MainActor in
-            switch await store.cityDeal(.rent(company: companyID, replacing: replacing), at: choice, online: online) {
-            case .done:
-                onMap = false
-                store.show("Signed. It opens when it is fitted out.", tone: "good")
-                done()
-            case .refused(let why) where why == CityWords.unreachable:
-                cityRetry = { rentOnMap(choice, replacing: replacing) }
-            case .refused(let why):
-                MBHaptics.play(.refuse)
-                store.show(why, tone: "warn")
-            }
+    private func pin(_ price: String, isChosen: Bool, _ pick: @escaping () -> Void) -> some View {
+        Button { MBHaptics.play(.select); pick() } label: {
+            Text(price)
+                .mbText(.caption, color: isChosen ? MB.brassInk : MB.ink)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .padding(.horizontal, MB.Space.s)
+                .padding(.vertical, MB.Space.xs)
+                .background(Capsule().fill(MBInk(isChosen ? MB.brass : MB.well)))
         }
+        .buttonStyle(MBPressStyle())
+        .accessibilityHidden(true)
+    }
+
+    private func placeChoice(_ title: String, _ detail: String, isChosen: Bool, _ pick: @escaping () -> Void) -> some View {
+        Button { MBHaptics.play(.select); pick() } label: {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(title).mbText(.name)
+                Text(detail).mbText(.caption, color: MB.inkSoft)
+            }
+            .padding(MB.Space.m)
+            .frame(minWidth: MB.Space.xxl * 3, minHeight: MB.Space.touch, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBInk(MB.well)))
+            .overlay { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(isChosen ? MB.brass : Color.clear, lineWidth: 2) }
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+
+    private func expectedText(_ site: StorePlans.Site, _ cur: Currency) -> String {
+        guard expectedSite == site.id else { return "\u{2026}" }
+        guard let expected else { return "Not known" }
+        return (expected < 0 ? "\u{2212}" : "+") + cur.compact(abs(expected))
+    }
+
+    private func loadExpected(_ site: StorePlans.Site) async {
+        guard let e = store.engine else { return }
+        let id: Int = companyID
+        let picks = StorePlans.Choices(pace: .standard, buyMachines: true, hireTeam: true, bring: nil)
+        let made: StoreForecast? = await Task.detached(priority: .userInitiated) { () -> StoreForecast? in
+            e.storeForecast(companyID: id, site: site, choices: picks, purchase: nil)
+        }.value
+        guard !Task.isCancelled else { return }
+        expected = made.map { $0.balance(.normal, month: StoreForecast.months) - $0.balance(.normal, month: StoreForecast.months - 1) }
+        expectedSite = site.id
     }
 
     private func figures(_ list: [(String, String)]) -> some View {
@@ -275,16 +353,12 @@ struct OpenStoreFlow: View {
         }
     }
 
-    @ViewBuilder private func own(_ e: GameEngine, _ co: Company) -> some View {
-        let buildings: [OwnStoreBuilding] = e.ownStoreBuildings(companyID: companyID)
-        if !buildings.isEmpty {
-            let cur: Currency = e.currency(for: co)
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("A building you own").mbText(.cardTitle, color: MB.inkBright)
-                ForEach(buildings) { (b: OwnStoreBuilding) in
-                    line("\(b.kind.title), \(Int(b.squareMetres.rounded())) m\u{00B2}", "\(cur.compact(b.fitOut)) \u{00B7} \(b.weeks) weeks")
-                    MBConfirmButton(title: "Move in here", doneTitle: "Signed", tone: .gold, identifier: "store-own-\(b.ref.id)") { useOwn(b.ref) }
-                }
+    private func own(_ buildings: [OwnStoreBuilding], _ cur: Currency) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("A building you own").mbText(.cardTitle, color: MB.inkBright)
+            ForEach(buildings) { (b: OwnStoreBuilding) in
+                line("\(b.kind.title), \(Int(b.squareMetres.rounded())) m\u{00B2}", "\(cur.compact(b.fitOut)) \u{00B7} \(b.weeks) weeks")
+                MBConfirmButton(title: "Move in here", doneTitle: "Signed", tone: .gold, identifier: "store-own-\(b.ref.id)") { useOwn(b.ref) }
             }
         }
     }
@@ -293,22 +367,6 @@ struct OpenStoreFlow: View {
         store.buildAction("Signed. It opens when it is fitted out.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in
             e.assignBusiness(building: ref, businessID: companyID)
         }, then: { (_: Void) in done() })
-    }
-
-    private func siteCard(_ s: StorePlans.Site, _ cur: Currency, isChosen: Bool) -> some View {
-        Button { MBHaptics.play(.select); picked = s.id } label: {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(cur.compact(s.terms.monthlyRent) + " a month").mbText(.name)
-                Text(s.listing.title.isEmpty ? s.listing.name : s.listing.title).mbText(.caption, color: MB.inkSoft)
-            }
-            .padding(MB.Space.m)
-            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
-            .overlay { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(isChosen ? MB.ink : Color.clear, lineWidth: 2) }
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
     private func pickedSite(_ e: GameEngine) -> StorePlans.Site? { e.storeSites(companyID: companyID).first { $0.id == picked } }
@@ -329,7 +387,6 @@ struct OpenStoreFlow: View {
         if let site = pickedSite(e), let p = e.storePreparation(companyID: companyID, site: site, pace: pace) {
             let cur: Currency = e.currency(for: co)
             let now: Double = e.storeSigningCost(companyID: companyID, site: site, choices: choices) ?? p.deposit + p.fitOutCost + (buyMachines ? p.machineCost : 0)
-            heading("Get it ready", 2)
             Color.clear
                 .frame(maxWidth: .infinity)
                 .frame(height: MB.Space.xxl * 4)
@@ -387,7 +444,6 @@ struct OpenStoreFlow: View {
             let cur: Currency = e.currency(for: co)
             let listed: Double = (buyBuilding ? site.terms.downPayment : p.deposit) + p.fitOutCost + (buyMachines ? p.machineCost : 0)
             let opening: Double = buyBuilding ? listed : e.storeSigningCost(companyID: companyID, site: site, choices: choices) ?? listed
-            heading("Will it pay off?", 3)
             if let forecast {
                 StoreForecastPanel(forecast: forecast, cur: cur, month: $month, year: $year)
             } else if forecastDone {
@@ -399,8 +455,40 @@ struct OpenStoreFlow: View {
             } else {
                 MBSkeletonCard(kind: .wide)
             }
-            MBSegmented(selection: $buyBuilding, items: [false, true], title: { (b: Bool) -> String in b ? "Buy" : "Lease" }, style: .range, label: "Lease or buy")
             let monthlyPlace: Double? = buyBuilding ? mortgage(e, site) : site.terms.monthlyRent
+            if let monthlyPlace, p.needsMoreSalesThanThePlaceGets(monthlyRent: monthlyPlace, salesADay: site.customersPerDay) {
+                Text("This place needs more sales a day than you can expect here. It is likely to lose money.")
+                    .mbText(.caption, color: MB.loss)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("store-warning")
+            }
+            CityDisclosureRow(title: buyBuilding ? "Buying: costs and risk" : "Renting: costs and risk", identifier: "store-costs") {
+                costs(p, site, cur, opening, monthlyPlace)
+            }
+            Button("Read the contract") {
+                MBHaptics.play(.tick)
+                if buyBuilding {
+                    let purchase: ContractPurchase = .premises(company: companyID, listing: site.listing.index, city: site.cityID, store: choices)
+                    store.push(.contractDeal(purchase))
+                } else {
+                    step = .lease
+                }
+            }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .accessibilityIdentifier("location-continue")
+        }
+    }
+
+    private func costs(_ p: StorePlans.Preparation, _ site: StorePlans.Site, _ cur: Currency, _ opening: Double, _ monthlyPlace: Double?) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBSegmented(selection: $buyBuilding, items: [false, true], title: { (b: Bool) -> String in b ? "Buy" : "Lease" }, style: .range, label: "Lease or buy")
+            if let forecast {
+                let at: Int = Int(month.rounded())
+                Text(StoreForecastWords.spread(at, low: cur.change(forecast.balance(.bad, month: at), compact: true), high: cur.change(forecast.balance(.good, month: at), compact: true)))
+                    .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("store-forecast-spread")
+                Text(StoreForecastWords.estimate).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
             if let monthlyPlace, let sales = p.salesADayToBreakEven(monthlyRent: monthlyPlace) {
                 let need: Double = sales.rounded(.up)
                 let top: Double = max(need, site.customersPerDay, 1)
@@ -419,23 +507,26 @@ struct OpenStoreFlow: View {
                 line("Wages a month", cur.compact(p.monthlyWages))
                 line("Other running costs a month", cur.compact(p.monthlyOverhead))
             }
-            if let monthlyPlace, p.needsMoreSalesThanThePlaceGets(monthlyRent: monthlyPlace, salesADay: site.customersPerDay) {
-                Text("This place needs more sales a day than you can expect here. It is likely to lose money.")
-                    .mbText(.caption, color: MB.loss)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("store-warning")
+        }
+    }
+
+    @ViewBuilder private func lease(_ e: GameEngine, _ co: Company) -> some View {
+        if let site = pickedSite(e), let p = e.storePreparation(companyID: companyID, site: site, pace: pace) {
+            let cur: Currency = e.currency(for: co)
+            let now: Double = e.storeSigningCost(companyID: companyID, site: site, choices: choices) ?? p.deposit + p.fitOutCost + (buyMachines ? p.machineCost : 0)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(site.listing.title.isEmpty ? site.listing.name : site.listing.title).mbText(.pageTitle).accessibilityAddTraits(.isHeader)
+                Text("\(site.cityName), \(Int(site.listing.squareMetres.rounded())) m\u{00B2}").mbText(.caption, color: MB.inkSoft)
             }
-            if buyBuilding {
-                Button("Read the contract") {
-                    let purchase: ContractPurchase = .premises(company: companyID, listing: site.listing.index, city: site.cityID, store: choices)
-                    done()
-                    store.push(.contractDeal(purchase))
-                }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                .accessibilityIdentifier("location-continue")
-            } else {
-                MBConfirmButton(title: "Sign the lease", doneTitle: "Signed", tone: .gold, identifier: "location-open") { sign(site) }
+            .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 0) {
+                line("Rent a month", cur.compact(site.terms.monthlyRent))
+                line("Deposit", cur.compact(p.deposit))
+                line("Building work", cur.compact(p.fitOutCost))
+                line("Paid when you sign", cur.compact(now))
+                line("Opens in", "\(p.fitOutWeeks) weeks")
             }
+            MBConfirmButton(title: "Sign the lease", doneTitle: "Signed", tone: .gold, identifier: "location-open") { sign(site) }
         }
     }
 

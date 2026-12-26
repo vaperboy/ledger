@@ -37,7 +37,7 @@ extension FeatureToursTests {
     }
 
     func testL02_AddServiceSheet() {
-        step("layout: Add a service locks only what is locked and says why") {
+        step("layout: Add a service shows no locked row") {
             guard openGroupCompany(), tapID("company-tab-sales") else { return .skip("no company Sales") }
             guard tapID("sales-add-item", search: true), popupUp(3) else { return .skip("no Add sheet") }
             let locked: Hit? = find(wait: 2) { (h: Hit) -> Bool in h.id == "new-item-locked" }
@@ -46,7 +46,7 @@ extension FeatureToursTests {
             closePopup()
             guard options > 0 else { return .skip("no options to add") }
             guard let locked else { return .pass("\(options) options, nothing locked") }
-            return locked.label.contains("Locked") ? .pass("\(options) options, one locked row: \(locked.label)") : .fail("locked row gives no reason: \(locked.label)")
+            return .fail("the Add sheet still shows a locked row: \(locked.label)")
         }
     }
 

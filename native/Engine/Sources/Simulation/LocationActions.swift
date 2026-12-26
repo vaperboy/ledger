@@ -92,7 +92,7 @@ public extension GameEngine {
         let turned = max(0, week.demand - week.units) / 7
         guard turned >= 1, SalesLimit.reading(units: week.units, demand: week.demand, capacity: week.capacity) == .capacity,
               let cost = StorePlans.openingCost(state, companyID: companyID, data: data), state.cash >= cost else { return nil }
-        return StoreGrowth(turnedAwayPerDay: Int(turned.rounded()), cost: cost)
+        return StoreGrowth(turnedAwayPerDay: Int(saturating: turned.rounded()), cost: cost)
     }
 
     func storeSites(companyID: Int) -> [StorePlans.Site] { StorePlans.sites(state, companyID: companyID, data: data) }

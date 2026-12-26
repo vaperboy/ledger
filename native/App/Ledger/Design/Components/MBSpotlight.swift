@@ -20,6 +20,8 @@ struct MBSpotlight: View {
     var skip: MBSpotlightStep?
     var help: CoachHelp
     var arrow: MBSpotlightArrow?
+    var back: CGRect? = nil
+    var low: Bool = false
 
     @Environment(\.mbMotion) private var motion
     @Environment(\.dynamicTypeSize) private var type
@@ -33,6 +35,11 @@ struct MBSpotlight: View {
     static func bubbleTop(hole: CGRect?, atBottom: Bool, bubble: CGFloat, top: CGFloat, height: CGFloat, gap: CGFloat) -> CGFloat {
         guard let hole, !atBottom, hole.minY > height * 0.7 else { return top }
         return max(top, hole.minY - gap - bubble)
+    }
+
+    static func topClear(of back: CGRect?, top: CGFloat, bubble: CGFloat, width: CGFloat) -> CGFloat {
+        guard let back, back.maxX > 0, back.minX < width, back.maxY > top, back.minY < top + bubble else { return top }
+        return back.maxY + MB.Space.xs
     }
 
     static func clipped(_ hole: CGRect, grow: CGFloat, to bounds: CGRect) -> CGRect? {
@@ -51,13 +58,15 @@ struct MBSpotlight: View {
             let wanted: CGRect? = hole.flatMap { (r: CGRect) -> CGRect? in Self.clipped(r, grow: grow, to: bounds) }
             let tallest: CGFloat = max(MB.Space.touch, (bottom - top) / 2)
             let shown: CGFloat = min(bubbleHeight, tallest)
+            let head: CGFloat = Self.topClear(of: back, top: top, bubble: shown, width: geo.size.width)
             let gap: CGFloat = halo + (help == .arrow ? pointer : 0)
-            let place: CoachPlacement = CoachPlacement.fit(hole: wanted, bubble: shown, top: top, bottom: bottom, gap: gap)
+            let place: CoachPlacement = CoachPlacement.fit(hole: wanted, bubble: shown, top: head, bottom: bottom, gap: gap)
             let lit: CGRect? = place.hole
-            let y: CGFloat = lit != nil && place.atBottom ? max(top, bottom - shown)
-                : Self.bubbleTop(hole: lit, atBottom: false, bubble: shown, top: top, height: geo.size.height, gap: gap)
+            let atBottom: Bool = low || place.atBottom
+            let y: CGFloat = lit != nil && atBottom ? max(head, bottom - shown)
+                : Self.bubbleTop(hole: lit, atBottom: false, bubble: shown, top: head, height: geo.size.height, gap: gap)
             ZStack {
-                if let lit { ZStack { light(lit, atBottom: place.atBottom) }.accessibilityHidden(true) }
+                if let lit { ZStack { light(lit, atBottom: atBottom) }.accessibilityHidden(true) }
                 bubble(maxHeight: tallest)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .padding(.top, y)

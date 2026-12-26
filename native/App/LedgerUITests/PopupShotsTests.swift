@@ -214,7 +214,7 @@ final class PopupShotsTests: FeatureTourCase {
             return self.health("hire-applicant-terms", title: false)
         }
         step("popup hire-applicant-offer") {
-            guard self.tapWhere(wait: 4, self.answer("Change the terms")) || self.tapWhere(wait: 2, self.answer("The going rate")) else { return .fail("no terms answer in the talk") }
+            guard self.tapID("hire-talk-change-terms", wait: 4) else { return .fail("no terms button on the offer") }
             self.pause(1.2)
             return self.health("hire-applicant-offer", title: false)
         }

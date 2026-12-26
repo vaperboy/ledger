@@ -79,7 +79,7 @@ struct OtherCompanyCard: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             CityPlacePicture(read: store.cityMapSummary(CityKey(countryCode: countryCode, cityID: cityID))?.read?.place(placeID), height: 140)
                 .frame(maxWidth: .infinity)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+                .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MBInk(MB.well)))
                 .accessibilityHidden(true)
             LogoTile(logoID: "", tradeID: card.trade, hue: "", mark: "", size: 64)
                 .padding(.top, -MB.Space.xl - MB.Space.m)

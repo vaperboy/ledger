@@ -756,7 +756,7 @@ final class StoreSession {
     var deals: [StoreDeal] {
         guard remote != nil else { return GoldDeals.daily(day: SeasonCatalog.today(), owned: ownedItems) }
         return (server?.deals?.items ?? []).compactMap { (i: ServerStoreInfo.Deals.Item) -> StoreDeal? in
-            guard !ownedItems.contains(i.id), let c = GoldCosmetics.cosmetic(i.id) else { return nil }
+            guard !ownedItems.contains(i.id), GoldCosmetics.isDrawn(i.id), let c = GoldCosmetics.cosmetic(i.id) else { return nil }
             return StoreDeal(item: c, basePrice: i.base, percent: i.percent, price: i.price)
         }
     }
@@ -769,7 +769,7 @@ final class StoreSession {
     var limited: [SeasonPick] {
         guard remote != nil else { return GoldDeals.seasonPicks(season: GoldDeals.seasonNumber(), owned: ownedItems) }
         return (server?.limited?.items ?? []).compactMap { (i: ServerStoreInfo.Limited.Item) -> SeasonPick? in
-            guard !ownedItems.contains(i.id), let c = GoldCosmetics.cosmetic(i.id) else { return nil }
+            guard !ownedItems.contains(i.id), GoldCosmetics.isDrawn(i.id), let c = GoldCosmetics.cosmetic(i.id) else { return nil }
             return SeasonPick(item: c, price: i.price)
         }
     }
@@ -781,7 +781,7 @@ final class StoreSession {
         return (server?.itemSets ?? []).compactMap { (s: ServerStoreInfo.ItemSet) -> ItemBundle? in
             let matching: MatchingSet? = MatchingSets.set(s.id)
             let kind: SeasonReward.Kind? = matching == nil ? SeasonReward.Kind(rawValue: s.id) : .theme
-            guard let kind else { return nil }
+            guard let kind, s.items.allSatisfy(GoldCosmetics.isDrawn) else { return nil }
             let items: [GoldCosmetic] = s.items.filter { !ownedItems.contains($0) }.compactMap { GoldCosmetics.cosmetic($0) }
             guard items.count >= 2 else { return nil }
             return ItemBundle(kind: kind, items: items, singlesPrice: s.singles, price: s.price, percent: s.percent,

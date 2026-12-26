@@ -99,7 +99,9 @@ final class PassExclusivityTests: XCTestCase {
         XCTAssertEqual(q.startDay, start3)
         XCTAssertEqual(q.reward(.free, tier: 1, today: start3)?.id, "outfit.s3.deckpolo")
         q.earned = SeasonPass.xpPerTier
-        guard case .claimed(let r) = q.claim(.free, tier: 1, isPlus: false, today: start3) else { return XCTFail("tier 1 of season 3 claims") }
+        let drawn = try XCTUnwrap((1...SeasonPass.tierCount).first { q.reward(.free, tier: $0, today: start3).map { GoldCosmetics.isDrawn($0.id) } == true })
+        q.earned = SeasonPass.xpPerTier * drawn
+        guard case .claimed(let r) = q.claim(.free, tier: drawn, isPlus: false, today: start3) else { return XCTFail("a drawn reward of season 3 claims") }
         XCTAssertEqual(r.season, 3)
         XCTAssertTrue(p.owned.isDisjoint(with: q.owned))
     }

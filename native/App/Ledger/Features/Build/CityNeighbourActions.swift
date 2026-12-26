@@ -18,8 +18,8 @@ struct CityNeighbourActions: View {
         VStack(spacing: MB.Space.s) {
             if place.status == .mine {
                 if canChange { open("Change use", .useChange(town, placeID: place.id), "city-use-open") }
-                if myTrade != nil && !shared.contests.isEmpty { open("Contests", .contest(id: nil), "city-contests-open") }
-            } else if let mine = rivalPlace {
+                if LaterFeatures.offers(.placeContests) && myTrade != nil && !shared.contests.isEmpty { open("Contests", .contest(id: nil), "city-contests-open") }
+            } else if LaterFeatures.offers(.placeContests), let mine = rivalPlace {
                 Button("Ask for a contest") { ask(mine) }
                     .buttonStyle(BuildButtonStyle(kind: .outline))
                     .disabled(asking)
@@ -81,7 +81,7 @@ struct CityNeighbourLinks: View {
 
     var body: some View {
         VStack(spacing: MB.Space.s) {
-            link("Contests", .contest(id: nil), "city-records-contests")
+            if LaterFeatures.offers(.placeContests) { link("Contests", .contest(id: nil), "city-records-contests") }
             link("Rare places, sealed bids", .sealed(town, placeID: nil), "city-records-sealed")
         }
         .padding(.top, MB.Space.s)

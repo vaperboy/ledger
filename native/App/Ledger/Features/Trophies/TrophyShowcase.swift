@@ -140,7 +140,7 @@ struct YearTrophyStrip: View {
 
     var body: some View {
         let won: [Trophies.Entry] = store.engine.map { (e: GameEngine) -> [Trophies.Entry] in TrophyList.unlocked(e).filter { $0.id.hasPrefix("yg_") } } ?? []
-        if !won.isEmpty {
+        if LaterFeatures.offers(.trophiesAndCollections) && !won.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Year trophies").mbText(.cardTitle, color: MB.ink)
                 LazyVGrid(columns: columns, spacing: MB.Space.gutter) {

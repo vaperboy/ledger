@@ -280,15 +280,17 @@ struct GroupMorePage: View {
                     GroupLinkRow(icon: .building, title: "Companies", detail: "\(companies)", look: look, identifier: "group-companies") { onPage(.companies) }
                     GroupLinkRow(icon: .handshake, title: "Partners", detail: partners == 0 ? "No partners yet" : "\(partners)", look: look, identifier: "group-partners") { onPage(.partners) }
                     GroupLinkRow(icon: .gift, title: "Giving back", detail: "Help your city", look: look, identifier: "group-giving") { onPage(.giving) }
-                    GroupLinkRow(icon: .trophy, title: "Year trophies", detail: trophies == 0 ? "None yet" : "\(trophies)", look: look,
-                                 identifier: "group-trophies") { store.push(.trophies) }
+                    if LaterFeatures.offers(.trophiesAndCollections) {
+                        GroupLinkRow(icon: .trophy, title: "Year trophies", detail: trophies == 0 ? "None yet" : "\(trophies)", look: look,
+                                     identifier: "group-trophies") { store.push(.trophies) }
+                    }
                 }
                 YearTrophyStrip()
                 if companies < 2 {
                     Text("Comes with your second company").mbText(.cardTitle, color: MB.ink)
                 }
                 VStack(spacing: 0) {
-                    second(.goals, icon: .trophy, title: "Goals for the year", detail: "Reach one and win a year trophy", identifier: "group-goals", companies, look)
+                    second(.goals, icon: .trophy, title: "Goals for the year", detail: LaterFeatures.offers(.trophiesAndCollections) ? "Reach one and win a year trophy" : "Reach one and grow your good name", identifier: "group-goals", companies, look)
                     second(.chain, icon: .suppliers, title: "Chain", detail: "They sell to each other", identifier: "group-chain", companies, look)
                     second(.office, icon: .building, title: "Head office", detail: "One team for all", identifier: "group-head-office", companies, look)
                     second(.structure, icon: .group, title: "Who owns what", detail: "The whole picture", identifier: "group-structure", companies, look)
@@ -590,7 +592,7 @@ struct GroupBrandSummary: ScreenSummary {
     }
 
     static func line(units: Int, reviews: Int, rating: Double, awareness: Double) -> String {
-        if units > 0 { return Figures.counted(units, "franchise unit", "franchise units") }
+        if LaterFeatures.offers(.franchise) && units > 0 { return Figures.counted(units, "franchise unit", "franchise units") }
         if reviews > 0 { return "Rated \(rating.oneDecimal) of 5" }
         return StandingWords.awareness(awareness)
     }
@@ -612,10 +614,9 @@ struct GroupBrandSummary: ScreenSummary {
 struct GroupBrandPage: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
+    @State private var picked: Int?
 
     var body: some View {
-        let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
-        let franchisors: [GroupEntity] = list.filter { (g: GroupEntity) -> Bool in engine.isFranchisor(companyID: g.companyID) }
         let sum: GroupBrandSummary? = store.summary("groupBrandNames") { (e: GameEngine) -> GroupBrandSummary in GroupBrandSummary.make(e) }
         let look: PlayerLook = PlayerLook.current(store)
         LookPage(title: "Brand", detail: engine.groupName) {
@@ -628,24 +629,15 @@ struct GroupBrandPage: View {
                     names(sum, look)
                 }
                 OneNameCard()
-                GroupBrandLine(engine: engine)
-                ForEach(franchisors) { (g: GroupEntity) in
-                    VStack(alignment: .leading, spacing: MB.Space.s) {
-                        Text(g.name).mbText(.cardTitle, color: MB.ink)
-                        FranchisingEntry(companyID: g.companyID)
-                    }
-                }
-                ForEach(list) { (g: GroupEntity) in
-                    GroupEntityOffers(engine: engine, entity: g)
-                }
-                HostingSection(engine: engine)
             }
         }
+        .navigationDestination(item: $picked) { (id: Int) in GroupBrandCompanyPage(companyID: id).environment(store) }
     }
 
     private func names(_ sum: GroupBrandSummary, _ look: PlayerLook) -> some View {
         VStack(spacing: 0) {
             ForEach(sum.names) { (n: GroupBrandSummary.Name) in
+                Button { MBHaptics.play(.tick); picked = n.id } label: {
                 HStack(spacing: MB.Space.m) {
                     LogoTile(logoID: n.logoID, tradeID: n.tradeID, hue: n.hue, mark: n.mark, size: 44)
                         .accessibilityHidden(true)
@@ -661,6 +653,9 @@ struct GroupBrandPage: View {
                     }
                 }
                 .padding(.vertical, MB.Space.s)
+                .contentShape(Rectangle())
+                }
+                .buttonStyle(MBRowButtonStyle())
                 .overlay(alignment: .top) { Rectangle().fill(look.line).frame(height: 1) }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("group-brand-name-\(n.id)")

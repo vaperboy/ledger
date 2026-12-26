@@ -63,7 +63,7 @@ private struct CityJobPinLabel: View {
         }
         .padding(.horizontal, MB.Space.m)
         .padding(.vertical, MB.Space.snug)
-        .background(Capsule().fill(MB.cardTop))
+        .background(Capsule().fill(MBInk(MB.cardTop)))
         .overlay(Capsule().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair))
     }
 }

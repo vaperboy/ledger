@@ -272,7 +272,7 @@ begin
     if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = f
                     and has_function_privilege('authenticated', p.oid, 'execute')) then raise exception 'closed by mistake: %', f; end if;
   end loop;
-  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')) then
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname <> 'goods_prices_public' and has_function_privilege('anon', p.oid, 'execute')) then
     raise exception 'a public call is open without sign-in';
   end if;
 end $$;

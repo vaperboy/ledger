@@ -70,7 +70,7 @@ struct LevelLadderView: View {
     }
 
     @ViewBuilder private func nextOutfit(_ info: PlayerLevel.Info) -> some View {
-        if let r = LevelRewards.all.first(where: { (x: LevelRewards.Reward) -> Bool in x.level > info.level && x.outfit != nil }), let id = r.outfit, let outfit = GoldCosmetics.cosmetic(id) {
+        if let r = LevelRewards.all.first(where: { (x: LevelRewards.Reward) -> Bool in x.level > info.level && x.outfit.map(GoldCosmetics.isDrawn) == true }), let id = r.outfit, let outfit = GoldCosmetics.cosmetic(id) {
             HStack(spacing: MB.Space.m) {
                 RewardThumb(item: Unlockable(outfit), size: 48)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
@@ -98,7 +98,7 @@ struct LevelLadderView: View {
         let current: Bool = info.level == level
         let unlocks: [LevelGates.Entry] = LevelGates.unlocks(atLevel: level)
         let reward: LevelRewards.Reward? = LevelRewards.reward(at: level)
-        let outfit: GoldCosmetic? = reward?.outfit.flatMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) }
+        let outfit: GoldCosmetic? = reward?.outfit.flatMap { (id: String) -> GoldCosmetic? in GoldCosmetics.isDrawn(id) ? GoldCosmetics.cosmetic(id) : nil }
         let rank: PlayerRanks.Rank? = PlayerRanks.reached(atLevel: level)
         let skins: [GoldCosmetic] = LevelRewards.skins(at: level)
         let cards: [CardDef] = LevelRewards.cards(at: level)

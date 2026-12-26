@@ -60,7 +60,7 @@
     "0013_accounts_admin_rules.sql",
     "0015_admin_code_hash.sql",
     "0044_admin_app.sql",
-        "0595_admin_trades_today.sql",
+    "0595_admin_trades_today.sql",
     "0049_grant_notices.sql",
     "0390_text_filter.sql",
     "0391_moderation.sql",
@@ -70,7 +70,7 @@
    ],
    "sqltests": [
     "admin_app.sql",
-        "admin_today.sql",
+    "admin_today.sql",
     "admin_reset.sql",
     "store_admin.sql",
     "feature_usage.sql",
@@ -390,11 +390,13 @@
     "Features/Reports/BusinessResultsView.swift",
     "Features/Decisions/DecisionCards.swift",
     "Features/Decisions/DecisionPopup.swift",
+    "Features/Decisions/DecisionResult.swift",
     "Features/Home",
     "Features/NextDay",
     "Features/Reports",
     "Features/Decisions/DecisionAnswerKit.swift",
-    "Features/Root"
+    "Features/Root",
+    "Features/Decisions/DecisionResult.swift"
    ],
    "migrations": [
     "0116_feature_levels.sql",
@@ -644,8 +646,9 @@
     "Features/Company/BreakRiskLine.swift",
     "Features/Company/ItemSourceWords.swift",
     "Features/Company/StoreForecastPanel.swift",
-    "Features/Company/CustomersRegulars.swift",
-    "Features/Company/CustomersNearby.swift"
+    "Features/Reviews/CustomersRegulars.swift",
+    "Features/Reviews/CustomersNearby.swift",
+    "Features/Company/BusinessPlace*.swift"
    ],
    "tours": [
     "CompanyBatchTourTests.swift",
@@ -654,6 +657,7 @@
    "migrations": [
     "0290_agencies.sql",
     "0291_agency_orders.sql",
+    "0598_agency_offers_set_ahead.sql",
     "0260_new_trade_equipment_prices.sql",
     "0261_city_trades_new.sql"
    ],
@@ -765,9 +769,11 @@
     "0281_trade_between_countries.sql",
     "0282_trade_export_indexes.sql",
     "0505_import_quotes.sql",
-    "0506_world_event_length.sql"
+    "0506_world_event_length.sql",
+    "0597_suppliers_real_players.sql"
    ],
    "sqltests": [
+    "suppliers_real_players.sql",
     "goods_market.sql",
     "supplier_feature_level.sql",
     "goods_prices_match_the_game.sql",
@@ -798,6 +804,12 @@
     "Features/Profile/SkinEquipSummary.swift",
     "Features/Company/CompanyBuildingArt.swift",
     "Features/Company/CompanyBuildingLookPage.swift"
+   ],
+   "engine": [
+    "CharacterArt/*"
+   ],
+   "sqltests": [
+    "undrawn_outfits.sql"
    ],
    "migrations": [
     "0030_avatar.sql",

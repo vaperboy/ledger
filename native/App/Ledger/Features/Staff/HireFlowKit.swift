@@ -123,59 +123,6 @@ enum HireOutcomeWords {
     }
 }
 
-struct CandidateHireRow<Extra: View>: View {
-    @Environment(\.openHire) private var openHire
-    var person: Person
-    var currency: Currency
-    var subtitle: String
-    var market: Double
-    var request: HireRequest
-    var roleKey: String = "candidate"
-    @ViewBuilder var extra: () -> Extra
-
-    private var ask: Double { person.value("ask").isNull ? market : person.num("ask") }
-
-    private var rateWord: String {
-        let r: Double = market > 0 ? ask / market : 1
-        if r < 0.95 { return "below the rate" }
-        if r <= 1.05 { return "about the rate" }
-        if r <= 1.2 { return "a bit above" }
-        return "well above"
-    }
-
-    private func yearsText(_ y: Double) -> String { String(format: "%g", (y * 10).rounded() / 10) + (y == 1 ? " year" : " years") }
-
-    var body: some View {
-        let years: Double? = person.value("claimExp").isNull ? nil : person.num("claimExp")
-        let spoken: String = person.name + ", asks " + currency.compact(ask) + " a month, " + rateWord + (years.map { ", " + yearsText($0) } ?? "")
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .center, spacing: MB.Space.m) {
-                MBPortrait(face: person.faceKey.map { MBArtKey.face($0) }, name: person.name, mood: nil, size: .s, label: person.name, ring: .none)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(person.name).mbText(.name).lineLimit(1)
-                    Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    Text(currency.compact(ask) + " a month \u{00B7} " + rateWord).mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: MB.Space.xs)
-                Button("Hire") { openHire?(request) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                    .mbFixedUnlessLarge()
-                    .accessibilityIdentifier("hire-talk-terms")
-            }
-            extra()
-        }
-        .mbCard(lift: .flat)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(spoken)
-    }
-}
-
-extension CandidateHireRow where Extra == EmptyView {
-    init(person: Person, currency: Currency, subtitle: String, market: Double, request: HireRequest, roleKey: String = "candidate") {
-        self.init(person: person, currency: currency, subtitle: subtitle, market: market, request: request, roleKey: roleKey, extra: { EmptyView() })
-    }
-}
-
 private struct OpenHireKey: EnvironmentKey {
     static let defaultValue: ((HireRequest) -> Void)? = nil
 }
@@ -184,38 +131,6 @@ extension EnvironmentValues {
     var openHire: ((HireRequest) -> Void)? {
         get { self[OpenHireKey.self] }
         set { self[OpenHireKey.self] = newValue }
-    }
-}
-
-struct CandidateHireList<Row: View>: View {
-    @Environment(GameStore.self) var store
-    @Environment(\.openHire) private var outer
-    @State private var showAll = false
-    var people: [Person]
-    var title = "Candidates"
-    var emptyText: String
-    @ViewBuilder var row: (Person) -> Row
-
-    var body: some View {
-        let shown: [Person] = showAll ? people : Array(people.prefix(4))
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack {
-                Text(title).mbText(.cardTitle)
-                Spacer()
-                if !people.isEmpty { Text("\(people.count)").mbText(.caption) }
-            }
-            if people.isEmpty {
-                MBEmptyState.nothingYet(title: emptyText)
-            }
-            ForEach(Array(shown.enumerated()), id: \.element.id) { n, p in
-                row(p).mbStagger(n)
-            }
-            if people.count > shown.count {
-                Button("Show \(people.count - shown.count) more") { showAll = true }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-            }
-        }
-        .environment(\.openHire, outer ?? { r in store.push(.hireTalk(r)) })
     }
 }
 
@@ -406,7 +321,7 @@ struct HirePayoff: View {
                         .frame(width: Self.nameWidth, alignment: .leading)
                     GeometryReader { (g: GeometryProxy) in
                         ZStack(alignment: .leading) {
-                            RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous).fill(MB.well)
+                            RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous).fill(MBInk(MB.well))
                             RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous)
                                 .fill(MB.ink.opacity(c.id == talked.personID ? 1 : 0.4))
                                 .frame(width: g.size.width * CGFloat(c.to - c.from) / span)

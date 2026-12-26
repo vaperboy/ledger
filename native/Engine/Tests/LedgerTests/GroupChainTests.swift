@@ -101,22 +101,17 @@ final class GroupChainTests: XCTestCase {
         let needs = e.groupChain().node(cafe)?.needs.filter { $0.state == .gap } ?? []
         let good = try XCTUnwrap(needs.first { $0.good == flour }?.good)
         XCTAssertNil(e.chainGap(companyID: cafe, good: good)?.deal)
-        e.update { s, data, _ in
-            let code = GroupChain.country(s, s.company(cafe)!)
-            s.addHolding(.stockLot, owner: .player("seller-1"), detail: [
-                MarketStockDetail.good: .string(good.rawValue), MarketStockDetail.quantity: .number(100_000), MarketStockDetail.unitCost: .number(1),
-                MarketStockDetail.value: .number(100_000), MarketStockDetail.week: .number(Double(s.week)), MarketStockDetail.warehouse: .number(0),
-                MarketStockDetail.country: .string(code),
-            ])
-            var market = s.marketWorld
-            _ = s.supplierOpenListing(sellerID: "seller-1", good: good, countryCode: code, quantity: 100_000, price: 1, world: &market, catalog: MarketCatalog(state: s, data: data))
-            s.marketWorld = market
-        }
-        let pick = (good, try XCTUnwrap(e.chainGap(companyID: cafe, good: good)?.deal))
-        guard case .signed(let row) = e.supplierChoose(companyID: cafe, good: pick.0, sellerID: pick.1.sellerID) else { return XCTFail("the deal on the paper should sign") }
-        XCTAssertEqual(row.unitsPerWeek, pick.1.weeklyUnits)
-        XCTAssertEqual(row.sellerName, pick.1.sellerName)
-        XCTAssertNotEqual(e.chainGap(companyID: cafe, good: pick.0)?.deal?.sellerID, pick.1.sellerID)
+        let code = GroupChain.country(e.state, try XCTUnwrap(e.state.company(cafe)))
+        e.setPlayerDealsOpen(true)
+        e.mirrorServerGoods([ServerGoodsListing(serverID: "s1", sellerName: "Ola Nordmann", mine: false, countryCode: code, good: good.rawValue, quantity: 100_000, unitPrice: 0.5, daysLeft: 5)])
+        let deal = try XCTUnwrap(e.chainGap(companyID: cafe, good: good)?.deal)
+        XCTAssertEqual(deal.sellerName, "Ola Nordmann")
+        XCTAssertEqual(e.supplierServerListing(sellerID: deal.sellerID), "s1")
+        e.mirrorSupplyDeals([SupplyDealTerm(dealID: "d1", companyID: cafe, good: good, quantity: deal.weeklyUnits, unitPrice: 0.5, currency: "GBP", sellerName: deal.sellerName)])
+        let row = try XCTUnwrap(SupplierBook.contracts(e.state, companyID: cafe, good: good).first)
+        XCTAssertEqual(row.unitsPerWeek, deal.weeklyUnits)
+        XCTAssertEqual(row.sellerName, deal.sellerName)
+        XCTAssertNil(e.chainGap(companyID: cafe, good: good)?.deal)
     }
 
     func testTheFactoryDrawsItsFarmsGrainBeforeImporting() throws {

@@ -68,8 +68,7 @@ struct CompanyHoursCard: View {
 
     private var open: [Int] { Array(hours.openFrom..<max(hours.openFrom + 1, hours.openTo)) }
     private var peak: Double {
-        let day: Double = Double(hours.lastDay.max() ?? 0)
-        return max(day, hours.average.max() ?? 0, 1)
+        return max(Double(hours.lastDay.max() ?? 0), 1)
     }
 
     private var spoken: String {
@@ -85,7 +84,6 @@ struct CompanyHoursCard: View {
                 list
             } else {
                 chart
-                legend
             }
             Text(CompanyHourWords.line(hours)).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
         }
@@ -112,7 +110,6 @@ struct CompanyHoursCard: View {
 
     private func column(_ h: Int) -> some View {
         let value: Int = hours.lastDay[h]
-        let mean: Double = hours.average[h]
         let top: Int = hours.lastDay.max() ?? 0
         let busy: Bool = top > 0 && Double(value) >= 0.85 * Double(top)
         return VStack(spacing: MB.Space.xxs) {
@@ -122,18 +119,8 @@ struct CompanyHoursCard: View {
                     .fill(busy && (hours.turnedAway ?? 0) > 0 ? MB.loss : accent.color.opacity(busy ? 1 : 0.5))
                     .frame(height: max(2, Self.barHeight * CGFloat(Double(value) / peak)))
                     .padding(.horizontal, MB.Space.xxs / 2)
-                Rectangle()
-                    .fill(MB.ink)
-                    .frame(height: 2)
-                    .padding(.vertical, MB.Space.xxs / 2)
-                    .background(palette.surface)
-                    .offset(y: MB.Space.xxs / 2 - Self.barHeight * CGFloat(mean / peak))
             }
             Text(label(h)).mbText(.micro, color: MB.inkSoft).lineLimit(1).fixedSize().frame(maxWidth: .infinity)
-            if hours.staffTotal > 0 {
-                Text(CompanyHourWords.staffDigits(hours.staffByHour[h], hour: h, from: hours.openFrom, columns: open.count, limit: Self.staffColumns))
-                    .mbText(.caption, color: MB.ink).lineLimit(1).fixedSize()
-            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -141,14 +128,6 @@ struct CompanyHoursCard: View {
     private func label(_ h: Int) -> String {
         let step: Int = open.count > Self.staffColumns ? 6 : 3
         return (h - hours.openFrom) % step == 0 ? "\(h)" : ""
-    }
-
-    private var legend: some View {
-        var words: String = "Line: " + CompanyHourWords.average(hours.daysAveraged) + "."
-        if hours.staffTotal > 0 {
-            words += " Bottom row: staff on shift."
-        }
-        return Text(words).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
     }
 
     private var list: some View {

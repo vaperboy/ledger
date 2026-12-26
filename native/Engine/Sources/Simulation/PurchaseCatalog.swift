@@ -47,10 +47,10 @@ public enum PlanPerks {
 
     public static func premiumUnlockLine(season: Int, ownsPro: Bool) -> String {
         let ways: String = founderPassOpen(season: season)
-            ? "Magnate Plus, Plus for life, a premium pass for Season \(season) or the Founder's Edition"
-            : "Magnate Plus, Plus for life or a premium pass for Season \(season)"
+            ? "Magnate Plus, Plus for life, a pass for Season \(season) or the Founder's Edition"
+            : "Magnate Plus, Plus for life or a pass for Season \(season)"
         let pro: String = ownsPro ? " You have Plus for life, so it is open." : ""
-        return "The premium track opens with " + ways + "." + pro
+        return "The pass opens with " + ways + "." + pro
     }
 
     public static func cosmetics(for p: LedgerProduct) -> [String] {

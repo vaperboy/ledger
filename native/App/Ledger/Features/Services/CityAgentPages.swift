@@ -144,7 +144,7 @@ struct CityAgentProfilePage: View {
                         Text("\(a.sold) sold").mbText(.rowFigure, color: MB.ink)
                     }
                     GeometryReader { (g: GeometryProxy) in
-                        Capsule().fill(MB.well).overlay(alignment: .leading) {
+                        Capsule().fill(MBInk(MB.well)).overlay(alignment: .leading) {
                             Capsule().fill(MB.brass).frame(width: g.size.width * CGFloat(a.sold) / CGFloat(most))
                         }
                     }
@@ -167,7 +167,7 @@ struct CityAgentProfilePage: View {
                 .overlay(alignment: .topLeading) {
                     Text(h.`let` == true ? "To let" : "For sale").mbText(.micro, color: MB.ink)
                         .padding(.horizontal, MB.Space.s).padding(.vertical, MB.Space.xxs)
-                        .background(Capsule().fill(MB.cardTop))
+                        .background(Capsule().fill(MBInk(MB.cardTop)))
                         .padding(MB.Space.xs)
                 }
             Text("\(h.price.whole) \(h.currency)\(h.`let` == true ? " a month" : "")").mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)

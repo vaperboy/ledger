@@ -532,10 +532,6 @@ enum GalleryCatalog {
             GallerySection(id: "first", title: "First impression", entries: [
                 GalleryEntry(id: "gallery-first-launch", title: "Launch line", note: "Plays the gold line that opens the game.", changesGame: false,
                              run: { s, _ in _ = TestHookRunner.fire(.launchLine, store: s) }),
-                GalleryEntry(id: "gallery-first-founding", title: "Founding moment", note: "A later company opens.", changesGame: false,
-                             run: { s, _ in _ = TestHookRunner.fire(.founding, store: s) }),
-                GalleryEntry(id: "gallery-first-founding-first", title: "First founding with painting", note: "The first company opens, with its painting.", changesGame: false,
-                             run: { s, _ in _ = TestHookRunner.fire(.foundingFirst, store: s) }),
                 screen("title").withID("gallery-first-title").retitled("Title screen"),
                 screen("tutorial").withID("gallery-first-spotlight").retitled("Tutorial light"),
                 screen("plans").withID("gallery-first-plans").retitled("Plans and pass"),

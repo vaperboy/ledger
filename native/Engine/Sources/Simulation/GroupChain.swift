@@ -87,7 +87,7 @@ public enum GroupChain {
     static func deliver(_ s: inout GameState, data: GameData) {
         guard s.companies.contains(where: { FarmFactory.handles($0.type) && $0.status == .open }) else { return }
         for id in s.companies.filter({ $0.status == .open && GoodsFlow.plan($0) != nil }).map(\.id).sorted() {
-            guard let co = s.company(id) else { continue }
+            guard let co = s.company(id), FarmFactory.handles(co.type) || !SupplyOrders.byHand(co) else { continue }
             for need in s.supplierNeeds(of: co, data: data) {
                 let held = s.suppliedStockQuantity(good: need.good, countryCode: country(s, co), forBusiness: co.id)
                 pull(&s, buyer: co, good: need.good, quantity: (need.target - held).rounded(.up), into: GameState.yardID, asInventory: true)
@@ -261,15 +261,16 @@ public extension GameEngine {
 
     internal func chainDeal(buyer: Company, good: GoodID, weekly: Double, price: Double) -> ChainDealRead? {
         let held = Set(SupplierBook.contracts(state, companyID: buyer.id, good: good).compactMap(\.sellerID))
+        guard !SupplierBook.contracts(state, companyID: buyer.id, good: good).contains(where: \.isPlayerDeal) else { return nil }
         let offers = supplierOffers(companyID: buyer.id, good: good)
             .filter { $0.source == .otherPlayer && !$0.isFull && $0.freeCapacity > 0 && !held.contains($0.sellerID) }
-        guard let best = offers.min(by: { ($0.priceAfterGroup, $0.sellerID) < ($1.priceAfterGroup, $1.sellerID) }) else { return nil }
+        guard let best = offers.min(by: { ($0.listedPrice, $0.sellerID) < ($1.listedPrice, $1.sellerID) }) else { return nil }
         let units = min(best.weeklyOrder, best.freeCapacity)
         guard units > 0 else { return nil }
         return ChainDealRead(sellerID: best.sellerID, sellerName: best.sellerName, weeklyUnits: units,
                              unitName: GoodsUse.catalogue?.good(good)?.unit.marketName ?? "",
-                             unitPrice: best.priceAfterGroup,
-                             monthlySaving: jsRound(min(weekly, Double(units)) * (price - best.priceAfterGroup) * GroupChain.weeksAMonth))
+                             unitPrice: best.listedPrice,
+                             monthlySaving: jsRound(min(weekly, Double(units)) * (price - best.listedPrice) * GroupChain.weeksAMonth))
     }
 
     mutating func closeChainGap(recipeID: String, site: ChainSiteRead) -> ChainCloseResult {

@@ -262,7 +262,7 @@ struct PresidentSeatCard: View, Equatable {
 
     private var medallion: some View {
         ZStack {
-            Circle().fill(MB.well)
+            Circle().fill(MBInk(MB.well))
             MBIconView(.podium, size: MB.Icon.l, color: MBAccent.oval.color)
         }
         .frame(width: 56, height: 56)
@@ -281,7 +281,7 @@ struct CivicRoomTile: View {
         } label: {
             HStack(spacing: MB.Space.m) {
                 ZStack {
-                    Circle().fill(MB.well)
+                    Circle().fill(MBInk(MB.well))
                     MBIconView(room.icon, size: MB.Icon.m, color: room.accent.color)
                 }
                 .frame(width: 36, height: 36)

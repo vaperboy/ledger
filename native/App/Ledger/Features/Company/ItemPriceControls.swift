@@ -23,60 +23,6 @@ struct PriceCurve: Equatable, Sendable {
     }
 }
 
-struct PriceDemandCurve: View {
-    var curve: PriceCurve
-    var price: Double
-
-    var body: some View {
-        Canvas { (ctx: inout GraphicsContext, size: CGSize) in
-            let span: Double = max(curve.hi - curve.lo, 1e-9)
-            let top: Double = max(curve.units.max() ?? 1, 1e-9)
-            let pad: CGFloat = 14
-            let h: CGFloat = size.height - pad
-            let x: (Double) -> CGFloat = { (v: Double) -> CGFloat in CGFloat(min(max((v - curve.lo) / span, 0), 1)) * size.width }
-            let y: (Double) -> CGFloat = { (u: Double) -> CGFloat in pad + h * (1 - CGFloat(min(max(u / top, 0), 1))) }
-            var line = Path()
-            for (i, p) in curve.prices.enumerated() {
-                let pt = CGPoint(x: x(p), y: y(curve.units[i]))
-                if i == 0 { line.move(to: pt) } else { line.addLine(to: pt) }
-            }
-            var area = line
-            area.addLine(to: CGPoint(x: x(curve.prices.last ?? curve.hi), y: size.height))
-            area.addLine(to: CGPoint(x: x(curve.prices.first ?? curve.lo), y: size.height))
-            area.closeSubpath()
-            ctx.fill(area, with: .linearGradient(Gradient(colors: [MB.brassHi.opacity(0.2), .clear]),
-                                                 startPoint: CGPoint(x: 0, y: pad), endPoint: CGPoint(x: 0, y: size.height)))
-            let stroke = StrokeStyle(lineWidth: MB.Stroke.spark, lineCap: .round, lineJoin: .round)
-            ctx.stroke(line, with: .color(MB.brassLine), style: stroke)
-            let costX: CGFloat = x(curve.unitCost)
-            if costX > 0 {
-                var below = ctx
-                below.clip(to: Path(CGRect(x: 0, y: 0, width: costX, height: size.height)))
-                below.stroke(line, with: .color(MB.loss.opacity(0.7)), style: stroke)
-            }
-            for (v, name) in [(curve.unitCost, "Cost"), (curve.market, "Market")] {
-                let tx: CGFloat = x(v)
-                var tick = Path()
-                tick.move(to: CGPoint(x: tx, y: pad))
-                tick.addLine(to: CGPoint(x: tx, y: size.height))
-                ctx.stroke(tick, with: .color(MB.inkFaint), lineWidth: MB.Stroke.hair)
-                let label = ctx.resolve(Text(name).font(MBFont.font(.micro, .large)).foregroundColor(MB.inkFaint))
-                ctx.draw(label, at: CGPoint(x: min(max(tx, 22), size.width - 22), y: 6), anchor: .center)
-            }
-            let cx: CGFloat = x(price)
-            var cursor = Path()
-            cursor.move(to: CGPoint(x: cx, y: pad))
-            cursor.addLine(to: CGPoint(x: cx, y: size.height))
-            ctx.stroke(cursor, with: .color(MB.brassHi.opacity(0.5)), lineWidth: 1.5)
-            let ring = CGRect(x: cx - 4.5, y: y(curve.units(at: price)) - 4.5, width: 9, height: 9)
-            ctx.stroke(Path(ellipseIn: ring), with: .color(MB.brassSpark), lineWidth: MB.Stroke.spark)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 96)
-        .accessibilityHidden(true)
-    }
-}
-
 enum ItemPriceWords {
     static func units(_ u: Double) -> String {
         if u <= 0 { return "0" }

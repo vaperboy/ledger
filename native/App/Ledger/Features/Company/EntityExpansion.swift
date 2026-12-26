@@ -9,11 +9,12 @@ struct ExpansionSummary: ScreenSummary {
     var title: String
     var current: Int
     var open: [Bool]
+    var franchising: Bool
 
     @MainActor static func make(_ e: GameEngine, co: Company) -> ExpansionSummary {
         let places: Int = e.state.locationCount(ofBusiness: co.id)
-        let franchisee: Bool = !co.value("franchise").isNull
-        let franchisor: Bool = e.isFranchisor(companyID: co.id)
+        let franchisee: Bool = LaterFeatures.offers(.franchise) && !co.value("franchise").isNull
+        let franchisor: Bool = LaterFeatures.offers(.franchise) && e.isFranchisor(companyID: co.id)
         let units: Int = franchisor ? e.franchiseSystem(companyID: co.id)["units"].array.count : 0
         var title: String = "One location"
         if places > 1 {
@@ -28,7 +29,8 @@ struct ExpansionSummary: ScreenSummary {
         if places > 1 { current = 1 }
         if franchisor { current = 2 }
         if !Abroad.foreignCountries(e.state).isEmpty { current = 3 }
-        return ExpansionSummary(title: title, current: current, open: [true, e.levelOpen(.chain), e.levelOpen(.franchise), e.levelOpen(.abroad)])
+        return ExpansionSummary(title: title, current: current, open: [true, e.levelOpen(.chain), e.levelOpen(.franchise), e.levelOpen(.abroad)],
+                                franchising: LaterFeatures.offers(.franchise))
     }
 }
 
@@ -38,9 +40,11 @@ private struct GrowthLadder: View {
 
     private let names: [String] = ["One location", "Locations", "Franchisor", "Abroad"]
 
+    private var steps: [Int] { summary.franchising ? [0, 1, 2, 3] : [0, 1, 3] }
+
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            ForEach(0..<names.count, id: \.self) { (i: Int) in
+            ForEach(steps, id: \.self) { (i: Int) in
                 if i > 0 {
                     Rectangle().fill(MBPageInk(i <= summary.current ? MB.brassHi : MB.hairStrong)).frame(height: 2).padding(.top, MB.Space.m)
                 }
@@ -124,7 +128,7 @@ struct EntityExpansionView: View {
 
     @ViewBuilder private func stage(_ e: GameEngine, _ co: Company, franchisee: Bool) -> some View {
         if franchisee {
-            FranchiseeCard(engine: e, company: co)
+            if LaterFeatures.offers(.franchise) { FranchiseeCard(engine: e, company: co) }
         } else {
             FranchisingEntry(companyID: co.id)
         }

@@ -35,8 +35,9 @@ extension GameEngine {
 
     public func importQuote(_ good: GoodID, quantity: Int, countryCode: String? = nil) -> ImportQuote? {
         let code = countryCode ?? state.homeCountryCode
-        guard quantity > 0, GoodsMarket.priceClass(of: good) != nil, let list = MarketCatalog(state: state, data: data).listPrice(good, countryCode: code) else { return nil }
-        let unit = CentRounding.cents(GoodsMarket.importPrice(state, good, countryCode: code, listPrice: list))
+        guard quantity > 0, GoodsMarket.priceClass(of: good) != nil, let list = MarketCatalog(state: state, data: data).listPrice(good, countryCode: code),
+              GoodsMarket.mayOfferImport(state, good, countryCode: code) else { return nil }
+        let unit = CentRounding.cents(GoodsMarket.importUnit(state, good, countryCode: code, listPrice: list, factor: 1))
         return ImportQuote(good: good, countryCode: code, quantity: quantity, unitPrice: unit, total: CentRounding.cents(unit * Double(quantity)), days: GoodsMarket.rules.deliveryDays)
     }
 
@@ -119,4 +120,21 @@ extension GameEngine {
     public mutating func applyGoodsMarketQuotes(_ quotes: [GoodsMarketQuote]) {
         update { s, _, _ in GoodsMarket.apply(&s, quotes: quotes) }
     }
+
+    public mutating func applySharedGoodsPrices(_ quotes: [GoodsMarketQuote], quotedAt: Double) {
+        guard !quotes.isEmpty else { return }
+        update { s, _, _ in
+            GoodsMarket.apply(&s, quotes: quotes)
+            GoodsMarket.setRequiresSharedPrices(&s, true)
+            GoodsMarket.setQuotedAt(&s, quotedAt)
+        }
+        update { s, data, _ in
+            var world = s.marketWorld
+            let catalog = MarketCatalog(state: s, data: data)
+            for code in Set(quotes.map(\.countryCode)).sorted() { s.refreshImportOffers(world: &world, catalog: catalog, onlyCountry: code) }
+            s.marketWorld = world
+        }
+    }
+
+    public var sharedGoodsPricesAt: Double? { GoodsMarket.quotedAt(state) }
 }

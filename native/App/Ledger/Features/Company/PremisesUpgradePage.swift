@@ -46,7 +46,9 @@ struct PremisesImprovePage: View {
                         .accessibilityIdentifier("premises-upgrade")
                     if total > summary.cash { Text("Not enough cash.").mbText(.caption, color: MB.caution) }
                 }
-                PlaceLinkRow(icon: .edit, title: "Walls, roof and season", detail: "The rest of the look", identifier: "premises-looks") { looks = true }
+                if store.engine?.showsBuildingLooks(companyID: companyID) == true {
+                    PlaceLinkRow(icon: .edit, title: "Walls, roof and season", detail: "The rest of the look", identifier: "premises-looks") { looks = true }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

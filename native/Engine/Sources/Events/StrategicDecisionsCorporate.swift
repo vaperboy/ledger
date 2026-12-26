@@ -66,7 +66,7 @@ extension StrategicDecisions {
                         Opt(label: "Wait until you have more cash", detail: "The site goes to someone else, maybe a rival.") { _, _ in }]))
 
         L.append(Def(id: "g_franinq", cls: "opp", stages: ["grow", "est"], w: 1, def: 2,
-                     cond: { s, co, data in !co.value(CompanyKey.franchisor)["on"].bool && co.reputation > 60 && isLocalTrade(co, data) && ebit12(co, s) > 0 },
+                     cond: { s, co, data in LaterFeatures.offers(.franchise) && !co.value(CompanyKey.franchisor)["on"].bool && co.reputation > 60 && isLocalTrade(co, data) && ebit12(co, s) > 0 },
                      title: { co, _, _ in "An investor wants to run a \(co.name) of their own" },
                      body: { _, _, _ in "They would pay a fee and royalties to use your name and recipe in another city. Faster growth with their money, but less control over quality." },
                      opts: [Opt(label: "Look at franchising", detail: "Set up a franchise system in the company's Grow tab.") { _, _ in },

@@ -304,6 +304,7 @@ struct CityMapView: View {
     }
 
     private func onTheRoad(hour: Int) -> [CityVan] {
+        guard LaterFeatures.offers(.deliveryVans) else { return [] }
         let country: String = key.countryCode
         let city: String = key.cityID
         let held: CityVanTrips? = store.summary("map.vans." + key.text, live: tabActive) { (e: GameEngine) -> CityVanTrips in
@@ -313,7 +314,7 @@ struct CityMapView: View {
     }
 
     private var weekTrips: Int {
-        store.engine?.deliveryTrips(countryCode: key.countryCode, cityID: key.cityID).count ?? 0
+        LaterFeatures.offers(.deliveryVans) ? store.engine?.deliveryTrips(countryCode: key.countryCode, cityID: key.cityID).count ?? 0 : 0
     }
 
     private var vanMarks: [String: CityVanMark] {
@@ -330,7 +331,7 @@ struct CityMapView: View {
         let mine: Int = places.filter { $0.status == .mine }.count
         if listed {
             let others: Int = places.filter { $0.shows(.rent) || $0.shows(.buy) }.count
-            return "\(mine) are yours. \(others) more to rent or buy."
+            return "\(CityMapText.mineCount(mine)). \(others) more to rent or buy."
         }
         let day: String = home?.day ?? ""
         if selection != nil { return CityMapText.dayLine(day, "") }

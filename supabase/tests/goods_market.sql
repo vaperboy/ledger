@@ -181,18 +181,13 @@ begin
 end $$;
 
 do $$
-declare n int; bad int; pr numeric;
 begin
   perform private.cp_seed_world();
   update private.goods_prices set price = base * 1.5 where country_code = 'DE' and good = 'bread';
   perform private.cp_run_all(true);
-  select price into pr from public.player_market_base_prices where country_code = 'DE' and subject = 'good:bread';
-  select count(*), count(*) filter (where not l.unit_price between pr * 1.5 * 0.5 and pr * 1.5 * 2) into n, bad
-    from public.player_market_listings l join private.computer_players c on c.user_id = l.seller_id
-   where l.status = 'live' and l.kind = 'goods' and l.good = 'bread' and l.country_code = 'DE';
-  if n = 0 or bad > 0 then raise exception 'computer players must sell at the market price: % of %', bad, n; end if;
-  if exists (select 1 from public.player_market_listings l join private.computer_players c on c.user_id = l.seller_id
-              where l.status = 'live' and l.kind = 'goods' and l.good = 'bread' and l.country_code = 'DE' and l.unit_price < pr) then raise exception 'computer prices ignore the market'; end if;
+  if exists (select 1 from public.player_market_listings l join private.computer_players c on c.user_id = l.seller_id where l.status = 'live' and l.kind = 'goods') then
+    raise exception 'computer players must not sell goods';
+  end if;
   perform pg_temp.run(30);
   if exists (select 1 from private.goods_prices s where s.country_code = 'DE' and s.demand > s.baseline * 1.001) then raise exception 'computer players must be counted once'; end if;
 end $$;
@@ -230,7 +225,7 @@ begin
   if exists (select 1 from private.goods_prices where updated_at < now()) then raise exception 'the job did not update the prices'; end if;
   for f in select p.oid, p.oid::regprocedure::text as sig, s.nspname from pg_proc p join pg_namespace s on s.oid = p.pronamespace
             where p.proname in ('report_goods_week', 'goods_market', 'goods_market_history') or p.proname like 'goods\_%' loop
-    if has_function_privilege('anon', f.oid, 'execute') then raise exception '% open to anon', f.sig; end if;
+    if has_function_privilege('anon', f.oid, 'execute') and f.sig <> 'goods_prices_public(text)' then raise exception '% open to anon', f.sig; end if;
     if f.nspname = 'private' and has_function_privilege('authenticated', f.oid, 'execute') then raise exception 'private % is reachable', f.sig; end if;
     if f.nspname = 'public' and not has_function_privilege('authenticated', f.oid, 'execute') then raise exception '% closed to players', f.sig; end if;
   end loop;

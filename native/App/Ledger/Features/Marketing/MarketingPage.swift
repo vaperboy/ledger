@@ -49,6 +49,7 @@ struct MarketingPage: View {
     @State private var shown: Int?
     @State private var asking = false
     @State private var open: String?
+    @State private var offering = false
 
     static func showsTotal(rows: Int) -> Bool { rows > 0 }
 
@@ -65,6 +66,7 @@ struct MarketingPage: View {
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.xl) {
                     content(m)
+                    if m.tradeID == Agencies.trade && offers == nil { offerRow }
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .padding(.bottom, MB.Space.xl)
@@ -74,6 +76,9 @@ struct MarketingPage: View {
             .mbBack(offers == nil ? nil : { backToRequest() })
             .swipeBackEnabled(canStep: { offers != nil }, step: { backToRequest() })
             .mbConfirm($pending)
+            .navigationDestination(isPresented: $offering) {
+                AgencyOfferPage(companyID: companyID).modifier(CompanyColours(companyID: companyID))
+            }
             .modifier(CompanyColours(companyID: companyID))
         } else {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
@@ -82,6 +87,16 @@ struct MarketingPage: View {
                 .accessibilityIdentifier("empty-companyGone")
                 .mbScreen(title: "Marketing")
         }
+    }
+
+    private var offerRow: some View {
+        Button { MBHaptics.play(.tick); offering = true } label: {
+            MBRow(title: "Your ad offer", subtitle: "What other players can book from you", chevron: true,
+                  leading: { MBIconView(.handshake, size: MB.Icon.m, color: MB.brass) },
+                  trailing: { EmptyView() })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("marketing-own-offer")
     }
 
     private func active(_ m: MarketingLoad) -> Agencies.Campaign? {
@@ -133,7 +148,7 @@ struct MarketingPage: View {
             .frame(maxWidth: .infinity)
         } else if briefing(m) {
             let budgets: [Double] = m.budgets
-            Button("Ask three agencies") { ask(budgets[min(budgetStep, max(0, budgets.count - 1))]) }
+            Button("Ask agencies for ideas") { ask(budgets[min(budgetStep, max(0, budgets.count - 1))]) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(budgets.isEmpty)
                 .coachAnchor(.marketingAsk, enabled: !budgets.isEmpty)
@@ -153,23 +168,10 @@ struct MarketingPage: View {
         let step: Int = min(budgetStep, max(0, budgets.count - 1))
         let money: String = budgets.isEmpty ? "" : m.currency.amount(budgets[step])
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            CompanyBackdrop(backdropID: m.backdropID, tradeID: m.tradeID, still: true)
-                .frame(height: 160)
-                .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-                .accessibilityHidden(true)
-            CityPageHeading(title: "What should your ad do?", text: "Tap a coloured word to change it.")
-            WrapRow(spacing: MB.Space.xs) {
-                word("I want")
-                blank(.goal, goal.words)
-                word("from")
-                blank(.crowd, crowd.words)
-                if !budgets.isEmpty {
-                    word("and spend at most")
-                    blank(.budget, money)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            line("I want") { blank(.goal, goal.words) }
+            line("from") { blank(.crowd, crowd.words) }
+            line("for") { Text(m.companyName).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true).frame(minHeight: MB.Space.touch) }
+            if !budgets.isEmpty { line("and spend at most") { blank(.budget, money) } }
             switch open.flatMap(Blank.init(rawValue:)) {
             case .goal?: choices(.goal, Agencies.Goal.allCases.map(\.words), chosen: goal.words) { i in goal = Agencies.Goal.allCases[i] }
             case .crowd?: choices(.crowd, Agencies.Crowd.allCases.map(\.words), chosen: crowd.words) { i in crowd = Agencies.Crowd.allCases[i] }
@@ -177,10 +179,14 @@ struct MarketingPage: View {
             case nil: EmptyView()
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func word(_ text: String) -> some View {
-        Text(text).mbText(.momentTitle, color: MB.inkSoft).frame(minHeight: MB.Space.touch)
+    private func line<Value: View>(_ lead: String, @ViewBuilder value: () -> Value) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(lead).mbText(.body, color: MB.inkSoft)
+            value()
+        }
     }
 
     private func blank(_ id: Blank, _ value: String) -> some View {
@@ -223,7 +229,7 @@ struct MarketingPage: View {
         let brief = Agencies.Brief(goal: goal, crowd: crowd, budget: budget)
         let found = e.agencyOffers(companyID: companyID, brief: brief)
         if found.isEmpty {
-            store.show("Your franchise brand does not allow adverts of your own.", tone: "warn")
+            store.show("The brand you trade under does not allow adverts of your own.", tone: "warn")
             return
         }
         shown = found.first?.id
@@ -231,19 +237,18 @@ struct MarketingPage: View {
         askPlayers(brief, found)
     }
 
-    private func askPlayers(_ brief: Agencies.Brief, _ found: [Agencies.Offer]) {
+    private func askPlayers(_ brief: Agencies.Brief, _ shop: [Agencies.Offer]) {
         let id: Int = companyID
         guard let name: String = store.engine?.state.company(id)?.name else { return }
         Task {
             let bids: [Agencies.Bid] = await PlayerMarketGateway.shared.agencyBids(companyID: id, companyName: name, brief: brief)
-            guard !bids.isEmpty, offers == found, let e = store.engine else { return }
-            var answers: [Agencies.Offer] = found
-            for bid in bids {
-                guard let i = answers.firstIndex(where: { $0.nerve == bid.nerve && $0.ownCompanyID == nil && $0.orderID == nil }),
-                      let offer = e.agencyOffer(companyID: id, brief: brief, bid: bid, slot: answers[i].id) else { continue }
-                answers[i] = offer
+            guard !bids.isEmpty, offers == shop, let e = store.engine else { return }
+            let players: [Agencies.Offer] = bids.compactMap { e.agencyOffer(companyID: id, brief: brief, bid: $0, slot: 0) }
+            let all: [Agencies.Offer] = Agencies.filled(shop: shop, players: players)
+            withAnimation(MBMotion.enter) {
+                offers = all
+                shown = all.first?.id
             }
-            withAnimation(MBMotion.enter) { offers = answers }
         }
     }
 

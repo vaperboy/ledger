@@ -6,144 +6,9 @@ import Businesses
 import Events
 import Simulation
 
-enum CompanySettingsPage: String, Identifiable, Hashable {
-    case documents, name, owners, manager, closing, closeForGood, companies, running
-    var id: String { rawValue }
-}
-
-struct CompanySettingsSummary: ScreenSummary {
-    struct Manager: Equatable, Sendable {
-        var name: String?
-        var authority: Authority?
-    }
-
-    var name: String
-    var papersHeld: Int
-    var papersTotal: Int
-    var ownership: Double
-    var manager: Manager?
-    var isOpen: Bool
-    var isClosed: Bool
-    var isLive: Bool
-    var closedWeeksLeft: Int
-    var closedByAuthorities: Bool = false
-
-    var papersLine: String { papersTotal == 0 ? "None needed" : papersHeld >= papersTotal ? "All in order" : "\(papersHeld) of \(papersTotal) held" }
-    var closedLine: String { closedWeeksLeft > 0 && closedWeeksLeft < 999 ? "Reopens in \(closedWeeksLeft.weeksText)" : "Until you reopen" }
-
-    static func make(_ e: GameEngine, companyID: Int) -> CompanySettingsSummary? {
-        guard let co = e.state.company(companyID) else { return nil }
-        let licences: LicenceCount = e.licenceCount(companyID: companyID)
-        var papersHeld: Int = licences.held
-        var papersTotal: Int = licences.total
-        if papersTotal == 0 {
-            let documents: [FinanceLine] = e.financeOverview(companyID: companyID).licences
-            papersTotal = documents.count
-            papersHeld = documents.filter { (l: FinanceLine) -> Bool in l.label.hasSuffix(" \u{2713}") }.count
-        }
-        var manager: Manager?
-        if CompanyManagement.showsRoster(co) {
-            manager = Manager(name: co.managerID.flatMap { (id: Int) -> String? in e.state.people[id]?.name }, authority: e.managerDesk(companyID: companyID)?.authority)
-        }
-        return CompanySettingsSummary(name: co.name, papersHeld: papersHeld, papersTotal: papersTotal, ownership: co.ownership, manager: manager,
-                                      isOpen: co.status == .open, isClosed: co.status == .closed, isLive: co.status.isLive,
-                                      closedWeeksLeft: co.int("closeW"), closedByAuthorities: co.closedReason == .authorities)
-    }
-}
-
 extension ClosureQuote: ScreenSummary {}
 
-struct CompanySettings: View {
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
-    var company: Company
-    var open: (CompanySettingsPage) -> Void
-
-    private var summary: CompanySettingsSummary? {
-        let id: Int = company.id
-        return (store.summary("settings.\(id)") { (e: GameEngine) -> CompanySettingsSummary? in CompanySettingsSummary.make(e, companyID: id) }) ?? nil
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let s = summary { rows(s) }
-        }
-    }
-
-    private func rows(_ s: CompanySettingsSummary) -> some View {
-        VStack(spacing: 0) {
-            if s.isClosed {
-                MBPageRow(icon: .edit, title: "Look", detail: "Logo, banner and building", id: "settings-look") { store.push(.wardrobeBusiness(company.id)) }
-            }
-            if s.isLive {
-                MBPageRow(icon: .tag, title: "Name", detail: s.name, id: "settings-name") { open(.name) }
-            }
-            MBPageRow(icon: .document, title: "Papers and licences", detail: s.papersLine, id: "settings-papers") { open(.documents) }
-            if s.isLive {
-                MBPageRow(icon: .team, title: "Owners and dividends", detail: "You own \(Figures.percentPoints(s.ownership, decimals: 0))", id: "settings-owners") { open(.owners) }
-                if let manager = s.manager { managerRow(manager) }
-            }
-            if s.isOpen {
-                MBPageRow(icon: .hourglass, title: "Close for a while", detail: "Reopens by itself", id: "settings-close") { open(.closing) }
-            }
-            if s.isClosed { closedRow(s) }
-            if s.isLive {
-                MBPageRow(icon: .close, title: "Close for good", detail: "Get back what is left", id: "settings-wind-up") { open(.closeForGood) }
-            }
-            if s.isClosed && !CompanyRunningPage.line(engine, company).isEmpty {
-                MBPageRow(icon: .document, title: "Still running", detail: CompanyRunningPage.line(engine, company), id: "settings-running") { open(.running) }
-            }
-        }
-    }
-
-    @ViewBuilder private func managerRow(_ manager: CompanySettingsSummary.Manager) -> some View {
-        if let authority = manager.authority, let name = manager.name {
-            let first: String = name.split(separator: " ").first.map(String.init) ?? "the manager"
-            VStack(spacing: 0) {
-                MBHairline()
-                HStack(spacing: MB.Space.m) {
-                    Button { MBHaptics.play(.select); open(.manager) } label: {
-                        HStack(spacing: MB.Space.m) {
-                            MBIconView(.settings, size: MB.Icon.m, color: MB.brass).frame(width: MB.Icon.m + MB.Space.s)
-                            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                                Text("Let \(first) decide").mbText(.name, color: MB.ink)
-                                Text("Orders, repairs, hiring").mbText(.caption, color: MB.inkSoft)
-                            }
-                            .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: MB.Space.s)
-                        }
-                        .padding(.vertical, MB.Space.s)
-                        .frame(minHeight: MB.Space.touch)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityIdentifier("settings-manager-decides")
-                    MBSwitch(isOn: Binding(get: { authority.actsAlone }, set: { (on: Bool) in decide(on) }), label: "Let \(first) decide")
-                }
-            }
-        } else {
-            MBPageRow(icon: .team, title: "Manager", detail: "No manager yet", id: "settings-manager") { open(.manager) }
-        }
-    }
-
-    private func decide(_ on: Bool) {
-        let id: Int = company.id
-        store.act { $0.setManagerAuthority(companyID: id, authority: on ? .withinBudget : .asksFirst) }
-    }
-
-    @ViewBuilder private func closedRow(_ s: CompanySettingsSummary) -> some View {
-        HStack(spacing: MB.Space.m) {
-            MBRow(title: "Closed", subtitle: s.closedLine, leading: { MBIconView(.hourglass, size: MB.Icon.m, color: MB.caution) }, trailing: { EmptyView() })
-            if !s.closedByAuthorities {
-                Button("Open again") { Self.reopen(store, company) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
-                    .fixedSize()
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("settings-closed")
-    }
-
+@MainActor enum CompanySettings {
     static func reopen(_ store: GameStore, _ company: Company) {
         switch store.act({ $0.reopenCompany(companyID: company.id) }) {
         case .ok?:
@@ -202,36 +67,27 @@ struct CompanyFigureBand: View {
     }
 }
 
-struct CompanyDocumentsPage: View {
-    @Environment(GameStore.self) var store
-    var companyID: Int
+struct CompanyPapersList: View {
+    var engine: GameEngine
+    var company: Company
 
     var body: some View {
-        MBTaskPage(title: "Papers and licences", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
-            if let e = store.engine, let co = e.state.company(companyID) {
-                VStack(alignment: .leading, spacing: MB.Space.gutter) {
-                    documents(e, co)
-                    if !e.licences(companyID: co.id).isEmpty { CompanyLicences(engine: e, company: co) }
-                }
-            }
-        }
-        .modifier(CompanyColours(companyID: companyID))
-    }
-
-    @ViewBuilder private func documents(_ e: GameEngine, _ co: Company) -> some View {
-        let lic: [FinanceLine] = e.financeOverview(companyID: co.id).licences
-        let cur: Currency = e.currency(for: co)
+        let lic: [FinanceLine] = engine.financeOverview(companyID: company.id).licences
+        let cur: Currency = engine.currency(for: company)
         if !lic.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Documents and permits").mbText(.cardTitle, color: MB.ink)
                 MBRowStack(inset: 0) {
                     ForEach(lic) { (l: FinanceLine) in
-                        MBRow(title: l.label, subtitle: l.detail.isEmpty ? nil : l.detail, trailing: { Text(l.amount > 0 ? cur.compact(l.amount) : "free").mbText(.rowFigure, color: MB.ink) })
+                        let held: Bool = l.label.hasSuffix(" \u{2713}")
+                        MBRow(title: held ? String(l.label.dropLast(2)) : l.label, subtitle: l.detail.isEmpty ? nil : l.detail, trailing: {
+                            Text(held ? "Held" : l.amount > 0 ? cur.compact(l.amount) : "free").mbText(.rowFigure, color: held ? MB.gain : MB.ink)
+                        })
                     }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityIdentifier("settings-documents")
+            .accessibilityIdentifier("company-documents")
         }
     }
 }
@@ -242,10 +98,10 @@ struct CompanyOwnersPage: View {
     @State private var page: OwnerPage?
 
     var body: some View {
-        MBTaskPage(title: "Owners and dividends", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
+        MBTaskPage(title: "Sell or close", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
             if let e = store.engine, let co = e.state.company(companyID) {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    CompanyOwnershipSection(engine: e, company: co, sells: store.tabLockReason(.group) != nil) { (p: OwnerPage) in page = p }
+                    CompanyOwnershipSection(engine: e, company: co) { (p: OwnerPage) in page = p }
                     if e.isListed(companyID: co.id) || co.ownership < 99.99 { dividends(e, co) }
                     if co.ownership < 99.99 { board(co) }
                 }
@@ -263,7 +119,7 @@ struct CompanyOwnersPage: View {
             MBRow(title: "Board meetings", chevron: true, leading: { MBIconView(.team, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
         }
         .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("settings-board")
+        .accessibilityIdentifier("owners-board")
     }
 
     private func dividends(_ e: GameEngine, _ co: Company) -> some View {
@@ -275,7 +131,7 @@ struct CompanyOwnersPage: View {
             MBRow(title: "Dividends", subtitle: Shareholders.policyNames[policy] ?? policy, chevron: true, leading: { MBIconView(.coin, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
         }
         .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("settings-dividends")
+        .accessibilityIdentifier("owners-dividends")
     }
 }
 
@@ -338,7 +194,7 @@ struct CompanyClosingPage: View {
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                 Button("Close for \(weeks) weeks") { confirmClose(co, notice, cur) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("settings-close-go")
+                    .accessibilityIdentifier("company-pause-go")
             }
         }
     }
@@ -369,5 +225,37 @@ struct CompanyClosingPage: View {
                 store.show("It cannot be closed now.", tone: "warn")
             }
         }
+    }
+}
+
+struct CompanyRunningPage: View {
+    @Environment(GameStore.self) var store
+    var companyID: Int
+
+    var body: some View {
+        MBTaskPage(title: "Still running", subtitle: store.engine?.state.company(companyID)?.name ?? "") {
+            if let e = store.engine, let co = e.state.company(companyID) {
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    ContractRowsCard(source: .business(co.id))
+                    if JointVenturePartnersCard.applies(co, e) {
+                        if store.levelOpen(.jointVentures) { JointVenturePartnersCard(engine: e, company: co) } else { LevelLockCard(feature: .jointVentures) }
+                    }
+                    if CompanySoftwareSection.applies(co, e) { CompanySoftwareRow(engine: e, company: co).id(co.id) }
+                    if FarmFactory.handles(co.type) { CompanyProductionCard(companyID: co.id) }
+                }
+            }
+        }
+        .modifier(CompanyColours(companyID: companyID))
+    }
+
+    static func line(_ e: GameEngine, _ co: Company) -> String {
+        var parts: [String] = []
+        let contracts: Int = e.state.openContracts(ofBusiness: co.id).count
+        if contracts > 0 { parts.append(contracts == 1 ? "1 contract" : "\(contracts) contracts") }
+        if JointVenturePartnersCard.applies(co, e) { parts.append("partners") }
+        if CompanySoftwareSection.applies(co, e) { parts.append("software") }
+        if FarmFactory.handles(co.type) { parts.append("production") }
+        guard let last = parts.last else { return "" }
+        return parts.count == 1 ? last : parts.dropLast().joined(separator: ", ") + " and " + last
     }
 }

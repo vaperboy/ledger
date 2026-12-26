@@ -57,7 +57,7 @@ struct PersonReportBody: View {
         switch tier {
         case 0?: return "\(p.Subject) is strong in everything, says your data analyst."
         case 1?: return "\(p.Subject) needs your support to get there, says your data analyst."
-        case 2?: return "Your data analyst says to keep \(p.object) where \(p.subject) is for now."
+        case 2?: return "Not ready for a bigger one yet, says your data analyst."
         case 3?: return "Results and skills point the other way, says your data analyst."
         default: return "Want to know if \(p.subject) could lead? A data analyst at your head office can tell you."
         }
@@ -172,7 +172,7 @@ struct PersonLeadBody: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 HStack(alignment: .center, spacing: MB.Space.m) {
                     PeopleRoundFace(face: r.face, name: r.name)
-                    PeopleHeadline(title: "\(r.pronoun.Subject) leads \(PersonReportRead.skillName(best.id).lowercased()) best")
+                    PeopleHeadline(title: "\(r.pronoun.Subject) is best at \(PersonReportRead.skillName(best.id).lowercased())")
                 }
                 Text("Your data analyst made a guess for each, from 0 (worst) to 100 (best).").mbText(.body, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
@@ -184,13 +184,22 @@ struct PersonLeadBody: View {
                 }
                 if r.report.facts.isManager {
                     Text("What it gives you now").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
-                    PersonNowRows(report: r.report.facts)
+                    now(r)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             Text("There is no report on this person.").mbText(.body, color: MB.inkSoft)
         }
+    }
+
+    private func now(_ r: PersonReportRead) -> some View {
+        let f: ManagerModel.PersonFacts = r.report.facts
+        return PeopleFigures(figures: [
+            PeopleFigure(id: "person-lead-rating", value: NumberStyle.home.number(f.rating, decimals: 1) + " of 5", caption: "customer rating"),
+            PeopleFigure(id: "person-lead-mood", value: f.staffMood, caption: "staff mood"),
+            PeopleFigure(id: "person-lead-team", value: f.staff.countText("person", plural: "people"), caption: "on \(r.pronoun.owner) team"),
+        ])
     }
 
     private func bar(_ e: ManagerModel.Estimate, _ tint: Color) -> some View {

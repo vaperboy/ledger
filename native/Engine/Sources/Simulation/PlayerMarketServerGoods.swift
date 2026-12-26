@@ -13,8 +13,9 @@ public struct ServerGoodsListing: Equatable, Sendable {
     public var quantity: Int
     public var unitPrice: Double
     public var daysLeft: Int
+    public var computer: Bool
 
-    public init(serverID: String, sellerName: String, mine: Bool, countryCode: String, good: String, quantity: Int, unitPrice: Double, daysLeft: Int) {
+    public init(serverID: String, sellerName: String, mine: Bool, countryCode: String, good: String, quantity: Int, unitPrice: Double, daysLeft: Int, computer: Bool = false) {
         self.serverID = serverID
         self.sellerName = sellerName
         self.mine = mine
@@ -23,6 +24,7 @@ public struct ServerGoodsListing: Equatable, Sendable {
         self.quantity = quantity
         self.unitPrice = unitPrice
         self.daysLeft = daysLeft
+        self.computer = computer
     }
 }
 
@@ -89,6 +91,7 @@ public extension GameEngine {
     }
 
     mutating func mirrorServerGoods(_ listings: [ServerGoodsListing]) {
+        let listings = listings.filter { !$0.computer || $0.mine }
         update { s, _, _ in
             var world = s.marketWorld
             var mirror = s.serverGoodsMirror
@@ -267,6 +270,7 @@ public enum PlayerMarketSettlements {
             s.releaseListedGoods { $0.serverID == item.meta["listingID"].string }
         }
         guard item.kind == saleKind else { return true }
+        if s.bookClosingSale(listingID: item.meta["listingID"].string, quantity: item.meta["quantity"].int, amount: amount) { return true }
         if let kind = ListingKind(rawValue: item.meta["kind"].string), kind == .plot || kind == .buildingForSale || kind == .equipmentOrVehicle {
             for row in item.meta["assets"].array {
                 guard let assetKind = AssetKind(rawValue: row["kind"].string) else { continue }

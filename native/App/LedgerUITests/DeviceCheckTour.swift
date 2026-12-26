@@ -39,25 +39,21 @@ final class DeviceCheckTour: LoopTourCase {
         for _ in 0..<4 { app.swipeDown(velocity: .fast) }
         pause(0.6)
         _ = chooseFirstTrade()
-        _ = press("new-company-start")
-        app.leaveFoundingMap()
         pause(1.6)
         shot("step6-setup")
-        _ = press("new-company-review")
-        pause(1.0)
         let field: XCUIElement = element("new-company-name")
         if field.waitForExistence(timeout: 4) {
             field.tap()
             pause(1.2)
             shot("step6-setup-keyboard")
-            let review: XCUIElement = element("new-company-review")
-            if !review.isHittable { XCTFail("Review is not tappable while the keyboard is up: \(review.frame)") }
+            let write: XCUIElement = element("new-company-start")
+            if !write.isHittable { XCTFail("Write the papers is not tappable while the keyboard is up: \(write.frame)") }
             field.typeText("\n")
             pause(0.8)
             if app.keyboards.count > 0 { XCTFail("the return key did not close the keyboard") }
             shot("step6-setup-keyboard-closed")
         } else {
-            XCTFail("set-up step controls missing")
+            XCTFail("name page controls missing")
         }
         app.walkToFoundingSign()
         pause(1.6)
@@ -115,11 +111,6 @@ final class DeviceCheckTour: LoopTourCase {
         _ = chooseFirstTrade()
         pause(2)
         shot("02-trade-chosen")
-        _ = press("new-company-start")
-        app.leaveFoundingMap()
-        pause(0.8)
-        let business: XCUIElement = app.staticTexts["Business customers"].firstMatch
-        if business.waitForExistence(timeout: 4) { business.tap() }
         shot("04-company")
         app.walkToFoundingSign()
         pause(0.8)
@@ -129,7 +120,7 @@ final class DeviceCheckTour: LoopTourCase {
             pause(wait)
             shot("06-founding-\(i)")
         }
-        _ = press("founding-continue", wait: 20)
+        _ = press("new-company-set-up", wait: 20)
     }
 
     private func playOneDay(_ day: Int) {

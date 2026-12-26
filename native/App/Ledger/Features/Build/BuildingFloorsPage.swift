@@ -316,9 +316,12 @@ struct BuildingFloorsPage: View {
                 }
             }
             HStack(spacing: MB.Space.s) {
-                Button("Change style") { store.push(.ownBuilding(read.placeID, .style)) }
-                    .buttonStyle(BuildButtonStyle(kind: .outline))
-                    .accessibilityIdentifier("building-change-style")
+                if store.engine?.showsBuildingStyles(of: read.ref) == true
+                    || (store.engine?.state.holdings.record(read.ref)?.usedBy != nil && !OwnedArchitectStyles.ids(country: read.country).isEmpty) {
+                    Button("Change style") { store.push(.ownBuilding(read.placeID, .style)) }
+                        .buttonStyle(BuildButtonStyle(kind: .outline))
+                        .accessibilityIdentifier("building-change-style")
+                }
                 Button("Rebuild bigger") { store.push(.ownBuilding(read.placeID, .rebuild)) }
                     .buttonStyle(BuildButtonStyle())
                     .accessibilityIdentifier("building-rebuild")

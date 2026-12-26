@@ -52,7 +52,7 @@ public enum GrowthPaths {
         var next: String
         if me.isAssistant { next = "manager" }
         else if let post = ManagerModel.promotionPosts(s, companyID: companyID, personID: employeeID, data: data).filter({ $0.kind == "role" }).min(by: { $0.ask < $1.ask }) { next = String(post.id.dropFirst(5)) }
-        else if co.value(CompanyKey.assistant)["npc"].int == 0 { next = "assistant" }
+        else if LaterFeatures.offers(.assistantManager) && co.value(CompanyKey.assistant)["npc"].int == 0 { next = "assistant" }
         else { next = "manager" }
         let req = requirements[rungKey(next)]!
         let m = s.staff(of: co).first { $0.id == employeeID }

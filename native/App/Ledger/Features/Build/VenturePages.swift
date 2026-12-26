@@ -182,7 +182,7 @@ struct VenturePage: View {
                 }
                 .padding(.vertical, MB.Space.xs)
                 .frame(maxWidth: .infinity)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
+                .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MBInk(MB.well)))
                 .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(index == now ? MB.brass : Color.clear, lineWidth: MB.Stroke.rim))
                 .accessibilityElement(children: .combine)
             }

@@ -16,8 +16,17 @@ final class StartWorldFaultTests: XCTestCase {
         XCTAssertEqual(MBSpotlight.bubbleTop(hole: nil, atBottom: true, bubble: 45, top: 8, height: 956, gap: 16), 8)
     }
 
+    func testATipAtTheTopStaysBelowTheBackArrow() {
+        let back = CGRect(x: 12, y: 4, width: 44, height: 44)
+        let top: CGFloat = MBSpotlight.topClear(of: back, top: 8, bubble: 60, width: 402)
+        XCTAssertGreaterThanOrEqual(top, back.maxY)
+        XCTAssertEqual(MBSpotlight.topClear(of: nil, top: 8, bubble: 60, width: 402), 8)
+        XCTAssertEqual(MBSpotlight.topClear(of: back.offsetBy(dx: 0, dy: 200), top: 8, bubble: 60, width: 402), 8)
+        XCTAssertEqual(MBSpotlight.topClear(of: back.offsetBy(dx: -402, dy: 0), top: 8, bubble: 60, width: 402), 8)
+    }
+
     func testTheTradePageShowsTheTradesOwnPicture() throws {
-        XCTAssertTrue(try source("Features/Founding/FoundCompanySteps.swift").contains("TradeTilePicture(trade: choice.id"))
+        XCTAssertTrue(try source("Features/Founding/FirstTradePage.swift").contains("TradeTilePicture(trade: choice.id"))
     }
 
     func testEveryCountryCardNamesItsMoney() {

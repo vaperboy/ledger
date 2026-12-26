@@ -30,10 +30,13 @@ struct CityJobReminderPage: View {
     @ViewBuilder private func page(_ job: CityServiceJob, _ engine: GameEngine) -> some View {
         let hours: Int = CityServiceReads.hoursLeft(job.expiresAt, now: Date())
         let building: BuildBuildingRead? = engine.state.cityRecord(placeID: job.placeID).flatMap { $0.ref.kind == .building ? engine.buildBuilding($0.ref.id) : nil }
-        if let trade = job.trades.first {
+        if let photo = CityServiceText.photo(job.kind) {
+            CompanyPageArt(height: 170) { MBArtCover(key: .file(photo)) }
+                .accessibilityHidden(true)
+        } else if let trade = job.trades.first {
             MBArt(EmpireArt.trade(trade), contentMode: .fit)
                 .frame(maxWidth: .infinity).frame(height: 120)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+                .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MBInk(MB.well)))
                 .accessibilityHidden(true)
         }
         VStack(alignment: .leading, spacing: MB.Space.xs) {

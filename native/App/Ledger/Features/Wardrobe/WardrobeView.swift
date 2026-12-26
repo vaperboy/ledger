@@ -110,7 +110,7 @@ struct LookFigure: View {
     var look: AvatarLook
     var width: CGFloat
 
-    static let emptyTop: CGFloat = 0.17
+    static let emptyTop: CGFloat = 0.09
 
     static func height(_ width: CGFloat) -> CGFloat { width * AvatarArt.aspect * (1 - emptyTop) }
 
@@ -180,7 +180,7 @@ struct WardrobeView: View {
     @State private var route: MyLookRoute?
     @State private var selling: String?
 
-    private static let tabs: [WardrobeTab] = [.outfit, .hair, .face]
+    private static let tabs: [WardrobeTab] = [.outfit, .hair, .face, .extras]
 
     static func tabTitle(_ tab: WardrobeTab) -> String { tab == .outfit ? "Clothes" : tab.rawValue }
 
@@ -189,7 +189,7 @@ struct WardrobeView: View {
     private var swatches: [WardrobeItem] { summary?.swatches(tab) ?? [] }
     private var picked: WardrobeItem? { (items + swatches).first { (i: WardrobeItem) -> Bool in i.id == pickedID } }
 
-    private var buildKey: String { "\(season.pass.owned.count)|\(local.avatar.code)|\(shownLook.skin)|\(session.state.cabinet.items.count)" }
+    private var buildKey: String { "\(season.pass.owned.count)|\(avatars.headWear.count)|\(local.avatar.wear)|\(local.avatar.code)|\(shownLook.skin)|\(session.state.cabinet.items.count)" }
 
     var body: some View {
         MBScroll(lazy: false) {
@@ -218,7 +218,10 @@ struct WardrobeView: View {
         .navigationDestination(item: $route) { (r: MyLookRoute) in destination(r) }
         .task {
             await session.load()
-            if let e = store.engine { avatars.note(rank: e.playerRank.index, badges: e.goalOutfits, level: e.playerLevel.level) }
+            if let e = store.engine {
+                avatars.note(rank: e.playerRank.index, badges: e.goalOutfits, level: e.playerLevel.level)
+                avatars.noteHeadWear(HeadWear.earned(e.state.companies, week: e.state.week))
+            }
         }
         .task(id: buildKey) {
             summary = WardrobeSummary.make(local: local, season: season, avatars: avatars, cabinet: session.state.cabinet, look: shownLook)
@@ -252,6 +255,12 @@ struct WardrobeView: View {
                 Text(picked.map { (i: WardrobeItem) -> String in Self.line(i) } ?? "").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if let item = picked, item.worn, local.avatar.wear.contains(item.id) {
+                Button("Take off") { takeOff(item.id) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .fixedSize()
+                    .accessibilityIdentifier("wardrobe-take-off")
+            }
             if let item = picked, !item.worn {
                 if item.owned {
                     Button("Wear it") { wear() }
@@ -269,6 +278,7 @@ struct WardrobeView: View {
     }
 
     static func line(_ item: WardrobeItem) -> String {
+        if item.owned, !CharacterLibrary.isDrawn(item.id) { return "New drawing coming." }
         if item.worn { return "You are wearing it." }
         if item.owned { return "It is yours." }
         if let price = item.price { return "Costs " + StoreText.gold(price) + "." }
@@ -308,6 +318,14 @@ struct WardrobeView: View {
     private func pick(_ item: WardrobeItem) {
         pickedID = item.id
         trial.pick(item, over: local.avatar)
+    }
+
+    private func takeOff(_ id: String) {
+        var look: AvatarLook = local.avatar
+        look.wear.removeAll { $0 == id }
+        MBHaptics.play(.tick)
+        trial = LookTrial()
+        local.setAvatar(look)
     }
 
     private func wear() {

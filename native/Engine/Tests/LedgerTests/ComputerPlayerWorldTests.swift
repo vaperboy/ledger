@@ -62,7 +62,7 @@ final class ComputerPlayerWorldTests: XCTestCase {
         let offer = try XCTUnwrap(e.firstListing(of: cement, country: "NO"))
         XCTAssertEqual(offer.seller, MarketFiller.owner)
         let row = try XCTUnwrap(e.marketListings(kind: .goods, countryCode: "NO").first { $0.id == offer.id })
-        XCTAssertEqual(row.sellerName, "Government imports")
+        XCTAssertEqual(row.sellerName, "Government import")
     }
 
     func testEveryComputerSellerInTheMarketIsShownAsGovernmentImports() throws {
@@ -74,13 +74,8 @@ final class ComputerPlayerWorldTests: XCTestCase {
         for kind in [ListingKind.goods, .equipmentOrVehicle] {
             for listing in e.marketListings(kind: kind) where !listing.isMine {
                 let seller = try XCTUnwrap(e.state.marketWorld.market.listing(listing.id)?.seller)
-                if kind == .goods && ComputerLandlords.isWholesaler(seller) {
-                    XCTAssertEqual(listing.sellerName, ComputerLandlords.wholesalerName(seller, countries: e.data.countries))
-                    XCTAssertEqual(listing.sellerKind, .player)
-                } else {
-                    XCTAssertEqual(listing.sellerName, listing.good.map(ServiceHelp.isService) == true ? "Government help desk" : "Government imports")
-                    XCTAssertEqual(listing.sellerKind, .government)
-                }
+                XCTAssertEqual(listing.sellerName, "Government import")
+                XCTAssertEqual(listing.sellerKind, .government)
             }
         }
         XCTAssertEqual(e.computerLeaderboardRows(countryCode: "NO").map(\.playerID), ["cp-NO-1", "cp-NO-2"])
@@ -111,6 +106,7 @@ final class ComputerPlayerWorldTests: XCTestCase {
         let playerStart = e.state.cash
         let startMoney = MarketTestSupport.computerCash(world) + MarketTestSupport.sinks(world)
         var playerSpent = 0.0
+        var importSpent = 0.0
         for week in 1...52 {
             advanceWeek(&e)
             if week % 4 == 0 {
@@ -119,7 +115,11 @@ final class ComputerPlayerWorldTests: XCTestCase {
                 if let offer = e.firstListing(of: good, country: code) {
                     let before = e.state.cash
                     if !e.buyFromMarket(listingID: offer.id, quantity: min(offer.quantity, 500)).isRefused { bought += 1 }
-                    playerSpent += before - e.state.cash
+                    if offer.seller == MarketFiller.owner && GoodsMarket.priceClass(of: good) != nil {
+                        importSpent += before - e.state.cash
+                    } else {
+                        playerSpent += before - e.state.cash
+                    }
                 }
             }
             world = e.state.marketWorld
@@ -128,7 +128,7 @@ final class ComputerPlayerWorldTests: XCTestCase {
                 let missing = Self.withoutOffer(world.market, code, catalog, today)
                 XCTAssertTrue(missing.isEmpty, "week \(week) \(code) \(missing)")
             }
-            for listing in world.market.listings where listing.isLive(on: today) {
+            for listing in world.market.listings where listing.isLive(on: today) && listing.seller != MarketFiller.owner {
                 guard let base = e.state.marketBasePrice(of: listing, catalog: catalog) else { continue }
                 let reference = world.market.bandReference(for: listing, basePrice: base)
                 XCTAssertTrue(PriceBand.contains(listing.unitPrice, reference: reference), "week \(week) listing \(listing.id) \(listing.unitPrice) vs \(reference)")
@@ -138,7 +138,7 @@ final class ComputerPlayerWorldTests: XCTestCase {
         XCTAssertGreaterThan(world.market.trades.count, 0)
         let end = MarketTestSupport.computerCash(world) + MarketTestSupport.sinks(world)
         XCTAssertEqual(end - startMoney, playerSpent, accuracy: 1, "what the player paid is what the computer players and the fee and shipping sinks gained")
-        XCTAssertEqual(playerStart - e.state.cash, playerSpent, accuracy: 1)
+        XCTAssertEqual(playerStart - e.state.cash, playerSpent + importSpent, accuracy: 1)
         XCTAssertTrue(world.computerCash.values.allSatisfy { $0 >= -0.01 })
     }
 
@@ -147,7 +147,8 @@ final class ComputerPlayerWorldTests: XCTestCase {
         for _ in 0..<12 { advanceWeek(&e) }
         let today = e.state.marketToday
         let live = e.state.marketWorld.market.listings.filter { $0.isLive(on: today) && $0.seller.computerID.hasPrefix("cp-NO") }
-        XCTAssertGreaterThan(live.count, 30)
+        XCTAssertGreaterThan(live.count, 15)
+        XCTAssertTrue(live.allSatisfy { $0.kind != .goods })
         XCTAssertTrue(live.allSatisfy { $0.expiresOnDay > today })
     }
 }

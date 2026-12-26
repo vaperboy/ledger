@@ -75,7 +75,7 @@ struct ProfileLinks: View {
 
     var body: some View {
         MBRowStack {
-            trophies
+            if LaterFeatures.offers(.trophiesAndCollections) { trophies }
             friendsRow
         }
         .mbCard()

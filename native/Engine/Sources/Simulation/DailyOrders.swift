@@ -70,6 +70,10 @@ public enum DailyOrders {
 
     public static func runDay(_ s: inout GameState, data: GameData) {
         settle(&s, data: data)
+        if LaterFeatures.offers(.inventedDayOffers) { make(&s, data: data) }
+    }
+
+    public static func make(_ s: inout GameState, data: GameData) {
         guard active(s) == nil, !hasOpenOffer(s), let o = offer(s, data: data), let co = s.company(o.companyID) else { return }
         let cur = World(state: s, data: data).currency(co)
         let title = "\(o.customer) wants a special order from \(co.name)"

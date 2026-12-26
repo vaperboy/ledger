@@ -1,4 +1,17 @@
 # What's new
+- New characters. New faces, hair and clothes in one style, with moods that follow how your business is going. Everything you own is kept; pieces without a new drawing say so.
+- My look has Extras: glasses, hats, caps and scarves. Work hats are earned by doing well in that trade.
+- Suppliers are simple: your own goods first, then one Government import that always costs a little more. Invented suppliers and group discounts are gone.
+- The weekly plan, invented bulk and special orders, and invented rent and press offers are gone.
+- Home shows your companies' numbers again, and the company page has its full Today back.
+- One way to sell a company or a part of it.
+- Unfinished features are hidden until they are ready.
+- Pages open and close more smoothly.
+- Fixed: the Day report button on Home could freeze the game.
+- Fixed: a counter-offer typed in your own currency was read as pounds.
+- Fixed: black buttons on the plot page, a black box on the supplier page and cut names on the Profile.
+
+# Build 77
 - Calmer pages everywhere: Home, Store, Company, Team, Suppliers, Phone and Profile are redrawn from the approved designs.
 - The map is quiet until you ask. Search for a place, an area or a colour layer in one line.
 - Your own places: open a building, see every floor, change its style, rent it out, sell it or rebuild it bigger.

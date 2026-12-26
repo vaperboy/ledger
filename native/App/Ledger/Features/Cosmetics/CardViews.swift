@@ -175,7 +175,7 @@ struct CompanyCardView: View {
         .frame(maxWidth: .infinity)
         .background {
             ZStack {
-                if let def { CardFace(def: def, live: !still) } else { shape.fill(MB.well) }
+                if let def { CardFace(def: def, live: !still) } else { shape.fill(MBInk(MB.well)) }
                 if let backdrop { if still { BackdropStill(reward: backdrop, scrim: 0.12) } else { BackdropFill(reward: backdrop, scrim: 0.12) } }
                 if backdrop != nil || def != nil {
                     MBTextScrim(edge: .bottom, fade: MB.Space.l)

@@ -35,6 +35,12 @@ struct LookChoiceRow: View {
         return StoreText.gold(price)
     }
 
+    static func artHeight(_ item: WardrobeItem, tileWidth: CGFloat?) -> CGFloat {
+        guard let tileWidth else { return 68 }
+        if case .outfit = item.art { return (tileWidth * AvatarArt.aspect).rounded(.up) + MB.Space.xs }
+        return 84
+    }
+
     private var cards: Bool {
         items.contains { (item: WardrobeItem) -> Bool in
             if case .skin(let s) = item.art { return s.kind == .bankCard }
@@ -68,7 +74,7 @@ struct LookChoiceRow: View {
         }
     }
 
-    private func tile(_ item: WardrobeItem) -> some View {
+    func tile(_ item: WardrobeItem) -> some View {
         let locked: Bool = !item.owned
         let picked: Bool = pickedID == item.id
         let ringed: Bool = tileWidth == nil ? picked : Self.ringedID(items, pickedID: pickedID) == item.id
@@ -81,7 +87,7 @@ struct LookChoiceRow: View {
             VStack(spacing: MB.Space.xxs) {
                 art(item)
                     .frame(maxWidth: .infinity)
-                    .frame(height: cards || tileWidth != nil ? 84 : 68)
+                    .frame(height: cards ? 84 : Self.artHeight(item, tileWidth: tileWidth))
                     .background(shape.fill(MBInk(MB.well)))
                     .clipShape(shape)
                     .overlay(alignment: .bottomTrailing) {
@@ -116,10 +122,10 @@ struct LookChoiceRow: View {
     @ViewBuilder private func art(_ item: WardrobeItem) -> some View {
         if case .skin(let s) = item.art, s.kind == .bankCard {
             BankCardFace(cardID: s.id, balance: "", digits: "", width: 124)
-        } else if tileWidth != nil, case .outfit(let id) = item.art,
+        } else if let tileWidth, case .outfit(let id) = item.art,
                   let look = LookKit.item(id).flatMap({ (r: SeasonReward) -> AvatarLook? in Wearing.look(ProfileLocal.shared.avatar, wearing: r) }) {
-            HalfBodyAvatar(look: look, width: 112)
-                .frame(height: 84, alignment: .bottom)
+            HalfBodyAvatar(look: look, width: tileWidth)
+                .frame(height: Self.artHeight(item, tileWidth: tileWidth), alignment: .bottom)
         } else {
             WardrobeItemArt(item: item)
         }
@@ -175,7 +181,7 @@ struct WardrobeItemArt: View {
         } else if let art = s.art {
             MBArt(art)
         } else {
-            Rectangle().fill(MB.ground)
+            Rectangle().fill(MBInk(MB.ground))
         }
     }
 }

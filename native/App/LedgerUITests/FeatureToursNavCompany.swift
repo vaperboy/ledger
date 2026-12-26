@@ -13,22 +13,16 @@ extension FeatureToursTests {
             swipeBackFromEdge()
             return onManage() ? .pass() : .fail("swipe from Sales did not land on Manage: \(signature().text)")
         }
-        step("back: Customers opened from Manage goes back to Manage") {
-            guard openCompany("Caf"), tapID("company-tab-manage"), tapID("manage-customers", search: true) else { return .skip("no Customers tile") }
-            guard tapBack() else { return .fail("no Back on Customers") }
-            return onManage() ? .pass() : .fail("Back from Customers did not land on Manage: \(signature().text)")
-        }
-        step("back: Growth, then Customers, goes back to Manage") {
-            guard openCompany("Caf"), tapID("company-tab-manage"), tapID("manage-growth", search: true), tapID("growth-customers", wait: 4, search: true) else { return .skip("no Growth page") }
-            guard find(wait: 4, { (h: Hit) -> Bool in h.id == "sales-part-customers" }) != nil else { return .fail("Customers did not open: \(signature().text)") }
-            guard tapBack() else { return .fail("no Back on Customers") }
-            return onManage() ? .pass() : .fail("Back did not land on Manage: \(signature().text)")
+        step("back: Regulars opened from Reviews goes back to Reviews") {
+            guard goTab("Phone"), tapID("phone-app-Reviews", search: true), tapID("reviews-regulars", wait: 4, search: true) else { return .skip("no Reviews app") }
+            guard tapBack() else { return .fail("no Back on Regulars") }
+            return has("reviews-app", wait: 4) ? .pass() : .fail("Back from Regulars did not land on Reviews: \(signature().text)")
         }
         step("back: a sub-page of the price page goes back to the price") {
             guard openCompany("Caf"), tapID("company-tab-manage"), tapID("company-tab-sales", search: true), tapPrefix("sales-item-") else { return .skip("no item on sale") }
-            guard tapID("item-price-all", wait: 4, search: true) else { return .skip("the price is set by someone else") }
-            guard tapBack() else { return .fail("no Back on All prices") }
-            return has("item-price-all", wait: 4) ? .pass() : .fail("Back left the item: \(signature().text)")
+            guard tapID("item-price-parts", wait: 4, search: true) else { return .skip("the price is set by someone else") }
+            guard tapBack() else { return .fail("no Back on What is in it") }
+            return has("item-price-parts", wait: 4) ? .pass() : .fail("Back left the item: \(signature().text)")
         }
         step("back: the agency offers go back to the request") {
             guard openCompany("Caf"), tapID("company-tab-manage"), tapID("manage-marketing", search: true), tapID("marketing-ask", wait: 4) else { return .skip("no marketing request") }
@@ -52,13 +46,12 @@ extension FeatureToursTests {
             guard tapBack() else { return .fail("no Back on the course step") }
             return has("worker-discuss", wait: 4) ? .pass() : .fail("Back skipped the profile: \(signature().text)")
         }
-        step("back: the map for a new location has a Close that returns to the form") {
-            guard openCompany("Caf"), tapID("company-tab-manage"), tapID("manage-places", search: true), tapID("location-add", wait: 4, search: true), tapID("store-on-map", wait: 4, search: true) else { return .skip("no map door") }
-            guard has("city-picker", wait: 6) else { return .fail("the map did not open: \(signature().text)") }
-            guard tapText("Close") else { return .fail("no Close on the map") }
-            return has("store-on-map", wait: 4) ? .pass() : .fail("Close did not return to the form: \(signature().text)")
+        step("back: Pick a place for a new location is one Back from the first step") {
+            guard openCompany("Caf"), tapID("company-tab-manage"), tapID("manage-places", search: true), tapID("location-add", wait: 4, search: true), tapID("store-pick", wait: 4, search: true) else { return .skip("no new location page") }
+            guard tapBack() else { return .fail("no Back on Pick a place: \(signature().text)") }
+            return has("store-pick", wait: 4) ? .pass() : .fail("Back did not return to the first step: \(signature().text)")
         }
     }
 
-    private func onManage() -> Bool { find(wait: 4, { (h: Hit) -> Bool in h.id == "manage-customers" }) != nil }
+    private func onManage() -> Bool { find(wait: 4, { (h: Hit) -> Bool in h.id == "manage-marketing" }) != nil }
 }

@@ -46,7 +46,7 @@ struct VoteBar: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            Capsule().fill(MB.well)
+            Capsule().fill(MBInk(MB.well))
             Capsule().fill(MB.litBrass).frame(width: max(0, track * CGFloat(min(max(fraction, 0), 1))))
         }
         .frame(width: max(0, track), height: 8)
@@ -368,7 +368,7 @@ struct ElectionScreen: View {
         if let s = summary, let id = pick, s.phase == .voting, s.canVote, !s.iVoted, let c = s.candidates.first(where: { $0.id == id }) {
             VStack(spacing: MB.Space.m) {
                 if stage != .idle {
-                    Circle().fill(MB.well)
+                    Circle().fill(MBInk(MB.well))
                         .frame(width: 64, height: 64)
                         .overlay { MBIconView(.ballotBox, size: MB.Icon.l, color: accent.color) }
                         .brightness(flash ? 0.25 : 0)

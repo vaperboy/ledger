@@ -99,14 +99,14 @@ enum MBRewardEvents {
         let unlocks = FeatureUnlocks.unlocks(atLevel: n).map { $0.title } + LevelRewards.skins(at: n).map { LevelRewards.skinName($0) }
         var m = MBMomentContent()
         m.tag = MBEventKit.tag("Level", ctx)
-        m.headline = c.title
+        m.headline = levelHeadline(FeatureUnlocks.unlocks(atLevel: n).first?.title, level: c.title)
         m.centerText = "\(n)"
         m.figureLabel = "Level reached"
         m.figure = .level(n)
         m.perLine = CardCatalog.levelRewards.first { $0.level == n }.flatMap { CardCatalog.def($0.defID)?.name }
         let reward: LevelRewards.Reward? = LevelRewards.reward(at: n)
         m.rewardGold = reward?.gold
-        m.rewardOutfit = reward?.outfit
+        m.rewardOutfit = reward?.outfit.flatMap { GoldCosmetics.isDrawn($0) ? $0 : nil }
         m.wellLeft = unlocks.isEmpty ? "Reward" : "Unlocks"
         m.wellRight = unlocks.isEmpty ? "Gold for reaching it" : unlocks.joined(separator: ", ")
         m.copy = c.detail
@@ -116,20 +116,31 @@ enum MBRewardEvents {
         return e
     }
 
+    static func levelHeadline(_ unlock: String?, level: String) -> String {
+        guard let unlock, !unlock.hasPrefix("Franchise ") else { return level }
+        let plural: Bool = unlock.hasSuffix("s") || unlock.hasPrefix("More ")
+        return unlock + (plural ? " are" : " is") + " open to you"
+    }
+
+    static func rankHeadline(_ name: String) -> String {
+        let first: String = name.split(separator: " ").first.map(String.init) ?? ""
+        return first.isEmpty ? "Well done" : "Well done, " + first
+    }
+
     private static func newRank(_ c: Celebration, _ ctx: MBEventContext) -> MBEvent {
         var e = MBEventKit.base(.newRank, id: "cele-\(c.id)", ctx)
         e.title = c.title
         e.text = c.detail
         var m = MBMomentContent()
         m.tag = MBEventKit.tag("Rank", ctx)
-        m.headline = c.title
+        m.headline = rankHeadline(ctx.engine.state.player.name)
         m.centerText = nil
         let title: String = c.reward.hasPrefix("Title: ") ? String(c.reward.dropFirst(7)) : c.title
         m.figureLabel = "New rank"
         m.figure = .words(title)
         if let rank = PlayerRanks.all.first(where: { (r: PlayerRanks.Rank) -> Bool in r.title == title }), let reward = LevelRewards.reward(at: rank.level) {
             m.rewardGold = reward.gold
-            m.rewardOutfit = reward.outfit
+            m.rewardOutfit = reward.outfit.flatMap { GoldCosmetics.isDrawn($0) ? $0 : nil }
         }
         m.wellLeft = "Next"
         if let at = PlayerRanks.all.firstIndex(where: { (r: PlayerRanks.Rank) -> Bool in r.title == title }) {

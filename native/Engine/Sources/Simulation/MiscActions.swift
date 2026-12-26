@@ -17,7 +17,7 @@ public extension GameEngine {
         guard let co = state.company(companyID), co.status == .open else { return nil }
         let options = PriceMoves.discountOptions(co.type)
         guard !options.isEmpty else { return nil }
-        let percent = Int((Pricing.discount(co, state.week) * 100).rounded())
+        let percent = Int(saturating: (Pricing.discount(co, state.week) * 100).rounded())
         let end = co.value(CompanyKey.campaign)["end"].int
         return DiscountRead(options: options, percent: percent, weeksLeft: percent > 0 ? max(0, end - state.week) : 0,
                             raisedWeeksAgo: PriceMoves.raisedWeeksAgo(co, week: state.week, balance: data.balance))
@@ -105,76 +105,6 @@ public extension GameEngine {
             r = .ok
         }
         return r
-    }
-
-    struct WindUpTerms: Equatable, Sendable {
-        public var saleValue: Double
-        public var loans: Double
-        public var bills: Double
-        public var debts: Double
-        public var fromAccount: Double
-        public var toOwner: Double
-    }
-
-    func windUpTerms(companyID: Int, keepingMachines: Bool = false) -> WindUpTerms? {
-        guard let co = state.company(companyID), co.status.isLive else { return nil }
-        return Self.windUpTerms(co, state, context, keepingMachines: keepingMachines)
-    }
-
-    private static func withoutOwnedBuildings(_ s: GameState, _ co: Company) -> GameState {
-        var view = s
-        view.idleOwnedBuildings(of: co.id)
-        return view
-    }
-
-    func windUpEstimate(companyID: Int) -> Double { windUpTerms(companyID: companyID)?.toOwner ?? 0 }
-
-    private static func windUpTerms(_ co: Company, _ state: GameState, _ ctx: FinanceContext, keepingMachines: Bool) -> WindUpTerms {
-        let s = withoutOwnedBuildings(state, co)
-        let kept: Double = keepingMachines ? s.keptMachineValue(of: co.id) : 0
-        let lastDays: Double = jsRound(PeriodTotals.profit(DayAccrual.store(co).accrued))
-        let sale: Double = max(0, CompanyFigures.assets(co, in: s) - kept) * 0.55 + max(0, lastDays)
-        let loans = s.loans(onAssetsOf: co.id)
-        let owedOnLoans: Double = loans.reduce(0.0) { $0 + $1.balance + Banking.accruedInterest(of: $1, state: s, context: ctx) }
-        let bills: Double = CompanyFigures.billsOwed(co, bills: s.bills) + max(0, -lastDays)
-        let debts = owedOnLoans + bills
-        let fromAccount = jsRound(max(0, debts - sale))
-        return WindUpTerms(saleValue: sale, loans: owedOnLoans, bills: bills, debts: debts, fromAccount: fromAccount, toOwner: max(0, sale - debts) * co.ownership / 100)
-    }
-
-    @discardableResult mutating func windUpCompany(companyID: Int, keepingMachines: Bool = false) -> Bool {
-        var done = false
-        update { s, _, ctx in
-            guard let i = s.companyIndex(companyID), s.companies[i].status.isLive, Dismissal.closingRefusal(s, companyID: companyID) == nil else { return }
-            let co = s.companies[i]
-            let t = Self.windUpTerms(co, s, ctx, keepingMachines: keepingMachines)
-            DayAccrual.close(&s, openDaysOf: i)
-            var end = CompanyEnd(s, co, kind: .closed)
-            end.bill = CompanyEnd.Bill(things: t.saleValue, loans: t.loans, bills: t.bills, others: t.fromAccount > 0 ? 0 : max(0, t.saleValue - t.debts - t.toOwner),
-                                       paid: t.toOwner, fromAccount: t.fromAccount)
-            s.idleOwnedBuildings(of: co.id)
-            let interest = s.loans(onAssetsOf: co.id).reduce(0.0) { $0 + Banking.accruedInterest(of: $1, state: s, context: ctx) }
-            if interest > 0 { Payments.book(&s, companyID: co.id, category: "int", amount: interest) }
-            if t.fromAccount > 0 { Payments.companyPays(&s, companyID: co.id, amount: t.fromAccount, category: nil, label: "Debts repaid at closing") }
-            for l in s.loans(onAssetsOf: co.id) { Banking.close(loanID: l.id, repaid: l.balance, state: &s) }
-            s.bills.clear(business: co.id)
-            if t.toOwner > 0 {
-                Payments.playerReceives(&s, t.toOwner, label: "Liquidation of \(co.name)", companyID: co.id)
-            }
-            s.endContracts(ofBusiness: co.id)
-            EquipmentMarket.endAllLeases(&s, companyIndex: i)
-            if keepingMachines { s.keepMachines(of: co.id) }
-            s.releaseEquipmentAndVehicles(of: co.id)
-            s.removeMarketStock(ofBusiness: co.id)
-            s.endLeasedBuildings(of: co.id)
-            s.companies[i].status = .sold
-            s.companies[i].end = end
-            s.stats.companiesSold += 1
-            for k in s.messages.indices where s.messages[k].companyID == co.id && s.messages[k].status == "open" { s.messages[k].set("status", "done") }
-            s.note("\(co.name) is closed down, its things sold and its debts paid.", companyID: co.id)
-            done = true
-        }
-        return done
     }
 
     @discardableResult

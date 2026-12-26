@@ -7,53 +7,13 @@ public enum ComputerLandlords {
     static let idMarker = 1 << 52
     static let slotBits = 20
     public static let stateFundName = "State fund"
-    public static let governmentImportsName = "Government imports"
+    public static let governmentImportsName = "Government import"
     public static let governmentName = "Government"
-    public static let helpDeskName = "Government help desk"
-
-    private static let tradingEnds = ["Supply", "& Co", "Trading", "Partners"]
-    private static let characters = ["Cooperative", "Family firm", "Large wholesaler", "Local firm"]
-
-    public static func isWholesaler(_ owner: OwnerRef) -> Bool {
-        isComputerPlayer(owner) && owner != .player(DeliveryRules.importSeller)
-    }
+    public static let helpDeskName = governmentImportsName
 
     public static func countryCode(of owner: OwnerRef) -> String {
         if case .player(let id) = owner { return id.split(separator: "-").dropFirst().first.map(String.init) ?? "" }
         return ""
-    }
-
-    private static func slot(_ id: String) -> Int {
-        id.split(separator: "-").last.flatMap { Int($0) } ?? Int(HashedRandom.first("slot:\(id)") * 1000) + 1
-    }
-
-    public static func wholesalerCharacter(_ owner: OwnerRef) -> String {
-        guard case .player(let id) = owner else { return "" }
-        return characters[(max(1, slot(id)) - 1) % characters.count]
-    }
-
-    public static func wholesalerName(_ owner: OwnerRef, countries: CountryBook) -> String {
-        guard case .player(let id) = owner else { return "A venture" }
-        let code = countryCode(of: owner)
-        guard isWholesaler(owner), let country = countries[code] else { return displayName(owner, countries: countries) }
-        let wanted = slot(id)
-        let starts = country.companyNameStarts
-        let ends = country.pack["names"]["coinEnd"].array.map { $0.string }
-        let lasts = country.lastNames
-        var taken: Set<String> = []
-        var name = ""
-        for n in 1...max(1, min(wanted, 64)) {
-            let end = tradingEnds[(n - 1) % tradingEnds.count]
-            var r = DeterministicRandom(seed: Int(HashedRandom.first("wholesaler:\(code):\(n)") * 1_000_000_000))
-            var base = ""
-            for attempt in 0..<40 {
-                base = (n % 2 == 0 || attempt > 20) && !lasts.isEmpty ? r.pick(lasts) : CompanySetup.coined(starts, endings: ends, &r)
-                if !taken.contains(base) { break }
-            }
-            taken.insert(base)
-            name = base + " " + end
-        }
-        return name
     }
 
     public enum GovernmentRole: Sendable {
@@ -69,13 +29,6 @@ public enum ComputerLandlords {
     }
 
     public static let cityOwner = OwnerRef.player("city")
-
-    public static func supplierName(_ owner: OwnerRef, good: GoodID?, countries: CountryBook) -> String {
-        if owner == .player(DeliveryRules.importSeller) {
-            return good.map(ServiceHelp.isService) == true ? helpDeskName : governmentImportsName
-        }
-        return isWholesaler(owner) ? wholesalerName(owner, countries: countries) : displayName(owner, countries: countries)
-    }
 
     public static func shownName(_ owner: OwnerRef, role: GovernmentRole, countries: CountryBook) -> String {
         owner == cityOwner ? "The city" : isComputerPlayer(owner) ? governmentName(for: role) : displayName(owner, countries: countries)
@@ -114,7 +67,7 @@ public enum ComputerLandlords {
 
     public static func offers(_ s: GameState, cityID: String, countryCode: String, kind: String, wantedSquareMetres: Double, tables: TradeTables, country: Country) -> [HoldingRecord] {
         guard kind != "none", kind != "home", tables.premises[kind] != nil else { return [] }
-        let wanted = Int(wantedSquareMetres.rounded())
+        let wanted = Int(saturating: wantedSquareMetres.rounded())
         let tiers = tables.raw["PL_TIERS"].array
         let landlords = owners(countryCode: countryCode, seed: s.seed)
         guard !landlords.isEmpty, !tiers.isEmpty else { return [] }

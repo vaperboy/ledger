@@ -1,4 +1,5 @@
 import Foundation
+import Businesses
 import GameCore
 import Simulation
 
@@ -25,6 +26,14 @@ struct GoodsDealWire: Decodable, Equatable, Sendable, Identifiable {
     var sellerPlayer: String?
     var buyerPlayer: String?
     var sellerCity: String?
+}
+
+extension GoodsDealWire {
+    var term: SupplyDealTerm? {
+        guard status == "live", let company = OnlineSettlements.companyID(fromKey: buyerCompany) else { return nil }
+        return SupplyDealTerm(dealID: id, companyID: company, good: GoodID(rawValue: good), quantity: quantity, unitPrice: unitPrice, currency: currency,
+                              sellerName: sellerName ?? sellerPlayer ?? "A player", missed: missed)
+    }
 }
 
 struct GoodsDealInbox: Decodable, Equatable, Sendable {
@@ -90,6 +99,14 @@ extension SupabaseOnlineService {
         _ = try await rpcData("goods_deal_offer", ["p_company": company, "p_to": owner, "p_to_company": theirCompany, "p_listing": listing, "p_quantity": quantity])
     }
 
+    func goodsDealTake(company: String, listing: String, quantity: Int) async throws {
+        _ = try await rpcData("goods_deal_take", ["p_company": company, "p_listing": listing, "p_quantity": quantity])
+    }
+
+    func publicGoodsPrices(country: String) async throws -> GoodsMarketBoard {
+        try decode(GoodsMarketBoard.self, try await publicData("goods_prices_public", ["p_country": country]))
+    }
+
     func goodsDealAnswer(_ deal: String, accept: Bool) async throws {
         _ = try await rpcData("goods_deal_answer", ["p_deal": deal, "p_accept": accept])
     }
@@ -138,6 +155,8 @@ final class GoodsDealsStore: ObservableObject {
             problem = nil
             let rented: Set<String> = Set(read.rentedCountries)
             store.act { (e: inout GameEngine) in e.applyRentedWarehouseSpace(countryCodes: rented, rentedOutM2: read.rentedOutM2 ?? [:]) }
+            let terms: [SupplyDealTerm] = read.buying.compactMap(\.term)
+            store.act { (e: inout GameEngine) in e.mirrorSupplyDeals(terms) }
         } catch {
             problem = Self.problem(error)
         }
@@ -150,6 +169,29 @@ final class GoodsDealsStore: ObservableObject {
         } catch {
             problem = Self.problem(error)
         }
+    }
+
+    func take(store: GameStore, companyID: Int, listing: String, quantity: Int) async -> String? {
+        guard PlayerMarketGateway.shared.isOnline, let service = ServerWorldStore.shared.service else { return "No connection. A deal with a player needs one." }
+        await PlayerMarketGateway.shared.syncWallet(store: store)
+        do {
+            try await service.goodsDealTake(company: "own." + String(companyID), listing: listing, quantity: quantity)
+        } catch {
+            return Self.refusal(error)
+        }
+        await PlayerMarketGateway.shared.refresh(store: store)
+        return nil
+    }
+
+    func stop(store: GameStore, deal: String) async -> String? {
+        guard PlayerMarketGateway.shared.isOnline, let service = ServerWorldStore.shared.service else { return "No connection. Connect and try again." }
+        do {
+            try await service.goodsDealStop(deal)
+        } catch {
+            return Self.refusal(error)
+        }
+        await sync(store: store, service: service)
+        return nil
     }
 
     nonisolated static func problem(_ error: Error) -> ServerFeatureProblem {

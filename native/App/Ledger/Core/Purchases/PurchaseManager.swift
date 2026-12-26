@@ -394,7 +394,7 @@ final class PurchaseManager {
             rows.append(.init(name: "Boxes", value: StorePurchase.boxText(GoldStore.seasonBundle)))
         case .seasonLevels:
             title = GoldStore.seasonLevels.name
-            rows.append(.init(name: "Premium track", value: "\(GoldStore.seasonLevels.tiers) steps open"))
+            rows.append(.init(name: "Pass", value: "\(GoldStore.seasonLevels.tiers) tiers open"))
             rows.append(.init(name: "Gold", value: StoreText.gold(gold)))
             rows.append(.init(name: "Boxes", value: StorePurchase.boxText(GoldStore.seasonLevels)))
         case .perk:

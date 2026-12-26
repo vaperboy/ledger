@@ -32,6 +32,8 @@ public struct GameEngine: Sendable {
         MarketBook.backfillCostBases(&state)
         CashWatch.adopt(&state, data: data)
         state.shortenRunningPermits()
+        state.closeHiddenQuestions()
+        state.closeHiddenOffers()
         FaceBook.sweep(&state, data: data)
         NumberStyle.home = NumberStyle(home: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         self.state = state
@@ -302,7 +304,9 @@ public struct GameEngine: Sendable {
         Valuation.recordDayNetWorth(&state, trades: data.catalog)
         GoodsMarket.step(&state, countries: data.countries)
         PlayerMarketWeek.arrive(&state)
+        state.giveStartingLogos()
         SupplyOrders.noteRuleChange(&state)
+        SupplyOrders.orderOwnGoodsByHand(&state, data: data)
         SupplyOrders.refreshOrdered(&state)
         runCompanyModels(day: day)
         runWorldProcesses(day: day)

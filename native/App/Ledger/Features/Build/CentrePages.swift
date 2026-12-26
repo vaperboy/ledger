@@ -202,7 +202,7 @@ struct CentrePage: View {
         } label: {
             MBIconView(icon, size: MB.Icon.s, color: MB.ink)
                 .frame(width: MB.Space.touch, height: MB.Space.touch)
-                .background(Circle().fill(MB.well))
+                .background(Circle().fill(MBInk(MB.well)))
                 .contentShape(Circle())
         }
         .buttonStyle(MBPressStyle())

@@ -141,6 +141,11 @@ struct CompanyDashboardSummary: ScreenSummary {
     var week: [Double] { Array(dayProfits.suffix(7)) }
     var trading: Bool { status == .open || status == .closed }
 
+    static func dayLabels(_ count: Int, _ s: GameState) -> [String] {
+        let now: Int = s.week * 7 + s.day
+        return (0..<max(0, count)).map { (i: Int) -> String in weekdays[((now - (count - 1 - i)) % 7 + 7) % 7] }
+    }
+
     static func chartWords(_ chart: Chart, currency: Currency) -> (title: String, total: String) {
         let sum: Double = chart.values.reduce(0, +)
         let days: String = Figures.counted(chart.values.count, "day", "days")
@@ -290,7 +295,7 @@ struct CompanyDashboardSummary: ScreenSummary {
             out.append(Issue(id: "ask\(m.id)", icon: .inbox, tone: .caution, title: m.title, sub: askLine(e, co, m), action: "Decide", target: .message(m.id)))
         }
         if setupLeft > 0 { out.append(Issue(id: "setup", icon: .document, tone: .caution, title: "\(setupLeft.countText("thing")) left before opening", sub: "Documents, premises, equipment, stock", action: "Setup", target: .setup)) }
-        if co.status == .closed { out.append(Issue(id: "closed", icon: .settings, tone: .caution, title: "Closed", sub: "Reopen it or close down for good", action: "Settings", target: .settings)) }
+        if co.status == .closed { out.append(Issue(id: "closed", icon: .settings, tone: .caution, title: "Closed", sub: "Nothing is sold until it opens", action: "Open", target: .settings)) }
         if !matters.isEmpty {
             let one: Bool = matters.count == 1
             out.append(Issue(id: "matters", icon: .person, tone: .caution, title: one ? matters[0].title : "\(matters.count) staff matters need you", sub: one ? matters[0].detail : "Tired staff or your manager", action: "Team", target: .tab(.team)))
@@ -304,7 +309,7 @@ struct CompanyDashboardSummary: ScreenSummary {
             let moves: [String] = m.options.prefix(2).map { (o: JSONValue) -> String in e.displayText(o["l"].string, companyID: co.id) }
             return moves[0] + " or " + moves[1] + "?"
         }
-        return m.from.isEmpty || m.from == co.name ? "Waiting for your answer" : "From \(m.from)"
+        return m.from.isEmpty || m.from == co.name || m.title.localizedCaseInsensitiveContains(m.from) ? "Waiting for your answer" : "From \(m.from)"
     }
 }
 

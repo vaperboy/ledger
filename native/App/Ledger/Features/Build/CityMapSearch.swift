@@ -315,7 +315,9 @@ struct CityAskSheet: View {
                 tile("To buy", "\(read.buy)", on: choice.places == .buy, id: "city-filter-forSale", { pickPlaces(.buy) }) { CityPlotThumb(id: "ask.plot", narrow: false) }
                 tile("Mine", "\(read.mine)", on: choice.places == .mine, id: "city-filter-mine", { pickPlaces(.mine) }) { picture(mineArt, or: .building) }
                 tile("Jobs", "\(read.jobs) for you", on: choice.places == .jobs, id: "city-filter-jobs-pick", { pickPlaces(.jobs) }) { MBIconView(.projects, size: MB.Icon.l, color: CityMapGlass.sign) }
-                tile("Vans", "\(read.vans) out", on: choice.vans, id: "city-layer-vans", pickVans) { MBIconView(.truck, size: MB.Icon.l, color: CityMapGlass.sign) }
+                if LaterFeatures.offers(.deliveryVans) {
+                    tile("Vans", "\(read.vans) out", on: choice.vans, id: "city-layer-vans", pickVans) { MBIconView(.truck, size: MB.Icon.l, color: CityMapGlass.sign) }
+                }
             }
             Text("Colour the ground").mbFace(13, 800, CityMapGlass.sign)
             HStack(alignment: .top, spacing: MB.Space.s) {

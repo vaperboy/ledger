@@ -34,9 +34,9 @@ extension FeatureToursTests {
     private func openCompanyLook() -> Bool { openCompany("Caf") && tapID("company-customise", wait: 4) }
 
     func testT37c_EditorRowsStayAboveTheBar() {
-        step("profile: the one button, level and trophies sit on the first screen") {
+        step("profile: the one button and level sit on the first screen") {
             guard openProfile() else { return .skip("no Profile app") }
-            return clearOfBar(["profile-customise", "profile-level", "profile-trophies-all"])
+            return clearOfBar(["profile-customise", "profile-level"])
         }
         step("my look: the last choice and the last row can be scrolled clear of the bar") {
             guard openWardrobe() else { return .skip("no My look") }
@@ -48,13 +48,13 @@ extension FeatureToursTests {
             guard openCompanyLook() else { return .skip("no company look") }
             dragPage(-900)
             dragPage(-900)
-            return clearOfBar(["company-card-share"])
+            return clearOfBar(["company-more-to-win"])
         }
-        step("profile: exactly one row opens the trophies page") {
+        step("profile: no row opens the trophies page") {
             guard openProfile() else { return .skip("no Profile app") }
             guard bringIn({ (h: Hit) -> Bool in h.id == "profile-shelf" }, wait: 6, search: true) != nil else { return .fail("no shelf: \(signature().text)") }
             let rows: Int = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ OR identifier == %@", "profile-trophies-all", "profile-trophies-tile")).count
-            return rows == 1 ? .pass() : .fail("\(rows) rows open the trophies page")
+            return rows == 0 ? .pass() : .fail("\(rows) rows open the trophies page")
         }
     }
 

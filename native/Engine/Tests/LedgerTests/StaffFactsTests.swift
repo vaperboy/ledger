@@ -200,6 +200,16 @@ final class StaffFactsTests: XCTestCase {
         XCTAssertEqual(course.benefit, "Better at the job: 8 times in 10. Nothing: 2 in 10.")
     }
 
+    func testACourseYouCannotPayForTakesNoMoney() throws {
+        var (e, id) = try company("tutor")
+        _ = try worker(&e, id, skill: 50, payShare: 1.3)
+        let course = try XCTUnwrap(StaffProfile.courses(try XCTUnwrap(e.state.company(id)), data: e.data).first)
+        e.update { s, _, _ in s.cash = course.cost / 2 }
+        let before = e.state.cash
+        XCTAssertEqual(e.sendOnCourse(companyID: id, staffID: Optional(9001), courseID: course.id), StaffProfile.CourseResult.cash)
+        XCTAssertEqual(e.state.cash, before, accuracy: 0.001)
+    }
+
     func testAFailedCourseIsNotLoggedAsGoodNews() throws {
         var (e, id) = try company("tutor")
         _ = try worker(&e, id, skill: 50, payShare: 1.3)
@@ -244,7 +254,8 @@ final class StaffFactsTests: XCTestCase {
         _ = try worker(&e, id, skill: 90, payShare: 1.3)
         let profile = try XCTUnwrap(e.staffProfile(companyID: id, staffID: 9001))
         XCTAssertFalse(profile.feedback.enoughToJudge)
-        XCTAssertEqual(profile.feedback.summary, "No work report yet. It comes after \(WorkLog.minimumWeeks) weeks of work.")
+        XCTAssertEqual(profile.feedback.summary, "No work report yet. It comes after four weeks of work.")
+        XCTAssertEqual(WorkLog.minimumWeeks, 4)
     }
 
     func testACourseAtTheTopIsNotWorthPaying() {

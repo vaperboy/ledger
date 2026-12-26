@@ -155,7 +155,7 @@ struct CityPlaceCard: View {
 
     private var rows: [CityCardDetail] {
         var out: [CityCardDetail] = []
-        if contest != nil { out.append(.contest) }
+        if LaterFeatures.offers(.placeContests) && contest != nil { out.append(.contest) }
         if party { out.append(.party) }
         if sealed { out.append(.sealed) }
         if let shared, !SharedPlaceOption.make(place, city: shared).isEmpty { out.append(.together) }
@@ -343,7 +343,7 @@ struct CityPlaceCard: View {
         VStack(alignment: .leading, spacing: 0) {
             if let noise, kind != .building {
                 reason(.close, MB.loss, "It is loud. Homes next door are worth " + Figures.percentPoints(Double(noise.homeDropPercent), decimals: 0) + " less")
-                if noise.filterPercent > 0 { reason(.filter, MB.gain, "A filter would take away " + Figures.percentPoints(Double(noise.filterPercent), decimals: 0) + " of the noise and smoke") }
+                if LaterFeatures.offers(.placeProtection) && noise.filterPercent > 0 { reason(.filter, MB.gain, "A filter would take away " + Figures.percentPoints(Double(noise.filterPercent), decimals: 0) + " of the noise and smoke") }
             } else if kind != .home {
                 ForEach(Array(reasons.enumerated()), id: \.offset) { (_: Int, one: CityReason) in
                     reason(one.good ? .check : .close, one.good ? MB.gain : MB.loss, one.text)
@@ -389,10 +389,10 @@ struct CityPlaceCard: View {
                     main(CityPlaceWords.cardButton(place.place.kind, free: true, residents: place.place.residents()), "city-see", open)
                 case .theirs:
                     FriendHomeDoor(placeID: place.id, pale: true)
-                    if rival != nil { second(asking ? "Asking" : "Ask for a contest", "city-contest-ask", ask) }
-                    main("See the place", "city-see", open)
+                    if LaterFeatures.offers(.placeContests) && rival != nil { second(asking ? "Asking" : "Ask for a contest", "city-contest-ask", ask) }
+                    main(place.holder?.trade == nil ? "See the place" : "See the company", "city-see", open)
                 case .business, .rentedOut, .yours:
-                    if noise != nil { second("Price of a filter", "city-filter") { store.push(.cityMeasures(placeID: place.id)) } }
+                    if LaterFeatures.offers(.placeProtection) && noise != nil { second("Price of a filter", "city-filter") { store.push(.cityMeasures(placeID: place.id)) } }
                     main("See the place", "city-see", open)
                 }
             }

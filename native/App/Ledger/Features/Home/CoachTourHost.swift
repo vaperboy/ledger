@@ -62,7 +62,6 @@ private struct CoachTourLayer: View {
         var out: Set<CoachBlocker> = []
         if LaunchState.shared.phase != .done || (store.engine != nil && LaunchState.shared.menuOpen) { out.insert(.menu) }
         if store.isAdvancing || store.isDayTurning || store.dayCover != nil { out.insert(.film) }
-        if FoundingCenter.shared.isActive { out.insert(.founding) }
         if store.popupOpen || store.awayReport != nil || store.rewardReveal != nil || store.reminderPromptOpen
             || store.showsGameOverPage { out.insert(.popup) }
         if host.claims > 0 { out.insert(.popup) }
@@ -157,7 +156,9 @@ private struct CoachTourLayer: View {
                         primary: held.flatMap { (c: CoachCue) -> MBSpotlightStep? in primary(c, tour: now.tour) },
                         skip: held.flatMap { (c: CoachCue) -> MBSpotlightStep? in skip(c, tour: now.tour) },
                         help: held?.help ?? .glow,
-                        arrow: held?.kind == .scrollUp ? .up : (held?.kind == .scrollDown ? .down : nil))
+                        arrow: held?.kind == .scrollUp ? .up : (held?.kind == .scrollDown ? .down : nil),
+                        back: anchors[.back].map { (a: Anchor<CGRect>) -> CGRect in geo[a] },
+                        low: held?.stop == .tradeList)
                 .task(id: pending) { await settle(cue, rect: now.rect, tour: now.tour) }
                 .onChange(of: heldRect) { _, rect in if let rect { lastRect = rect } }
                 .onChange(of: now.tour?.id) { old, id in

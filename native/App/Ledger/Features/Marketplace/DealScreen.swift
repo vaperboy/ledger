@@ -83,7 +83,7 @@ struct CompanyDealScreen: View {
                 .disabled(sending)
                 .accessibilityIdentifier("deal-accept")
             if countering {
-                MarketPriceField(symbol: e.homeCurrency.country.currencySymbol, value: $counter)
+                MarketPriceField(currency: e.homeCurrency, value: $counter)
                 if let counterProblem { Text(counterProblem).mbText(.caption, color: MB.inkSoft) }
                 Button("Send price") { send(bid) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))

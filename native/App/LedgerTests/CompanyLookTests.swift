@@ -59,7 +59,7 @@ final class CompanyLookTests: XCTestCase {
         XCTAssertEqual(logos.count, LogoCatalogue.all.count)
         XCTAssertEqual(logos.first?.worn, true)
         XCTAssertTrue(logos.allSatisfy { TradeArt.logo($0.id) != nil })
-        XCTAssertEqual(LogoTile.drawn(logoID: "", tradeID: co.type), e.companyLogoID(companyID: co.id))
+        XCTAssertEqual(LogoCatalogue.logo(e.companyLogoID(companyID: co.id))?.source, .free)
         XCTAssertEqual(LogoTile.drawn(logoID: "lion", tradeID: co.type), "lion")
     }
 
@@ -115,6 +115,24 @@ final class CompanyLookTests: XCTestCase {
         XCTAssertEqual(ids, ["company-look-logo", "company-look-banner", "company-look-name", "company-look-walls", "company-look-roof",
                              "company-look-season", "company-look-styles", "company-where"])
         XCTAssertEqual(CompanyLookTile.all(parts: [.outside, .season]).count, 6)
+    }
+
+    func testAnOwnedRoofStyleCanStillBePutOn() throws {
+        let e = try GameEngine.showcase(wealthy: true)
+        let composer = try XCTUnwrap(BuildingComposer.bundled)
+        let co = try XCTUnwrap(e.state.liveCompanies.first { (c: Company) -> Bool in
+            guard let read = e.premisesLookRead(companyID: c.id), !e.showsBuildingLooks(companyID: c.id),
+                  let base = PremisesArt.base(e, companyID: c.id, building: read.building, country: read.country) else { return false }
+            return !PremisesArt.oneDesign(base, composer: composer)
+                && PremisesLooks.items.contains { $0.isSpecial && $0.slot == .roof && $0.fits(country: read.country) }
+        })
+        let read = try XCTUnwrap(e.premisesLookRead(companyID: co.id))
+        let style = try XCTUnwrap(PremisesLooks.items.first { $0.isSpecial && $0.slot == .roof && $0.fits(country: read.country) })
+        let owned: [String] = CompanyLookTile.of(e, companyID: co.id, owns: { $0 == style.id }).map(\.id)
+        XCTAssertTrue(owned.contains("company-look-styles"))
+        XCTAssertFalse(owned.contains("company-look-walls"))
+        XCTAssertFalse(owned.contains("company-look-roof"))
+        XCTAssertFalse(CompanyLookTile.of(e, companyID: co.id, owns: { _ in false }).map(\.id).contains("company-look-styles"))
     }
 
     func testTheSkipButtonNamesBothPrices() throws {

@@ -56,18 +56,22 @@ public enum GoldCosmetics {
 
     public static let retired: [GoldCosmetic] = GoldCosmetics.file["retired"].array.map { (e: JSONValue) -> GoldCosmetic in parse(e) }
 
+    public static let undrawn: Set<String> = Set(ContentFile.load("cosmetics", "undrawn")["outfits"].array.map { (v: JSONValue) -> String in v.string })
+
+    public static func isDrawn(_ id: String) -> Bool { !undrawn.contains(id) }
+
     public static var all: [GoldCosmetic] { visible() }
 
     public static func visible(today: Int = SeasonCatalog.today()) -> [GoldCosmetic] {
         let hidden: Set<String> = SeasonCatalog.hiddenThemes(today: today)
-        return everything.filter { !hidden.contains($0.item.theme) }
+        return everything.filter { !hidden.contains($0.item.theme) && (LaterFeatures.offers(.buildingCustomising) || $0.item.kind != .buildingStyle) }
     }
 
     public static func cosmetic(_ id: String) -> GoldCosmetic? { everything.first { $0.id == id } ?? retired.first { $0.id == id } }
 
     public static func boxPool(_ rarity: BoxRarity, owned: Set<String>, today: Int = SeasonCatalog.today()) -> [GoldCosmetic] {
         visible(today: today).filter { (c: GoldCosmetic) -> Bool in
-            c.rarity == rarity && (c.source == .box || c.source == .store) && !owned.contains(c.id)
+            c.rarity == rarity && (c.source == .box || c.source == .store) && !owned.contains(c.id) && isDrawn(c.id)
         }
     }
 

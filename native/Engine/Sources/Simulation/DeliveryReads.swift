@@ -144,9 +144,9 @@ public extension GameEngine {
         let chosen = DeliveryRules.speed(state, sellerID: sellerID)
         let byHand = state.company(companyID).map(SupplyOrders.byHand) ?? false
         return DeliveryRules.choices(imported: imported).map { speed in
-            let change = DeliveryRules.feePerUnit(good, price: offer.priceAfterGroup, speed: speed, imported: imported)
+            let change = DeliveryRules.feePerUnit(good, price: offer.listedPrice, speed: speed, imported: imported)
             let days = byHand ? SupplyOrders.leadDays(speed: speed, imported: imported) : speed == .normal && !imported ? DeliveryPlanner.domesticDays : max(DeliveryPlanner.domesticDays, DeliveryRules.days(speed, imported: imported))
-            let carriage = DeliveryRules.carriagePerUnit(good, price: offer.priceAfterGroup, speed: speed, imported: imported)
+            let carriage = DeliveryRules.carriagePerUnit(good, price: offer.listedPrice, speed: speed, imported: imported)
             return DeliveryOptionRead(speed: speed, days: days, unitChange: change, weeklyChange: CentRounding.cents(change * units), chosen: speed == chosen,
                                       perDelivery: CentRounding.cents(carriage * units))
         }
@@ -157,17 +157,17 @@ public extension GameEngine {
     }
 
     static func localImport(_ offers: [SupplierOffer]) -> LocalImportRead? {
-        let local = offers.filter { $0.sellerID != DeliveryRules.importSeller && $0.listedPrice > 0 }.min { $0.priceAfterGroup < $1.priceAfterGroup }
+        let local = offers.filter { $0.sellerID != DeliveryRules.importSeller && $0.listedPrice > 0 }.min { $0.listedPrice < $1.listedPrice }
         let imported = offers.first { $0.sellerID == DeliveryRules.importSeller && $0.listedPrice > 0 }
         guard let pack = local ?? imported, !pack.isService else { return nil }
-        return LocalImportRead(localPrice: local?.priceAfterGroup, localSeller: local?.sellerName, localDays: local?.deliveryDays ?? 0,
-                               importPrice: imported?.priceAfterGroup, importDays: imported?.deliveryDays ?? 0, packUnits: max(1, pack.packUnits), packName: pack.packName)
+        return LocalImportRead(localPrice: local?.listedPrice, localSeller: local?.sellerName, localDays: local?.deliveryDays ?? 0,
+                               importPrice: imported?.listedPrice, importDays: imported?.deliveryDays ?? 0, packUnits: max(1, pack.packUnits), packName: pack.packName)
     }
 
     func localImport(companyID: Int, good: GoodID) -> LocalImportRead? {
         let offers = supplierOffers(companyID: companyID, good: good)
         guard var read = Self.localImport(offers) else { return nil }
-        read.localSellerID = offers.filter { $0.sellerID != DeliveryRules.importSeller && $0.listedPrice > 0 }.min { $0.priceAfterGroup < $1.priceAfterGroup }?.sellerID
+        read.localSellerID = offers.filter { $0.sellerID != DeliveryRules.importSeller && $0.listedPrice > 0 }.min { $0.listedPrice < $1.listedPrice }?.sellerID
         read.importSellerID = offers.first { $0.sellerID == DeliveryRules.importSeller && $0.listedPrice > 0 }?.sellerID
         if let price = read.importPrice {
             let parts = DeliveryRules.importParts(good, price: price)
@@ -203,7 +203,15 @@ public extension GameEngine {
         MarketCatalog(state: state, data: data).production.good(good)?.name ?? good.rawValue
     }
 
+    func goodUnit(_ good: GoodID) -> String {
+        MarketCatalog(state: state, data: data).production.good(good)?.unit.marketName ?? ""
+    }
+
     var warehouseSavingShare: Double { GoodsMarket.rules.trade.warehouseSaving }
+
+    var hasWarehouse: Bool {
+        !state.harbourWarehouses(data: data).isEmpty || !DeliveryRules.rentedCountries(state).isEmpty || DeliveryRules.rentsOut(state)
+    }
 
     func warehouseReads() -> [WarehouseCountryRead] {
         let own = state.harbourWarehouses(data: data)

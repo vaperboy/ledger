@@ -40,8 +40,8 @@ final class NavCompanyBackTests: XCTestCase {
     func testAFixButtonIsOneStepDeeperAndBackLeavesOneLevelAtATime() {
         var steps = CompanyBackSteps()
         steps.move(from: stop(.manage), to: .sales)
-        steps.jump(from: stop(.sales, .customers, offset: 610))
-        XCTAssertEqual(steps.back(), stop(.sales, .customers, offset: 610))
+        steps.jump(from: stop(.sales, .work, offset: 610))
+        XCTAssertEqual(steps.back(), stop(.sales, .work, offset: 610))
         XCTAssertEqual(steps.back(), stop(.manage))
         XCTAssertNil(steps.back())
     }
@@ -79,16 +79,16 @@ final class NavCompanyBackTests: XCTestCase {
         let store = GameStore()
         store.tab = .company
         store.setPath([.company(1)], for: .company)
-        store.setPath([.company(1), .companySettings(1)], for: .company)
-        CompanyCloseForGoodPage.leaveClosedCompany(store, keepMachines: false)
+        store.setPath([.company(1), .ops(1, "licences")], for: .company)
+        CompanyCloseForGoodPage.leaveClosedCompany(store, openSale: false)
         XCTAssertTrue(store.path(for: .company).isEmpty)
     }
 
-    func testClosingACompanyAndKeepingTheMachinesOpensTheClosingSaleOnItsOwn() {
+    func testClosingACompanyWithThingsOnSaleOpensTheClosingSaleOnItsOwn() {
         let store = GameStore()
         store.tab = .company
         store.setPath([.company(1)], for: .company)
-        CompanyCloseForGoodPage.leaveClosedCompany(store, keepMachines: true)
+        CompanyCloseForGoodPage.leaveClosedCompany(store, openSale: true)
         XCTAssertEqual(store.path(for: .company), [.cityLife(.closingSale)])
     }
 }
@@ -203,7 +203,7 @@ final class NavCompanyExitSourceTests: XCTestCase {
     }
 
     func testFixButtonsDoNotReplaceTheCompanyPage() throws {
-        XCTAssertFalse(try text("Features/Company/CustomersRegulars.swift").contains("openCompany("))
-        XCTAssertTrue(try text("Features/Company/CompanyDetailView.swift").contains("CompanyCustomers(engine: e, company: co, jump: { (s: CompanySection) in jump(to: s, co, e) }"))
+        XCTAssertFalse(try text("Features/Reviews/CustomersRegulars.swift").contains("openCompany("))
+        XCTAssertTrue(try text("Features/Reviews/ReviewsPages.swift").contains("CustomersRegulars(company: co, jump: { (s: CompanySection) in store.openCompany(companyID, section: s) })"))
     }
 }

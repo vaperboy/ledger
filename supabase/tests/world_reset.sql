@@ -64,7 +64,7 @@ begin
   if not exists (select 1 from public.profiles where id = (select id from fx where k = 'collector')) then raise exception 'the auction collector was removed'; end if;
   if (select count(*) from public.association_clubs where owner_id is not null) <> 0 or (select count(*) from public.association_clubs) < 1 then raise exception 'clubs wrong'; end if;
   if (select count(*) from private.computer_players) <> 46 or (select count(*) from public.leaderboard_entries) <> 46 then raise exception 'the new world needs 46 computer players and nothing else on the board'; end if;
-  if exists (select 1 from private.cp_missing_offers()) then raise exception 'an essential good has no offer'; end if;
+  if exists (select 1 from public.player_market_listings where status = 'live' and kind = 'goods' and private.is_computer(seller_id)) then raise exception 'computer players must not list goods'; end if;
   if not exists (select 1 from public.world_flags where key = 'world_reset') then raise exception 'reset not recorded'; end if;
   if (select min(runs) from private.computer_players) <> 1 then raise exception 'computer players did not open the world'; end if;
 end $$;

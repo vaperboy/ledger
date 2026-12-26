@@ -51,7 +51,6 @@ struct NewItemSheet: View {
     let companyID: Int
     let isService: Bool
     var onClose: () -> Void
-    var onHireAdvisor: () -> Void
     var onAdded: ((String) -> Void)? = nil
     @State private var pending: PendingAction?
     @State private var own = ""
@@ -88,8 +87,8 @@ struct NewItemSheet: View {
             } else {
                 Text("Nothing new to add right now.").mbText(.body, color: MB.inkSoft)
             }
-            if !e.hasMarketAdvisor(companyID: companyID) { lockedRow }
-            ownName
+            if LaterFeatures.offers(.ownProducts) { ownName }
+            CompanyAddOns(companyID: companyID, cur: cur)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbConfirm($pending)
@@ -204,15 +203,6 @@ struct NewItemSheet: View {
         .accessibilityLabel(c.note.isEmpty ? c.name : c.name + ", " + c.note)
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .accessibilityIdentifier("new-item-option")
-    }
-
-    private var lockedRow: some View {
-        Button { onHireAdvisor() } label: {
-            MBRow(title: "Profit and market figures", subtitle: "Locked. Hire a market advisor to see them.", chevron: true,
-                  leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.brass) }, trailing: { EmptyView() })
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("new-item-locked")
     }
 
     private var ownName: some View {

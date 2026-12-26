@@ -99,9 +99,9 @@ enum SupplierFunFact: CaseIterable {
             return "Rated \(NumberStyle.home.rating(i.rating)) stars from \(Figures.counted(i.reviewCount, "review", "reviews"))."
         case .cheaperThanGovernment:
             guard let gov = i.governmentPrice, gov > 0, i.price > 0 else { return nil }
-            let percent = Int(((1 - i.price / gov) * 100).rounded())
+            let percent = Int(saturating: ((1 - i.price / gov) * 100).rounded())
             guard percent >= 1 else { return nil }
-            return "\(Figures.percentPoints(Double(percent), decimals: 0)) cheaper than Government imports."
+            return "\(Figures.percentPoints(Double(percent), decimals: 0)) cheaper than Government import."
         case .openForYears:
             let years = (i.week - i.foundedWeek) / 52
             guard years >= SupplierRules.factMinimumYears else { return nil }
@@ -146,17 +146,13 @@ public extension GameEngine {
         let catalog = MarketCatalog(state: state, data: data)
         guard state.supplierIsExternal(sellerID), let id = Int(sellerID.dropFirst(GameState.externalPrefix.count)), let co = state.company(id) else {
             guard !sellerID.isEmpty else { return nil }
-            let owner = OwnerRef.player(sellerID)
-            let government = sellerID == DeliveryRules.importSeller
-            let code = ComputerLandlords.countryCode(of: owner)
-            let city = government ? nil : CityPorts.firmPlace(seller: sellerID, among: profiles(code))?.city.cityID
-            return SupplierProfile(sellerID: sellerID, name: ComputerLandlords.supplierName(owner, good: asked, countries: data.countries), source: government ? .government : .otherPlayer,
-                                                companyID: nil, backdropID: "", logoID: "",
-                                                tradeName: government ? "" : ComputerLandlords.wholesalerCharacter(owner), ownerName: "",
-                                                cityName: city.flatMap { data.countries[code]?.city($0)?.name } ?? "", countryName: government ? "" : data.countries[code]?.name ?? "",
-                                                establishedDate: "", establishedWeek: nil, staffCount: 0, locationCount: 0,
-                                                milestones: [], track: SupplierTrackRecord(deliveryReliability: nil, qualityScore: 1, clientCount: 0, clientLimit: nil, rating: nil, reviewCount: 0,
-                                                                                           missFreeWeeks: 0, unitsDelivered: 0, cheapestWeeks: 0), funFacts: [])
+            let person = state.playerSupplierName(sellerID: sellerID)
+            let government = person == nil
+            return SupplierProfile(sellerID: sellerID, name: person ?? ComputerLandlords.governmentImportsName, source: government ? .government : .otherPlayer,
+                                   companyID: nil, backdropID: "", logoID: "", tradeName: "", ownerName: person ?? "", cityName: "", countryName: "",
+                                   establishedDate: "", establishedWeek: nil, staffCount: 0, locationCount: 0,
+                                   milestones: [], track: SupplierTrackRecord(deliveryReliability: nil, qualityScore: 1, clientCount: 0, clientLimit: nil, rating: nil, reviewCount: 0,
+                                                                              missFreeWeeks: 0, unitsDelivered: 0, cheapestWeeks: 0), funFacts: [])
         }
         let standing = SupplierBook.standing(state, sellerID: sellerID)
         let good = ExternalSupply.good(of: co.type)

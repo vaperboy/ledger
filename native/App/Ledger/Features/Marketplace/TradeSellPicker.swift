@@ -26,12 +26,14 @@ struct TradeSellPicker: View {
                     MarketPageTitle(title: SellWords.free(free(summary, tab), tab), line: "Tap one to set its price.")
                     MBSegmented(selection: $tab, items: SellTab.allCases, title: { (t: SellTab) -> String in "\(t.rawValue) \(free(summary, t))" }, label: "What to sell",
                                 identifier: { (t: SellTab) -> String in "trade-tab-" + t.rawValue })
-                    switch tab {
-                    case .machines:
-                        machines(e, summary.machines)
-                        endRows(e, leased: leased, working: working)
-                    case .places:
-                        places(summary.properties)
+                    MBTabPages(items: SellTab.allCases, selection: $tab, spacing: MB.Space.m) { (t: SellTab) in
+                        switch t {
+                        case .machines:
+                            machines(e, summary.machines)
+                            endRows(e, leased: leased, working: working)
+                        case .places:
+                            places(summary.properties)
+                        }
                     }
                 }
             }

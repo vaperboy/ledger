@@ -101,7 +101,7 @@ extension BuildRules {
             let abroad = GoodsMarket.autoSellGoods(s).contains(output.good) ? s.exportRoom(output.good, from: countryCode, data: data) : 0
             let room = max(0, (demand + abroad) * FarmFactory.stockWeeks + ForwardSales.promised(s, good: output.good) - s.stockHeld(of: output.good))
             let perBatch = output.quantity * recipe.yieldFactor(in: season)
-            return perBatch > 0 ? Int((room / perBatch).rounded(.up)) : 0
+            return perBatch > 0 ? Int(saturating: (room / perBatch).rounded(.up)) : 0
         }.max() ?? 0
     }
 
@@ -133,8 +133,8 @@ extension BuildRules {
 
     func buyInput(_ s: inout GameState, good: GoodID, quantity: Double, into ref: AssetRef, countryCode: String, business: Int) {
         let list = materialListPrice(good, in: countryCode)
-        let unit = GoodsMarket.importPrice(s, good, countryCode: countryCode, listPrice: list) * DeliveryRules.importFactor(s, countryCode: countryCode)
-        guard unit > 0 else { return }
+        let unit = GoodsMarket.importUnit(s, good, countryCode: countryCode, listPrice: list, factor: DeliveryRules.importFactor(s, countryCode: countryCode))
+        guard unit > 0, GoodsMarket.mayOfferImport(s, good, countryCode: countryCode) else { return }
         let bought = min(quantity, max(0, s.cash) / unit)
         guard bought > 0.000001 else { return }
         Payments.companyPays(&s, companyID: business, amount: bought * unit, category: nil, label: "Goods for the line")

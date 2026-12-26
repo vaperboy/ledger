@@ -4,6 +4,13 @@ import Businesses
 import Countries
 import Simulation
 
+@MainActor enum OwnedArchitectStyles {
+    static func ids(country: String, owns: ((String) -> Bool)? = nil) -> Set<String> {
+        let has: (String) -> Bool = owns ?? { SeasonModel.shared.owns($0) }
+        return Set(PremisesLooks.items.filter { $0.isSpecial && $0.slot == .roof && $0.fits(country: country) && has($0.id) }.map(\.id))
+    }
+}
+
 struct CompanyLookTile: Identifiable, Equatable {
     var id: String
     var title: String
@@ -26,17 +33,21 @@ struct CompanyLookTile: Identifiable, Equatable {
         return editor + shell + [CompanyLookTile(id: "company-where", title: "Where seen", icon: .globe, route: nil)]
     }
 
-    @MainActor static func of(_ e: GameEngine, companyID: Int) -> [CompanyLookTile] {
+    @MainActor static func of(_ e: GameEngine, companyID: Int, owns: ((String) -> Bool)? = nil) -> [CompanyLookTile] {
         guard let read = e.premisesLookRead(companyID: companyID) else {
+            guard LaterFeatures.offers(.buildingCustomising) else { return all(parts: []) }
             let note: String = BuildingLookText.tileNote(e, companyID: companyID)
             return all(parts: BuildingLookPart.allCases, notes: Dictionary(uniqueKeysWithValues: BuildingLookPart.allCases.map { (p: BuildingLookPart) -> (BuildingLookPart, String) in (p, note) }))
         }
+        let shown: Bool = e.showsBuildingLooks(companyID: companyID)
+        guard shown || !OwnedArchitectStyles.ids(country: read.country, owns: owns).isEmpty else { return all(parts: []) }
         var parts: [BuildingLookPart] = BuildingLookPart.allCases
         if let composer = BuildingComposer.bundled,
            let base = PremisesArt.base(e, companyID: companyID, building: read.building, country: read.country),
            PremisesArt.oneDesign(base, composer: composer) {
             parts = [.outside, .season]
         }
+        if !shown { parts = parts.filter { $0 == .styles } }
         func chosen(_ slot: PremisesLookSlot) -> String {
             read.look.chosen[slot.rawValue].flatMap { (id: String) -> String? in PremisesLooks.item(id)?.name } ?? BuildingLookText.asBuilt
         }
@@ -151,7 +162,8 @@ struct CompanyBannerItem: Identifiable, Equatable {
             CompanyBannerItem(id: c.id, title: c.item.title, owned: false, worn: false, price: prices.price(c.id),
                               collection: c.source == .collection, usedOn: nil)
         }
-        return mine.filter(\.worn) + mine.filter { !$0.worn } + [plain] + rest
+        let first: [CompanyBannerItem] = mine.filter(\.worn) + (plain.worn ? [plain] : [])
+        return first + mine.filter { !$0.worn } + (plain.worn ? [] : [plain]) + rest
     }
 }
 
@@ -163,6 +175,18 @@ enum CompanyLookWords {
     static let seen = "This is how others see you."
     static let sign = "People find you by this sign."
     static let renamedLately = "You changed the name lately."
+    static let colours = "The page takes its colours from the banner."
+
+    static func waysToWin(_ sources: [LogoCatalogue.Source]) -> String {
+        var ways: [String] = []
+        if sources.contains(where: { if case .box = $0 { return true } else { return false } }) { ways.append("in boxes") }
+        if sources.contains(where: { if case .level = $0 { return true } else { return false } }) { ways.append("with levels") }
+        if sources.contains(where: { if case .plan(let perk) = $0 { return perk == "founder" } else { return false } }) { ways.append("with the Founder plan") }
+        if sources.contains(where: { if case .plan(let perk) = $0 { return perk != "founder" } else { return false } }) { ways.append("with a plan") }
+        guard let last = ways.popLast() else { return "" }
+        let joined: String = ways.isEmpty ? last : ways.joined(separator: ", ") + " and " + last
+        return joined.prefix(1).uppercased() + joined.dropFirst()
+    }
 
     static func wait(weeks: Int) -> String {
         "You can change it again in \(weeks) game \(weeks == 1 ? "week" : "weeks")."

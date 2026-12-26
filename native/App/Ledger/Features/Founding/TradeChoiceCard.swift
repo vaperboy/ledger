@@ -3,11 +3,10 @@ import Countries
 import Simulation
 
 enum TradeCardWords {
-    static func tag(_ pill: StartEstimate.Pill?) -> String? {
-        switch pill {
+    static func tag(_ choice: TradeChoice) -> String? {
+        switch choice.pill {
         case .easier?: return "Easier start"
-        case .care?: return "Needs care"
-        case .lowCost?: return "Low cost"
+        case .care?, .lowCost?: return choice.lowCost ? "Low cost" : "Needs care"
         case nil: return nil
         }
     }
@@ -45,13 +44,13 @@ struct SuggestedTradeCard: View {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 TradeTilePicture(trade: choice.id, width: 130, height: 110)
                     .frame(maxWidth: .infinity)
-                    .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
+                    .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MBInk(MB.well)))
                     .overlay(alignment: .bottomLeading) {
-                        if let tag = TradeCardWords.tag(choice.pill) {
+                        if let tag = TradeCardWords.tag(choice) {
                             Text(tag).mbText(.caption, color: MB.ink)
                                 .padding(.horizontal, MB.Space.s)
                                 .padding(.vertical, MB.Space.xxs)
-                                .background(Capsule().fill(MB.ground))
+                                .background(Capsule().fill(MBInk(MB.ground)))
                                 .padding(MB.Space.s)
                         }
                     }
@@ -79,7 +78,7 @@ struct TradeRow: View {
         Button(action: action) {
             HStack(spacing: MB.Space.m) {
                 TradeTilePicture(trade: choice.id, width: 52, height: 52)
-                    .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
+                    .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MBInk(MB.well)))
                     .grayscale(choice.choosable ? 0 : 1)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(choice.name).mbText(.name, color: MB.ink)

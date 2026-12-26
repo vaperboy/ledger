@@ -8,6 +8,32 @@ Batch 39 (mac-fixes 28b0cc7e3) crashes at launch in a Debug simulator build (mai
 Batch 44 (7bf0ed0a2) launches. Films: report-close animation cuts its text, company page picture arrives late, clipped headings on box reveal and Profile, messages cover content (docs/qa/FILMS.md).
 next-build 99cd42ad8, filmed 26 Dec: tapping a bar tab jumps instead of sliding (the new page stays under the old one until the end); the batch 44 report-close, company picture and box heading faults remain (docs/qa/FILMS.md).
 26 Dec, on claude/mac-films over w-79-join (in no build): tapped tabs, report close, box heading and the empty place page are repaired; company picture and launch figures were already right on join (docs/qa/FILMS.md).
+## 26 Dec: starting a company as drawn (D133, founding-1 and founding-2), branch claude/w-80-founding
+- Built in the engine and the app: choose, name, sign (only papers and registration paid), Registered, then the set-up list on the company page, the start-up loan offer and Open the doors. In no build. Details and open questions: docs/built/review-founding.md.
+
+## 26 Dec: the seven review branches joined (branch claude/w-80-join, in no build)
+
+company, customers, place, people, supplies, home, questions. "Let the manager decide" is in Talk to on the manager's page; the last Customers leftovers are gone and the rating on a company's Today opens the Reviews app. Each part's notes: docs/built/review-*.md. Not looked at on a screen; unit tests and tours not run.
+
+## 26 Dec: review pages 32, 34, 35, 36, 37, 39, 40, 41, 62 (D131, D132, D133; branch claude/w-80-place, in no build)
+
+One place page from the company and the Map, protection and contests hidden, Jobs/bid/development as drawn, showroom and used cars tidied, Open another location as a full page, Go abroad with photo and country lines, franchise hidden in old games too, no vans layer. What differs from the drawings and what is not checked: docs/built/review-place.md.
+
+## 26 Dec: owner's review, Home, start, next day, Goals, Luxury, AirStay (branch claude/w-80-home, in no build)
+
+- Built pages 3, 4, 11, 12, 19 and the Home, Choose a business, Luxury and AirStay notes; differences and open questions in docs/built/review-home.md. App tests not run, nothing looked at.
+
+## 26 Dec: suppliers fully online (D127, branch claude/w-79-suppliers, in no build)
+- Sellers are real players, then one dearer "Government import". No invented firms, no computer traders, no group or first-order discounts. Notes: docs/built/suppliers.md.
+- Picture book 26 Dec: "Choose a seller for one good" is the list of sellers with "Remove the more"; "One supplier and your deal" is a standing supply deal with a player; vans on the map are for the next update; the harbour warehouse is a later update (entrances hidden, rules and saves kept).
+- Migration 0597 is not applied. Without it the app sells only the Government import; players as suppliers open once it is applied.
+
+## 26 Dec: hidden for later (picture book), branch claude/w-79-hide
+App compiles (run 51890738841), app tests and tours not run, not seen on a screen, in no build. Every way in, old saves and choices to confirm: docs/built/hide.md.
+- Hidden through one list (LaterFeatures): trophies and collections, market research, assistant manager, franchise, football club, building customising, all prices, discounts, own products, company switcher.
+- Page 26 (a new company opens with nothing to sell) is not built; how it works today is in the same file.
+- Owner, 26 Dec: the weekly plan and "fake bulk buys" go, "nothing scripted or fake". Weekly plan and the day offers (bulk order, press story, cheaper rent) are hidden; open ones close on load at no cost. Engine tests pass on Linux; in no build.
+
 ## 25 Dec: one page and one way in, the Store (D122, D123)
 On claude/w-m-store (app not compiled, app tests and tours not run, in no build). Row by row: docs/built/store.md. Removals with their new home: native/plans/REMOVALS.md.
 - One item page, one price and one purchase code for the Store, My look and box prizes. The second premium page, the paywall and the odds sheet are gone.
@@ -1841,8 +1867,12 @@ On claude/w-m-people (engine tests run on Linux, app not compiled, app and UI te
 - 25 Dec 2026, owner: about 10% usage left, compile everything now. Batch 42 is the last join for build 76; after it only fixes. The new characters and the undrawn screens move to build 77.
 - 25 Dec 2026, owner (D122, D123): one way into My look (Profile) and Company look (the brush on the company page). Built on claude/w-m-looks: second entrances removed, what they held moved first, Company look follows the 24 December sheet without a Colour tab. Not compiled, not in a build yet. Row by row in docs/built/looks.md.
 - 25 Dec 2026, one way in, phone part, second reading: three losses put back on claude/w-m-phone (borrowing from the cash warning opens the Bank's loans, last week's race prize survives a failed connection, reviews show the customer's age). Tests in PhoneOneWayInTests. Not compiled, not in a build yet.
+- 26 Dec 2026, characters (D108, D119) put into the game on claude/w-79-characters: new layered characters everywhere, moods, free extras and earned work hats in My look, old pictures removed. Sold hats and masks are not done; 217 outfit ids have no drawing and can no longer be won or bought in the app; the server part is migration 0596, not applied (docs/built/characters.md). Not on main, not in a build.
 - 26 Dec 2026, build 78 work (claude/w-78-home, not compiled): net worth is back inside one slim bank card at the top of Home, with the chosen card's artwork; its figures show only once worked out, so no 0 on start.
 - 26 Dec 2026, build 78 work (claude/w-78-home, not compiled): the day film now dissolves into itself while the day is still being worked out, starts even when none was warmed, restarts after a stall or a return from the background; a moving sky stands in if no picture shows within 0.35 s. Likely causes of the frozen picture on the phone, not reproduced.
 - 26 Dec 2026, build 78 work (claude/w-78-home, not compiled): a company tapped on Home now tells the shared zoom before it opens, so the page should grow from the card (cause found by reading the code and the film: the press was noted only after the tap had already opened the page); the logo and the Phone icons are drawn on the first frame; the bottom bar changes straight between a light and a dark page without passing through grey. Needs films.
 - 26 Dec 2026, build 78 work (claude/w-78-home, not compiled): no band is painted at the top of Home any more, the chosen backdrop stays and the list fades under the profile row; First steps is gone for a player at level 10 or with two open companies (both thresholds are the coordinator's, not the owner's). Rewards for steps done but not claimed are then paid once (engine FirstStepsTests pass).
 - 26 Dec 2026, owner approved the growing transition for the whole game. Build 78 work (claude/w-78-home, not compiled): the shared zoom now takes what the finger is on, so every button and card with a press style grows from it, without a note per card; Build buttons (map cards) joined. Needs films.
+- 26 Dec 2026, review pages 14 to 18 (claude/w-80-questions, compiles, in no build): questions and pay requests, alarms, money trouble, rewards and big moments, quarterly review rebuilt as picked. Differences and open questions in docs/built/review-questions.md. Not seen on a screen yet.
+- 26 Dec 2026, D134: small tabs swipe as well as tap (claude/w-80-questions, in no build). What does not swipe is listed in docs/built/review-questions.md. Not seen on a screen yet.
+- 26 Dec 2026, owner (D133, Battle Pass "A: The Road"): built on claude/w-80-pass (the pass road, reward page, tier 50 page, Get the pass page, last 7 days). In no build, not merged, not seen on an iPhone. Notes and open questions: docs/built/review-pass.md.

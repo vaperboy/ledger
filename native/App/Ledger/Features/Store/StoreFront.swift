@@ -355,6 +355,22 @@ struct StoreFrontGold: View {
     }
 }
 
+struct StoreStep: Identifiable {
+    var tier: Int
+    var reward: SeasonReward
+    var id: Int { tier }
+
+    static func upcoming(_ pass: SeasonPass, most: Int = 4) -> [StoreStep] {
+        var out: [StoreStep] = []
+        var tier: Int = pass.tier + 1
+        while out.count < most && tier <= SeasonPass.tierCount {
+            if let r = pass.reward(.premium, tier: tier) ?? pass.reward(.free, tier: tier) { out.append(StoreStep(tier: tier, reward: r)) }
+            tier += 1
+        }
+        return out
+    }
+}
+
 struct StoreFrontPass: View {
     var offer: OfferSummary
     var ready: Int
@@ -407,10 +423,10 @@ struct StoreFrontPass: View {
 
     private func tile(_ step: StoreStep, first: Bool) -> some View {
         VStack(spacing: MB.Space.xs) {
-            RewardThumb(item: .reward(step.reward, step.reward.rarity), size: 56, opensPreview: false)
+            PassPicture(reward: step.reward, size: 56)
                 .frame(maxWidth: .infinity, minHeight: 68)
                 .storeTile(fill: MBStoreTone.ink.opacity(0.12), edge: first ? MBStoreTone.gold : nil, radius: MBStoreTone.tileRadius)
-            Text("Step \(step.tier)").storeText(.note).multilineTextAlignment(.center)
+            Text("Tier \(step.tier)").storeText(.note).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
     }

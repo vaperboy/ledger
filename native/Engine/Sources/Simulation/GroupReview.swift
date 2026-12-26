@@ -16,7 +16,7 @@ public enum TargetKind: String, Codable, CaseIterable, Sendable {
     case sales, cash, hire, costs
 
     public var title: String {
-        switch self { case .sales: return "Grow sales"; case .cash: return "Protect cash"; case .hire: return "Hire"; case .costs: return "Reduce costs" }
+        switch self { case .sales: return "Grow sales"; case .cash: return "Protect cash"; case .hire: return "Hire"; case .costs: return "Spend less" }
     }
 }
 
@@ -177,14 +177,14 @@ public enum GroupReview {
             t.start = base
             t.goal = base > 0 ? roundDown(base) : 0
             t.stretch = base > 0 ? roundUp(base * 1.1) : cur.scaledPrice(5000)
-            t.nowText = cur.amount(base); t.goalText = "Cash not below \(cur.amount(t.goal))"; t.stretchText = "\(cur.amount(t.stretch)) beats it"
+            t.nowText = cur.amount(base); t.goalText = "Never end below \(cur.amount(t.goal))"; t.stretchText = "\(cur.amount(t.stretch)) beats it"
             out.append(t)
         }
         do {
             var t = ReviewTarget(kind: .hire)
             let n = f.staff
             t.start = Double(n)
-            t.goal = Double(n + max(1, Int((Double(n) * 0.05).rounded()))); t.stretch = Double(n + max(2, Int((Double(n) * 0.12).rounded())))
+            t.goal = Double(n + max(1, Int(saturating: (Double(n) * 0.05).rounded()))); t.stretch = Double(n + max(2, Int(saturating: (Double(n) * 0.12).rounded())))
             t.nowText = "\(n) on the payroll"; t.goalText = "A team of at least \(Int(t.goal))"; t.stretchText = "\(Int(t.stretch)) beats it"
             out.append(t)
         }

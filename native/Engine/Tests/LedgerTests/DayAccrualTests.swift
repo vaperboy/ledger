@@ -35,7 +35,7 @@ final class DayAccrualTests: XCTestCase {
         return (e, id)
     }
 
-    private func checkSettledWhenGone(_ leave: (inout GameEngine, Int) -> Void, file: StaticString = #filePath, line: UInt = #line) throws {
+    private func checkSettledWhenGone(_ leave: (inout GameEngine, Int) -> Void, paid: (Double) -> Double = { $0 }, file: StaticString = #filePath, line: UInt = #line) throws {
         let (e, id) = try midWeek()
         let co = try XCTUnwrap(e.state.company(id), file: file, line: line)
         let open = PeriodTotals.profit(DayAccrual.store(co).accrued)
@@ -49,7 +49,7 @@ final class DayAccrualTests: XCTestCase {
         leave(&owed, id)
         leave(&settledAlready, id)
         XCTAssertEqual(owed.state.company(id)?.status, .sold, file: file, line: line)
-        XCTAssertEqual(owed.state.cash - settledAlready.state.cash, open.rounded(), accuracy: 1, file: file, line: line)
+        XCTAssertEqual(owed.state.cash - settledAlready.state.cash, paid(open.rounded()), accuracy: 1, file: file, line: line)
         XCTAssertTrue(DayAccrual.store(try XCTUnwrap(owed.state.company(id))).accrued.isEmpty, file: file, line: line)
         XCTAssertTrue(Ledger.gaps(owed.state).isEmpty, "\(Ledger.gaps(owed.state))", file: file, line: line)
         let books = owed.state.books.total
@@ -61,7 +61,10 @@ final class DayAccrualTests: XCTestCase {
     }
 
     func testClosingACompanyDownBetweenTwoDaysSettlesWhatTheDaysBooked() throws {
-        try checkSettledWhenGone { e, id in XCTAssertTrue(e.windUpCompany(companyID: id)) }
+        try checkSettledWhenGone({ e, id in
+            XCTAssertTrue(e.windUpCompany(companyID: id, now: 0))
+            e.settleClosingAuctions(now: 3 * 86_400)
+        }, paid: { min(0, $0) })
     }
 
     func testACompanySoldBetweenTwoDaysSettlesWhatTheDaysBooked() throws {

@@ -83,7 +83,7 @@ public enum Gates {
 
     public static func roadmap(_ s: GameState, data: GameData, context: FinanceContext) -> [UnlockRoadmapItem] {
         let xp: Int = LevelCurve.xp(s)
-        return FeatureUnlocks.table.filter { (r: FeatureUnlocks.Row) -> Bool in !FeatureUnlocks.isUnlocked(r.feature, s) }.map { (r: FeatureUnlocks.Row) -> UnlockRoadmapItem in
+        return FeatureUnlocks.listed.filter { (r: FeatureUnlocks.Row) -> Bool in !FeatureUnlocks.isUnlocked(r.feature, s) }.map { (r: FeatureUnlocks.Row) -> UnlockRoadmapItem in
             let need: Int = LevelCurve.threshold(r.level)
             let fraction: Double = need > 0 ? min(1, Double(xp) / Double(need)) : 1
             return UnlockRoadmapItem(id: "gate." + r.feature.rawValue, title: r.title, condition: FeatureUnlocks.lockLine(r.feature),

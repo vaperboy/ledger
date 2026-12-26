@@ -19,7 +19,6 @@ public struct SupplierOffer: Equatable, Sendable, Identifiable {
     public var sellerKind: SellerKind
     public var good: GoodID
     public var listedPrice: Double
-    public var priceAfterGroup: Double
     public var referencePrice: Double
     public var capacity: Int
     public var promised: Int
@@ -89,8 +88,6 @@ public struct SupplierContractRow: Equatable, Sendable, Identifiable {
     public var sellerName: String
     public var isOwn: Bool
     public var unitPrice: Double
-    public var priceAfterGroup: Double
-    public var groupRate: Double
     public var unitsPerWeek: Int
     public var weeksLeft: Int
     public var delivered: Int
@@ -115,7 +112,7 @@ public struct SupplierGoodRow: Equatable, Sendable, Identifiable {
     public var ownStock: Int
     public var contracts: [SupplierContractRow]
     public var isService: Bool = false
-    public var daysOfStock: Int { weeklyUnits > 0 ? Int((Double(onHand + inTransit) * 7 / Double(weeklyUnits)).rounded(.down)) : 0 }
+    public var daysOfStock: Int { weeklyUnits > 0 ? Int(saturating: (Double(onHand + inTransit) * 7 / Double(weeklyUnits)).rounded(.down)) : 0 }
     public var isCovered: Bool { !contracts.isEmpty }
 }
 
@@ -140,9 +137,9 @@ public extension GameEngine {
                             unitName: catalog.production.good(need.good)?.unit.marketName ?? "",
                             packUnits: catalog.production.good(need.good).map { SupplierPack.units($0.unit, weekly: SupplierRules.weeklyOrder(need: need.weekly)) } ?? 1,
                             packName: catalog.production.good(need.good).map { SupplierPack.name($0.unit, weekly: SupplierRules.weeklyOrder(need: need.weekly)) } ?? "1",
-                            weeklyUnits: Int(need.weekly.rounded(.up)),
-                            onHand: Int(state.marketStockQuantity(of: state.playerOwner, good: need.good, countryCode: co.countryCode, forBusiness: companyID).rounded(.down)),
-                            inTransit: incoming[need.good] ?? 0, ownStock: Int(state.stockHeld(of: need.good).rounded(.down)),
+                            weeklyUnits: Int(saturating: need.weekly.rounded(.up)),
+                            onHand: Int(saturating: state.marketStockQuantity(of: state.playerOwner, good: need.good, countryCode: co.countryCode, forBusiness: companyID).rounded(.down)),
+                            inTransit: incoming[need.good] ?? 0, ownStock: Int(saturating: state.stockHeld(of: need.good).rounded(.down)),
                             contracts: SupplierBook.contracts(state, companyID: companyID, good: need.good).map { contractRow($0) },
                             isService: catalog.production.good(need.good)?.kind == .service)
         }
@@ -158,11 +155,12 @@ public extension GameEngine {
         let external = state.supplierExternalOffers(good: good, buyer: co, data: data).map {
             state.supplierExternalOffer($0.seller, $0.offer, company: co, need: need, catalog: catalog)
         }
-        return (market + external).sorted { Self.listRank($0) < Self.listRank($1) }
+        let players = state.playerSupplierOffers(good: good, buyer: co, need: need, data: data, catalog: catalog)
+        return (market + players + external).sorted { Self.listRank($0) < Self.listRank($1) }
     }
 
     static func averageSupplierPrice(_ offers: [SupplierOffer]) -> Double? {
-        let prices = offers.filter { $0.listedPrice > 0 }.map(\.priceAfterGroup)
+        let prices = offers.filter { $0.listedPrice > 0 }.map(\.listedPrice)
         return prices.isEmpty ? nil : SupplierRules.cents(prices.reduce(0, +) / Double(prices.count))
     }
 
@@ -187,9 +185,12 @@ public extension GameEngine {
     internal static func choose(_ s: inout GameState, data d: GameData, companyID: Int, good: GoodID, sellerID: String) -> SupplierChoice {
         let gone = SupplierChoice.refused("That supplier is not selling this right now.")
         guard let co = s.company(companyID), co.status.isLive, GoodsFlow.uses(co, good: good) else { return .refused("This business does not use that good.") }
+        if SupplierBook.contracts(s, companyID: companyID, good: good).contains(where: \.isPlayerDeal) { return .refused("End your supply deal for this good first.") }
+        if sellerID.hasPrefix(GameState.playerSellerPrefix) { return .refused("A deal with another player is made online.") }
         let catalog = MarketCatalog(state: s, data: d)
         var world = s.marketWorld
         s.ensureComputerPlayers(world: &world, catalog: catalog)
+        s.refreshImportOffers(world: &world, catalog: catalog, onlyCountry: co.countryCode)
         s.marketWorld = world
         let need = s.supplierNeeds(of: co, data: d).first { $0.good == good }?.weekly ?? 1
         let offer: SupplierOffer
@@ -214,6 +215,7 @@ public extension GameEngine {
         var result = SupplierResult.refused("There is no supplier to cancel.")
         update { s, _, _ in
             guard let c = SupplierBook.contracts(s, companyID: companyID, good: good).first, let co = s.company(companyID) else { return }
+            guard !c.isPlayerDeal else { result = .refused("This is a deal with another player. Stop it on the deal itself."); return }
             guard !c.isOnNotice else { result = .refused("Notice has already been given."); return }
             let end = s.week + SupplierRules.noticeWeeks
             SupplierBook.update(&s, companyID: companyID, good: good, key: c.key) { $0.noticeEndWeek = end }
@@ -230,7 +232,8 @@ public extension GameEngine {
         var result = SupplierResult.refused("This business does not use that good.")
         update { s, d, _ in
             guard let co = s.company(companyID), co.status.isLive, GoodsFlow.uses(co, good: good) else { return }
-            let held = Int(s.stockHeld(of: good).rounded(.down))
+            if SupplierBook.contracts(s, companyID: companyID, good: good).contains(where: \.isPlayerDeal) { result = .refused("End your supply deal for this good first."); return }
+            let held = Int(saturating: s.stockHeld(of: good).rounded(.down))
             guard held >= 1 else { result = .refused("Your farms and factories hold none of this good yet."); return }
             let need = s.supplierNeeds(of: co, data: d).first { $0.good == good }?.weekly ?? 1
             let wanted = SupplierRules.weeklyOrder(need: need)
@@ -248,6 +251,7 @@ public extension GameEngine {
         var result = SupplierResult.refused("There is no supplier to end.")
         update { s, _, _ in
             guard let c = SupplierBook.contract(s, companyID: companyID, good: good, key: sellerID ?? "own"), let co = s.company(companyID) else { return }
+            guard !c.isPlayerDeal else { result = .refused("This is a deal with another player. Stop it on the deal itself."); return }
             SupplierBook.remove(&s, companyID: companyID, good: good, key: c.key)
             _ = s.addMessage(kind: "info", from: c.sellerName, title: "Supply ended",
                              body: c.isOwn ? "\(co.name) no longer takes goods from your own production." : "You ended the supply from \(c.sellerName) to \(co.name).",
@@ -272,7 +276,7 @@ public extension GameEngine {
         var world = s.marketWorld
         s.ensureComputerPlayers(world: &world, catalog: catalog)
         guard let listing = s.supplierListing(sellerID: sellerID, good: good, countryCode: co.countryCode, world: world) else { return gone }
-        let price = s.supplierPrice(listed: listing.unitPrice, companyID: companyID, good: good)
+        let price = listing.unitPrice
         let units = min(quantity, listing.quantity, Int(s.cash / max(0.01, price)))
         guard units > 0 else {
             s.marketWorld = world
@@ -322,6 +326,23 @@ public extension GameEngine {
         return signed
     }
 
+    @discardableResult
+    internal static func pickOwn(_ s: inout GameState, data d: GameData, companyID: Int, replacing: Bool = false) -> Int {
+        guard let co = s.company(companyID), co.status.isLive, SupplyOrders.byHand(co), !FarmFactory.handles(co.type), GoodsFlow.plan(co) != nil else { return 0 }
+        let code = GroupChain.country(s, co)
+        var signed = 0
+        for need in s.supplierNeeds(of: co, data: d) where !ServiceHelp.isService(need.good) && GroupChain.isOn(s, companyID: co.id, good: need.good)
+            && !GroupChain.makers(s, good: need.good, countryCode: code, excluding: co.id).isEmpty {
+            let held = SupplierBook.contracts(s, companyID: co.id, good: need.good)
+            let keeps = held.contains { $0.isOwn || $0.isPlayerDeal || $0.sellerID.map(s.supplierIsExternal) == true }
+            if !held.isEmpty && (!replacing || keeps) { continue }
+            for contract in held { SupplierBook.remove(&s, companyID: co.id, good: need.good, key: contract.key) }
+            if sign(&s, company: co, good: need.good, source: .ownProduction, sellerName: "Your own production", price: 0,
+                    order: SupplierRules.weeklyOrder(need: need.weekly), coverage: 1) != nil { signed += 1 }
+        }
+        return signed
+    }
+
     internal static func offersFor(_ s: GameState, data: GameData, company co: Company, good: GoodID, need: Double, catalog: MarketCatalog) -> [SupplierOffer] {
         let market = s.supplierOfferListings(good: good, countryCode: co.countryCode, world: s.marketWorld).map { s.supplierOffer(listing: $0, company: co, need: need, catalog: catalog) }
         let external = s.supplierExternalOffers(good: good, buyer: co, data: data).map { s.supplierExternalOffer($0.seller, $0.offer, company: co, need: need, catalog: catalog) }
@@ -329,13 +350,12 @@ public extension GameEngine {
     }
 
     internal func contractRow(_ c: SupplierContract) -> SupplierContractRow {
-        let group = c.isOwn ? 0 : SupplierBook.groupRate(state, companyID: c.companyID, good: c.good)
         let wanted = state.company(c.companyID).flatMap { co in state.supplierNeeds(of: co, data: data).first { $0.good == c.good }?.weekly }.map { SupplierRules.weeklyOrder(need: $0) } ?? c.unitsPerWeek
         let live = c.sellerID.flatMap { id in state.company(c.companyID).flatMap { co in
             state.supplierIsExternal(id) ? state.supplierExternalOffer(sellerID: id, good: c.good, buyer: co, data: data)?.offer.unitPrice
                 : state.supplierListing(sellerID: id, good: c.good, countryCode: co.countryCode, world: state.marketWorld)?.unitPrice } } ?? c.unitPrice
         var row = SupplierContractRow(id: c.id, good: c.good, sellerID: c.sellerID, sellerName: c.sellerName, isOwn: c.isOwn, unitPrice: live,
-                                   priceAfterGroup: SupplierRules.cents(live * (1 - group)), groupRate: group, unitsPerWeek: c.unitsPerWeek,
+                                   unitsPerWeek: c.unitsPerWeek,
                                    weeksLeft: max(0, c.endWeek - state.week), delivered: c.delivered, saved: c.saved, coverage: min(1, Double(c.unitsPerWeek) / Double(max(1, wanted))),
                                    noticeWeeksLeft: c.isOnNotice ? max(0, c.noticeEndWeek - state.week) : nil)
         fillAmounts(&row, companyID: c.companyID)
@@ -347,8 +367,8 @@ public extension GameEngine {
         let need = state.company(companyID).flatMap { co in state.supplierNeeds(of: co, data: data).first { $0.good == row.good }?.weekly } ?? Double(row.unitsPerWeek)
         let used = row.isService ? min(need, Double(row.unitsPerWeek)) : Double(row.unitsPerWeek)
         let unit = MarketCatalog(state: state, data: data).production.good(row.good)?.unit
-        row.amountText = unit.map { SupplierPack.amount($0, row.isService ? max(1, Int(used.rounded())) : row.unitsPerWeek) } ?? "\(row.unitsPerWeek)"
-        row.weeklyCost = SupplierRules.cents(row.priceAfterGroup * used)
+        row.amountText = unit.map { SupplierPack.amount($0, row.isService ? max(1, Int(saturating: used.rounded())) : row.unitsPerWeek) } ?? "\(row.unitsPerWeek)"
+        row.weeklyCost = SupplierRules.cents(row.unitPrice * used)
     }
 
     private static func sign(_ s: inout GameState, company co: Company, good: GoodID, source: SupplierContract.Source, sellerName: String,
@@ -357,9 +377,8 @@ public extension GameEngine {
         let contract = SupplierContract(id: s.makeID(), companyID: co.id, good: good, source: source, sellerName: sellerName, unitPrice: price,
                                         unitsPerWeek: order, startWeek: s.week, endWeek: s.week + SupplierRules.termWeeks)
         guard SupplierBook.put(&s, contract) else { return nil }
-        let group = source == .ownProduction ? 0 : SupplierBook.groupRate(s, companyID: co.id, good: good)
         return SupplierContractRow(id: contract.id, good: good, sellerID: contract.sellerID, sellerName: sellerName, isOwn: contract.isOwn, unitPrice: price,
-                                   priceAfterGroup: SupplierRules.cents(price * (1 - group)), groupRate: group, unitsPerWeek: order,
+                                   unitsPerWeek: order,
                                    weeksLeft: SupplierRules.termWeeks, delivered: 0, saved: 0, coverage: coverage)
     }
 }
@@ -372,11 +391,10 @@ extension GameState {
         let promised = SupplierBook.promised(self, sellerID: id, good: good, excluding: co.id)
         let free = max(0, capacity - promised)
         let order = SupplierRules.weeklyOrder(need: need)
-        let group = SupplierBook.groupRate(self, companyID: co.id, good: good)
         let governs = listing.seller == MarketFiller.owner
         let service = ServiceHelp.isService(good)
         return SupplierOffer(sellerID: id, sellerName: supplierSellerName(listing.seller, good: good, catalog: catalog), sellerKind: governs ? .government : .player, good: good, listedPrice: listing.unitPrice,
-                             priceAfterGroup: SupplierRules.cents(listing.unitPrice * (1 - group)), referencePrice: marketBasePrice(of: listing, catalog: catalog) ?? 0,
+                              referencePrice: marketBasePrice(of: listing, catalog: catalog) ?? 0,
                              capacity: min(capacity, 1_000_000), promised: promised, freeCapacity: min(free, 1_000_000), weeklyOrder: order,
                              coverage: min(1, Double(free) / Double(order)), isFull: free < 1, deliveryDays: service ? 0 : supplierDays(co, sellerID: id, good: good),
                              packUnits: catalog.production.good(good).map { SupplierPack.units($0.unit, weekly: order) } ?? 1,
@@ -384,7 +402,6 @@ extension GameState {
                              source: governs ? .government : .otherPlayer, isService: service,
                              clients: SupplierBook.customers(self, sellerID: id, good: good),
                              reliability: SupplierBook.standing(self, sellerID: id).reliability, history: SupplierBook.standing(self, sellerID: id).history,
-                             character: ComputerLandlords.isWholesaler(listing.seller) ? ComputerLandlords.wholesalerCharacter(listing.seller) : "",
                              orderText: catalog.production.good(good).map { SupplierPack.amount($0.unit, order) } ?? "\(order)")
     }
 
@@ -394,12 +411,11 @@ extension GameState {
         let promised = SupplierBook.promised(self, sellerID: id, good: offer.good, excluding: co.id)
         let free = max(0, capacity - promised)
         let order = SupplierRules.weeklyOrder(need: need)
-        let group = SupplierBook.groupRate(self, companyID: co.id, good: offer.good)
         let others = Set(SupplierBook.contracts(self).filter { $0.sellerID == id && $0.companyID != co.id }.map(\.companyID)).count
         let limit = SupplierRules.clientLimit(capacity: capacity, order: order)
         let share = SupplierRules.overbookedShare(limit: limit, clients: others + 1)
         return SupplierOffer(sellerID: id, sellerName: seller.name, sellerKind: .player, good: offer.good, listedPrice: offer.unitPrice,
-                             priceAfterGroup: SupplierRules.cents(offer.unitPrice * (1 - group)), referencePrice: offer.unitPrice, capacity: capacity, promised: promised,
+                              referencePrice: offer.unitPrice, capacity: capacity, promised: promised,
                              freeCapacity: free, weeklyOrder: order, coverage: min(1, Double(free) / Double(order)), isFull: false, deliveryDays: ServiceHelp.isService(offer.good) ? 0 : SupplyOrders.byHand(co) ? SupplyOrders.leadDays(self, sellerID: id, good: offer.good) : 1,
                              packUnits: catalog.production.good(offer.good).map { SupplierPack.units($0.unit, weekly: order) } ?? 1,
                              packName: catalog.production.good(offer.good).map { SupplierPack.name($0.unit, weekly: order) } ?? "1",

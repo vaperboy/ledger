@@ -108,15 +108,10 @@ final class NavigationBackUITests: TourCase {
         shows("manager-did", "swipe closed the Manager page instead of returning to its front page")
     }
 
-    func testSwitchingCompanyKeepsTheSection() throws {
+    func testTheCompanyPageOffersNoCompanySwitcher() {
         openFirstCompany()
         tap("company-tab-results")
-        let switcher = app.buttons["Switch company"].firstMatch
-        try XCTSkipUnless(switcher.waitForExistence(timeout: 5), "only one company")
-        press(switcher, "Switch company")
-        press(button("company-switch-"), "another company")
-        let results = app.buttons["company-tab-results"].firstMatch
-        XCTAssertTrue(results.waitForExistence(timeout: 8))
-        XCTAssertTrue(results.isSelected, "the other company did not open on Results")
+        XCTAssertFalse(app.buttons["Switch company"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["company-tab-results"].firstMatch.isSelected)
     }
 }

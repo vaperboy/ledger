@@ -36,7 +36,10 @@ struct OpsPageDestination: View {
         let lines: [LicenceLine] = store.summary("licences.\(co.id)") {
             LicencesSummary(lines: $0.licences(companyID: co.id))
         }?.lines ?? []
-        return MBScroll(lazy: false) { CompanyLicences(engine: e, company: co) }
+        return MBScroll(lazy: false) {
+            CompanyLicences(engine: e, company: co)
+            CompanyPapersList(engine: e, company: co)
+        }
             .mbScreen(title: "Licences", subtitle: LicenceWords.held(lines))
     }
 
@@ -107,5 +110,6 @@ struct CompanyColours: ViewModifier {
 
     func body(content: Content) -> some View {
         content.mbPhoneStyle(store.engine.flatMap { (e: GameEngine) -> MBAppLook? in Self.look(e, companyID) })
+            .environment(\.mbCompanyTabs, true)
     }
 }

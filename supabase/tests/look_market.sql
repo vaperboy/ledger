@@ -33,12 +33,12 @@ do $$
 declare s uuid := pg_temp.mk_player('Sela Seller', 100); b uuid := pg_temp.mk_player('Bo Buyer', 1000); c uuid := pg_temp.mk_player('Cy Bidder', 1000); d uuid := pg_temp.mk_player('Dee Late', 1000);
         k uuid := pg_temp.mk_player('Kin Linked', 1000); n uuid := pg_temp.mk_player('Nia New', 1000); r jsonb; lot text; g int; total bigint; x text; i int; f text;
 begin
-  perform pg_temp.give(s, 'outfit.aviator', 'store');
+  perform pg_temp.give(s, 'outfit.navypin', 'store');
   perform pg_temp.give(s, 'gold.flair.bull', 'box');
   perform pg_temp.give(s, 'hair.afro', 'store');
 
   perform pg_temp.as_user(s);
-  update public.profiles set avatar_look = 'round,afro,2,aviator|bd=gold.backdrop.aurora|fl=gold.flair.bull' where profiles.id = s;
+  update public.profiles set avatar_look = 'round,afro,2,navypin|bd=gold.backdrop.aurora|fl=gold.flair.bull' where profiles.id = s;
 
   perform pg_temp.expect_error('select public.look_list(''outfit.astronaut'', 600, ''price'', null, ''req-00001'')', 'not_yours');
   foreach x in array array['pass', 'collection', 'mission', 'gift', 'plan', 'admin', 'import', 'legacy_free', 'season'] loop
@@ -52,24 +52,24 @@ begin
   insert into private.store_club (month, cosmetic_id) values ('2031-01', 'gold.flair.aurora');
   perform pg_temp.expect_error('select public.look_list(''gold.flair.aurora'', 20, ''price'', null, ''req-00003'')', 'auction_bound');
 
-  perform pg_temp.expect_error('select public.look_list(''outfit.aviator'', 29, ''price'', null, ''req-00004'')', 'look_price');
-  perform pg_temp.expect_error('select public.look_list(''outfit.aviator'', 121, ''price'', null, ''req-00005'')', 'look_price');
-  perform pg_temp.expect_error('select public.look_list(''outfit.aviator'', -5, ''price'', null, ''req-00006'')', 'look_price');
-  perform pg_temp.expect_error('select public.look_list(''outfit.aviator'', null, ''price'', null, ''req-00007'')', 'invalid_listing');
-  perform pg_temp.expect_error('select public.look_list(''outfit.aviator'', 60, ''auction'', 5, ''req-00008'')', 'invalid_listing');
+  perform pg_temp.expect_error('select public.look_list(''outfit.navypin'', 29, ''price'', null, ''req-00004'')', 'look_price');
+  perform pg_temp.expect_error('select public.look_list(''outfit.navypin'', 121, ''price'', null, ''req-00005'')', 'look_price');
+  perform pg_temp.expect_error('select public.look_list(''outfit.navypin'', -5, ''price'', null, ''req-00006'')', 'look_price');
+  perform pg_temp.expect_error('select public.look_list(''outfit.navypin'', null, ''price'', null, ''req-00007'')', 'invalid_listing');
+  perform pg_temp.expect_error('select public.look_list(''outfit.navypin'', 60, ''auction'', 5, ''req-00008'')', 'invalid_listing');
 
-  r := public.look_list('outfit.aviator', 50, 'price', null, 'req-list-1');
+  r := public.look_list('outfit.navypin', 50, 'price', null, 'req-list-1');
   lot := r ->> 'listing';
-  if pg_temp.own(r, 'outfit.aviator') <> 'listed' then raise exception 'listed look not locked: %', r -> 'own'; end if;
-  if r -> 'state' -> 'cosmetics' ? 'outfit.aviator' then raise exception 'a listed look is still wearable'; end if;
-  if not r -> 'state' -> 'listedLooks' ? 'outfit.aviator' then raise exception 'listed look not named'; end if;
+  if pg_temp.own(r, 'outfit.navypin') <> 'listed' then raise exception 'listed look not locked: %', r -> 'own'; end if;
+  if r -> 'state' -> 'cosmetics' ? 'outfit.navypin' then raise exception 'a listed look is still wearable'; end if;
+  if not r -> 'state' -> 'listedLooks' ? 'outfit.navypin' then raise exception 'listed look not named'; end if;
   if (select avatar_look from public.profiles where profiles.id = s) <> 'round,afro,2,shirt|bd=gold.backdrop.aurora|fl=gold.flair.bull' then raise exception 'listed look still worn: %', (select avatar_look from public.profiles where profiles.id = s); end if;
-  update public.profiles set avatar_look = 'round,afro,2,aviator' where profiles.id = s;
+  update public.profiles set avatar_look = 'round,afro,2,navypin' where profiles.id = s;
   if (select avatar_look from public.profiles where profiles.id = s) <> 'round,afro,2,shirt' then raise exception 'a listed look could be put on again'; end if;
-  if (public.look_list('outfit.aviator', 50, 'price', null, 'req-list-1') ->> 'listing') <> lot then raise exception 'a repeated request made a new listing'; end if;
-  perform pg_temp.expect_error('select public.look_list(''outfit.aviator'', 50, ''price'', null, ''req-list-2'')', 'look_listed');
+  if (public.look_list('outfit.navypin', 50, 'price', null, 'req-list-1') ->> 'listing') <> lot then raise exception 'a repeated request made a new listing'; end if;
+  perform pg_temp.expect_error('select public.look_list(''outfit.navypin'', 50, ''price'', null, ''req-list-2'')', 'look_listed');
   begin
-    insert into public.look_listings (look_id, seller_id, method, price, ends_at) values ('outfit.aviator', s, 'price', 50, now() + interval '1 day');
+    insert into public.look_listings (look_id, seller_id, method, price, ends_at) values ('outfit.navypin', s, 'price', 50, now() + interval '1 day');
     raise exception 'two live listings of one look';
   exception when unique_violation then null; end;
   perform pg_temp.expect_error(format('select public.look_buy(%L, 50, ''req-self-1'')', lot), 'seller_cannot_bid');
@@ -86,22 +86,22 @@ begin
   if g - pg_temp.gold(b) <> 50 then raise exception 'buyer paid %', g - pg_temp.gold(b); end if;
   if pg_temp.gold(s) <> 147 then raise exception 'seller has % instead of 147', pg_temp.gold(s); end if;
   if total - pg_temp.all_gold() <> 3 then raise exception 'the fee was not burned: %', total - pg_temp.all_gold(); end if;
-  if pg_temp.owner('outfit.aviator') <> array[b] then raise exception 'the look is not with the buyer alone'; end if;
-  if not r -> 'state' -> 'cosmetics' ? 'outfit.aviator' then raise exception 'buyer cannot wear it'; end if;
+  if pg_temp.owner('outfit.navypin') <> array[b] then raise exception 'the look is not with the buyer alone'; end if;
+  if not r -> 'state' -> 'cosmetics' ? 'outfit.navypin' then raise exception 'buyer cannot wear it'; end if;
   perform public.look_buy(lot::uuid, 50, 'req-buy-03');
   if g - pg_temp.gold(b) <> 50 then raise exception 'the same request charged twice'; end if;
   perform pg_temp.expect_error(format('select public.look_buy(%L, 50, ''req-buy-04'')', lot), 'look_gone');
   perform pg_temp.as_user(c);
   perform pg_temp.expect_error(format('select public.look_buy(%L, 50, ''req-buy-05'')', lot), 'look_gone');
   perform pg_temp.as_user(s);
-  perform pg_temp.expect_error('select public.look_list(''outfit.aviator'', 50, ''price'', null, ''req-gone-1'')', 'not_yours');
+  perform pg_temp.expect_error('select public.look_list(''outfit.navypin'', 50, ''price'', null, ''req-gone-1'')', 'not_yours');
   perform pg_temp.expect_error(format('select public.look_cancel(%L, ''req-gone-2'')', lot), 'look_gone');
-  if not private.store_state_for(s) -> 'soldLooks' ? 'outfit.aviator' then raise exception 'sold look not named'; end if;
-  update public.profiles set avatar_look = 'round,afro,2,aviator' where profiles.id = s;
+  if not private.store_state_for(s) -> 'soldLooks' ? 'outfit.navypin' then raise exception 'sold look not named'; end if;
+  update public.profiles set avatar_look = 'round,afro,2,navypin' where profiles.id = s;
   if (select avatar_look from public.profiles where profiles.id = s) <> 'round,afro,2,shirt' then raise exception 'a sold look could be worn'; end if;
 
   perform pg_temp.as_user(b);
-  if pg_temp.own(public.look_market(), 'outfit.aviator') <> 'free' then raise exception 'a bought look cannot be sold on'; end if;
+  if pg_temp.own(public.look_market(), 'outfit.navypin') <> 'free' then raise exception 'a bought look cannot be sold on'; end if;
 
   perform pg_temp.as_user(s);
   lot := public.look_list('hair.afro', 60, 'price', null, 'req-list-3') ->> 'listing';
@@ -209,7 +209,7 @@ end $$;
 do $$
 declare p uuid[]; s uuid := pg_temp.mk_player('Pia Pair', 100); b uuid := pg_temp.mk_player('Pal Pair', 5000); a uuid := pg_temp.mk_player('Ada Boss', 1000); r jsonb; lot text; i int; looks text[]; u uuid;
 begin
-  select array_agg(c.id order by c.id) into looks from (select c.id from private.store_cosmetics c where c.source = 'store' and c.kind = 'outfit' and c.rarity = 'rare' order by c.id limit 6) c;
+  select array_agg(c.id order by c.id) into looks from (select c.id from private.store_cosmetics c where c.source = 'store' and c.kind = 'outfit' and c.rarity = 'rare' and not private.look_undrawn(c.id) order by c.id limit 6) c;
   for i in 1 .. 4 loop
     perform pg_temp.give(s, looks[i], 'store');
     perform pg_temp.as_user(s);
@@ -224,23 +224,23 @@ begin
   perform pg_temp.expect_error(format('select public.look_buy(%L, 60, ''admin-buy-1'')', lot), 'look_admin');
 
   perform pg_temp.as_user(b);
-  r := public.look_price('outfit.aviator');
+  r := public.look_price('outfit.navypin');
   if (r ->> 'price')::int <> 60 or not (r ->> 'estimated')::boolean or r ->> 'low' is not null then raise exception 'price invented: %', r; end if;
   for i in 1 .. 4 loop
-    insert into private.look_sales (look_id, seller_id, buyer_id, price) values ('outfit.aviator', s, b, 120);
+    insert into private.look_sales (look_id, seller_id, buyer_id, price) values ('outfit.navypin', s, b, 120);
   end loop;
-  r := public.look_price('outfit.aviator');
+  r := public.look_price('outfit.navypin');
   if (r ->> 'ceiling')::int <> 120 then raise exception 'one pair of players moved the price: %', r; end if;
   for i in 1 .. 3 loop
-    insert into private.look_sales (look_id, seller_id, buyer_id, price) values ('outfit.aviator', pg_temp.mk_player('Many ' || chr(64 + i), 10), pg_temp.mk_player('More ' || chr(64 + i), 10), 40);
+    insert into private.look_sales (look_id, seller_id, buyer_id, price) values ('outfit.navypin', pg_temp.mk_player('Many ' || chr(64 + i), 10), pg_temp.mk_player('More ' || chr(64 + i), 10), 40);
   end loop;
-  r := public.look_price('outfit.aviator');
+  r := public.look_price('outfit.navypin');
   if (r ->> 'price')::int <> 40 or (r ->> 'estimated')::boolean or (r ->> 'floor')::int <> 20 or (r ->> 'ceiling')::int <> 80 then raise exception 'market price wrong: %', r; end if;
-  delete from private.look_sales where look_id = 'outfit.aviator';
+  delete from private.look_sales where look_id = 'outfit.navypin';
   for i in 1 .. 5 loop
-    insert into private.look_sales (look_id, seller_id, buyer_id, price) values ('outfit.aviator', pg_temp.mk_player('Ring ' || chr(64 + i), 10), pg_temp.mk_player('Rung ' || chr(64 + i), 10), 90000);
+    insert into private.look_sales (look_id, seller_id, buyer_id, price) values ('outfit.navypin', pg_temp.mk_player('Ring ' || chr(64 + i), 10), pg_temp.mk_player('Rung ' || chr(64 + i), 10), 90000);
   end loop;
-  r := public.look_price('outfit.aviator');
+  r := public.look_price('outfit.navypin');
   if (r ->> 'price')::int <> 300 then raise exception 'price ran away: %', r; end if;
 end $$;
 
@@ -256,15 +256,15 @@ begin
     else perform pg_temp.expect_error(format('select public.look_list(%L, %s, ''price'', null, ''limit-list-21'')', looks[i], private.look_floor(looks[i])), 'auction_limit'); end if;
   end loop;
   update public.store_requests set created_at = now() where user_id = s;
-  perform pg_temp.expect_error('select public.look_list(''outfit.aviator'', 60, ''price'', null, ''limit-rate-1'')', 'rate_limited');
+  perform pg_temp.expect_error('select public.look_list(''outfit.navypin'', 60, ''price'', null, ''limit-rate-1'')', 'rate_limited');
 end $$;
 
 do $$
 declare s uuid := pg_temp.mk_player('Mod Stopped', 100);
 begin
   if to_regclass('private.sanctions') is null then return; end if;
-  perform pg_temp.give(s, 'outfit.aviator', 'store');
+  perform pg_temp.give(s, 'outfit.navypin', 'store');
   insert into private.sanctions (user_id, scope, until) values (s, 'listing', now() + interval '1 day');
   perform pg_temp.as_user(s);
-  perform pg_temp.expect_error('select public.look_list(''outfit.aviator'', 60, ''price'', null, ''stopped-list-1'')', 'suspended');
+  perform pg_temp.expect_error('select public.look_list(''outfit.navypin'', 60, ''price'', null, ''stopped-list-1'')', 'suspended');
 end $$;

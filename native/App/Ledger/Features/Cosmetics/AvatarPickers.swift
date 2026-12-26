@@ -61,7 +61,7 @@ private func swatchRow(_ items: [WardrobeItem], look: AvatarLook, prefix: String
                 onPick(pick(s))
             } label: {
                 ZStack {
-                    Circle().fill(MB.well)
+                    Circle().fill(MBInk(MB.well))
                     if case .swatch(let hex) = s.art { Circle().fill(MB.swatch(UInt32(truncatingIfNeeded: hex))).frame(width: 24, height: 24).opacity(s.owned ? 1 : 0.5) }
                 }
                 .frame(width: 36, height: 36)

@@ -15,14 +15,14 @@ public enum SupplierFailure {
         let need = s.supplierNeeds(of: co, data: data).first { $0.good == c.good }?.weekly ?? Double(missing)
         let others = GameEngine.offersFor(s, data: data, company: co, good: c.good, need: need, catalog: catalog)
             .filter { $0.sellerID != sellerID && !$0.isFull }
-            .sorted { ($0.priceAfterGroup, $0.sellerID) < ($1.priceAfterGroup, $1.sellerID) }
+            .sorted { ($0.listedPrice, $0.sellerID) < ($1.listedPrice, $1.sellerID) }
         guard let next = others.first else { return false }
         let full = catalog.production.good(c.good)?.name ?? c.good.rawValue
         let name = full.lowercased()
         var options: [JSONValue] = []
         let city = s.importListing(of: c.good, countryCode: co.countryCode, world: s.marketWorld).map(s.supplierStandingOrder)
         if let city, city.seller.computerID != sellerID {
-            let extra = max(0, (s.supplierPrice(listed: city.unitPrice, companyID: co.id, good: c.good) - c.unitPrice) * Double(missing))
+            let extra = max(0, (city.unitPrice - c.unitPrice) * Double(missing))
             let cost = extra >= 1 ? "\(World(state: s, data: data).currency(co).amount(extra)) more than usual. " : ""
             options.append(.object(["l": .string("Buy from the city today"), "d": .string("\(cost)It arrives today and \(c.sellerName) stays."),
                                     "do": .string("once"), "o": .string(city.seller.computerID)]))
@@ -62,7 +62,7 @@ public enum SupplierFailure {
         s.ensureComputerPlayers(world: &world, catalog: catalog)
         s.refreshImportOffers(world: &world, catalog: catalog, onlyCountry: co.countryCode)
         guard let listing = s.supplierListing(sellerID: sellerID, good: good, countryCode: co.countryCode, world: world) else { return false }
-        let price = s.supplierPrice(listed: listing.unitPrice, companyID: companyID, good: good)
+        let price = listing.unitPrice
         let units = min(quantity, listing.quantity, Int(s.cash / max(0.01, price)))
         guard units > 0, case .success(let got) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: companyID, buyerCountryCode: co.countryCode,
                                                                world: &world, catalog: catalog, atOnce: true) else { return false }

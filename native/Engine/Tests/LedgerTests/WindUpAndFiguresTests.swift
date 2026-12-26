@@ -28,7 +28,9 @@ final class WindUpAndFiguresTests: XCTestCase {
         let terms = try XCTUnwrap(e.windUpTerms(companyID: id))
         XCTAssertEqual(e.windUpEstimate(companyID: id), terms.toOwner)
         let payout = terms.toOwner - terms.fromAccount
-        XCTAssertEqual(e.windUpCompany(companyID: id), true)
+        XCTAssertEqual(e.windUpCompany(companyID: id, now: 1_000), true)
+        XCTAssertEqual(e.state.cash, worth, accuracy: 1, "nothing is paid before the closing sale ends")
+        e.settleClosingAuctions(now: 1_000 + 3 * 86_400)
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(co.status, .sold)
         XCTAssertEqual(e.state.cash, worth + payout, accuracy: 1, "winding up pays the quoted amount once")

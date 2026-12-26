@@ -73,32 +73,46 @@ struct CompanyBannerTile: View {
     }
 }
 
-struct CompanyWhichPage: View {
-    var companyID: Int
-    var choose: (Int) -> Void
+struct CompanySignKindTile: View {
+    var name: String
+    var look: BusinessLook
+    var style: SignStyle
+    var tradeID: String
+    var on: Bool
+    var action: () -> Void
 
-    @Environment(GameStore.self) var store
+    private static let drawn: CGFloat = 220
+    private static let drawnHeight: CGFloat = 104
 
     var body: some View {
-        MBScroll(lazy: false) {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                Text("Pick the one you want to dress.").mbText(.body, color: MB.inkSoft)
-                if let e = store.engine {
-                    ForEach(e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }) { (c: Company) in
-                        Button { MBHaptics.play(.select); choose(c.id) } label: {
-                            CompanyCardFace(face: CompanyLookPreview.face(e, c, BusinessLook.of(e, c)), width: 300)
-                                .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(c.id == companyID ? MB.brass : .clear, lineWidth: MB.Stroke.icon))
-                                .frame(maxWidth: .infinity)
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous)
+        Button(action: action) {
+            VStack(spacing: MB.Space.xxs) {
+                Color.clear
+                    .aspectRatio(Self.drawn / Self.drawnHeight, contentMode: .fit)
+                    .overlay {
+                        GeometryReader { (g: GeometryProxy) in
+                            CompanySign(name: name, logoID: look.logo, tradeID: tradeID, hue: look.banner, mark: "", style: style, lettering: look.lettering)
+                                .frame(width: Self.drawn)
+                                .scaleEffect(g.size.width / Self.drawn)
+                                .frame(width: g.size.width, height: g.size.height)
                         }
-                        .buttonStyle(MBScalePressStyle(scale: 0.98))
-                        .accessibilityAddTraits(c.id == companyID ? .isSelected : [])
-                        .accessibilityIdentifier("company-which-\(c.id)")
                     }
-                }
+                    .clipShape(shape)
+                    .overlay(shape.strokeBorder(on ? MB.brass : .clear, lineWidth: MB.Stroke.icon))
+                    .overlay(alignment: .topTrailing) {
+                        if on { LookTick().padding(MB.Space.xxs) }
+                    }
+                Text(style.rawValue.capitalized).mbText(.caption, color: MB.ink).lineLimit(1).minimumScaleFactor(0.7)
             }
+            .contentShape(Rectangle())
         }
-        .mbScreen(title: "Which company?")
-        .modifier(CompanyColours(companyID: companyID))
+        .buttonStyle(MBScalePressStyle())
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(style.rawValue.capitalized + " sign")
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier("company-sign-" + style.rawValue)
     }
 }
 
@@ -184,65 +198,13 @@ struct CompanyAllBannersPage: View {
     }
 }
 
-struct CompanyLookPreview: View {
-    var company: Company
-    var look: BusinessLook
-
+@MainActor enum CompanyLookPreview {
     static func face(_ engine: GameEngine, _ company: Company, _ look: BusinessLook) -> CompanyFace {
         let review: ReviewSummary = engine.reviewSummary(company, limit: 1)
         return CompanyFace(name: company.name, detail: engine.tradeName(company) + " \u{00B7} " + engine.cityName(company), tradeID: company.type,
                            logoID: look.logo, hue: look.banner, mark: "", backdropID: look.banner,
                            rating: review.enough ? NumberStyle.home.number(review.rating, decimals: 1) + " of 5" : "",
                            funder: FunderShared.shared.mine?.tier?.rawValue ?? "")
-    }
-
-    var body: some View {
-        HStack(alignment: .top, spacing: MB.Space.s) {
-            page
-            block
-        }
-    }
-
-    private var page: some View {
-        let colours: CompanyLook = CompanyLook.of(hue: look.banner, tradeID: company.type)
-        return VStack(alignment: .leading, spacing: 0) {
-            CompanyBackdrop(backdropID: look.banner, tradeID: company.type)
-                .frame(maxWidth: .infinity)
-                .frame(height: 62)
-                .clipped()
-            label("Company page", colours)
-        }
-        .frame(maxWidth: .infinity, minHeight: 116, alignment: .topLeading)
-        .background(colours.bottom)
-        .overlay(alignment: .topLeading) {
-            LogoTile(logoID: look.logo, tradeID: company.type, hue: look.banner, mark: "", size: 36)
-                .padding(.leading, MB.Space.m)
-                .padding(.top, MB.Space.xxl)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Preview of the company page")
-    }
-
-    private var block: some View {
-        let colours: CompanyLook = CompanyLook.of(hue: look.banner, tradeID: company.type)
-        return VStack(alignment: .leading, spacing: 0) {
-            LogoTile(logoID: look.logo, tradeID: company.type, hue: look.banner, mark: "", size: 40)
-                .padding(MB.Space.m)
-            Spacer(minLength: 0)
-            label("Block in Group", colours)
-        }
-        .frame(maxWidth: .infinity, minHeight: 116, alignment: .topLeading)
-        .background(LinearGradient(colors: [colours.top, colours.bottom], startPoint: .topLeading, endPoint: .bottomTrailing))
-        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Preview of the block in Group")
-    }
-
-    private func label(_ text: String, _ colours: CompanyLook) -> some View {
-        Text(text).mbText(.bodyStrong, color: colours.ink).lineLimit(1).minimumScaleFactor(0.7)
-            .padding(MB.Space.m)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
     }
 }
 

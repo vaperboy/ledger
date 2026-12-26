@@ -79,6 +79,8 @@ final class AvatarModel: ObservableObject {
         static let rank = "ledger.avatar.bestRank"
         static let badges = "ledger.avatar.badges"
         static let level = "ledger.avatar.bestLevel"
+        static let headWear = "ledger.avatar.headWear"
+        static let keptOutfits = "ledger.avatar.keptOutfits"
     }
 
     @Published private(set) var owned: Set<String>
@@ -86,6 +88,7 @@ final class AvatarModel: ObservableObject {
     @Published private(set) var bestRank: Int
     @Published private(set) var earnedBadges: Set<String>
     @Published private(set) var bestLevel: Int
+    @Published private(set) var headWear: Set<String>
 
     private init() {
         let d = UserDefaults.standard
@@ -94,6 +97,7 @@ final class AvatarModel: ObservableObject {
         bestRank = d.integer(forKey: Key.rank)
         earnedBadges = Set(d.stringArray(forKey: Key.badges) ?? [])
         bestLevel = max(1, d.integer(forKey: Key.level))
+        headWear = Set(d.stringArray(forKey: Key.headWear) ?? [])
     }
 
     func isUnlocked(_ def: AvatarDef, pro: Bool, plus: Bool = false, ownsPro: Bool = false, founder: Bool = false, cabinet: Cabinet) -> Bool {
@@ -120,6 +124,25 @@ final class AvatarModel: ObservableObject {
         if level > bestLevel { bestLevel = level; d.set(level, forKey: Key.level) }
         let merged: Set<String> = earnedBadges.union(badges)
         if merged != earnedBadges { earnedBadges = merged; d.set(Array(merged), forKey: Key.badges) }
+    }
+
+    func noteHeadWear(_ earned: Set<String>) {
+        guard !earned.isSubset(of: headWear) else { return }
+        headWear.formUnion(earned)
+        UserDefaults.standard.set(Array(headWear), forKey: Key.headWear)
+    }
+
+    var keptOutfits: Set<String> { Set(UserDefaults.standard.stringArray(forKey: Key.keptOutfits) ?? []) }
+
+    var hasKeptOutfits: Bool { UserDefaults.standard.object(forKey: Key.keptOutfits) != nil }
+
+    func keepOutfits(level: Int, rank: Int, badges: [String], worn: String) {
+        guard !hasKeptOutfits else { return }
+        let reached: Int = max(level, bestLevel)
+        let had: Set<String> = CosmeticCatalog.earned(level: reached, bestRank: max(rank, bestRank), goalRewards: badges + Array(earnedBadges))
+            .union(LevelRewards.outfits(upTo: reached))
+            .union(["outfit." + worn])
+        UserDefaults.standard.set(had.filter { !GoldCosmetics.isDrawn($0) }.sorted(), forKey: Key.keptOutfits)
     }
 
     func grant(_ id: String) {

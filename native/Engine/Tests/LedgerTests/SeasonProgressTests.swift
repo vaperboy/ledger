@@ -190,15 +190,16 @@ final class SeasonProgressTests: XCTestCase {
         XCTAssertEqual(m.xp, 900, "lifetime XP and level are untouched")
     }
 
-    func testAClockMovedBackwardsNeitherRewindsNorReopensClaims() {
+    func testAClockMovedBackwardsNeitherRewindsNorReopensClaims() throws {
         var p = SeasonPass(today: start2 + 5)
         p.earned = SeasonPass.xpPerTier * 3
-        guard case .claimed = p.claim(.free, tier: 1, isPlus: false, today: start2 + 5) else { return XCTFail("claims") }
+        let drawn = try XCTUnwrap((1...3).first { p.reward(.free, tier: $0, today: start2 + 5).map { GoldCosmetics.isDrawn($0.id) } == true })
+        guard case .claimed = p.claim(.free, tier: drawn, isPlus: false, today: start2 + 5) else { return XCTFail("claims") }
         XCTAssertFalse(p.rollover(today: start1 + 5))
         XCTAssertEqual(p.seasonNumber, 2)
-        XCTAssertTrue(p.isClaimed(.free, tier: 1))
+        XCTAssertTrue(p.isClaimed(.free, tier: drawn))
         XCTAssertEqual(p.claim(.free, tier: 3, isPlus: false, today: start1 + 5), .seasonEnded)
-        XCTAssertEqual(p.claim(.free, tier: 1, isPlus: false, today: start2 + 5), .alreadyClaimed)
+        XCTAssertEqual(p.claim(.free, tier: drawn, isPlus: false, today: start2 + 5), .alreadyClaimed)
     }
 
     func testTheServerCorrectsAClockThatRanAhead() {

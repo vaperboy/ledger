@@ -27,7 +27,7 @@ final class LevelRewardsTests: XCTestCase {
         XCTAssertEqual(LevelGates.lockLine(.franchise), "Unlocks at level \(l)")
         e.update { s, _, _ in s.rest["lvl"] = .object(["xp": .number(Double(PlayerLevel.threshold(l)))]) }
         XCTAssertTrue(LevelGates.isOpen(.franchise, e.state))
-        XCTAssertTrue(LevelGates.ladder().contains { $0.level == l && $0.unlocks.contains { $0.feature == .franchise } })
+        XCTAssertEqual(LevelGates.ladder().contains { $0.level == l && $0.unlocks.contains { $0.feature == .franchise } }, LaterFeatures.offers(.franchise))
     }
 
     func testEveryLevelFromTwoToOneHundredGivesGoldOnce() {

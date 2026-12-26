@@ -95,7 +95,7 @@ struct GroupGoalsPage: View {
     private func card(_ option: YearGoalOption, _ look: PlayerLook) -> some View {
         let on: Bool = picked.contains(option.kind)
         let words: String = GoalWords.detail(option) { (v: Double) -> String in engine.homeCurrency.compact(v) }
-        let reward: String = "Good name +\(option.kind.points)" + (option.trophyWon ? "" : ", a trophy")
+        let reward: String = "Good name +\(option.kind.points)" + (option.trophyWon || !LaterFeatures.offers(.trophiesAndCollections) ? "" : ", a trophy")
             + (option.unlockName.map { (n: String) -> String in ", \(n) logo" } ?? "")
         return Button {
             MBHaptics.play(.select)
@@ -178,10 +178,11 @@ struct GroupGoalsPage: View {
                          goal.done ? "Done" : "Missed", goal.done ? look.gain : look.loss, look, mark: goal.done ? .check : .close)
                 }
             }
-            if result.reached > 0 || !result.unlocked.isEmpty {
+            let trophies: [YearGoalRecord] = LaterFeatures.offers(.trophiesAndCollections) ? result.goals.filter(\.done) : []
+            if !trophies.isEmpty || !result.unlocked.isEmpty {
                 Text("You unlocked").mbText(.name, color: look.ink)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), GridItem(.flexible(), alignment: .top)], alignment: .leading, spacing: MB.Space.s) {
-                    ForEach(result.goals.filter(\.done)) { (goal: YearGoalRecord) in
+                    ForEach(trophies) { (goal: YearGoalRecord) in
                         NicheCell(picture: .trophy(key: ArtLibrary.trophyKey(id: goal.kind.trophyID, group: "legacy")), name: "Trophy",
                                   plate: String(result.year), rarity: nil, isNew: true, locked: false)
                     }

@@ -360,6 +360,22 @@ final class MotionFilmTests: XCTestCase {
         end()
     }
 
+    func testN_PlacePage() {
+        start("n-place")
+        tap("tab-Map", settle: 3)
+        for (x, y) in [(0.5, 0.45), (0.35, 0.55), (0.65, 0.4), (0.5, 0.62), (0.3, 0.3), (0.7, 0.55), (0.45, 0.35), (0.25, 0.45), (0.75, 0.3), (0.6, 0.25)] {
+            mark("tap map \(x) \(y)")
+            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
+            pause(2)
+            let plot = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Plot'")).firstMatch
+            if !plot.exists && app.buttons["See the place"].firstMatch.exists { break }
+            if app.buttons["city-place-close"].firstMatch.exists { tap("city-place-close", settle: 1) }
+        }
+        dump("place-card")
+        if tap(app.buttons["See the place"].firstMatch, "see the place", wait: 3, settle: 10) { dump("place-page"); back(settle: 2) }
+        end()
+    }
+
     func testH_Founding() {
         start("h-founding")
         let tile = app.buttons["home-new-company"].firstMatch
@@ -376,12 +392,8 @@ final class MotionFilmTests: XCTestCase {
         let trade = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trade-' OR label CONTAINS[c] 'Bakery' OR label CONTAINS[c] 'Caf'")).firstMatch
         tap(trade, "trade", settle: 2)
         dump("trade-chosen")
-        tap("new-company-start", settle: 2)
         dump("setup")
-        for _ in 0..<5 {
-            if app.buttons["new-company-pay"].exists { break }
-            if !tap("new-company-review", wait: 4, settle: 2) { break }
-        }
+        tap("new-company-start", settle: 2)
         dump("sign")
         mark("sign")
         app.signFounding()

@@ -6,7 +6,7 @@ import Businesses
 
 struct ManageTile: Identifiable, Equatable, Sendable {
     enum Target: Equatable, Sendable {
-        case team, sales, stock, customers, work, marketing, growth, services, more
+        case team, sales, stock, work, marketing, services
         case station(StationSummary)
     }
 
@@ -16,15 +16,12 @@ struct ManageTile: Identifiable, Equatable, Sendable {
     var state: String
     var warning: Bool
     var target: Target
-
-    static let more = ManageTile(id: "company-settings", icon: .more, title: "More", state: "Grow, papers, settings", warning: false, target: .more)
 }
 
 struct ManageTilesSummary: ScreenSummary {
     var tiles: [ManageTile]
-    var more: [ManageTile] = []
 
-    static let moreIDs: Set<String> = ["manage-growth", "manage-services", "manage-places", "manage-licences"]
+    static let order: [String] = ["company-tab-team", "company-tab-sales", "manage-suppliers", "manage-stock", "manage-equipment", "manage-marketing", "manage-licences"]
 
     static func make(_ e: GameEngine, companyID: Int, page held: CompanyDashboardSummary? = nil) -> ManageTilesSummary {
         guard let co = e.state.company(companyID) else { return ManageTilesSummary(tiles: []) }
@@ -32,32 +29,29 @@ struct ManageTilesSummary: ScreenSummary {
         let page: CompanyDashboardSummary = held ?? CompanyDashboardSummary.make(e, companyID: companyID)
         var out: [ManageTile] = []
         if sections.contains(.staff) { out.append(team(e, co, page)) }
-        let stations: [StationSummary] = ManageSummary.make(e, companyID: companyID).stations
+        let stations: [StationSummary] = ManageSummary.make(e, companyID: companyID).stations.filter { $0.id != "manage-places" }
+        let supplied: Bool = stations.contains { $0.id == "manage-suppliers" && $0.lock == nil }
         if sections.contains(.operations) {
             out.append(items(e, co, page))
-            if let days = page.stockDays { out.append(stock(days)) }
+            if !supplied, let days = page.stockDays { out.append(stock(days)) }
         }
         out += stations.map { (st: StationSummary) -> ManageTile in
-            st.id == "manage-suppliers" && st.lock == nil ? supplies(e, co, st) : station(st)
+            st.id == "manage-suppliers" && st.lock == nil ? supplies(e, co, st, days: daysLeft(e, companyID, page)) : station(st)
         }
         if sections.contains(.operations) {
             out.append(marketing(e, co))
-            out.append(customers(page))
-            out.append(growth(e, co))
-            out.append(ManageTile(id: "manage-services", icon: .handshake, title: "Jobs and offers", state: "From other players", warning: false, target: .services))
             if sections.contains(.projects) {
                 out.append(ManageTile(id: "manage-work", icon: .projects, title: CompanyDetailView.workTitle(co, e), state: "", warning: false, target: .work))
             }
         }
-        return ManageTilesSummary(tiles: out.filter { !moreIDs.contains($0.id) } + [ManageTile.more], more: out.filter { moreIDs.contains($0.id) })
+        let rank: (ManageTile) -> Int = { (t: ManageTile) -> Int in order.firstIndex(of: t.id) ?? order.count }
+        return ManageTilesSummary(tiles: out.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element))
     }
 
-    private static func supplies(_ e: GameEngine, _ co: Company, _ st: StationSummary) -> ManageTile {
+    private static func supplies(_ e: GameEngine, _ co: Company, _ st: StationSummary, days: Double?) -> ManageTile {
         let shortage: SupplyShortage? = co.status == .open ? e.supplyShortage(companyID: co.id) : nil
-        let state: String = shortage.map { (s: SupplyShortage) -> String in
-            (s.names.count == 1 ? "1 runs out " : "\(s.names.count) run out ") + SupplyWords.when(s.days)
-        } ?? st.detail
-        return ManageTile(id: st.id, icon: st.icon, title: "Suppliers", state: state, warning: shortage != nil, target: .station(st))
+        let state: String = days.map { (d: Double) -> String in stockWords(d) } ?? st.detail
+        return ManageTile(id: st.id, icon: st.icon, title: "Stock", state: state, warning: shortage != nil, target: .station(st))
     }
 
     private static func team(_ e: GameEngine, _ co: Company, _ page: CompanyDashboardSummary) -> ManageTile {
@@ -66,8 +60,9 @@ struct ManageTilesSummary: ScreenSummary {
             i.target == .tab(.team)
         }
         let people: String = count == 0 ? "No staff" : count == 1 ? "1 person" : "\(count) people"
-        let filled: String = page.places.map { (p: StaffingPlan.Places) -> String in CompanyPlaceWords.filled(p) } ?? people
-        return ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: trouble?.title ?? filled, warning: trouble != nil, target: .team)
+        let filled: String = page.places.map { (p: StaffingPlan.Places) -> String in CompanyPlaceWords.filled(p) + " filled" } ?? people
+        let empty: Bool = page.places.map { (p: StaffingPlan.Places) -> Bool in !p.open.isEmpty } ?? false
+        return ManageTile(id: "company-tab-team", icon: .team, title: "Team", state: trouble?.title ?? filled, warning: trouble != nil || empty, target: .team)
     }
 
     private static func items(_ e: GameEngine, _ co: Company, _ page: CompanyDashboardSummary) -> ManageTile {
@@ -77,9 +72,17 @@ struct ManageTilesSummary: ScreenSummary {
                           warning: count == 0 && co.status == .open, target: .sales)
     }
 
+    private static func daysLeft(_ e: GameEngine, _ companyID: Int, _ page: CompanyDashboardSummary) -> Double? {
+        let goods: [Double] = e.stockOutlook(companyID: companyID, supplies: true).compactMap { $0.daysLeft }
+        return (goods + [page.stockDays].compactMap { $0 }).min()
+    }
+
+    private static func stockWords(_ days: Double) -> String {
+        days < 1 ? "Under a day left" : days >= 99 ? "Over 99 days" : "Enough for " + Figures.counted(Int(saturating: days.rounded(.down)), "day", "days")
+    }
+
     private static func stock(_ days: Double) -> ManageTile {
-        let state: String = days < 1 ? "Under a day left" : days >= 99 ? "Over 99 days" : "Enough for " + Figures.counted(Int(saturating: days.rounded(.down)), "day", "days")
-        return ManageTile(id: "manage-stock", icon: .cart, title: "Stock", state: state, warning: days < 2, target: .stock)
+        ManageTile(id: "manage-stock", icon: .cart, title: "Stock", state: stockWords(days), warning: days < 2, target: .stock)
     }
 
     private static func station(_ st: StationSummary) -> ManageTile {
@@ -94,16 +97,6 @@ struct ManageTilesSummary: ScreenSummary {
         return ManageTile(id: "manage-marketing", icon: .bell, title: "Marketing", state: text, warning: false, target: .marketing)
     }
 
-    private static func growth(_ e: GameEngine, _ co: Company) -> ManageTile {
-        let state: String = BrandWords.label(score: e.brandValue(companyID: co.id))
-        return ManageTile(id: "manage-growth", icon: .chartUp, title: "Brand and research", state: state, warning: false, target: .growth)
-    }
-
-    private static func customers(_ page: CompanyDashboardSummary) -> ManageTile {
-        let state: String = page.rating.map { (r: Double) -> String in r.oneDecimal + " of 5" }
-            ?? (page.reviews == 0 ? "No reviews yet" : page.reviews.countText("review"))
-        return ManageTile(id: "manage-customers", icon: .star, title: "Customers", state: state, warning: false, target: .customers)
-    }
 }
 
 struct CompanyManageGrid: View {
@@ -116,7 +109,7 @@ struct CompanyManageGrid: View {
         return type.isAccessibilitySize ? [one] : [one, one]
     }
 
-    private static let anchors: [String: CoachStop] = ["company-tab-team": .manageTeam, "company-tab-sales": .managePrices, "manage-customers": .manageCustomers,
+    private static let anchors: [String: CoachStop] = ["company-tab-team": .manageTeam, "company-tab-sales": .managePrices,
                                                        "manage-stock": .manageStock, "manage-suppliers": .manageSuppliers, "manage-marketing": .manageMarketing]
 
     var body: some View {

@@ -5,23 +5,27 @@ final class TutorialTour: LoopTourCase {
     private static let interruptions: [String] = ["founding-continue", "moment-continue", "alarm-choice-0", "alert-continue", "report-continue", "day-event-skip"]
     private static let taps: [String: String] = [
         "Tap here to start your first business.": "home-start-business",
-        "Now tap Open.": "first-trade-open",
-        "Tap Open my own to choose this one.": "new-company-start",
+        "Now tap Choose.": "first-trade-open",
         "Now tap Choose this place.": "city-choose",
-        "Pick a place, then tap Take this place.": "new-company-review",
-        "No place to pick here. Tap Next.": "new-company-review",
-        "Give it a name, then tap Next.": "new-company-review",
-        "Now tap Open to start!": "new-company-pay",
+        "Give it a name, then tap Write the papers.": "new-company-start",
+        "Now tap Pay and register!": "new-company-pay",
+        "Tap here to set up your company.": "new-company-set-up",
+        "First, tap Find a place.": "setup-place",
+        "Now buy the equipment.": "setup-equipment",
+        "Tap Choose what to sell.": "setup-sell",
+        "Tap Order goods.": "setup-goods",
+        "Order your first goods.": "setup-stock",
+        "All ready. Tap Open the doors!": "setup-open",
         "Tap your prices.": "company-tab-sales",
         "Tap Manage at the top.": "company-tab-manage",
         "Tap Results to see your money.": "company-tab-results",
         "Tap Next day and see who buys.": "next-day",
         "Tell people about your shop. Tap Marketing.": "manage-marketing",
-        "Read your wish, then tap Ask three agencies.": "marketing-ask",
+        "Read your wish, then tap Ask agencies for ideas.": "marketing-ask",
         "Read the deal, then tap this button.": "contract-continue",
         "Tap this button to sign the deal.": "contract-sign",
-        "Tap Customers to see who buys.": "manage-customers",
-        "Tap Suppliers to see who sends your stock.": "manage-suppliers",
+        "Tap Reviews to see who buys.": "phone-app-Reviews",
+        "Tap Stock to see who sends your things.": "manage-suppliers",
         "Tap Stock: the things you have to sell.": "manage-stock",
         "Tap Team to hire a helper.": "company-tab-team",
         "Tap Team to see your people.": "company-tab-team",
@@ -35,7 +39,7 @@ final class TutorialTour: LoopTourCase {
         "Tap Home at the bottom.": "tab-Home",
         "Tap the X to close this.": "popup-close",
     ]
-    private static let prefixTaps: [String: String] = ["Tap your business to open it.": "home-company-", "Tap what you sell to pick its price.": "sales-item-"]
+    private static let prefixTaps: [String: String] = ["Tap your business to open it.": "home-company-", "Tap what you sell to pick its price.": "sales-item-", "Turn on one thing to sell.": "offer-item-"]
     private static let goBack: String = "Go back. Tap the arrow at the top."
     private static let sign: String = "Sign your name here with your finger."
     private static let price: String = "Pick a price, then tap Use this price."
@@ -51,7 +55,7 @@ final class TutorialTour: LoopTourCase {
     ]
     private static let order: [String] = [
         "Tap your business to open it.", "Tap what you sell to pick its price.", "Tap Next day and see who buys.",
-        "Read your wish, then tap Ask three agencies.", "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
+        "Read your wish, then tap Ask agencies for ideas.", "Customers are the people who buy from you.", "Money in and out. Profit: money you keep.", "This is your Bank. Your money lives here.",
         "Tax: money you pay the country. Pay here.", "Goals give you prizes. Pick one to try.", "Here you rent or buy places in town.",
         "Now sell, earn and hire. Tap Next day.",
     ]
@@ -130,7 +134,6 @@ final class TutorialTour: LoopTourCase {
             next.tap()
             return true
         }
-        if Self.taps[words] == "new-company-review" { app.leaveFoundingMap() }
         let target: XCUIElement
         if let id = Self.taps[words] { target = app.buttons[id].firstMatch } else if let prefix = Self.prefixTaps[words] { target = first(prefix: prefix) } else { return false }
         guard target.waitForExistence(timeout: 6) else { return false }
@@ -259,12 +262,14 @@ final class TutorialTour: LoopTourCase {
         guard role.waitForExistence(timeout: 8) else { return record(false, "hire: a kind of worker to tap", "none") }
         role.tap()
         expectGuide(Self.findPeople, "hire-find")
-        let agency: XCUIElement = app.buttons["Agency"].firstMatch
+        let find: XCUIElement = app.buttons["hire-find-role"].firstMatch
+        guard find.waitForExistence(timeout: 8) else { return record(false, "hire: the button to find people", "none") }
+        find.tap()
+        let agency: XCUIElement = app.buttons["hire-engage-agency"].firstMatch
         var tries: Int = 0
         while !(agency.exists && agency.isHittable) && tries < 6 { app.swipeUp(velocity: .slow); tries += 1 }
-        guard agency.exists else { return record(false, "hire: the agency choice", "none") }
+        guard agency.exists else { return record(false, "hire: the agency row", "none") }
         agency.tap()
-        app.buttons["hire-engage-agency"].firstMatch.tap()
         let pay: XCUIElement = app.buttons["confirm-go"].firstMatch
         guard pay.waitForExistence(timeout: 8) else { return record(false, "hire: the agency asks before it charges", "no confirm box") }
         record(says() != Self.findPeople, "hire: the guide waits while the box is open", says())
@@ -288,7 +293,7 @@ final class TutorialTour: LoopTourCase {
         let row: XCUIElement = first(prefix: "sales-item-")
         guard row.waitForExistence(timeout: 6) else { record(false, "menu: a product row to open", "none"); return }
         row.tap()
-        guard element("item-price-all").waitForExistence(timeout: 8) else { record(false, "menu: the sheet opened", "no price sheet"); return }
+        guard element("item-price-parts").waitForExistence(timeout: 8) else { record(false, "menu: the sheet opened", "no price sheet"); return }
         record(says() != "Tap Next day and see who buys.", "menu: the next step waits", says())
         shot("tutorial-menu-open")
         expectGuide(Self.goBack, "menu: the way out is shown", within: 12)

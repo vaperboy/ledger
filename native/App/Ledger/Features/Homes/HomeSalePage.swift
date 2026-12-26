@@ -135,7 +135,7 @@ struct SaleAmountPicker: View {
         } label: {
             MBIconView(icon, size: MB.Icon.m, color: MB.ink)
                 .frame(width: MB.Space.touch, height: MB.Space.touch)
-                .background(Circle().fill(MB.well))
+                .background(Circle().fill(MBInk(MB.well)))
                 .contentShape(Circle())
         }
         .buttonStyle(MBPressStyle())
@@ -259,7 +259,7 @@ struct SaleListingPage: View {
         .overlay(alignment: .bottomLeading) {
             if let tag {
                 Text(tag).mbText(.caption, color: MB.ink).padding(.horizontal, MB.Space.m).padding(.vertical, MB.Space.xs)
-                    .background(Capsule().fill(MB.well)).padding(MB.Space.s)
+                    .background(Capsule().fill(MBInk(MB.well))).padding(MB.Space.s)
             }
         }
     }

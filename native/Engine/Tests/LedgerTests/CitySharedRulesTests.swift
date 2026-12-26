@@ -69,7 +69,8 @@ final class CitySharedRulesTests: XCTestCase {
                 var world = s.marketWorld
                 s.ensureComputerPlayers(world: &world, catalog: catalog)
                 let good = GoodID(rawValue: "coffee")
-                guard let listing = s.supplierOpenListing(sellerID: MarketFiller.owner.computerID ?? "", good: good, countryCode: "NO", quantity: 10, price: 1, world: &world, catalog: catalog),
+                s.refreshImportOffers(world: &world, catalog: catalog, onlyCountry: "NO")
+                guard let listing = s.supplierListing(sellerID: DeliveryRules.importSeller, good: good, countryCode: "NO", world: world),
                       case .success = s.supplierBuy(listing: listing, quantity: 1, unitPrice: listing.unitPrice, companyID: 1, buyerCountryCode: "NO", world: &world, catalog: catalog, weather: weather ? d.balance.weather : nil),
                       let last = world.deliveries.last else { return }
                 days = last.arrivesOnDay - s.marketToday

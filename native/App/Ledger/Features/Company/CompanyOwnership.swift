@@ -186,6 +186,13 @@ struct CompanyOwnershipSection: View {
         [h.profileWord, h.moodWord, h.boardSeat ? "board seat" : ""].filter { (t: String) -> Bool in !t.isEmpty }.joined(separator: " \u{00B7} ")
     }
 
+    private func moreDetail(history: Bool) -> String {
+        let franchise: Bool = engine.showsFranchising(companyID: company.id)
+        let words: [String] = (history ? ["history"] : []) + (franchise ? ["franchise"] : []) + ["guests"]
+        let line: String = words.joined(separator: ", ")
+        return line.prefix(1).uppercased() + line.dropFirst()
+    }
+
     private func actions(_ s: OwnershipSummary, live: [OwnershipSummary.HolderLine], asks: [GroupDealsSummary.Ask], cur: Currency) -> some View {
         let id: Int = company.id
         let sale: SaleSummary? = SaleSummary.make(engine, companyID: id)
@@ -194,8 +201,8 @@ struct CompanyOwnershipSection: View {
                 link(.exchange(id), icon: .chartUp, title: "On the stock exchange", detail: "Share price and results", identifier: "owners-public")
             }
             if let sale, sale.isListedInMarketplace && !sale.isListedPublic {
-                Button { MBHaptics.play(.tick); store.openApp(.marketplace) } label: {
-                    OwnerActionRow(icon: .handshake, title: "For sale in Marketplace", detail: "Bids arrive there")
+                Button { MBHaptics.play(.tick); open(.sell(id)) } label: {
+                    OwnerActionRow(icon: .handshake, title: "For sale in Marketplace", detail: "See who wants it")
                 }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("sell-open-marketplace")
@@ -206,13 +213,19 @@ struct CompanyOwnershipSection: View {
             if sells {
                 link(.sell(id), icon: .handshake, title: "Sell", detail: "A part or all of it", identifier: "owners-sell-part")
             }
+            if LaterFeatures.offers(.closeForAWhile) && company.status == .open {
+                link(.pause(id), icon: .hourglass, title: "Close for a while", detail: "Reopens by itself", identifier: "owners-pause")
+            }
+            if company.status.isLive {
+                link(.close(id), icon: .close, title: "Close for good", detail: "Its things go on sale", identifier: "owners-close")
+            }
             if !live.isEmpty && engine.isFranchisor(companyID: id) {
                 FranchisingEntry(companyID: id)
             }
             ForEach(live.filter { (h: OwnershipSummary.HolderLine) -> Bool in h.buyBackPrice != nil }) { (h: OwnershipSummary.HolderLine) in
                 buyRow(h, ask: asks.first { (a: GroupDealsSummary.Ask) -> Bool in a.sender == h.name }, cur: cur)
             }
-            link(.more(id), icon: .list, title: "More", detail: live.isEmpty ? "Franchise, guests" : "History, franchise, guests", identifier: "owners-more")
+            link(.more(id), icon: .list, title: "More", detail: moreDetail(history: !live.isEmpty), identifier: "owners-more")
         }
     }
 
@@ -268,6 +281,7 @@ struct OwnershipMorePage: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     @State private var page: OwnerPage?
+    @State private var toPublic = false
 
     var body: some View {
         LookPage(title: "More", detail: store.engine?.state.company(companyID)?.name ?? "") {
@@ -276,6 +290,7 @@ struct OwnershipMorePage: View {
             }
         }
         .navigationDestination(item: $page) { (p: OwnerPage) in OwnerPageView(page: p).environment(store) }
+        .navigationDestination(isPresented: $toPublic) { GoPublicPage(companyID: companyID).environment(store) }
     }
 
     private func content(_ e: GameEngine, _ co: Company) -> some View {
@@ -292,6 +307,13 @@ struct OwnershipMorePage: View {
                 }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("owners-history")
+                if !e.isListed(companyID: co.id) && SaleSummary.make(e, companyID: co.id) != nil {
+                    Button { MBHaptics.play(.tick); toPublic = true } label: {
+                        OwnerActionRow(icon: .chartUp, title: "Put it on the stock exchange", detail: "Sell shares to anyone")
+                    }
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityIdentifier("sell-open-public")
+                }
             }
             if !s.holders.isEmpty {
                 OwnerWorth(value: s.value, worth: e.companyWorth(companyID: co.id), currency: cur)

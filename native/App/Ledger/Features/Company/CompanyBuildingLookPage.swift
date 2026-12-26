@@ -279,6 +279,7 @@ struct CompanyBuildingLookPage: View {
         return read.choices.filter { (c: PremisesLookChoice) -> Bool in
             guard c.item.slot == slot else { return false }
             if slot == .wall { return c.item.family == family }
+            if special && !owns(c) && store.engine?.showsBuildingLooks(companyID: companyID) != true { return false }
             return c.item.isSpecial == special
         }
     }

@@ -49,7 +49,7 @@ struct FunderProfileSection: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, MB.Space.s)
-        .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+        .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MBInk(MB.well)))
         .overlay(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).strokeBorder(MB.brass, lineWidth: badge.tier == tier ? 1.5 : 0))
         .accessibilityElement(children: .combine)
     }
@@ -72,7 +72,7 @@ struct FunderCompanyBlock: View {
                     Spacer(minLength: 0)
                 }
                 .padding(MB.Space.m)
-                .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MB.well))
+                .background(RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous).fill(MBInk(MB.well)))
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("company-funder")
             }

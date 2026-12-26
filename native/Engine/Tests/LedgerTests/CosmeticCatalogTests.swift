@@ -425,7 +425,7 @@ final class CosmeticCatalogTests: XCTestCase {
         let legendary = try XCTUnwrap(box.items.compactMap { GoldCosmetics.cosmetic($0) }.first { $0.rarity == .legendary })
         let odds = try XCTUnwrap(EventBoxes.odds(of: legendary.id, in: .eventElite))
         XCTAssertEqual(odds.percent, 15)
-        XCTAssertEqual(odds.among, box.items.compactMap { GoldCosmetics.cosmetic($0) }.filter { $0.rarity == .legendary }.count)
+        XCTAssertEqual(odds.among, box.items.compactMap { GoldCosmetics.cosmetic($0) }.filter { $0.rarity == .legendary && GoldCosmetics.isDrawn($0.id) }.count)
         XCTAssertNil(EventBoxes.odds(of: "nothing", in: .eventElite))
     }
 }

@@ -167,7 +167,7 @@ struct PlayerProfileView: View {
 
     @ViewBuilder private func detailGroups(_ p: PlayerProfile, data: PlayerCardData) -> some View {
         ProfileCollectionRow(itemIDs: data.collection)
-        ProfileShelfStrip(defIDs: data.shelf, trophies: data.trophyCount)
+        ProfileShelfStrip(defIDs: data.shelf, trophies: LaterFeatures.offers(.trophiesAndCollections) ? data.trophyCount : 0)
         FunderProfileSection(playerID: playerID)
         if let about = p.about {
             Text(about).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center).frame(maxWidth: .infinity).accessibilityIdentifier("profile-about")

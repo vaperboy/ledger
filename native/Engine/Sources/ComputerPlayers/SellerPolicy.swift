@@ -5,7 +5,7 @@ enum SellerPolicy {
     static let listedShareOfTarget = 0.2
 
     static func listedUnits(_ units: Int, target: Int) -> Int {
-        min(units, max(1, Int((Double(target) * listedShareOfTarget).rounded(.up))))
+        min(units, max(1, Int(saturating: (Double(target) * listedShareOfTarget).rounded(.up))))
     }
 
     static func run(_ context: inout PlanContext) {

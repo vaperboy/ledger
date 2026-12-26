@@ -26,14 +26,23 @@ struct ClosingSaleScreen: View {
 
     private var machines: [ClosingSaleMachine] { store.engine?.closingSaleMachines() ?? [] }
     private var stock: [ClosingSaleStock] { store.engine?.closingSaleStock() ?? [] }
+    private var auctions: [ClosingAuction] { (store.engine?.closingAuctions() ?? []).reversed() }
 
     var body: some View {
         MBScroll {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                Text("Sell what the closed business left, at 50 to 70% of the usual price. It stays up for \(RealTimeWords.days(ClosingSaleRules.days)).")
-                    .mbFace(14, 500, MB.inkSoft)
-                if machines.isEmpty && stock.isEmpty {
-                    MBEmptyState.nothingYet(title: "Nothing left from a closed business to sell.")
+                if !auctions.isEmpty {
+                    Text("Machines, vehicles and stock are on sale for \(RealTimeWords.days(ClosingAuctionRules.days)). The city buys what is left for a fifth of its value. Debts are paid first.")
+                        .mbFace(14, 500, MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(auctions) { (a: ClosingAuction) in ClosingAuctionCard(auction: a) }
+                if !machines.isEmpty || !stock.isEmpty {
+                    Text("Left over from an older closing. You can sell it at 50 to 70% of the usual price, for \(RealTimeWords.days(ClosingSaleRules.days)).")
+                        .mbFace(14, 500, MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if auctions.isEmpty {
+                    MBEmptyState.nothingYet(title: "Nothing from a closed business is on sale.")
                 }
                 ForEach(machines) { (m: ClosingSaleMachine) in machine(m) }
                 ForEach(stock) { (s: ClosingSaleStock) in goods(s) }
@@ -43,6 +52,10 @@ struct ClosingSaleScreen: View {
         }
         .mbScreen(title: "Closing sale")
         .accessibilityIdentifier("closing-sale-page")
+        .task {
+            store.settleClosingSales()
+            await store.postClosingLots(online: online)
+        }
     }
 
     private func money(_ value: Double) -> String { store.engine?.homeCurrency.amount(value) ?? "" }
@@ -193,7 +206,7 @@ struct MarketBargainShelf: View {
 
     private var mineToClear: Bool {
         guard let e = store.engine else { return false }
-        return !e.closingSaleMachines().isEmpty || !e.closingSaleStock().isEmpty
+        return !e.openClosingAuctions().isEmpty || !e.closingSaleMachines().isEmpty || !e.closingSaleStock().isEmpty
     }
 
     var body: some View {
@@ -255,7 +268,7 @@ struct MarketBargainsPage: View {
 
     private var mineToClear: Bool {
         guard let e = store.engine else { return false }
-        return !e.closingSaleMachines().isEmpty || !e.closingSaleStock().isEmpty
+        return !e.openClosingAuctions().isEmpty || !e.closingSaleMachines().isEmpty || !e.closingSaleStock().isEmpty
     }
 
     var body: some View {
@@ -265,7 +278,7 @@ struct MarketBargainsPage: View {
                     Button {
                         store.push(.cityLife(.closingSale), here: true)
                     } label: {
-                        MBRow(title: "Sell what your closed business left", subtitle: "50 to 70% of usual, for \(RealTimeWords.days(ClosingSaleRules.days))", chevron: true) { EmptyView() }
+                        MBRow(title: "Your closing sale", subtitle: "What your closed business left", chevron: true) { EmptyView() }
                             .subtitleClock(.real)
                     }
                     .buttonStyle(MBRowButtonStyle())

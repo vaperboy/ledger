@@ -193,7 +193,12 @@ public enum ProfessionalServices {
     }
 
     public static func prepare(_ s: inout GameState, companyID: Int, data: GameData) {
-        if let i = s.companyIndex(companyID) { weekly(&s, i, data: data) }
+        guard let i = s.companyIndex(companyID) else { return }
+        if s.companies[i].status == .setup, applies(s.companies[i].type), let bd = data.catalog[s.companies[i].type], let ts = specs[s.companies[i].type] {
+            if s.companies[i].value(seedKey).isNull { seed(&s, i, bd, ts) }
+        } else {
+            weekly(&s, i, data: data)
+        }
     }
 
     static func seed(_ s: inout GameState, _ i: Int, _ bd: Trade, _ ts: TradeSpec) {

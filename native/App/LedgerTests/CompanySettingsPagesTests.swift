@@ -31,23 +31,13 @@ final class CompanySettingsPagesTests: XCTestCase {
         XCTAssertEqual(r.total, 2_000)
     }
 
-    func testSettingsSummaryFollowsTheCompany() throws {
-        let e = try GameEngine.showcase(wealthy: false)
-        let co = try XCTUnwrap(e.state.liveCompanies.first { $0.status == .open })
-        let s = try XCTUnwrap(CompanySettingsSummary.make(e, companyID: co.id))
-        XCTAssertEqual(s.name, co.name)
-        XCTAssertTrue(s.isOpen)
-        XCTAssertFalse(s.isClosed)
-        XCTAssertLessThanOrEqual(s.papersHeld, s.papersTotal)
-    }
-
-    func testSetupSummaryCountsWhatIsStillNeeded() throws {
+    func testSetUpListCountsWhatIsStillNeeded() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, story: .loan)
         _ = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID, quickSetup: false)
         let co = try XCTUnwrap(e.state.companies.first { $0.status == .setup })
-        let s = SetupChecklistSummary.make(e, companyID: co.id)
-        XCTAssertEqual(s.stillNeeded, max(0, s.toSpend - e.state.cash), accuracy: 0.5)
-        XCTAssertEqual(s.openingDays, e.daysToOpeningCheck(companyID: co.id))
-        XCTAssertEqual(s.done, s.items.filter { $0.isDone }.count)
+        let s = try XCTUnwrap(e.companySetUp(companyID: co.id))
+        XCTAssertEqual(s.doneCount, s.needed.filter { $0.done }.count)
+        XCTAssertFalse(s.canOpen)
+        XCTAssertNotNil(s.next)
     }
 }

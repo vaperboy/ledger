@@ -344,7 +344,7 @@ struct CountryPage: View {
         HStack(spacing: MB.Space.l) {
             Text(s.flag).font(MBFont.fixed(size: 34, weight: 400))
                 .frame(width: 78, height: 78)
-                .background(Circle().fill(MB.well))
+                .background(Circle().fill(MBInk(MB.well)))
                 .modifier(FlagEntrance())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: MB.Space.xs) {

@@ -60,17 +60,6 @@ final class NavigationBackPhoneTests: XCTestCase {
         XCTAssertTrue(selection.stepsBackToInbox)
     }
 
-    func testYourLoansKeepsTheMoneyPageUnderneath() {
-        let store = GameStore()
-        store.tab = .phone
-        store.setPath([.app(.bank)], for: .phone)
-        store.setPath([.app(.bank), .moneyTrouble], for: .phone)
-        store.push(.bankLoans, here: true)
-        XCTAssertEqual(store.path(for: .phone), [.app(.bank), .moneyTrouble, .bankLoans])
-        store.setPath(Array(store.path(for: .phone).dropLast()), for: .phone)
-        XCTAssertEqual(store.path(for: .phone), [.app(.bank), .moneyTrouble], "back leaves one level")
-    }
-
     func testTheHomeDesignsStayUnderFindLand() {
         let before: [NavRoute] = [.app(.marketplace), .homeDesigns]
         XCTAssertEqual(GameStore.pushed(before, .findLand(.house)), before + [.findLand(.house)])
@@ -86,7 +75,6 @@ final class NavigationBackPhoneTests: XCTestCase {
 
     func testEveryPagePresentedByThePhoneAppsHasASharedWayOut() throws {
         let pages: [(file: String, page: String, control: String)] = [
-            ("Features/Bank/MoneyTroublePage.swift", "struct BankLoansPage", ".mbScreen("),
             ("Features/Bank/MoneyTroublePage.swift", "struct MoneyTroublePage", ".mbScreen("),
             ("Features/Bank/BankAccountView.swift", "struct BankAccountScreen", ".mbScreen("),
             ("Features/Homes/HouseScreen.swift", "struct HouseListPage", ".mbScreen("),
