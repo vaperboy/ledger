@@ -1,6 +1,6 @@
 # Build 77, pages with no picture before
 
-Build: `claude/next-build` 99cd42ad8. Simulator: iPhone 18 Pro, iOS 27, debug build. Showcase game (empire, everything unlocked), no sign-in. Full-size pictures are on the Mac in `/Users/m1/ledger-night79-pictures/pages/`.
+Build: `claude/next-build` 99cd42ad8. Simulator: iPhone 18 Pro, iOS 27, debug build. Showcase game (empire, everything unlocked), no sign-in. Full-size pictures are in `full/`.
 
 ## Not photographed
 
