@@ -32,7 +32,7 @@ final class CoachDirectorTests: XCTestCase {
     }
 
     func testWaitsForPopupsFilmsMenusKeyboardsAndMovingPages() {
-        for blocker in [CoachBlocker.popup, .film, .menu, .founding, .keyboard, .transition, .toast] {
+        for blocker in [CoachBlocker.popup, .film, .menu, .keyboard, .transition, .toast] {
             XCTAssertNil(cue(.nextDay, [.nextDay: .seen(rect)], blockers: [blocker], idle: 20), "\(blocker)")
             XCTAssertNil(cue(.nextDay, [.nextDay: .seen(rect)], blockers: [blocker, .sheet], idle: 20, done: "Yes"), "\(blocker)")
         }
@@ -158,7 +158,7 @@ final class CoachDirectorTests: XCTestCase {
     }
 
     func testEveryFoundingPageHasItsOwnStep() {
-        let pages: [CoachStop] = [.startBusiness, .tradeList, .tradeOpen, .foundContinue, .mapChoose, .cityPicker, .foundPlace, .foundWork, .foundLook, .foundSign, .foundPay]
+        let pages: [CoachStop] = [.startBusiness, .tradeList, .tradeOpen, .foundName, .foundSign, .foundPay, .registeredSetUp]
         let words: [String] = pages.compactMap { (p: CoachStop) -> String? in cue(.signCompany, [p: .seen(rect)])?.text }
         XCTAssertEqual(words.count, pages.count)
         XCTAssertEqual(Set(words).count, pages.count)
@@ -204,10 +204,17 @@ final class CoachDirectorTests: XCTestCase {
         case .startBusiness: return ["\"home-start-business\""]
         case .tradeList: return ["\"trade-\\("]
         case .tradeOpen: return ["\"first-trade-open\""]
-        case .foundContinue: return ["\"new-company-start\""]
         case .mapChoose: return ["\"city-choose\""]
         case .cityPicker: return ["\"city-picker\""]
-        case .foundPlace, .foundWork, .foundLook: return ["\"new-company-review\""]
+        case .foundName: return ["\"new-company-start\""]
+        case .registeredSetUp: return ["\"new-company-set-up\""]
+        case .setUpPlace: return ["setup-\\("]
+        case .setUpGear: return ["setup-\\("]
+        case .setUpSell: return ["setup-\\("]
+        case .setUpGoods: return ["setup-\\("]
+        case .takeLoan: return ["\"setup-loan\""]
+        case .openDoors: return ["\"setup-open\""]
+        case .openingOrder: return ["\"setup-stock\""]
         case .foundSign: return ["\"signature-pad\""]
         case .foundPay: return ["\"new-company-pay\""]
         case .dealNext: return ["\"contract-continue\""]

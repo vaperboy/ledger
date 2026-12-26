@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import GameCore
 import Simulation
+import Businesses
 
 enum TestEvent: String, CaseIterable {
     case day = "day"
@@ -19,8 +20,7 @@ enum TestEvent: String, CaseIterable {
     case gameOver = "gameOver"
     case decision = "decision"
     case bankLoanApproved = "bank.loanApproved"
-    case founding = "founding"
-    case foundingFirst = "founding.first"
+    case setUpFinish = "setup.finish"
     case launchLine = "launch"
     case tutorialDone = "tutorial.done"
     case linkSlow = "link.slow"
@@ -29,7 +29,7 @@ enum TestEvent: String, CaseIterable {
 
     var changesGame: Bool {
         switch self {
-        case .day, .week, .levelUp, .alert, .reward, .decision, .tutorialDone: return true
+        case .day, .week, .levelUp, .alert, .reward, .decision, .tutorialDone, .setUpFinish: return true
         default: return false
         }
     }
@@ -77,10 +77,13 @@ enum TestHookRunner {
         case .linkSlow: OnlineLink.force(.slow)
         case .linkOffline: OnlineLink.force(.offline)
         case .linkReconnecting: OnlineLink.force(.reconnecting)
-        case .founding:
-            return beginSampleFounding(store: store, first: false)
-        case .foundingFirst:
-            return beginSampleFounding(store: store, first: true)
+        case .setUpFinish:
+            guard let id = store.engine?.state.companies.first(where: { $0.status == .setup })?.id else { return false }
+            for _ in 0..<12 {
+                guard let step = store.engine?.companySetUp(companyID: id)?.next else { break }
+                store.act { (e: inout GameEngine) -> Void in finish(&e, companyID: id, step: step) }
+            }
+            store.act { (e: inout GameEngine) -> Void in _ = e.openDoors(companyID: id) }
         case .launchLine:
             LaunchState.shared.reload()
         case .tutorialDone:
@@ -92,16 +95,28 @@ enum TestHookRunner {
 
     static weak var online: OnlineSession?
 
-    private static func beginSampleFounding(store: GameStore, first: Bool) -> Bool {
-        guard let e = store.engine, let co = e.state.companies.first(where: { $0.status.isLive }) else { return false }
-        let cost: Double = 48_000
-        let city: String = e.data.countries.city(co.cityID, preferring: co.countryCode)?.city.name ?? ""
-        FoundingCenter.shared.begin(FoundingMoment.Summary(
-            companyName: co.name, tradeID: co.type, tradeName: e.data.catalog[co.type]?.name ?? "", cityName: city,
-            cost: cost, cashBefore: e.state.cash + cost, cashAfter: e.state.cash, loan: 0, currency: e.homeCurrency,
-            dateText: GameCalendar.dateString(week: e.state.week), first: first, companyID: co.id,
-            opensLine: first ? "Opens today" : "Opens when set-up is done"), events: store.events)
-        return true
+    private static func finish(_ e: inout GameEngine, companyID id: Int, step: SetUpStep) {
+        _ = e.takeStartLoan(companyID: id)
+        switch step.kind {
+        case .place:
+            e.update { s, data, _ in
+                guard let co = s.company(id), let bd = data.catalog[co.type] else { return }
+                let listings = CompanySetup.listings(for: co, bd, World(state: s, data: data))
+                if !listings.isEmpty { _ = CompanySetup.setPremises(&s, companyID: id, listing: listings[min(2, listings.count - 1)], data: data) }
+            }
+        case .equipment:
+            guard let equipment = step.equipmentID else { return }
+            e.update { s, data, _ in _ = CompanySetup.buyEquipment(&s, companyID: id, equipmentID: equipment, quantity: 1, data: data) }
+        case .sell:
+            if let choice = e.salesItemChoices(companyID: id).first(where: { !$0.isOffered && $0.reason == nil }) { _ = e.setItemOffered(companyID: id, itemID: choice.id, on: true) }
+        case .goods: _ = e.orderOpeningStock(companyID: id)
+        case .team:
+            e.update { s, data, _ in
+                guard let co = s.company(id), let bd = data.catalog[co.type], let need = CompanySetup.minimumTeam(co, bd) else { return }
+                _ = CompanySetup.hireTeam(&s, companyID: id, needs: [need], data: data)
+            }
+        case .other: break
+        }
     }
 
     private static func sampleAccountOffer() -> AccountSwitchOffer {

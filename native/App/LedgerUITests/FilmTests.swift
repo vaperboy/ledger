@@ -812,18 +812,6 @@ final class FilmTests: XCTestCase {
         hold(6)
     }
 
-    func testF62_FoundingMoment() {
-        launch(["-ui-event", "founding", "-ui-event-delay", "1", "-ui-slow", "4"])
-        hold(12)
-        tapWhenShown("founding-continue")
-        hold(4)
-    }
-
-    func testF63_FoundingMomentReduced() {
-        launch(["-ui-event", "founding", "-ui-reduce-motion", "YES"])
-        hold(4)
-    }
-
     func testF121_OpenWithSave() {
         app = XCUIApplication()
         app.launchArguments = ["-seedSave", "-ui-menu", "-ui-no-tracking", "-ui-slow", "4"]
@@ -864,7 +852,6 @@ final class FilmTests: XCTestCase {
         XCTAssertTrue(trade.waitForExistence(timeout: 20))
         trade.tap()
         tapWhenShown("first-trade-open")
-        tapWhenShown("new-company-start")
         app.walkToFoundingSign()
         let pay = app.buttons["new-company-pay"]
         XCTAssertTrue(pay.waitForExistence(timeout: 10))
@@ -877,7 +864,6 @@ final class FilmTests: XCTestCase {
         let trade = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trade-' AND enabled == true")).firstMatch
         XCTAssertTrue(trade.waitForExistence(timeout: 10))
         trade.tap()
-        tapWhenShown("new-company-start")
         app.walkToFoundingSign()
         let pay = app.buttons["new-company-pay"]
         XCTAssertTrue(pay.waitForExistence(timeout: 10))

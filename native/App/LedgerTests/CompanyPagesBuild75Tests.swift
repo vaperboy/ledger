@@ -54,12 +54,11 @@ final class CompanyPagesBuild75Tests: XCTestCase {
         XCTAssertFalse(text.contains("PictureButton(icon: .group"))
     }
 
-    func testThePapersAreOneRowOnTheSetupList() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, story: .fresh, tradeID: "cafe", tutorial: true)
-        let co = try XCTUnwrap(e.state.companies.first { $0.status == .setup })
-        let s = SetupChecklistSummary.make(e, companyID: co.id)
-        XCTAssertFalse(s.items.contains { $0.id.hasPrefix("doc:") })
-        XCTAssertEqual(s.items.filter { $0.id == "papers" }.count, 1)
+    func testARegisteredCompanyListsNoPapersAsSetUpSteps() throws {
+        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, story: .fresh, tutorial: true)
+        guard case .success(let id) = e.register(tradeID: "cafe", cityID: e.state.player.cityID, name: "Corner") else { return XCTFail("not registered") }
+        let s = try XCTUnwrap(e.companySetUp(companyID: id))
+        XCTAssertFalse(s.steps.contains { $0.id.hasPrefix("doc:") })
     }
 
     func testNoPageAsksForASignatureOnAPaper() throws {

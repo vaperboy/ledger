@@ -33,12 +33,10 @@ final class MacShotFaultTests: XCTestCase {
     func testTheTradeCardShowsTheSigningTotal() throws {
         let e = try GameEngine.newGame(countryCode: "FR", playerName: "Tester", seed: 7, story: .fresh, tutorial: true)
         let city: String = e.state.player.cityID
-        let summary = FoundCompanySummary.make(e, draft: NewCompanyDraft(tradeID: "cafe", cityID: city, name: "", pick: nil), estimates: [:])
-        let plan: NewCompanyPlan = try XCTUnwrap(summary.plan)
-        let card: Double = try XCTUnwrap(summary.trades.first { $0.id == "cafe" }?.cost)
-        XCTAssertEqual(card, plan.price, accuracy: 0.5)
-        let quote = try XCTUnwrap(plan.firstRun)
-        XCTAssertEqual(plan.price, quote.loan + quote.grant + quote.paidFromSavings, accuracy: 0.5)
+        let summary = StartTradeSummary.make(e, cityID: city, starts: ["cafe"], estimates: [:])
+        let quote = try XCTUnwrap(summary.quotes["cafe"])
+        XCTAssertEqual(quote.total, quote.applicationFee + quote.registrationFee, accuracy: 0.5)
+        XCTAssertLessThanOrEqual(quote.total, summary.cash)
     }
 
     func testNumbersFollowTheCountryNotTheDevice() {

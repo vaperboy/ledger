@@ -98,8 +98,6 @@ testF8cI3_Shadow 8 4
 testF8cI4_DonateReduced 6 4
 testF60_LaunchLine 6 4
 testF61_ContinueVeil 6 1
-testF62_FoundingMoment 16 4
-testF63_FoundingMomentReduced 4 1
 testF64_LaunchReduced 4 1
 testF120_FirstLaunchCold 14 4
 testF121_OpenWithSave 16 4

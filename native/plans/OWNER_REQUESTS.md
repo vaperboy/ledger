@@ -2,6 +2,9 @@
 
 Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
+## 26 Dec: starting a company as drawn (D133, founding-1 and founding-2), branch claude/w-80-founding
+- Built in the engine and the app: choose, name, sign (only papers and registration paid), Registered, then the set-up list on the company page, the start-up loan offer and Open the doors. In no build. Details and open questions: docs/built/review-founding.md.
+
 ## 26 Dec: suppliers fully online (D127, branch claude/w-79-suppliers, in no build)
 - Sellers are real players, then one dearer "Government import". No invented firms, no computer traders, no group or first-order discounts. Notes: docs/built/suppliers.md.
 - Picture book 26 Dec: "Choose a seller for one good" is the list of sellers with "Remove the more"; "One supplier and your deal" is a standing supply deal with a player; vans on the map are for the next update; the harbour warehouse is a later update (entrances hidden, rules and saves kept).

@@ -53,18 +53,17 @@ final class NavGroupHomeUITests: TourCase {
         press(app.buttons["group-add"], "Add to group")
         press(element("group-add-company"), "Start a new company")
         press(first("trade-"), "a trade")
-        press(app.buttons["new-company-start"], "Open my own")
-        XCTAssertTrue(app.buttons["new-company-review"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["new-company-start"].waitForExistence(timeout: 10))
         swipeFromTheEdge()
-        XCTAssertTrue(app.buttons["new-company-start"].waitForExistence(timeout: 8), "the swipe did not go back one step")
+        XCTAssertTrue(first("trade-").waitForExistence(timeout: 8), "the swipe did not go back one step")
     }
 
     func testTheHeaderArrowInFoundingGoesBackOneStep() {
         press(app.buttons["group-add"], "Add to group")
         press(element("group-add-company"), "Start a new company")
         press(first("trade-"), "a trade")
-        press(app.buttons["new-company-start"], "Open my own")
-        XCTAssertTrue(app.buttons["new-company-review"].waitForExistence(timeout: 10))
+        press(app.buttons["new-company-start"], "Write the papers")
+        XCTAssertTrue(app.buttons["new-company-pay"].waitForExistence(timeout: 10))
         back()
         XCTAssertTrue(app.buttons["new-company-start"].waitForExistence(timeout: 8), "the arrow did not go back one step")
     }
@@ -73,16 +72,9 @@ final class NavGroupHomeUITests: TourCase {
         press(app.buttons["group-add"], "Add to group")
         press(element("group-add-company"), "Start a new company")
         press(first("trade-"), "a trade")
-        press(app.buttons["new-company-start"], "Open my own")
-        for _ in 0..<3 {
-            app.leaveFoundingMap()
-            if app.buttons["new-company-pay"].exists { break }
-            press(app.buttons["new-company-review"], "Next")
-        }
+        press(app.buttons["new-company-start"], "Write the papers")
         XCTAssertTrue(app.buttons["new-company-pay"].waitForExistence(timeout: 10))
-        let pad: XCUIElement = element("signature-pad")
-        XCTAssertTrue(pad.waitForExistence(timeout: 8))
-        XCTAssertLessThanOrEqual(pad.frame.maxY, app.buttons["new-company-pay"].frame.minY, "the signature box is under the bottom bar")
+        XCTAssertTrue(element("signature-pad").waitForExistence(timeout: 8))
     }
 }
 

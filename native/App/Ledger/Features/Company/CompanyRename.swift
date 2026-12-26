@@ -4,6 +4,12 @@ import Businesses
 import Countries
 import Simulation
 
+enum ShopLook {
+    static func asksForSign(_ premisesKind: String?) -> Bool {
+        premisesKind != nil && premisesKind != "none" && premisesKind != "home"
+    }
+}
+
 struct CompanyNamePage: View {
     var companyID: Int
     @Environment(GameStore.self) var store

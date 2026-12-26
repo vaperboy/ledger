@@ -119,7 +119,7 @@ struct CompanyDetailView: View {
                         .frame(maxWidth: 560).frame(maxWidth: .infinity)
                 }
                 .scrollIndicators(.hidden)
-                .mbScreen(title: "Getting ready", subtitle: co.name) { lookBrush }
+                .mbScreen(title: "Your company", subtitle: e.companySetUp(companyID: companyID).map(SetUpWords.subtitle) ?? "") { lookBrush }
                 .modifier(CompanyColours(companyID: companyID))
             } else if let co = e.state.company(companyID) {
                 page(summary, co, e)

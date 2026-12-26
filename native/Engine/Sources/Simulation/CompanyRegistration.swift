@@ -41,6 +41,23 @@ public enum RegistrationRefusal: Error, Equatable, Sendable {
 }
 
 public extension GameEngine {
+    func suggestedCompanyNames(tradeID: String, count: Int = 3) -> [String] {
+        var out: [String] = []
+        for choice in 0..<(count * 4) where out.count < count {
+            if let name = CompanySetup.suggestedName(tradeID: tradeID, state: state, data: data, choice: choice), !out.contains(name) { out.append(name) }
+        }
+        return out
+    }
+
+    func canStillChooseSalesChannel(companyID: Int) -> Bool { SalesWays.refusal(state, companyID: companyID, channel: .consumers) == nil }
+
+    @discardableResult
+    mutating func chooseSalesChannel(companyID: Int, channel: SalesChannel) -> String? {
+        var why: String?
+        update { s, _, _ in why = SalesWays.choose(&s, companyID: companyID, channel: channel) }
+        return why
+    }
+
     var nextCompanyIsFirst: Bool { LifeStories.firstRunPending(state) }
 
     func registrationSize(tradeID: String, cityID: String) -> Double? {

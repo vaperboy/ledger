@@ -40,10 +40,10 @@ public enum CompanySetup {
         return named(starts.isEmpty ? "Nova" : r.pick(starts))
     }
 
-    public static func suggestedName(tradeID: String, state s: GameState, data: GameData) -> String? {
+    public static func suggestedName(tradeID: String, state s: GameState, data: GameData, choice: Int = 0) -> String? {
         guard let bd = data.catalog[tradeID], let country = data.countries[s.homeCountryCode] else { return nil }
         var hash: UInt32 = 2_166_136_261
-        for byte in "\(s.seed)|\(s.companies.count)|\(tradeID)".utf8 { hash = (hash ^ UInt32(byte)) &* 16_777_619 }
+        for byte in "\(s.seed)|\(s.companies.count)|\(tradeID)\(choice == 0 ? "" : "|\(choice)")".utf8 { hash = (hash ^ UInt32(byte)) &* 16_777_619 }
         var random = DeterministicRandom(seed: Int(hash))
         return generateName(country: country, family: bd.family, trade: bd.id, &random)
     }
