@@ -51,3 +51,5 @@ See native/plans/REMOVALS.md, the last four lines.
 ## Checks
 - Engine, golden, save and determinism suites: 218 tests, 1 skipped, 5 failures. The same 5 failures appear with the course change removed: testTheCurrentFormatGoldenSaveIsWhatTheGeneratorWrites, testAGoalSavedBeforeTakingsCountedDailyKeepsItsOldCount, testOldSavesEarnWhatTheyEarnedBeforeStoresHadTheirOwnTeams (two saves), testStoresFromBeforeKeepSellingAsTheyDid.
 - StaffFactsTests and EmploymentTests: 39 tests, 1 failure (testNoProbabilitiesOrScoresInPlayerVisibleEngineText), which also fails without the change.
+- Mac app compile (run 51926308351, which=build): passed. Later commits change only this file.
+- The build compiles the app only. The changed unit tests, UI tours and films were not compiled or run.
